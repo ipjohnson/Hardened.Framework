@@ -7,7 +7,7 @@
       CI split reads, needs Docker and four images, and fails rather than skips without them.
     -->
     <PropertyGroup>
-        <TargetFramework>$(HardenedTargetFramework)</TargetFramework>
+        <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
     </PropertyGroup>
 
     <ItemGroup>

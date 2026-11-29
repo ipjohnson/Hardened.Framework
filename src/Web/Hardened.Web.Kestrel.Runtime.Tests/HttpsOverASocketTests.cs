@@ -184,7 +184,7 @@ public class HttpsOverASocketTests
             DateTimeOffset.UtcNow.AddHours(1)
         );
 
-        return new X509Certificate2(created.Export(X509ContentType.Pfx));
+        return X509CertificateLoader.LoadPkcs12(created.Export(X509ContentType.Pfx), null);
     }
 
     private sealed class AnsweringScheme : IExecutionFilter

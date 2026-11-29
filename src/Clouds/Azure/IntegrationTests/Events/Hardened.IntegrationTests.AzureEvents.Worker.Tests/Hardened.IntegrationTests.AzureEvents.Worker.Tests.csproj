@@ -7,7 +7,7 @@
       Beside them, the one test that only makes sense at this rung: data no adapter claims.
     -->
     <PropertyGroup>
-        <TargetFramework>$(HardenedTargetFramework)</TargetFramework>
+        <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
     </PropertyGroup>
 
     <ItemGroup>

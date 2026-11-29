@@ -96,6 +96,12 @@ public sealed class PipelineHttpMessageHandler : HttpMessageHandler
             cancellationToken
         );
 
+        // A cancelled chain throws, and PipelineRequest answers that with a 500 because nothing
+        // was written. HttpClient on .NET 8 raised the cancellation to the caller regardless; on
+        // .NET 10 it returns the 500, so the handler reports the cancellation itself, as a socket
+        // handler does.
+        cancellationToken.ThrowIfCancellationRequested();
+
         return ToResponse(response, body, request);
     }
 

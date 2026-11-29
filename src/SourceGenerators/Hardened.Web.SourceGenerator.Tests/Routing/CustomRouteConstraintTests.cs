@@ -42,13 +42,19 @@ public class CustomRouteConstraintTests
             }
             """;
 
+    // An index loop rather than foreach. The harness compiles against the running runtime's base
+    // class library at the language version of the Roslyn this suite references, 4.11, which is
+    // C# 12. On .NET 10 a span's enumerator is a ref struct that implements IEnumerator<T>, which
+    // C# 12 refuses (CS8652). A net8.0 application compiles the foreach.
     private const string ValidSignature = """
         public static bool IsCode(ReadOnlySpan<char> value) {
                 if (value.Length != 3) {
                     return false;
                 }
 
-                foreach (var character in value) {
+                for (var index = 0; index < value.Length; index++) {
+                    var character = value[index];
+
                     if (character < 'A' || character > 'Z') {
                         return false;
                     }

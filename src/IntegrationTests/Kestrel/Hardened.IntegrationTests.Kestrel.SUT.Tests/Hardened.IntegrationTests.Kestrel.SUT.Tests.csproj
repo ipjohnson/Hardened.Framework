@@ -1,16 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>$(HardenedTargetFramework)</TargetFramework>
+        <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
     </PropertyGroup>
 
     <!--
       The application is referenced so it is built before these tests and in the same
       configuration, and nothing else: its output runs as a process of its own, not loaded here.
+      It builds for HardenedTargetFramework rather than this project's framework, so its bin
+      directory is found by that name, which SignalTests reads from this metadata.
     -->
     <ItemGroup>
         <ProjectReference Include="..\Hardened.IntegrationTests.Kestrel.SUT\Hardened.IntegrationTests.Kestrel.SUT.csproj"
                           ReferenceOutputAssembly="false"/>
+        <AssemblyMetadata Include="Hardened.ApplicationTargetFramework" Value="$(HardenedTargetFramework)"/>
     </ItemGroup>
 
 </Project>

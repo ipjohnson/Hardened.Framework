@@ -5,7 +5,7 @@
       StreamTests.cs is the Kinesis fixture's test file unchanged, and the rung above links it.
     -->
     <PropertyGroup>
-        <TargetFramework>$(HardenedTargetFramework)</TargetFramework>
+        <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
     </PropertyGroup>
 
     <ItemGroup>

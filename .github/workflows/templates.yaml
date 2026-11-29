@@ -26,14 +26,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Both named explicitly rather than leaning on whatever SDK the runner image ships, which is
-      # what "both" used to mean here and moves without notice. 8.0.x is the floor the template
-      # pins; the .NET 11 preview is what global.json selects to pack the solution with, and
-      # what the net8.0 test assemblies would otherwise have no runtime under.
+      # All named explicitly rather than leaning on whatever SDK the runner image ships, which moves
+      # without notice. 8.0.x is the floor the template pins, and the runtime its scaffolded net8.0
+      # test projects run under. The .NET 11 preview is what global.json selects to pack the
+      # solution with. 10.0.x is the runtime of the repository's own test projects, which target
+      # net10.0; the script builds them with the solution, and the runner carries the same three as
+      # build-package so nothing here depends on the image for it.
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
             8.0.x
+            10.0.x
             11.0.100-preview.7.26381.103
 
       # The template pins net8.0 and its generated projects must build on the SDK a reader is

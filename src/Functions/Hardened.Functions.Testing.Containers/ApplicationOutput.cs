@@ -1,3 +1,5 @@
+using System.Reflection;
+
 namespace Hardened.Functions.Testing.Containers;
 
 /// <summary>
@@ -14,7 +16,9 @@ namespace Hardened.Functions.Testing.Containers;
 /// <para>
 /// The application is found beside the test project, by the layout every integration fixture in
 /// this repository uses: <c>Fixture/Application/bin/Configuration/net8.0</c> next to
-/// <c>Fixture/Application.Tests/bin/Configuration/net8.0</c>, same configuration on both sides.
+/// <c>Fixture/Application.Tests/bin/Configuration/net10.0</c>. The configuration is the same on
+/// both sides. The frameworks differ, so the application's is read from this assembly's
+/// <c>Hardened.ApplicationTargetFramework</c> metadata rather than from the test's own directory.
 /// </para>
 /// <para>
 /// The application must build with <c>UseAppHost=false</c>. An apphost is a native executable for
@@ -32,12 +36,17 @@ public static class ApplicationOutput
     {
         var testOutput = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
 
-        // bin/<Configuration>/net8.0 is three segments; the project directory is above them.
-        var framework = Path.GetFileName(testOutput);
+        // bin/<Configuration>/<framework> is three segments; the project directory is above them.
         var configuration = Path.GetFileName(Path.GetDirectoryName(testOutput)!);
         var fixtureDirectory = Path.GetFullPath(Path.Combine(testOutput, "..", "..", "..", ".."));
 
-        var output = Path.Combine(fixtureDirectory, projectName, "bin", configuration, framework);
+        var output = Path.Combine(
+            fixtureDirectory,
+            projectName,
+            "bin",
+            configuration,
+            ApplicationTargetFramework
+        );
         var assembly = Path.Combine(output, projectName + ".dll");
 
         if (!File.Exists(assembly))
@@ -51,4 +60,10 @@ public static class ApplicationOutput
 
         return output;
     }
+
+    private static string ApplicationTargetFramework { get; } =
+        typeof(ApplicationOutput)
+            .Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .Single(attribute => attribute.Key == "Hardened.ApplicationTargetFramework")
+            .Value!;
 }

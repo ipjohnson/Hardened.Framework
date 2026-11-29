@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>$(HardenedTargetFramework)</TargetFramework>
+        <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
         <Description>The container rung of the Google line: a fixture's build output in the image Cloud Run runs it in, and the Pub/Sub emulator that drives it, over the shared Testcontainers harness.</Description>
         <!--
           Not packable, for the reason Hardened.Functions.Testing.Containers is not: every consumer

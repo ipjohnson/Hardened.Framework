@@ -83,6 +83,28 @@
         <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="8.0.1" />
         <PackageVersion Include="Microsoft.Extensions.Options" Version="8.0.2" />
         <PackageVersion Include="Microsoft.Extensions.Primitives" Version="8.0.0" />
+    </ItemGroup>
+
+    <!--
+      The same packages on the 10.0 line for a project on HardenedTestTargetFramework.
+      DependencyModules ships a net10.0 asset group whose dependencies are Microsoft.Extensions
+      10.0.0, and a test project restores that group. The shipped projects it references carry the
+      8.0.x pins above one level nearer, so nearest-wins picks 8.0.x and the restore stops with
+      NU1605. Directory.Build.props references these from every test-framework project, which
+      makes these versions the nearest. 10.0.9 rather than 10.0.0 because Azure.Core 1.60.0, under
+      the Service Bus simulator projects, requires the two Abstractions at 10.0.9.
+
+      Item conditions are evaluated after every property, the project's own TargetFramework
+      included, so no shipped project sees these versions.
+    -->
+    <ItemGroup Label="Microsoft.Extensions on the test framework"
+               Condition="'$(TargetFramework)' == '$(HardenedTestTargetFramework)'">
+        <PackageVersion Update="Microsoft.Extensions.DependencyInjection" Version="10.0.9" />
+        <PackageVersion Update="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.9" />
+        <PackageVersion Update="Microsoft.Extensions.Logging.Abstractions" Version="10.0.9" />
+    </ItemGroup>
+
+    <ItemGroup Label="Microsoft.Extensions and BCL, continued">
         <!--
           Hardened.Requests.Jwt only. It brings Microsoft.IdentityModel.Tokens, .Logging and
           .Abstractions, Microsoft.Bcl.Cryptography and System.Formats.Asn1 10.x with it, which is why

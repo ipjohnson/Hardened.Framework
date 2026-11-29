@@ -92,14 +92,16 @@ another version. It prints a note when it skips them.
 ## AGENTS.md
 
 `AGENTS.md` holds the rules and traps for editing the repository. Its sections cover the layout, the
-commands, formatting with CSharpier, the two SDKs, the generators, the one request executor, the
+commands, formatting with CSharpier, the three .NETs, the generators, the one request executor, the
 Smithy CLI, the approved public API, the coverage gate, releasing, and the traps that catch
 contributors out. It ends with a list of the maintainer notes in `docs/design/`.
 
 ## Building and testing
 
 `global.json` pins the .NET 11 SDK `11.0.100-preview.7.26381.103`, which compiles every project. The
-tests target `net8.0`, so they also need the .NET 8 runtime.
+packages target `net8.0` and the tests target `net10.0`, so a test run also needs the .NET 10
+runtime. It needs the .NET 8 runtime as well, because one Kestrel test starts a `net8.0`
+application as a process of its own.
 
 The build also needs the Smithy CLI 1.73.0 on `PATH`, for the Smithy integration test. Without the
 CLI, the build fails with `HSMT010`. With another version, the build warns with `HSMT011`. A build

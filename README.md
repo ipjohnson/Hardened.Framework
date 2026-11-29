@@ -539,7 +539,8 @@ every package.
 ## Building from source
 
 `global.json` pins a .NET 11 preview SDK, because the repository contains C# `union` declarations.
-Every project targets `net8.0`, and the tests run on the .NET 8 runtime. Install both.
+Every package targets `net8.0`, and the tests target `net10.0`. Install the SDK, the .NET 10
+runtime and the .NET 8 runtime.
 
 ```bash
 dotnet build Hardened.slnx
