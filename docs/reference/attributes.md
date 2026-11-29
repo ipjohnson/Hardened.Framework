@@ -24,7 +24,7 @@ The build reads `[FromEnvironmentVariable]` and `[HideConfigurationField]` on a 
 
 ## Services
 
-The service attributes come from DependencyModules. Each one is in the namespace `DependencyModules.Runtime.Attributes`, in the package `DependencyModules.Runtime` 1.7.0. A project that references `Hardened.Shared.Runtime` needs no reference of its own to the package. [Registering services](/guide/services) covers each attribute.
+The service attributes come from DependencyModules. Each one is in the namespace `DependencyModules.Runtime.Attributes`, in the package `DependencyModules.Runtime` 1.9.0. A project that references `Hardened.Shared.Runtime` needs no reference of its own to the package. [Registering services](/guide/services) covers each attribute.
 
 | Attribute | Targets | What it does |
 |---|---|---|
@@ -258,7 +258,7 @@ The `[ModuleTest]` attributes come from DependencyModules. A test project refere
 
 `[KiotaTesting]` and `[RefitTesting]` take their targets from `TestClientRouteAttribute`. `[KestrelTesting]` and `[AspNetCoreTesting]` take theirs from `TestHostProviderAttribute`. `IAspNetCoreTestComposition` is in `Hardened.Web.AspNetCore.Testing`. `ITestClientRoute` is in `Hardened.Web.Testing`.
 
-The attributes in the next table come from DependencyModules. `Hardened.Shared.Testing` depends on `DependencyModules.Testing` 1.7.0. A test project references one of the three mock library packages itself. The `hardened-web` template's test project references `DependencyModules.NSubstitute`.
+The attributes in the next table come from DependencyModules. `Hardened.Shared.Testing` depends on `DependencyModules.Testing` 1.9.0. A test project references one of the three mock library packages itself. The `hardened-web` template's test project references `DependencyModules.NSubstitute`.
 
 | Attribute | Targets | Namespace and package | What it does | Page |
 |---|---|---|---|---|

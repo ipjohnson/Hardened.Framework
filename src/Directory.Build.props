@@ -154,7 +154,7 @@
       no-float rationale as ValidationModulesVersion.
     -->
     <PropertyGroup>
-        <DependencyModulesVersion Condition="'$(DependencyModulesVersion)' == ''">1.7.0</DependencyModulesVersion>
+        <DependencyModulesVersion Condition="'$(DependencyModulesVersion)' == ''">1.9.0</DependencyModulesVersion>
     </PropertyGroup>
 
     <!--
