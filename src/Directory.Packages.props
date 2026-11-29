@@ -211,10 +211,12 @@
       xunit.v3 4.x, never xunit 2.x. A test project's DependencyModules.xUnit4 brings v3, and
       referencing it alongside 2.x makes every Fact and Assert ambiguous.
 
-      A test project references xunit.v3.mtp-off rather than xunit.v3. xunit.v3 4.x brings
-      Microsoft.Testing.Platform v2, which refuses the VSTest `dotnet test` on the .NET 10 SDK and
-      later, and this repository builds with the .NET 11 SDK. mtp-off keeps VSTest, so the
-      runsettings, the Code Coverage collector and the coverage gate stay as they are.
+      Every test project runs on Microsoft.Testing.Platform v2, which global.json makes the
+      `dotnet test` runner. A test project on xUnit references xunit.v3.mtp-v2, and one on NUnit
+      references NUnit3TestAdapter 6.x with EnableNUnitRunner, the first line of the adapter built
+      on MTP v2; 5.x is on MTP v1. Microsoft.NET.Test.Sdk and xunit.runner.visualstudio are the
+      VSTest halves of the same and are gone. Coverage is the MTP extension of the collector,
+      Microsoft.Testing.Extensions.CodeCoverage, pinned to the version Microsoft.CodeCoverage was.
 
       xunit.v3.assert and xunit.v3.extensibility.core stay on 3.2.2. Only Hardened.Requests.Testing
       and Hardened.SourceGeneration.Testing reference them, and both ship: a floor of 3.2.2 lets a
@@ -227,8 +229,7 @@
     -->
     <ItemGroup Label="Testing">
         <PackageVersion Include="BenchmarkDotNet" Version="0.14.0" />
-        <PackageVersion Include="Microsoft.CodeCoverage" Version="18.9.0" />
-        <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+        <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.9.0" />
         <!--
           5.3.0 rather than 5.1.0 because DependencyModules.NSubstitute requires it, and a project
           using [Mock] pulls both - central package management turns that into a downgrade error
@@ -236,14 +237,13 @@
         -->
         <PackageVersion Include="NSubstitute" Version="5.3.0" />
         <PackageVersion Include="NUnit" Version="[4.2.2,5.0.0)" />
-        <PackageVersion Include="NUnit3TestAdapter" Version="4.6.0" />
+        <PackageVersion Include="NUnit3TestAdapter" Version="6.3.1" />
         <PackageVersion Include="PublicApiGenerator" Version="11.4.6" />
         <PackageVersion Include="SimpleFixture.NSubstitute" Version="4.0.0-RC191" />
         <PackageVersion Include="SimpleFixture.xUnit" Version="4.0.0-RC191" />
         <PackageVersion Include="Testcontainers" Version="4.14.0" />
         <PackageVersion Include="Testcontainers.DynamoDb" Version="4.14.0" />
-        <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.0" />
-        <PackageVersion Include="xunit.v3.mtp-off" Version="4.0.1" />
+        <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.1" />
         <PackageVersion Include="xunit.v3.assert" Version="3.2.2" />
         <PackageVersion Include="xunit.v3.extensibility.core" Version="3.2.2" />
     </ItemGroup>

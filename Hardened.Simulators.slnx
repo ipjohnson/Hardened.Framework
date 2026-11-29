@@ -2,11 +2,21 @@
   <!--
     The simulator tier: test projects that mount a fixture's build output into the image its cloud
     runs it in and drive it through that cloud's emulator. A solution of their own rather than a
-    trait inside Hardened.slnx, because `dotnet test - -filter` filters nothing on the pinned SDK
-    with xunit.v3 3.2.2 and xunit.runner.visualstudio 3.1.5: a trait filter ran every test, so the
-    coverage run would have started every emulator and the simulator step would have rerun the
-    suite. The fixtures and the applications they mount stay in Hardened.slnx; only the projects
-    that need Docker live here, one folder per cloud.
+    trait inside Hardened.slnx. The fixtures and the applications they mount stay in Hardened.slnx;
+    only the projects that need Docker live here, one folder per cloud.
+
+    On VSTest, `dotnet test - -filter` filtered nothing on the pinned SDK with xunit.v3 3.2.2 and
+    xunit.runner.visualstudio 3.1.5: a trait filter ran every test, so the coverage run would have
+    started every emulator and the simulator step would have rerun the suite.
+
+    On Microsoft.Testing.Platform, measured 2026-11-29 on the pinned SDK with xunit.v3.mtp-v2 4.0.1
+    and NUnit3TestAdapter 6.3.1, `- -filter` filters. A VSTest-syntax expression such as
+    `Category=Sim` or `FullyQualifiedName~Name` narrows xUnit and NUnit projects alike. A test
+    project the filter leaves with no test exits 8, and that fails the run unless
+    `- -ignore-exit-code 8` is passed. `- -filter-trait` is xUnit's own option, and an NUnit project
+    given it refuses it and exits 5, which fails the run. A
+    trait inside Hardened.slnx would now work with `- -ignore-exit-code 8`, at the cost of starting
+    every test application on both steps to find most have nothing to run. The split stays.
   -->
   <Folder Name="/Azure/">
     <Project Path="src/Clouds/Azure/IntegrationTests/Events/Hardened.IntegrationTests.AzureEvents.Host.Tests/Hardened.IntegrationTests.AzureEvents.Host.Tests.csproj" />

@@ -12,20 +12,22 @@ projects to filter.
 The one exception is `Hardened.Simulators.slnx`: the test projects that run a fixture inside a
 cloud's host image against its emulator live there and nowhere else, one folder per cloud. CI
 restores, builds and tests it as its own step after the coverage run. It is a second solution
-rather than a trait, because `dotnet test --filter` filters nothing on the pinned SDK with xunit.v3;
-a trait filter ran every test in both steps.
+rather than a trait. On VSTest, `dotnet test --filter` filtered nothing with xunit.v3, so a trait
+filter ran every test in both steps. On Microsoft.Testing.Platform it filters, but a test project the
+filter leaves empty exits 8 and fails the run; the note in `Hardened.Simulators.slnx` has the rest.
 
 The repository root holds the two solutions, `AGENTS.md`, `LICENSE`, `README.md`, and the two files
 a tool will only read from the directory it is invoked in: `global.json` and `nuget.config`. Every
 other build input lives below it. `src/Directory.Build.props` and `src/Directory.Packages.props`
 are found by walking up from each project, so they sit beside the projects they apply to; the
 `src/Clouds/*/Directory.Build.props` files import them with `GetPathOfFileAbove`. `build/` holds
-`coverage.runsettings`, `coverage-baseline.json`, `allocation-baseline.json` and `spectral.yaml`,
+`coverage.config`, `coverage-baseline.json`, `allocation-baseline.json` and `spectral.yaml`,
 each named on the command line by the workflow or gate script that reads it.
 
 **What a project gets without asking.** `src/Directory.Build.props` sets `ImplicitUsings`,
 `Nullable` and `IsPackable=false` for every project, and gives each project named `.Tests` the xUnit
-references; a test project on NUnit sets `HardenedTestRunner` to `NUnit`. A project names
+references; a test project on NUnit sets `HardenedTestRunner` to `NUnit`. Every project named
+`.Tests` or `.NUnitTests` is made an executable test project with the code coverage extension. A project names
 `$(HardenedTargetFramework)` rather than a framework, and a project that only hosts tests names
 `$(HardenedTestTargetFramework)`. A generator imports
 `src/SourceGenerators/SourceGenerator.props` after `CSharpAuthor.props`, and an MSBuild task imports
@@ -164,6 +166,58 @@ an installed 11.0.100 as a later patch of the preview, and the ubuntu-26.04 runn
 The preview bundles the 8.0.29 Native AOT packs, and GHSA-p3jp-9v83-76w9 covers that ILCompiler, so
 `src/Directory.Build.targets` moves a net8.0 `PublishAot` project to 8.0.34. Remove that override
 when the pin moves to an SDK that bundles 8.0.33 or later.
+
+## The test runner
+
+`global.json` sets `"test": { "runner": "Microsoft.Testing.Platform" }`, so `dotnet test` runs every
+test project as a Microsoft.Testing.Platform (MTP) application. VerificationGlue is an MTP
+executable, and this mode is what lets it run beside the xUnit and NUnit projects under one
+`dotnet test`. The mode comes from the `global.json` the current directory resolves to, so
+`dotnet test` run from outside the repository falls back to VSTest, which refuses these projects.
+
+**One VSTest project fails the whole run.** `dotnet test` refuses to start and names the project.
+A project named `.Tests` gets `xunit.v3.mtp-v2` from `src/Directory.Build.props`, and an NUnit
+project references `NUnit3TestAdapter` 6.x and sets `EnableNUnitRunner`. `Microsoft.NET.Test.Sdk`,
+`xunit.runner.visualstudio` and `xunit.v3.mtp-off` are the VSTest packages and have no place in a
+test project here. Without `Microsoft.NET.Test.Sdk`, `src/Directory.Build.props` sets `OutputType`
+and `IsTestProject` itself.
+
+**An option one runner does not know fails the run.** An MTP application refuses an option no
+extension of its own registered, and exits 5. `--xunit-diagnostics`, `--filter-trait`,
+`--report-xunit-*` and the rest of xUnit's options fail the two NUnit projects, so pass them with
+`--project` to an xUnit project. Every test project references the coverage extension for the same
+reason.
+
+```bash
+dotnet test --project src/Web/Hardened.Web.Runtime.Tests --filter "FullyQualifiedName~Routing"
+```
+
+`--filter` filters now, in both runners, but a project the filter leaves empty exits 8 and fails a
+solution run unless `--ignore-exit-code 8` is passed. The note in `Hardened.Simulators.slnx` has
+the measurements.
+
+**Coverage is one file per test project, merged by the collector's tool.** CI passes
+`--coverage --coverage-output-format cobertura --coverage-settings "$PWD/build/coverage.config"`,
+then `dotnet dotnet-coverage merge` folds the files into one before `reportgenerator` reads it.
+reportgenerator merging the per-project files itself read branch coverage lower on 36 assemblies,
+by up to 28.6 points, and the gate failed 17 floors on it. The extension and `dotnet-coverage` in `.config/dotnet-tools.json` move
+together. `build/coverage.config` sets two things VSTest did not need, and says why:
+`ExcludeAssembliesWithoutSources` is `None`, or the extension drops `Hardened.OpenApi.BuildTask`,
+and the `ModulePaths` include is anchored to the file name, or `None` instruments xunit too and the
+test applications abort.
+
+**A coverage run that aborts leaves instrumented assemblies in `bin`.** The extension rewrites each
+included DLL in place, keeps the original beside it as `.orig`, and puts it back when the
+application exits. An application that aborts does not, and every later run of it measures
+nothing. Delete `bin`, or move each `.orig` back over its DLL.
+
+**Neither CI check reads what `dotnet test` prints by default.** xUnit drops a test case whose
+unique ID repeats another and says so only as a diagnostic message, and `dotnet test` on MTP prints
+none of those. `src/xunit.runner.json` turns diagnostic messages on, `--diagnostic` writes each
+application's log, and the duplicate-ID step reads those logs. It first fails on an xUnit log
+without diagnostics, because that log would pass by saying nothing. The skipped-test step reads the
+run summary's `skipped:` line. A planted duplicate ran green with 26 of 27 tests run, and a planted
+`Skip` ran green, so these two steps are the only thing that catches either.
 
 ## Generators
 

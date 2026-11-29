@@ -103,7 +103,9 @@ def read_summary(path: pathlib.Path) -> dict[str, dict[str, float]]:
         sys.exit(
             f"No coverage summary at {path}.\n"
             "  Generate one with:\n"
-            '    reportgenerator -reports:"coverage/**/*.cobertura.xml" '
+            '    dotnet dotnet-coverage merge "coverage/*.cobertura.xml" '
+            "--output coverage-merged/Hardened.cobertura.xml --output-format cobertura\n"
+            '    reportgenerator -reports:"coverage-merged/Hardened.cobertura.xml" '
             '-targetdir:coverage-report -reporttypes:"JsonSummary"'
         )
 

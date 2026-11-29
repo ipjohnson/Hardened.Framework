@@ -3,6 +3,8 @@
     <PropertyGroup>
         <HardenedTestRunner>NUnit</HardenedTestRunner>
         <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
+        <!-- The adapter as a Microsoft.Testing.Platform application rather than a VSTest adapter. -->
+        <EnableNUnitRunner>true</EnableNUnitRunner>
     </PropertyGroup>
 
     <!--
@@ -11,7 +13,6 @@
         can hold it to that. xUnit's analyzers are not here because xUnit is not.
     -->
     <ItemGroup>
-        <PackageReference Include="Microsoft.NET.Test.Sdk"/>
         <PackageReference Include="NUnit"/>
         <PackageReference Include="NUnit3TestAdapter"/>
     </ItemGroup>
