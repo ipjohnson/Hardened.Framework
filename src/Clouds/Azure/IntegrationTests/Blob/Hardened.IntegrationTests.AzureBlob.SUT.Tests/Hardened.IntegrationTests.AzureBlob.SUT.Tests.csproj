@@ -6,7 +6,7 @@
       above links it.
     -->
     <PropertyGroup>
-        <TargetFramework>$(HardenedTargetFramework)</TargetFramework>
+        <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
     </PropertyGroup>
 
     <ItemGroup>

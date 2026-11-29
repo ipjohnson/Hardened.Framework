@@ -1,16 +1,26 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>$(HardenedTargetFramework)</TargetFramework>
+        <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
         <Description>The container rung of the function test ladder: an application's build output mounted into the host image a cloud runs it in, driven by that cloud's emulator, and observed through the container's own output.</Description>
         <!--
           Not packable yet. Every consumer today is a test project in this repository, and shipping
           it means a Shipped entry, a new EXPECTED in release.yaml and an approved surface. It
           becomes a package when a consumer outside the repository wants to run its own function in
-          a host image.
+          a host image, and moves to HardenedTargetFramework then. Until that day it targets what
+          its only consumers target.
         -->
         <IsPackable>false</IsPackable>
     </PropertyGroup>
+
+    <!--
+      The framework a fixture application builds for, which ApplicationOutput reads to find its
+      bin directory. It is not this assembly's framework: the tests run on net10.0 and the
+      applications they mount stay on net8.0.
+    -->
+    <ItemGroup>
+        <AssemblyMetadata Include="Hardened.ApplicationTargetFramework" Value="$(HardenedTargetFramework)" />
+    </ItemGroup>
 
     <!--
       Names no cloud and no Hardened runtime. What it knows is Docker: a network, a directory to

@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <HardenedTestRunner>NUnit</HardenedTestRunner>
-        <TargetFramework>$(HardenedTargetFramework)</TargetFramework>
+        <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
     </PropertyGroup>
 
     <!--

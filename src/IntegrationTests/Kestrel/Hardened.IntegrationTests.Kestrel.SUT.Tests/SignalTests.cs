@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using Xunit;
 
@@ -211,13 +212,18 @@ public sealed class SignalTests
         }
 
         /// <summary>
-        /// The application's build output, beside this project's in the same configuration.
+        /// The application's build output, beside this project's in the same configuration. The
+        /// application builds for a different framework from this project, named by the
+        /// <c>Hardened.ApplicationTargetFramework</c> metadata the project file stamps.
         /// </summary>
         private static string BuildOutput()
         {
             var testOutput = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
 
-            var framework = Path.GetFileName(testOutput);
+            var framework = typeof(SignalTests)
+                .Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .Single(attribute => attribute.Key == "Hardened.ApplicationTargetFramework")
+                .Value!;
             var configuration = Path.GetFileName(Path.GetDirectoryName(testOutput)!);
             var fixtures = Path.GetFullPath(Path.Combine(testOutput, "..", "..", "..", ".."));
 

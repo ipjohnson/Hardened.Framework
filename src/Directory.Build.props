@@ -60,11 +60,22 @@
       net472;net8.0 build tasks for one framework. Each project names the property instead, and a
       new target framework is an edit to this line.
 
+      Two of them. HardenedTargetFramework is net8.0, and every shipped assembly, application under
+      test and benchmark names it, because net8.0 is what a consumer of the packages is promised.
+      HardenedTestTargetFramework is net10.0, and every project that only hosts tests names it: the
+      .Tests and .NUnitTests projects, the simulator projects, and the unpacked Testing.Containers
+      libraries that only they reference. Tests are on net10.0 because VerificationGlue, which is
+      to replace xUnit here, targets net10.0 alone. A net10.0 test referencing a net8.0 project is
+      the ordinary direction, so the applications under test do not move with them. The Union
+      suite is the exception to both: its SUT is net11.0 for the C# 15 keyword, and its tests are
+      net11.0 to reference it.
+
       IsPackable is false unless a project says otherwise, and each package states true. A new
       project is not published by accident, and release.yaml can pack the solution.
     -->
     <PropertyGroup>
         <HardenedTargetFramework>net8.0</HardenedTargetFramework>
+        <HardenedTestTargetFramework>net10.0</HardenedTestTargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <IsPackable>false</IsPackable>
@@ -82,6 +93,22 @@
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <PackageReference Include="xunit.v3.mtp-off"/>
+    </ItemGroup>
+
+    <!--
+      Microsoft.Extensions at the versions DependencyModules' net10.0 assets require, for every
+      project on HardenedTestTargetFramework. Directory.Packages.props gives the versions and the
+      reason a direct reference is what it takes.
+
+      NU1510 is suppressed on these three alone. A project with the Microsoft.AspNetCore.App
+      framework reference already has them from the shared framework, so NuGet prunes the package
+      and reports the reference as unneeded. It is unneeded there and needed everywhere else, and
+      an item condition cannot see another item to tell the two apart.
+    -->
+    <ItemGroup Condition="'$(TargetFramework)' == '$(HardenedTestTargetFramework)'">
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" NoWarn="NU1510"/>
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" NoWarn="NU1510"/>
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" NoWarn="NU1510"/>
     </ItemGroup>
 
     <!--

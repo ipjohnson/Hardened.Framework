@@ -26,7 +26,8 @@ each named on the command line by the workflow or gate script that reads it.
 **What a project gets without asking.** `src/Directory.Build.props` sets `ImplicitUsings`,
 `Nullable` and `IsPackable=false` for every project, and gives each project named `.Tests` the xUnit
 references; a test project on NUnit sets `HardenedTestRunner` to `NUnit`. A project names
-`$(HardenedTargetFramework)` rather than a framework. A generator imports
+`$(HardenedTargetFramework)` rather than a framework, and a project that only hosts tests names
+`$(HardenedTestTargetFramework)`. A generator imports
 `src/SourceGenerators/SourceGenerator.props` after `CSharpAuthor.props`, and an MSBuild task imports
 `src/SourceGenerators/BuildTask.props`. A project file states only what is its own.
 
@@ -130,13 +131,31 @@ Blame skips the reformat commit through `.git-blame-ignore-revs`:
 git config blame.ignoreRevsFile .git-blame-ignore-revs
 ```
 
-## Two SDKs, and both are load-bearing
+## Three .NETs, and each is load-bearing
 
 `global.json` pins the build to a .NET 11 preview, which is the compiler that can read a C# 15
-`union`. Every project targets `net8.0` and every test assembly is framework-dependent on
-`Microsoft.NETCore.App` 8.0.0 with no `rollForward`, and the default policy does not cross a major
-version — so a machine with only the .NET 11 SDK compiles everything and then starts no test host
-at all. Install both.
+`union`. Install it, the .NET 10 runtime and the .NET 8 runtime.
+
+**Shipped assemblies target `net8.0`; tests run on `net10.0`.** `src/Directory.Build.props` holds
+both: `HardenedTargetFramework` is `net8.0` and is what every package, application under test,
+fixture and benchmark names, because that is what a consumer is promised.
+`HardenedTestTargetFramework` is `net10.0` and is what every project that only hosts tests names:
+the `.Tests` and `.NUnitTests` projects, the projects in `Hardened.Simulators.slnx`, and the two
+unpacked `Testing.Containers` libraries only they reference. The tests moved because
+VerificationGlue, which is to replace xUnit here, targets `net10.0` alone. The Union suite is the
+exception to both: its SUT and its tests are `net11.0` for the keyword.
+
+A test assembly is framework-dependent on `Microsoft.NETCore.App` 10.0.0 with no `rollForward`,
+and the default policy does not cross a major version, so a machine with only the .NET 11 SDK
+compiles everything and then starts no test host. The 8.0 runtime is still needed beside it:
+`SignalTests` starts the net8.0 Kestrel SUT as a process of its own. A test that finds a fixture's
+build output by path has to name the fixture's framework rather than its own; `ApplicationOutput`
+and `SignalTests` read it from `Hardened.ApplicationTargetFramework` assembly metadata.
+
+A test project restores DependencyModules' `net10.0` assets, which require `Microsoft.Extensions`
+10.0, while the shipped projects it references pin 8.0.x. `src/Directory.Packages.props` gives the
+test framework its own versions of those packages and `src/Directory.Build.props` references them
+from every test project, or the restore is NU1605.
 
 The preview is named exactly rather than as `11.0.x`. Keep it that way — a floating preview moves
 the SDK underneath a session. `rollForward` is `disable` for the same reason. `latestPatch` accepts
