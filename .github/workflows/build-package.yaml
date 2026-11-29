@@ -661,43 +661,70 @@ jobs:
       # Everything except the simulator tier, which is its own solution and runs in the step after
       # this one. A container test exercises code in another process, so it contributes nothing to
       # these numbers and would only hold the coverage run open while emulators start.
+      #
+      # Every test project is a Microsoft.Testing.Platform application (global.json). --coverage is
+      # the Microsoft.Testing.Extensions.CodeCoverage extension each one references, writing one
+      # Cobertura file per test project into ./coverage. --diagnostic writes each application's log
+      # into ./test-diagnostics, which is where the duplicate-ID check below reads xUnit's warnings:
+      # `dotnet test` does not print them.
       - name: Test with coverage
         run: |
           set -o pipefail
           dotnet test Hardened.slnx \
-            --no-build --configuration Release \
-            --settings build/coverage.runsettings \
-            --collect:"Code Coverage" \
-            --results-directory ./coverage \
+            --no-build --configuration Release --no-ansi --no-progress \
+            --coverage --coverage-output-format cobertura \
+            --coverage-settings "$PWD/build/coverage.config" \
+            --results-directory "$PWD/coverage" \
+            --diagnostic --diagnostic-verbosity Information \
+            --diagnostic-output-directory "$PWD/test-diagnostics" \
             | tee test-output.log
 
       # The simulator tier: a fixture's build output inside the image its cloud runs it in, driven
-      # by that cloud's emulator through Testcontainers. Its own solution, because a trait filter on
-      # `dotnet test` filters nothing on this SDK; see the note in Hardened.Simulators.slnx. Built
-      # here rather than with the main solution so the two builds cannot disagree about a fixture:
-      # the applications it mounts were built by the main build, in the same configuration, and
-      # only the test projects themselves are new. Docker is on the runner; a test that cannot reach
-      # it fails rather than skips, as every Docker test here does. The same skip checks below read
-      # this log too.
+      # by that cloud's emulator through Testcontainers. Its own solution rather than a filter on
+      # the main one; see the note in Hardened.Simulators.slnx. Built here rather than with the main
+      # solution so the two builds cannot disagree about a fixture: the applications it mounts were
+      # built by the main build, in the same configuration, and only the test projects themselves
+      # are new. Docker is on the runner; a test that cannot reach it fails rather than skips, as
+      # every Docker test here does. The same skip checks below read this log and its diagnostic
+      # logs too.
       - name: Simulators
         run: |
           set -o pipefail
           dotnet build Hardened.Simulators.slnx --no-restore --configuration Release -p:ContinuousIntegrationBuild=true
           dotnet test Hardened.Simulators.slnx \
-            --no-build --configuration Release \
+            --no-build --configuration Release --no-ansi --no-progress \
+            --diagnostic --diagnostic-verbosity Information \
+            --diagnostic-output-directory "$PWD/test-diagnostics" \
             | tee simulator-output.log
 
-      # xUnit drops test cases that share a unique ID, reporting it only as an
-      # informational line. A green run can therefore hide tests that never executed.
-      # Treat any such message as a build failure.
+      # xUnit drops test cases that share a unique ID, reporting it only as a diagnostic message.
+      # A green run can therefore hide tests that never executed. Treat any such message as a
+      # build failure.
+      #
+      # On Microsoft.Testing.Platform the message reaches only the test application's diagnostic
+      # log, and only when xUnit's diagnostic messages are on, which src/xunit.runner.json does. A
+      # log without them would pass this check by saying nothing, so the check first holds every
+      # xUnit log to the line diagnostics add to "Discovering:".
       - name: Fail if any test was silently skipped
         run: |
-          if grep -q "duplicate ID" test-output.log simulator-output.log; then
-            echo "::error::Test cases were silently skipped due to duplicate test-case IDs. Give the colliding test methods distinct names."
-            grep "duplicate ID" test-output.log simulator-output.log
+          set -euo pipefail
+          XUNIT_LOGS=$(grep -l "xUnit.net v3 In-Process Runner" test-diagnostics/*.diag || true)
+          if [ -z "$XUNIT_LOGS" ]; then
+            echo "::error::No xUnit diagnostic log in test-diagnostics, so duplicate IDs cannot be checked."
             exit 1
           fi
-          echo "No silently skipped tests."
+          BLIND=$(grep -L "Discovering: .*(method display = " $XUNIT_LOGS || true)
+          if [ -n "$BLIND" ]; then
+            echo "::error::xUnit diagnostic messages were off, so these logs cannot show a duplicate ID."
+            echo "$BLIND"
+            exit 1
+          fi
+          if grep -Eiq "duplicate (test case )?unique ID" $XUNIT_LOGS; then
+            echo "::error::Test cases were silently skipped due to duplicate test-case IDs. Give the colliding test methods distinct names."
+            grep -Ei -A8 "duplicate (test case )?unique ID" $XUNIT_LOGS
+            exit 1
+          fi
+          echo "No silently skipped tests in $(echo "$XUNIT_LOGS" | wc -l) xUnit logs."
 
       # The check above catches tests that vanish by accident. This one catches
       # tests that vanish on purpose: a Skip is a test the suite is not running,
@@ -710,11 +737,22 @@ jobs:
       # A repro pinned to a defect belongs in the same change as the fix, so it
       # runs. If a test genuinely cannot run here, delete it and open an issue -
       # a permanent Skip is a comment that costs a test run.
+      #
+      # It reads the run summary `dotnet test` prints on Microsoft.Testing.Platform, whose
+      # "skipped: N" line totals the run, and whose line per test project ends in
+      # [+passed/xfailed/?skipped]. A log with no summary fails too, because a check that finds
+      # no count is not a check that found zero.
       - name: Fail if any test skipped
         run: |
-          if grep -Eq "Skipped:[[:space:]]*[1-9]" test-output.log simulator-output.log; then
+          for log in test-output.log simulator-output.log; do
+            if ! grep -Eq "^[[:space:]]*skipped:[[:space:]]*[0-9]+" "$log"; then
+              echo "::error::$log has no 'skipped:' line in a run summary, so skipped tests cannot be counted."
+              exit 1
+            fi
+          done
+          if grep -Eq "^[[:space:]]*skipped:[[:space:]]*[1-9]" test-output.log simulator-output.log; then
             echo "::error::Tests skipped in CI. A skipped test is one the suite is not running - land the repro with its fix, or remove it."
-            grep -E "Skipped:[[:space:]]*[1-9]" test-output.log simulator-output.log
+            grep -E "/\?[1-9][0-9]*\]|^skipped " test-output.log simulator-output.log
             exit 1
           fi
           echo "Every test ran."
@@ -723,18 +761,25 @@ jobs:
         run: |
           dotnet tool install --global dotnet-reportgenerator-globaltool
           # +Hardened.* because this collector instruments everything loaded rather than only what
-          # a test project references, so xunit, RazorBlade and PublicApiGenerator all arrive in the
-          # report otherwise. Filtered here rather than in the runsettings: ModulePaths/Include did
-          # not restrict it, and a report-level filter does not depend on one collector's schema -
-          # which is the property being bought by this change in the first place.
+          # a test project references, so xunit, RazorBlade and PublicApiGenerator all arrived in the
+          # report while ModulePaths/Include in build/coverage.config matched every path. It is
+          # anchored to the file name now and restricts the collection; the report-level filter
+          # stays, because it does not depend on one collector's schema.
           #
           # Hardened.DependencyModules.SourceGenerator is excluded because it is not this
           # repository's code. It holds two files of its own - 148 lines - and compiles in the whole
           # of DependencyModules.SourceGenerator.Impl, 8,554 lines, via Compile Include. A floor on
           # that assembly is a floor on a sibling repository's source, moved by edits nobody here
           # made, and it says nothing about whether the 148 lines are tested.
+          #
+          # One Cobertura file per test project, merged first by the collector's own tool, which is
+          # what VSTest did before handing over a single file. reportgenerator merging the per-project
+          # files itself read branch coverage lower on 36 assemblies, by up to 28.6 points, for the
+          # same run, and the gate failed 17 floors. dotnet-coverage is pinned in .config/dotnet-tools.json to the extension's version.
+          dotnet dotnet-coverage merge "coverage/*.cobertura.xml" \
+            --output coverage-merged/Hardened.cobertura.xml --output-format cobertura
           reportgenerator \
-            -reports:"coverage/**/*.cobertura.xml" \
+            -reports:"coverage-merged/Hardened.cobertura.xml" \
             -targetdir:coverage-report \
             -assemblyfilters:"+Hardened.*;-Hardened.DependencyModules.SourceGenerator" \
             -reporttypes:"TextSummary;MarkdownSummaryGithub;Html;JsonSummary"
@@ -755,6 +800,14 @@ jobs:
         with:
           name: coverage-report
           path: coverage-report
+
+      # Each test application's diagnostic log, for a run where one failed or the duplicate-ID check
+      # did.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-diagnostics
+          path: test-diagnostics
 
       # The version comes from the step before the build, so each package matches the assemblies
       # it carries.

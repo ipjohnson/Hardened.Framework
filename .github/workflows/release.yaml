@@ -168,51 +168,78 @@ jobs:
 
       # Everything except the simulator tier, which is its own solution and runs in the step after
       # this one. A container test exercises code in another process, so it contributes nothing to
-      # these numbers and would only hold the coverage run open while emulators start.
+      # these numbers and would only hold the coverage run open while emulators start. The options
+      # are build-package.yaml's, and its comments say what each is for.
       - name: Test with coverage
         run: |
           set -o pipefail
           dotnet test Hardened.slnx \
-            --no-build --configuration Release \
-            --settings build/coverage.runsettings \
-            --collect:"Code Coverage" \
-            --results-directory ./coverage \
+            --no-build --configuration Release --no-ansi --no-progress \
+            --coverage --coverage-output-format cobertura \
+            --coverage-settings "$PWD/build/coverage.config" \
+            --results-directory "$PWD/coverage" \
+            --diagnostic --diagnostic-verbosity Information \
+            --diagnostic-output-directory "$PWD/test-diagnostics" \
             | tee test-output.log
 
       # The simulator tier: a fixture's build output inside the image its cloud runs it in, driven
-      # by that cloud's emulator through Testcontainers. Its own solution, because a trait filter on
-      # `dotnet test` filters nothing on this SDK; see the note in Hardened.Simulators.slnx. Built
-      # here rather than with the main solution so the two builds cannot disagree about a fixture:
-      # the applications it mounts were built by the main build, in the same configuration, and
-      # only the test projects themselves are new. Docker is on the runner; a test that cannot reach
-      # it fails rather than skips, as every Docker test here does. The same skip checks below read
-      # this log too.
+      # by that cloud's emulator through Testcontainers. Its own solution rather than a filter on
+      # the main one; see the note in Hardened.Simulators.slnx. Built here rather than with the main
+      # solution so the two builds cannot disagree about a fixture: the applications it mounts were
+      # built by the main build, in the same configuration, and only the test projects themselves
+      # are new. Docker is on the runner; a test that cannot reach it fails rather than skips, as
+      # every Docker test here does. The same skip checks below read this log and its diagnostic
+      # logs too.
       - name: Simulators
         run: |
           set -o pipefail
           dotnet build Hardened.Simulators.slnx --no-restore --configuration Release -p:ContinuousIntegrationBuild=true
           dotnet test Hardened.Simulators.slnx \
-            --no-build --configuration Release \
+            --no-build --configuration Release --no-ansi --no-progress \
+            --diagnostic --diagnostic-verbosity Information \
+            --diagnostic-output-directory "$PWD/test-diagnostics" \
             | tee simulator-output.log
 
+      # The same two checks as build-package.yaml, which says why each reads what it reads.
       - name: Fail if any test was silently skipped
         run: |
-          if grep -q "duplicate ID" test-output.log simulator-output.log; then
-            echo "::error::Test cases were silently skipped due to duplicate test-case IDs."
-            grep "duplicate ID" test-output.log simulator-output.log
+          set -euo pipefail
+          XUNIT_LOGS=$(grep -l "xUnit.net v3 In-Process Runner" test-diagnostics/*.diag || true)
+          if [ -z "$XUNIT_LOGS" ]; then
+            echo "::error::No xUnit diagnostic log in test-diagnostics, so duplicate IDs cannot be checked."
             exit 1
           fi
-          if grep -Eq "Skipped:[[:space:]]*[1-9]" test-output.log simulator-output.log; then
+          BLIND=$(grep -L "Discovering: .*(method display = " $XUNIT_LOGS || true)
+          if [ -n "$BLIND" ]; then
+            echo "::error::xUnit diagnostic messages were off, so these logs cannot show a duplicate ID."
+            echo "$BLIND"
+            exit 1
+          fi
+          if grep -Eiq "duplicate (test case )?unique ID" $XUNIT_LOGS; then
+            echo "::error::Test cases were silently skipped due to duplicate test-case IDs."
+            grep -Ei -A8 "duplicate (test case )?unique ID" $XUNIT_LOGS
+            exit 1
+          fi
+          for log in test-output.log simulator-output.log; do
+            if ! grep -Eq "^[[:space:]]*skipped:[[:space:]]*[0-9]+" "$log"; then
+              echo "::error::$log has no 'skipped:' line in a run summary, so skipped tests cannot be counted."
+              exit 1
+            fi
+          done
+          if grep -Eq "^[[:space:]]*skipped:[[:space:]]*[1-9]" test-output.log simulator-output.log; then
             echo "::error::Tests skipped in CI. A skipped test is one the suite is not running."
-            grep -E "Skipped:[[:space:]]*[1-9]" test-output.log simulator-output.log
+            grep -E "/\?[1-9][0-9]*\]|^skipped " test-output.log simulator-output.log
             exit 1
           fi
 
       - name: Coverage gate
         run: |
           dotnet tool install --global dotnet-reportgenerator-globaltool
+          dotnet tool restore
+          dotnet dotnet-coverage merge "coverage/*.cobertura.xml" \
+            --output coverage-merged/Hardened.cobertura.xml --output-format cobertura
           reportgenerator \
-            -reports:"coverage/**/*.cobertura.xml" \
+            -reports:"coverage-merged/Hardened.cobertura.xml" \
             -targetdir:coverage-report \
             -assemblyfilters:"+Hardened.*;-Hardened.DependencyModules.SourceGenerator" \
             -reporttypes:"TextSummary;MarkdownSummaryGithub;JsonSummary"

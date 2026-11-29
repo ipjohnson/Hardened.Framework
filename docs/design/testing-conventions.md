@@ -176,20 +176,22 @@ Each workstream owns a disjoint set of directories. Do not add tests to a projec
 workstream owns — see `TESTING-PLAN.md` §6 for the map.
 
 Every test project is already created and registered in the solution. If you find yourself editing
-`.sln`, `src/Directory.Build.props` or `build/coverage.runsettings`, stop: those are shared, and ten agents
+`.sln`, `src/Directory.Build.props` or `build/coverage.config`, stop: those are shared, and ten agents
 editing them conflict. `build/coverage-baseline.json` is the one shared file you are expected to touch,
 and only to raise your own assembly's floor.
 
 ## 12. xunit version, and the runner packages
 
-New test projects use **xunit.v3.mtp-off** 4.x, and reference `DependencyModules.xUnit4` for
-`[ModuleTest]`.
+New test projects use **xunit.v3.mtp-v2** 4.x, and reference `DependencyModules.xUnit4` for
+`[ModuleTest]`. A project named `.Tests` gets xunit.v3.mtp-v2 from `src/Directory.Build.props`
+without asking.
 
 Not a style preference. `DependencyModules.xUnit4` brings xunit.v3; referencing it alongside xunit
-2.9 makes every `Fact` and `Assert` ambiguous (CS0433). mtp-off, because xunit.v3 4.x brings
-Microsoft.Testing.Platform v2, which refuses the VSTest `dotnet test` on the .NET 10 SDK and later,
-and this repository builds with the .NET 11 SDK. mtp-off keeps VSTest, so the runsettings, the Code
-Coverage collector and the coverage gate stay as they are.
+2.9 makes every `Fact` and `Assert` ambiguous (CS0433). mtp-v2, because `global.json` runs
+`dotnet test` on Microsoft.Testing.Platform, and in that mode every test project has to be an MTP
+application. A project still on VSTest (`Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio`,
+`xunit.v3.mtp-off`) fails the whole run. An NUnit project is an MTP application through
+`NUnit3TestAdapter` 6.x with `<EnableNUnitRunner>true</EnableNUnitRunner>`.
 
 `Hardened.Requests.Testing` and `Hardened.SourceGeneration.Testing` ship, and compile against
 xunit.v3.assert and xunit.v3.extensibility.core 3.2.2. The tests here run them on 4.x. That floor
