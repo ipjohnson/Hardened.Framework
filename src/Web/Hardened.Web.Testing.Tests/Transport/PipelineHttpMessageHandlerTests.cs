@@ -28,6 +28,10 @@ public class PipelineHttpMessageHandlerTests
     [InlineData("/echo/path/a%25b", "/echo/path/a%b")]
     [InlineData("/echo/path/a%2Fb", "/echo/path/a%2Fb")]
     [InlineData("/echo/path/a%2fb", "/echo/path/a%2fb")]
+    [InlineData("/echo/path/a%252Fb", "/echo/path/a%2Fb")]
+    [InlineData("/echo/path/a%3Fb", "/echo/path/a?b")]
+    [InlineData("/echo/path/a%23b", "/echo/path/a#b")]
+    [InlineData("/echo/path/%FF", "/echo/path/%FF")]
     [InlineData("/echo/path/a+b", "/echo/path/a+b")]
     public async Task AnEncodedPathReachesThePipelineTheWayKestrelDecodesIt(
         string sent,

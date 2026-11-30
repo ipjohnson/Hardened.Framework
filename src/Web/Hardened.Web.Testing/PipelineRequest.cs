@@ -4,6 +4,7 @@ using Hardened.Requests.Abstract.Logging;
 using Hardened.Requests.Abstract.Metrics;
 using Hardened.Requests.Abstract.Middleware;
 using Hardened.Requests.Runtime.Execution;
+using Hardened.Requests.Runtime.Paths;
 using Hardened.Requests.Runtime.QueryString;
 using Hardened.Requests.Testing;
 using Hardened.Shared.Runtime.Diagnostics;
@@ -59,8 +60,8 @@ internal static class PipelineRequest
         // Decoded, because a transport hands one over decoded. Passing it through undecoded made
         // /events/%20 reach the handler as the literal three characters and match nothing, while
         // the same request over a socket decoded to whitespace and reached the validator. See
-        // RequestPathDecoder for the rule and where it was measured.
-        path = RequestPathDecoder.Decode(path);
+        // PathDecoder for the rule and where it was measured.
+        path = PathDecoder.Decode(path);
 
         credential?.ApplyTo(headers);
 

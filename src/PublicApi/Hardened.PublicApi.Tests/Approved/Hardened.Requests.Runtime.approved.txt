@@ -745,6 +745,14 @@ namespace Hardened.Requests.Runtime.Paging
         public static void FromEnvironment(Hardened.Shared.Runtime.Application.IHardenedEnvironment environment, Hardened.Requests.Runtime.Paging.PageTokenConfiguration configuration) { }
     }
 }
+namespace Hardened.Requests.Runtime.Paths
+{
+    public static class PathDecoder
+    {
+        public static string Decode(string path) { }
+        public static string DecodeLeavingPercentEncoded(string path) { }
+    }
+}
 namespace Hardened.Requests.Runtime.QueryString
 {
     public class EmptyQueryStringCollection : Hardened.Requests.Abstract.QueryString.IQueryStringCollection

@@ -116,7 +116,7 @@ records what happened when they met the code.
   a path per operation would describe routes the service does not serve. **The export says so now**
   under `031`, a warning naming the path, rather than leaving an unusable file to be discovered by
   whatever was pointed at it.
-- `RequestPathDecoder` documents `a%zz`, `a%` and `a%2` as left alone, and the socket probe
+- `PathDecoder` in `Hardened.Requests.Runtime` documents `a%zz`, `a%` and `a%2` as left alone, and the socket probe
   confirms Kestrel does the same. `System.Uri` will not carry those three, so they are asserted
   over a raw socket only; the handler is held to the rows an `HttpClient` can send.
 - The `.NET Framework` leg of the export task was built but not run: no Visual Studio here. It
