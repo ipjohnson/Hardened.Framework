@@ -2,7 +2,6 @@ using Hardened.Shared.Runtime.DependencyInjection;
 using Hardened.Shared.Testing.Attributes;
 using Hardened.Shared.Testing.Impl;
 using Hardened.Shared.Testing.Tests.Infrastructure;
-using Xunit;
 
 namespace Hardened.Shared.Testing.Tests.Attributes;
 
@@ -17,7 +16,7 @@ namespace Hardened.Shared.Testing.Tests.Attributes;
 /// in Bootstrap.cs. It is the one level a test cannot declare locally, which is exactly why it is
 /// declared once for the whole project rather than mocked.
 /// </remarks>
-public class EntryPointResolutionTests
+public partial class EntryPointResolutionTests
 {
     private class InheritsTheAssemblyEntryPoint
     {
@@ -33,52 +32,52 @@ public class EntryPointResolutionTests
         public void MethodWithItsOwnEntryPoint() { }
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMethodWithNoNearerDeclarationGetsTheAssemblyEntryPoint()
     {
         var method = typeof(InheritsTheAssemblyEntryPoint).GetMethod(
             nameof(InheritsTheAssemblyEntryPoint.Method)
         )!;
 
-        Assert.Equal(
-            typeof(AssemblyEntryPointModule),
+        Verify(
             method.GetTestAttribute<HardenedTestEntryPointAttribute>()?.EntryPoint
+                == typeof(AssemblyEntryPointModule)
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AClassEntryPointBeatsTheAssemblyEntryPoint()
     {
         var method = typeof(DeclaresAClassEntryPoint).GetMethod(
             nameof(DeclaresAClassEntryPoint.Method)
         )!;
 
-        Assert.Equal(
-            typeof(ClassEntryPointModule),
+        Verify(
             method.GetTestAttribute<HardenedTestEntryPointAttribute>()?.EntryPoint
+                == typeof(ClassEntryPointModule)
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMethodEntryPointBeatsBothTheClassAndTheAssembly()
     {
         var method = typeof(DeclaresAClassEntryPoint).GetMethod(
             nameof(DeclaresAClassEntryPoint.MethodWithItsOwnEntryPoint)
         )!;
 
-        Assert.Equal(
-            typeof(MethodEntryPointModule),
+        Verify(
             method.GetTestAttribute<HardenedTestEntryPointAttribute>()?.EntryPoint
+                == typeof(MethodEntryPointModule)
         );
     }
 
     /// <summary>
-    /// Lookup picks one. Module loading does not — <c>ModuleTestCase</c> asks every
+    /// Lookup picks one. Module loading does not — <c>ModuleTestComposition</c> asks every
     /// <c>IDependencyModuleProvider</c> in scope for its module and loads all of them, so a method
     /// entry point adds to the assembly's registrations rather than replacing them. The two rules
     /// read alike and are not, so both are pinned.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryDeclaredEntryPointIsStillVisibleToModuleLoading()
     {
         var method = typeof(DeclaresAClassEntryPoint).GetMethod(
@@ -90,16 +89,16 @@ public class EntryPointResolutionTests
             .Select(attribute => attribute.EntryPoint)
             .ToArray();
 
-        Assert.Contains(typeof(AssemblyEntryPointModule), entryPoints);
-        Assert.Contains(typeof(ClassEntryPointModule), entryPoints);
-        Assert.Contains(typeof(MethodEntryPointModule), entryPoints);
+        Verify(entryPoints.Contains(typeof(AssemblyEntryPointModule)));
+        Verify(entryPoints.Contains(typeof(ClassEntryPointModule)));
+        Verify(entryPoints.Contains(typeof(MethodEntryPointModule)));
     }
 
     /// <summary>
     /// GetTestAttributes walks widest scope first, the reverse of the single-attribute lookup. That
     /// is what makes an assembly-level hook run before a method-level one of the same order.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GetTestAttributesWalksWidestScopeFirst()
     {
         var method = typeof(DeclaresAClassEntryPoint).GetMethod(
@@ -111,39 +110,37 @@ public class EntryPointResolutionTests
             .Select(attribute => attribute.EntryPoint)
             .ToArray();
 
-        Assert.Equal(
-            new[]
-            {
+        Verify(
+            entryPoints.SequenceEqual([
                 typeof(AssemblyEntryPointModule),
                 typeof(ClassEntryPointModule),
                 typeof(MethodEntryPointModule),
-            },
-            entryPoints
+            ])
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void GetModuleLoadsTheDeclaredEntryPointFirstAndThenTheCoreModule()
     {
         var attribute = new HardenedTestEntryPointAttribute(typeof(AssemblyEntryPointModule));
 
         var modules = attribute.GetModule().GetModules().ToArray();
 
-        Assert.Collection(
-            modules,
-            module => Assert.IsType<AssemblyEntryPointModule>(module),
-            module => Assert.IsType<HardenedCoreModule>(module)
-        );
+        Verify(modules.Length == 2);
+        Verify(modules[0].GetType() == typeof(AssemblyEntryPointModule));
+        Verify(modules[1].GetType() == typeof(HardenedCoreModule));
     }
 
-    [Fact]
+    [VerifyTest]
     public void GetModuleBuildsANewEntryPointEachTimeItIsAsked()
     {
         var attribute = new HardenedTestEntryPointAttribute(typeof(AssemblyEntryPointModule));
 
-        Assert.NotSame(
-            attribute.GetModule().GetModules().First(),
-            attribute.GetModule().GetModules().First()
+        Verify(
+            !ReferenceEquals(
+                attribute.GetModule().GetModules().First(),
+                attribute.GetModule().GetModules().First()
+            )
         );
     }
 }

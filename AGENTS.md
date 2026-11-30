@@ -26,7 +26,8 @@ each named on the command line by the workflow or gate script that reads it.
 
 **What a project gets without asking.** `src/Directory.Build.props` sets `ImplicitUsings`,
 `Nullable` and `IsPackable=false` for every project, and gives each project named `.Tests` the xUnit
-references; a test project on NUnit sets `HardenedTestRunner` to `NUnit`. Every project named
+references; a test project on NUnit sets `HardenedTestRunner` to `NUnit`, and one on
+VerificationGlue sets it to `VerificationGlue`. Every project named
 `.Tests` or `.NUnitTests` is made an executable test project with the code coverage extension. A project names
 `$(HardenedTargetFramework)` rather than a framework, and a project that only hosts tests names
 `$(HardenedTestTargetFramework)`. A generator imports
@@ -182,19 +183,40 @@ project references `NUnit3TestAdapter` 6.x and sets `EnableNUnitRunner`. `Micros
 test project here. Without `Microsoft.NET.Test.Sdk`, `src/Directory.Build.props` sets `OutputType`
 and `IsTestProject` itself.
 
+**VerificationGlue is an opt-in, one project at a time.** A project that sets `HardenedTestRunner`
+to `VerificationGlue` gets `VerificationGlue.Tests` and its usings instead of `xunit.v3.mtp-v2`,
+and references `DependencyModules.Testing` rather than `DependencyModules.xUnit4` and a mock
+support package. `Hardened.Shared.Testing.Tests` is the first. `VerificationGlue.Tests`
+0.6.0-preview.1 runs on a Microsoft.Testing.Platform 3 preview that only the dnceng `test-tools`
+feed serves, which is why `nuget.config` has that feed, mapped to `Microsoft.Testing.*`. MTP 3 and
+xunit.v3's MTP 2 cannot share a project. Three things catch a migration out:
+
+- VerificationGlue.Tests adds a global alias that binds a bare `[Mock]` to its own attribute. A
+  parameter that DependencyModules' `TestParameterResolver` reads, rather than a `[VerifyTest]`,
+  has to name `DependencyModules.Testing.Attributes.MockAttribute` explicitly, or it gets the real
+  service.
+- VerificationGlue's generator cannot see a type another generator writes, such as a configuration
+  model's `IOrdersOptions`, and copies its name into its own generated code as written. Name such a
+  parameter type from `global::`.
+- Every test runs in parallel, the tests of one class included. A test that replaces process-wide
+  state goes in a `[ScheduleGroup]` of its own, with `[RunAfter("default")]` when nothing else may
+  run beside it.
+
 **An option one runner does not know fails the run.** An MTP application refuses an option no
 extension of its own registered, and exits 5. `--xunit-diagnostics`, `--filter-trait`,
-`--report-xunit-*` and the rest of xUnit's options fail the two NUnit projects, so pass them with
-`--project` to an xUnit project. Every test project references the coverage extension for the same
-reason.
+`--report-xunit-*` and the rest of xUnit's options fail the two NUnit projects and the
+VerificationGlue ones, so pass them with `--project` to an xUnit project. Every test project
+references the coverage extension for the same reason.
 
 ```bash
 dotnet test --project src/Web/Hardened.Web.Runtime.Tests --filter "FullyQualifiedName~Routing"
 ```
 
-`--filter` filters now, in both runners, but a project the filter leaves empty exits 8 and fails a
-solution run unless `--ignore-exit-code 8` is passed. The note in `Hardened.Simulators.slnx` has
-the measurements.
+`--filter` filters now, in xUnit and NUnit, but a project the filter leaves empty exits 8 and fails
+a solution run unless `--ignore-exit-code 8` is passed. The note in `Hardened.Simulators.slnx` has
+the measurements. A VerificationGlue project does not know `--filter` and exits 5, so a filtered
+run of `Hardened.slnx` fails on it. Its own option is `--vg-filter "name:*Retry*"`, passed with
+`--project`.
 
 **Coverage is one file per test project, merged by the collector's tool.** CI passes
 `--coverage --coverage-output-format cobertura --coverage-settings "$PWD/build/coverage.config"`,
@@ -217,7 +239,9 @@ none of those. `src/xunit.runner.json` turns diagnostic messages on, `--diagnost
 application's log, and the duplicate-ID step reads those logs. It first fails on an xUnit log
 without diagnostics, because that log would pass by saying nothing. The skipped-test step reads the
 run summary's `skipped:` line. A planted duplicate ran green with 26 of 27 tests run, and a planted
-`Skip` ran green, so these two steps are the only thing that catches either.
+`Skip` ran green, so these two steps are the only thing that catches either. A VerificationGlue
+project needs neither: a repeated test ID is `VGT0001`, a build error, two identical `[Row]`s both
+run with the second ID ending `#2`, and there is no `Skip`.
 
 ## Generators
 

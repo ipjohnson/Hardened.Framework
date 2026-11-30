@@ -225,6 +225,11 @@
       NUnit is the range DependencyModules.NUnit declares. It resolves to 4.2.2 for the two NUnit
       test projects.
 
+      VerificationGlue.Tests is the runner of a project that sets HardenedTestRunner to
+      VerificationGlue. It runs on a Microsoft.Testing.Platform 3 preview, which nuget.config
+      restores from the test-tools feed, so it cannot share a project with xunit.v3. It brings
+      VerificationGlue and VerificationGlue.Mocks at its own version.
+
       Testcontainers.DynamoDb is pinned, was "4.*". Same reproducibility argument as AWSSDK.
     -->
     <ItemGroup Label="Testing">
@@ -243,6 +248,7 @@
         <PackageVersion Include="SimpleFixture.xUnit" Version="4.0.0-RC191" />
         <PackageVersion Include="Testcontainers" Version="4.14.0" />
         <PackageVersion Include="Testcontainers.DynamoDb" Version="4.14.0" />
+        <PackageVersion Include="VerificationGlue.Tests" Version="0.6.0-preview.1" />
         <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.1" />
         <PackageVersion Include="xunit.v3.assert" Version="3.2.2" />
         <PackageVersion Include="xunit.v3.extensibility.core" Version="3.2.2" />

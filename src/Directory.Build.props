@@ -99,16 +99,36 @@
     <!--
       The test runner, for every project named .Tests. An item condition is evaluated after every
       property, the project's own included, so a test project on NUnit sets HardenedTestRunner to
-      NUnit and brings its own references.
+      NUnit and brings its own references, and one on VerificationGlue sets it to VerificationGlue.
 
       xunit.v3.mtp-v2 rather than xunit.v3, which is the same package under a name that does not
       say which platform it brings. xunit.runner.json turns on diagnostic messages, which is what
       writes a test case rejected for a duplicate unique ID into the diagnostic log CI reads.
     -->
-    <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests')) And '$(HardenedTestRunner)' != 'NUnit'">
+    <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests')) And '$(HardenedTestRunner)' != 'NUnit' And '$(HardenedTestRunner)' != 'VerificationGlue'">
         <PackageReference Include="xunit.v3.mtp-v2"/>
         <Content Include="$(MSBuildThisFileDirectory)xunit.runner.json"
                  Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    </ItemGroup>
+
+    <!--
+      VerificationGlue.Tests, for a project that sets HardenedTestRunner to VerificationGlue. The
+      projects move to it one at a time, so it is an opt-in rather than the default.
+
+      It brings VerificationGlue and VerificationGlue.Mocks, and its build props make the project an
+      MTP application. It runs on a Microsoft.Testing.Platform 3 preview and xunit.v3 on 2.x, so the
+      xUnit group above leaves such a project out. Such a project takes DependencyModules.Testing
+      for [Mock] and the module attributes, and no DependencyModules.xUnit4 or mock support package:
+      VerificationGlue builds each test's container through ModuleTestComposition and makes every
+      [Mock] parameter a VerificationGlue mock.
+
+      There is no xunit.runner.json to carry. A repeated test ID is VGT0001, a build error, rather
+      than a test dropped at discovery.
+    -->
+    <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests')) And '$(HardenedTestRunner)' == 'VerificationGlue'">
+        <PackageReference Include="VerificationGlue.Tests"/>
+        <Using Include="VerificationGlue.Tests"/>
+        <Using Include="VerificationGlue.VerifySyntax" Static="true"/>
     </ItemGroup>
 
     <!--

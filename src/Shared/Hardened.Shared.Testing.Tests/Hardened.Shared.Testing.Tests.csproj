@@ -2,23 +2,15 @@
 
     <PropertyGroup>
         <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
+        <HardenedTestRunner>VerificationGlue</HardenedTestRunner>
     </PropertyGroup>
 
     <ItemGroup>
+        <!-- Brings DependencyModules.Testing, which is what [Mock] and the module attributes need. -->
         <ProjectReference Include="..\Hardened.Shared.Testing\Hardened.Shared.Testing.csproj"/>
         <!-- OrdersLibrary is a generated library module with a configuration model, as a consumer's is. -->
         <ProjectReference Include="..\..\SourceGenerators\Hardened.Library.SourceGenerator\Hardened.Library.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
         <ProjectReference Include="..\..\SourceGenerators\Hardened.DependencyModules.SourceGenerator\Hardened.DependencyModules.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
-          <!-- [ModuleTest] and the running-test seam, for xunit.v3 4.x. -->
-      <ProjectReference Include="$(DependencyModulesRoot)\src\DependencyModules.xUnit4\DependencyModules.xUnit4.csproj"
-                        Condition="'$(UseLocalDependencyModules)' == 'true'"/>
-      <PackageReference Include="DependencyModules.xUnit4"
-                        Condition="'$(UseLocalDependencyModules)' != 'true'"/>
-        <!-- The mock library behind [Mock]: [NSubstituteSupport] in Bootstrap.cs, and NSubstitute with it. -->
-        <ProjectReference Include="$(DependencyModulesRoot)\src\DependencyModules.NSubstitute\DependencyModules.NSubstitute.csproj"
-                          Condition="'$(UseLocalDependencyModules)' == 'true'"/>
-        <PackageReference Include="DependencyModules.NSubstitute"
-                          Condition="'$(UseLocalDependencyModules)' != 'true'"/>
     </ItemGroup>
 
 </Project>

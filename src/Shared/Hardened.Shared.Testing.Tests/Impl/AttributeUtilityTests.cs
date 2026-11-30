@@ -1,13 +1,12 @@
 using System.Reflection;
 using Hardened.Shared.Testing.Impl;
-using Xunit;
 
 [assembly: Hardened.Shared.Testing.Tests.Impl.AttributeUtilityTests.Scoped("assembly")]
 
 namespace Hardened.Shared.Testing.Tests.Impl;
 
 /// <summary>
-/// The reflection walk that feeds the attribute stack behind <c>[ModuleTest]</c>.
+/// The reflection walk that feeds the attribute stack behind a Hardened test's container.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -25,7 +24,7 @@ namespace Hardened.Shared.Testing.Tests.Impl;
 /// anywhere.
 /// </para>
 /// </remarks>
-public class AttributeUtilityTests
+public partial class AttributeUtilityTests
 {
     [AttributeUsage(
         AttributeTargets.Assembly
@@ -77,101 +76,96 @@ public class AttributeUtilityTests
 
     #region GetTestAttribute — narrowest wins
 
-    [Fact]
+    [VerifyTest]
     public void AMethodPrefersItsOwnDeclaration()
     {
-        Assert.Equal(
-            "method",
+        Verify(
             MethodOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodOnly))
                 .GetTestAttribute<ScopedAttribute>()!
-                .Scope
+                .Scope == "method"
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMethodFallsBackToItsClass()
     {
-        Assert.Equal(
-            "class",
+        Verify(
             MethodOf(typeof(DecoratedClass), nameof(DecoratedClass.ClassOnly))
                 .GetTestAttribute<ScopedAttribute>()!
-                .Scope
+                .Scope == "class"
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMethodFallsBackToTheAssembly()
     {
-        Assert.Equal(
-            "assembly",
+        Verify(
             MethodOf(typeof(PlainClass), nameof(PlainClass.AssemblyOnly))
                 .GetTestAttribute<ScopedAttribute>()!
-                .Scope
+                .Scope == "assembly"
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAttributeDeclaredNowhereIsNull()
     {
-        Assert.Null(
+        Verify(
             MethodOf(typeof(PlainClass), nameof(PlainClass.NoneAnywhere))
                 .GetTestAttribute<UnrelatedAttribute>()
+                is null
         );
     }
 
     /// <summary>
     /// The parameter is narrower than the method it is on.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterPrefersItsOwnDeclaration()
     {
-        Assert.Equal(
-            "parameter",
+        Verify(
             ParameterOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodDeclares))
                 .GetTestAttribute<ScopedAttribute>()!
-                .Scope
+                .Scope == "parameter"
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AParameterFallsBackToItsMethod()
     {
-        Assert.Equal(
-            "method",
+        Verify(
             ParameterOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodOnly))
                 .GetTestAttribute<ScopedAttribute>()!
-                .Scope
+                .Scope == "method"
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AParameterFallsBackToItsClass()
     {
-        Assert.Equal(
-            "class",
+        Verify(
             ParameterOf(typeof(DecoratedClass), nameof(DecoratedClass.ClassOnly))
                 .GetTestAttribute<ScopedAttribute>()!
-                .Scope
+                .Scope == "class"
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AParameterFallsBackToTheAssembly()
     {
-        Assert.Equal(
-            "assembly",
+        Verify(
             ParameterOf(typeof(PlainClass), nameof(PlainClass.AssemblyOnly))
                 .GetTestAttribute<ScopedAttribute>()!
-                .Scope
+                .Scope == "assembly"
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AParameterAttributeDeclaredNowhereIsNull()
     {
-        Assert.Null(
+        Verify(
             ParameterOf(typeof(PlainClass), nameof(PlainClass.NoneAnywhere))
                 .GetTestAttribute<UnrelatedAttribute>()
+                is null
         );
     }
 
@@ -183,7 +177,7 @@ public class AttributeUtilityTests
     /// Every scope, not the first that matches. A method-level attribute does not suppress the
     /// class's — that is what lets a class declare a shared mock and a method add one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryScopeContributesToAMethodsAttributes()
     {
         var scopes = MethodOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodOnly))
@@ -191,7 +185,7 @@ public class AttributeUtilityTests
             .Select(attribute => attribute.Scope)
             .ToArray();
 
-        Assert.Equal(["assembly", "class", "method"], scopes);
+        Verify(scopes.SequenceEqual(["assembly", "class", "method"]));
     }
 
     /// <summary>
@@ -199,7 +193,7 @@ public class AttributeUtilityTests
     /// declaration; this one lists the widest first. Whatever consumes the list decides which end
     /// wins, and it has to know which end it is being handed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheAccumulatedOrderIsWidestFirst()
     {
         var scopes = ParameterOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodDeclares))
@@ -207,18 +201,17 @@ public class AttributeUtilityTests
             .Select(attribute => attribute.Scope)
             .ToArray();
 
-        Assert.Equal(["assembly", "class", "method", "parameter"], scopes);
+        Verify(scopes.SequenceEqual(["assembly", "class", "method", "parameter"]));
 
         // The single-attribute lookup answers with the last of these, not the first.
-        Assert.Equal(
-            scopes[^1],
+        Verify(
             ParameterOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodDeclares))
                 .GetTestAttribute<ScopedAttribute>()!
-                .Scope
+                .Scope == scopes[^1]
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AParameterWithNoDeclarationStillCollectsTheWiderScopes()
     {
         var scopes = ParameterOf(typeof(DecoratedClass), nameof(DecoratedClass.ClassOnly))
@@ -226,31 +219,33 @@ public class AttributeUtilityTests
             .Select(attribute => attribute.Scope)
             .ToArray();
 
-        Assert.Equal(["assembly", "class"], scopes);
+        Verify(scopes.SequenceEqual(["assembly", "class"]));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMethodOnAnUndecoratedClassStillCollectsTheAssembly()
     {
-        Assert.Equal(
-            ["assembly"],
+        Verify(
             MethodOf(typeof(PlainClass), nameof(PlainClass.AssemblyOnly))
                 .GetTestAttributes<ScopedAttribute>()
                 .Select(attribute => attribute.Scope)
+                .SequenceEqual(["assembly"])
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAttributeDeclaredNowhereCollectsNothing()
     {
-        Assert.Empty(
-            MethodOf(typeof(PlainClass), nameof(PlainClass.NoneAnywhere))
+        Verify(
+            !MethodOf(typeof(PlainClass), nameof(PlainClass.NoneAnywhere))
                 .GetTestAttributes<UnrelatedAttribute>()
+                .Any()
         );
 
-        Assert.Empty(
-            ParameterOf(typeof(PlainClass), nameof(PlainClass.NoneAnywhere))
+        Verify(
+            !ParameterOf(typeof(PlainClass), nameof(PlainClass.NoneAnywhere))
                 .GetTestAttributes<UnrelatedAttribute>()
+                .Any()
         );
     }
 
@@ -258,12 +253,13 @@ public class AttributeUtilityTests
     /// Only the requested type. An unrelated attribute in the same scope must not be returned as
     /// one — <c>OfType</c> and the <c>is T</c> filter are what keep the two families honest.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnrelatedAttributeInTheSameScopeIsIgnored()
     {
-        Assert.Empty(
-            MethodOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodOnly))
+        Verify(
+            !MethodOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodOnly))
                 .GetTestAttributes<UnrelatedAttribute>()
+                .Any()
         );
     }
 
