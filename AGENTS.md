@@ -205,8 +205,8 @@ xunit.v3's MTP 2 cannot share a project. Three things catch a migration out:
 **An option one runner does not know fails the run.** An MTP application refuses an option no
 extension of its own registered, and exits 5. `--xunit-diagnostics`, `--filter-trait`,
 `--report-xunit-*` and the rest of xUnit's options fail the two NUnit projects and the
-VerificationGlue ones, so pass them with `--project` to an xUnit project. Every test project references the coverage extension for the same
-reason.
+VerificationGlue ones, so pass them with `--project` to an xUnit project. Every test project
+references the coverage extension for the same reason.
 
 ```bash
 dotnet test --project src/Web/Hardened.Web.Runtime.Tests --filter "FullyQualifiedName~Routing"
