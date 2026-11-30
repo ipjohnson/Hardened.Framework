@@ -17,12 +17,11 @@ namespace Hardened.Aws.Lambda.Sns;
 /// </remarks>
 [DependencyModule]
 [LambdaRuntimeModule]
+[ImportServices(typeof(BatchFilterServiceCollectionExtensions))]
 public partial class SnsModule : IServiceCollectionConfiguration
 {
     public void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<IPayloadAdapter, SnsAdapter>();
-
-        services.AddBatchExecutionFilter();
     }
 }

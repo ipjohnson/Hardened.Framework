@@ -8,6 +8,7 @@ namespace Hardened.Gcp.CloudRun.Eventarc
         public Hardened.Gcp.CloudRun.Runtime.Execution.CloudRunTriggerRequest? Unwrap(Hardened.Requests.Abstract.Execution.IExecutionRequest request, Hardened.Gcp.CloudRun.Runtime.Envelopes.TriggerPayload payload) { }
     }
     [DependencyModules.Runtime.Attributes.DependencyModule]
+    [DependencyModules.Runtime.Attributes.ImportServices(typeof(Hardened.Requests.Runtime.Filters.BatchFilterServiceCollectionExtensions))]
     [Hardened.Gcp.CloudRun.Runtime.CloudRunRuntime]
     public class EventarcModule : DependencyModules.Runtime.Interfaces.IDependencyModule, DependencyModules.Runtime.Interfaces.IServiceCollectionConfiguration
     {

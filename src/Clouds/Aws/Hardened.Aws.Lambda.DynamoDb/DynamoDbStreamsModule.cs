@@ -27,6 +27,7 @@ namespace Hardened.Aws.Lambda.DynamoDb;
 /// </remarks>
 [DependencyModule]
 [LambdaRuntimeModule]
+[ImportServices(typeof(BatchFilterServiceCollectionExtensions))]
 public partial class DynamoDbStreamsModule : IServiceCollectionConfiguration
 {
     /// <summary>
@@ -44,8 +45,6 @@ public partial class DynamoDbStreamsModule : IServiceCollectionConfiguration
         services.AddSingleton<IPayloadAdapter>(
             new DynamoDbAdapter(ReportBatchItemFailures ?? false)
         );
-
-        services.AddBatchExecutionFilter();
     }
 
     /// <summary>

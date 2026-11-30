@@ -18,6 +18,7 @@ namespace Hardened.Azure.Functions.EventHubs;
 /// </remarks>
 [DependencyModule]
 [FunctionsRuntimeModule]
+[ImportServices(typeof(BatchFilterServiceCollectionExtensions))]
 public partial class EventHubsModule : IServiceCollectionConfiguration
 {
     /// <summary>
@@ -53,8 +54,6 @@ public partial class EventHubsModule : IServiceCollectionConfiguration
     public void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<ITriggerAdapter>(new EventHubsAdapter());
-
-        services.AddBatchExecutionFilter();
     }
 
     /// <summary>By type alone, so applying the module twice loads one adapter.</summary>

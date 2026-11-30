@@ -27,6 +27,7 @@ namespace Hardened.Azure.Functions.CosmosDb;
 /// </remarks>
 [DependencyModule]
 [FunctionsRuntimeModule]
+[ImportServices(typeof(BatchFilterServiceCollectionExtensions))]
 public partial class CosmosDbModule : IServiceCollectionConfiguration
 {
     /// <summary>The database every <c>[Change]</c> handler's container lives in. Required.</summary>
@@ -62,8 +63,6 @@ public partial class CosmosDbModule : IServiceCollectionConfiguration
     public void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<ITriggerAdapter>(new CosmosDbAdapter());
-
-        services.AddBatchExecutionFilter();
     }
 
     /// <summary>By type alone, so applying the module twice loads one adapter.</summary>

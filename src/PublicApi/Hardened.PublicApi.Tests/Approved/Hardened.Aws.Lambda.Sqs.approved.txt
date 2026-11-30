@@ -12,6 +12,7 @@ namespace Hardened.Aws.Lambda.Sqs
         public System.Threading.Tasks.ValueTask WriteResponse(Hardened.Requests.Abstract.Execution.IExecutionContext context, System.IO.Stream output) { }
     }
     [DependencyModules.Runtime.Attributes.DependencyModule]
+    [DependencyModules.Runtime.Attributes.ImportServices(typeof(Hardened.Requests.Runtime.Filters.BatchFilterServiceCollectionExtensions))]
     [Hardened.Aws.Lambda.Runtime.Modules.LambdaRuntimeModule]
     public class SqsModule : DependencyModules.Runtime.Interfaces.IDependencyModule, DependencyModules.Runtime.Interfaces.IServiceCollectionConfiguration
     {

@@ -17,15 +17,14 @@ namespace Hardened.Azure.Functions.Timer;
 /// </remarks>
 [DependencyModule]
 [FunctionsRuntimeModule]
+// A timer is never a batch, but the neutral test delivery always is, and the filter is what forks
+// it per message; it passes an unbatched request straight through.
+[ImportServices(typeof(BatchFilterServiceCollectionExtensions))]
 public partial class TimerModule : IServiceCollectionConfiguration
 {
     public void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<ITriggerAdapter>(new TimerAdapter());
-
-        // A timer is never a batch, but the neutral test delivery always is, and the filter is
-        // what forks it per message; it passes an unbatched request straight through.
-        services.AddBatchExecutionFilter();
     }
 
     public override bool Equals(object? obj) => obj is TimerModule;

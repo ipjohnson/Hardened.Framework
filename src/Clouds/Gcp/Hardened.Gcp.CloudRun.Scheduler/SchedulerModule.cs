@@ -17,6 +17,9 @@ namespace Hardened.Gcp.CloudRun.Scheduler;
 /// </remarks>
 [DependencyModule]
 [CloudRunRuntime]
+// For the neutral test delivery, which sends every trigger as a batch; a schedule fires once, and
+// a fork carrying one item passes straight through.
+[ImportServices(typeof(BatchFilterServiceCollectionExtensions))]
 public partial class SchedulerModule : IServiceCollectionConfiguration
 {
     /// <summary>
@@ -34,10 +37,6 @@ public partial class SchedulerModule : IServiceCollectionConfiguration
         services.AddSingleton<ITriggerEnvelope>(
             new SchedulerEnvelope(Prefix ?? SchedulerEnvelope.DefaultPrefix)
         );
-
-        // For the neutral test delivery, which sends every trigger as a batch; a schedule fires
-        // once, and a fork carrying one item passes straight through.
-        services.AddBatchExecutionFilter();
     }
 
     /// <summary>

@@ -26,9 +26,12 @@ public static class BatchFilterServiceCollectionExtensions
     /// request.
     /// </para>
     /// <para>
-    /// Safe to call more than once, which matters because every batched transport's module calls
-    /// it. A second copy in the chain sits inside the first one's forks, and a fork carries a single
-    /// item rather than a batch, so it passes straight through.
+    /// Every batched transport's module imports this with
+    /// <c>[ImportServices(typeof(BatchFilterServiceCollectionExtensions))]</c> rather than calling
+    /// it from <c>ConfigureServices</c>. DependencyModules runs an imported method once per load
+    /// operation however many modules import it, so an application with several batched triggers
+    /// gets one filter in each handler's chain. Each direct call adds another provider, so a new
+    /// module imports the method too.
     /// </para>
     /// </remarks>
     public static IServiceCollection AddBatchExecutionFilter(this IServiceCollection services) =>

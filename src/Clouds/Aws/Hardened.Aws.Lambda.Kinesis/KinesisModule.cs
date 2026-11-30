@@ -29,6 +29,7 @@ namespace Hardened.Aws.Lambda.Kinesis;
 /// </remarks>
 [DependencyModule]
 [LambdaRuntimeModule]
+[ImportServices(typeof(BatchFilterServiceCollectionExtensions))]
 public partial class KinesisModule : IServiceCollectionConfiguration
 {
     /// <summary>
@@ -56,8 +57,6 @@ public partial class KinesisModule : IServiceCollectionConfiguration
         services.AddSingleton<IPayloadAdapter>(
             new KinesisAdapter(ReportBatchItemFailures ?? false)
         );
-
-        services.AddBatchExecutionFilter();
     }
 
     /// <summary>

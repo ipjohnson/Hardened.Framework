@@ -2,6 +2,7 @@
 namespace Hardened.Gcp.CloudRun.PubSub
 {
     [DependencyModules.Runtime.Attributes.DependencyModule]
+    [DependencyModules.Runtime.Attributes.ImportServices(typeof(Hardened.Requests.Runtime.Filters.BatchFilterServiceCollectionExtensions))]
     [Hardened.Gcp.CloudRun.Runtime.CloudRunRuntime]
     public class PubSubModule : DependencyModules.Runtime.Interfaces.IDependencyModule, DependencyModules.Runtime.Interfaces.IServiceCollectionConfiguration
     {

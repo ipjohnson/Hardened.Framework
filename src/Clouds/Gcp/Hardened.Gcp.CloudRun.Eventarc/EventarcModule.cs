@@ -18,13 +18,12 @@ namespace Hardened.Gcp.CloudRun.Eventarc;
 /// </remarks>
 [DependencyModule]
 [CloudRunRuntime]
+[ImportServices(typeof(BatchFilterServiceCollectionExtensions))]
 public partial class EventarcModule : IServiceCollectionConfiguration
 {
     public void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<ITriggerEnvelope, EventarcEnvelope>();
-
-        services.AddBatchExecutionFilter();
     }
 
     /// <summary>By type alone, so applying the module twice registers one envelope.</summary>

@@ -11,6 +11,7 @@ namespace Hardened.Azure.Functions.EventGrid
         public System.Threading.Tasks.ValueTask<object?> WriteResponse(Hardened.Requests.Abstract.Execution.IExecutionContext context, Microsoft.Azure.Functions.Worker.FunctionContext functionContext) { }
     }
     [DependencyModules.Runtime.Attributes.DependencyModule]
+    [DependencyModules.Runtime.Attributes.ImportServices(typeof(Hardened.Requests.Runtime.Filters.BatchFilterServiceCollectionExtensions))]
     [Hardened.Azure.Functions.Runtime.Modules.FunctionsRuntimeModule]
     public class EventGridModule : DependencyModules.Runtime.Interfaces.IDependencyModule, DependencyModules.Runtime.Interfaces.IServiceCollectionConfiguration
     {

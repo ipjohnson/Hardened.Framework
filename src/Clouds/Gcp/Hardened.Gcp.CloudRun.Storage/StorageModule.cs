@@ -18,13 +18,12 @@ namespace Hardened.Gcp.CloudRun.Storage;
 /// </remarks>
 [DependencyModule]
 [CloudRunRuntime]
+[ImportServices(typeof(BatchFilterServiceCollectionExtensions))]
 public partial class StorageModule : IServiceCollectionConfiguration
 {
     public void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<ITriggerEnvelope, StorageEnvelope>();
-
-        services.AddBatchExecutionFilter();
     }
 
     /// <summary>By type alone, so applying the module twice registers one envelope.</summary>

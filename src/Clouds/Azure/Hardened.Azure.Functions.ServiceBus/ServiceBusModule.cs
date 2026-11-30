@@ -32,6 +32,7 @@ namespace Hardened.Azure.Functions.ServiceBus;
 /// </remarks>
 [DependencyModule]
 [FunctionsRuntimeModule]
+[ImportServices(typeof(BatchFilterServiceCollectionExtensions))]
 public partial class ServiceBusModule : IServiceCollectionConfiguration
 {
     /// <summary>
@@ -74,8 +75,6 @@ public partial class ServiceBusModule : IServiceCollectionConfiguration
     public void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<ITriggerAdapter>(new ServiceBusAdapter(ReportsItemFailures ?? false));
-
-        services.AddBatchExecutionFilter();
     }
 
     /// <summary>

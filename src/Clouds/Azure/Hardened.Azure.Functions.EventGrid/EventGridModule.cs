@@ -18,15 +18,14 @@ namespace Hardened.Azure.Functions.EventGrid;
 /// </remarks>
 [DependencyModule]
 [FunctionsRuntimeModule]
+// One event per invocation is never a batch, but the neutral test delivery always is, and the
+// filter is what forks it per message; it passes an unbatched request straight through.
+[ImportServices(typeof(BatchFilterServiceCollectionExtensions))]
 public partial class EventGridModule : IServiceCollectionConfiguration
 {
     public void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<ITriggerAdapter>(new EventGridAdapter());
-
-        // One event per invocation is never a batch, but the neutral test delivery always is, and
-        // the filter is what forks it per message; it passes an unbatched request straight through.
-        services.AddBatchExecutionFilter();
     }
 
     public override bool Equals(object? obj) => obj is EventGridModule;
