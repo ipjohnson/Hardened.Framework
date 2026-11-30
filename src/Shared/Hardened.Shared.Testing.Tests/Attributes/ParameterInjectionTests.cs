@@ -1,35 +1,41 @@
-using DependencyModules.Testing.Attributes;
 using DependencyModules.Testing.Impl;
 using Hardened.Shared.Testing.Attributes;
 using Hardened.Shared.Testing.Impl;
 using Hardened.Shared.Testing.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
-using NSubstitute;
-using Xunit;
+using VerificationGlue.Mocks;
+using static Hardened.Shared.Testing.Tests.Infrastructure.ExactTypeSyntax;
+using DependencyModulesMock = DependencyModules.Testing.Attributes.MockAttribute;
 using HardenedTestContext = Hardened.Shared.Testing.Impl.TestContext;
 
 namespace Hardened.Shared.Testing.Tests.Attributes;
 
 /// <summary>
-/// What a <c>[ModuleTest]</c> method's parameters are filled with, and where each value comes
-/// from.
+/// What a test method's parameters are filled with when DependencyModules resolves them, and where
+/// each value comes from.
 /// </summary>
 /// <remarks>
 /// <para>
-/// These drive the resolution pipeline by hand rather than by declaring <c>[ModuleTest]</c>
-/// methods and inspecting their own arguments. A test that receives its arguments from the
-/// machinery it is testing cannot fail usefully: if injection silently supplied the wrong thing, the
-/// assertion inside it is reading the wrong thing too; and the one case that matters most — a
-/// parameter nothing can supply — aborts the test before any assertion runs, so it can only be
-/// observed from outside.
+/// These drive the resolution pipeline by hand rather than by declaring test methods and inspecting
+/// their own arguments. A test that receives its arguments from the machinery it is testing cannot
+/// fail usefully: if injection silently supplied the wrong thing, the assertion inside it is
+/// reading the wrong thing too; and the one case that matters most — a parameter nothing can
+/// supply — aborts the test before any assertion runs, so it can only be observed from outside.
 /// </para>
 /// <para>
-/// <see cref="BuildArguments{T}"/> reproduces the order <c>ModuleTestCase</c> uses, which is the
-/// part that decides who wins: the application's modules register first, then parameter providers,
-/// then the entry point.
+/// <see cref="BuildArguments{T}"/> reproduces the order DependencyModules' runners use, which is
+/// the part that decides who wins: the application's modules register first, then parameter
+/// providers, then the entry point.
+/// </para>
+/// <para>
+/// The targets name DependencyModules' <c>MockAttribute</c> through an alias.
+/// VerificationGlue.Tests adds a global alias that binds a bare <c>[Mock]</c> to its own attribute,
+/// which <c>TestParameterResolver</c> does not read, so a bare <c>[Mock]</c> here would hand back
+/// the real service. The mock comes from <see cref="VerificationGlueMockSupportAttribute"/> in
+/// Bootstrap.cs.
 /// </para>
 /// </remarks>
-public class ParameterInjectionTests
+public partial class ParameterInjectionTests
 {
     private class InjectionTargets
     {
@@ -37,12 +43,12 @@ public class ParameterInjectionTests
 
         public void TheTestContext(ITestContext context) { }
 
-        public void AMockedService([Mock] IGreetingService greetingService) { }
+        public void AMockedService([DependencyModulesMock] IGreetingService greetingService) { }
 
         public void ServiceContextAndMockTogether(
             ITestContext context,
             GreetingConsumer consumer,
-            [Mock] IGreetingService greetingService
+            [DependencyModulesMock] IGreetingService greetingService
         ) { }
 
         public void SomethingNothingCanSupply(INeverRegisteredService service) { }
@@ -60,7 +66,7 @@ public class ParameterInjectionTests
         // 1. the application's own registrations, as the entry point's module supplies them
         new AssemblyEntryPointModule().ConfigureServices(collection);
 
-        // 2. parameter providers — this is where [Mock] puts its substitute, after the application
+        // 2. parameter providers — this is where [Mock] puts its mock, after the application
         var resolver = new TestParameterResolver(context);
         resolver.SetupServiceCollection(collection);
 
@@ -79,88 +85,88 @@ public class ParameterInjectionTests
         return await resolver.ResolveArgumentsAsync(provider, []);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AServiceParameterComesFromTheApplicationsOwnRegistration()
     {
         var arguments = await BuildArguments<InjectionTargets>(nameof(InjectionTargets.AService));
 
-        Assert.IsType<RealGreetingService>(Assert.Single(arguments));
+        IsExactly<RealGreetingService>(Single(arguments));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheTestContextIsInjectableLikeAnyOtherService()
     {
         var arguments = await BuildArguments<InjectionTargets>(
             nameof(InjectionTargets.TheTestContext)
         );
 
-        var context = Assert.IsType<HardenedTestContext>(Assert.Single(arguments));
+        var context = IsExactly<HardenedTestContext>(Single(arguments));
 
-        Assert.NotNull(context.Retry);
+        Verify(context.Retry is not null);
     }
 
-    [Fact]
-    public async Task AMockParameterIsASubstituteAndNotTheRealService()
+    [VerifyTest]
+    public async Task AMockParameterIsAMockAndNotTheRealService()
     {
         var arguments = await BuildArguments<InjectionTargets>(
             nameof(InjectionTargets.AMockedService)
         );
 
-        var greeting = Assert.IsAssignableFrom<IGreetingService>(Assert.Single(arguments));
+        var greeting = Is<IGreetingService>(Single(arguments));
 
-        Assert.IsNotType<RealGreetingService>(greeting);
+        Verify(greeting.GetType() != typeof(RealGreetingService));
 
-        greeting.Greet("world").Returns("substituted");
-        Assert.Equal("substituted", greeting.Greet("world"));
+        greeting.Greet("world").Returns("mocked");
+        Verify(greeting.Greet("world") == "mocked");
     }
 
     /// <summary>
-    /// The behaviour that makes <c>[Mock]</c> worth more than constructing a substitute in the test
-    /// body: it is registered after the application's own service, so everything the container
-    /// builds afterwards is built against the substitute. A <c>[Mock]</c> the test alone could see
-    /// would leave the service under test talking to the real implementation.
+    /// The behaviour that makes <c>[Mock]</c> worth more than constructing a mock in the test body:
+    /// it is registered after the application's own service, so everything the container builds
+    /// afterwards is built against the mock. A <c>[Mock]</c> the test alone could see would leave
+    /// the service under test talking to the real implementation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMockReplacesTheApplicationsServiceForEverythingElseInTheContainer()
     {
         var arguments = await BuildArguments<InjectionTargets>(
             nameof(InjectionTargets.ServiceContextAndMockTogether)
         );
 
-        var consumer = Assert.IsType<GreetingConsumer>(arguments[1]);
-        var greeting = Assert.IsAssignableFrom<IGreetingService>(arguments[2]);
+        var consumer = IsExactly<GreetingConsumer>(arguments[1]);
+        var greeting = Is<IGreetingService>(arguments[2]);
 
-        Assert.Same(greeting, consumer.GreetingService);
-        Assert.IsNotType<RealGreetingService>(consumer.GreetingService);
+        Verify(ReferenceEquals(greeting, consumer.GreetingService));
+        Verify(consumer.GreetingService.GetType() != typeof(RealGreetingService));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AMockedDependencyDrivesTheServiceUnderTest()
     {
         var arguments = await BuildArguments<InjectionTargets>(
             nameof(InjectionTargets.ServiceContextAndMockTogether)
         );
 
-        var consumer = Assert.IsType<GreetingConsumer>(arguments[1]);
-        var greeting = Assert.IsAssignableFrom<IGreetingService>(arguments[2]);
+        var consumer = IsExactly<GreetingConsumer>(arguments[1]);
+        var greeting = Is<IGreetingService>(arguments[2]);
 
-        greeting.Greet("world").Returns("substituted");
+        greeting.Greet("world").Returns("mocked");
 
-        Assert.Equal("substituted", consumer.GreetWorld());
+        Verify(consumer.GreetWorld() == "mocked");
         greeting.Received(1).Greet("world");
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ContextServiceAndMockParametersAreEachSuppliedInOneCall()
     {
         var arguments = await BuildArguments<InjectionTargets>(
             nameof(InjectionTargets.ServiceContextAndMockTogether)
         );
 
-        Assert.Equal(3, arguments.Length);
-        Assert.IsType<HardenedTestContext>(arguments[0]);
-        Assert.IsType<GreetingConsumer>(arguments[1]);
-        Assert.IsAssignableFrom<IGreetingService>(arguments[2]);
+        Verify(arguments.Length == 3);
+        IsExactly<HardenedTestContext>(arguments[0]);
+        IsExactly<GreetingConsumer>(arguments[1]);
+        Is<IGreetingService>(arguments[2]);
     }
 
     /// <summary>
@@ -173,15 +179,15 @@ public class ParameterInjectionTests
     /// type — reported as a diagnostic gap rather than pinned here, so that improving it does not
     /// break this test.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AParameterNothingCanSupplyFailsRatherThanArrivingAsNull()
     {
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await ThrowsExactlyAsync<InvalidOperationException>(() =>
             BuildArguments<InjectionTargets>(nameof(InjectionTargets.SomethingNothingCanSupply))
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheContainerItselfCanBeAskedForByParameter()
     {
         var (resolver, provider) = BuildContainer<InjectionTargets>(
@@ -190,7 +196,7 @@ public class ParameterInjectionTests
 
         var arguments = await resolver.ResolveArgumentsAsync(provider, []);
 
-        Assert.Same(provider, Assert.Single(arguments));
+        Verify(ReferenceEquals(provider, Single(arguments)));
     }
 
     /// <summary>
@@ -198,14 +204,14 @@ public class ParameterInjectionTests
     /// skip every parameter attribute, and a <c>[Mock]</c> parameter would quietly hand back the
     /// real service — so the resolver refuses instead.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ResolvingWithoutTheRegistrationPassIsRefused()
     {
         var resolver = new TestParameterResolver(
             FakeTestMethodContext.For<InjectionTargets>(nameof(InjectionTargets.AMockedService))
         );
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await ThrowsExactlyAsync<InvalidOperationException>(() =>
             resolver.ResolveArgumentsAsync(new ServiceCollection().BuildServiceProvider(), [])
         );
     }

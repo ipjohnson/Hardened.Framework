@@ -1,6 +1,4 @@
-using System.Runtime.CompilerServices;
 using DependencyModules.Runtime.Interfaces;
-using DependencyModules.xUnit.Attributes;
 using Hardened.Shared.Runtime.Application;
 using Hardened.Shared.Runtime.Configuration;
 using Hardened.Shared.Testing.Attributes;
@@ -8,7 +6,6 @@ using Hardened.Shared.Testing.Impl;
 using Hardened.Shared.Testing.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Xunit;
 using HardenedTestContext = Hardened.Shared.Testing.Impl.TestContext;
 
 namespace Hardened.Shared.Testing.Tests.Attributes;
@@ -19,12 +16,19 @@ namespace Hardened.Shared.Testing.Tests.Attributes;
 /// for the test's parameters to be resolved from.
 /// </summary>
 /// <remarks>
-/// Driven directly rather than through <c>[ModuleTest]</c>. The attribute's whole job is to decide
-/// what a test can see, so a test that could only observe it from inside the container it built
-/// would be reporting on itself — a hook that silently never ran would leave the assertion looking
-/// at exactly the same container as one that did.
+/// <para>
+/// Driven directly rather than through the runner's container. The attribute's whole job is to
+/// decide what a test can see, so a test that could only observe it from inside the container it
+/// built would be reporting on itself — a hook that silently never ran would leave the assertion
+/// looking at exactly the same container as one that did.
+/// </para>
+/// <para>
+/// The attribute registers a logger provider only when a running-test provider is installed.
+/// VerificationGlue installs one before a test runs, and <c>CurrentTestTests</c>, which removes it,
+/// runs after every test here has finished.
+/// </para>
 /// </remarks>
-public class HardenedTestEntryPointSetupTests
+public partial class HardenedTestEntryPointSetupTests
 {
     private static (IServiceProvider Provider, ServiceCollection Collection) Setup<T>(
         string methodName,
@@ -34,11 +38,6 @@ public class HardenedTestEntryPointSetupTests
         var collection = new ServiceCollection();
         collection.AddSingleton(new StartupLog());
         beforeSetup?.Invoke(collection);
-
-        // The attribute registers a logger provider only when a running-test provider is
-        // installed. DependencyModules.xUnit installs one from this static constructor, and a test
-        // that drives the attribute directly cannot rely on xUnit having run it first.
-        RuntimeHelpers.RunClassConstructor(typeof(ModuleTestAttribute).TypeHandle);
 
         new HardenedTestEntryPointAttribute(
             typeof(AssemblyEntryPointModule)
@@ -77,48 +76,42 @@ public class HardenedTestEntryPointSetupTests
     /// assembly — Bootstrap.cs declares an assembly-level name, which is what the three tests below
     /// measure against. A method in an assembly that declares nothing gets "test".
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAssemblyThatNamesNoEnvironmentGetsTest()
     {
         var (provider, _) = Setup<ApplicationLogic>(nameof(ApplicationLogic.Start));
 
-        Assert.Equal("test", provider.GetRequiredService<IHardenedEnvironment>().Name);
+        Verify(provider.GetRequiredService<IHardenedEnvironment>().Name == "test");
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheAssemblyEnvironmentNameAppliesWhenNothingNarrowerNamesOne()
     {
         var (provider, _) = Setup<UsesTheAssemblyEnvironment>(
             nameof(UsesTheAssemblyEnvironment.Method)
         );
 
-        Assert.Equal(
-            "assembly-environment",
-            provider.GetRequiredService<IHardenedEnvironment>().Name
-        );
+        Verify(provider.GetRequiredService<IHardenedEnvironment>().Name == "assembly-environment");
     }
 
-    [Fact]
+    [VerifyTest]
     public void AClassEnvironmentNameBeatsTheAssemblys()
     {
         var (provider, _) = Setup<DeclaresClassLevelEnvironment>(
             nameof(DeclaresClassLevelEnvironment.Method)
         );
 
-        Assert.Equal("class-environment", provider.GetRequiredService<IHardenedEnvironment>().Name);
+        Verify(provider.GetRequiredService<IHardenedEnvironment>().Name == "class-environment");
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMethodEnvironmentNameBeatsBothTheClassAndTheAssembly()
     {
         var (provider, _) = Setup<DeclaresClassLevelEnvironment>(
             nameof(DeclaresClassLevelEnvironment.MethodWithItsOwnEnvironment)
         );
 
-        Assert.Equal(
-            "method-environment",
-            provider.GetRequiredService<IHardenedEnvironment>().Name
-        );
+        Verify(provider.GetRequiredService<IHardenedEnvironment>().Name == "method-environment");
     }
 
     // ---- environment values ------------------------------------------------------------------
@@ -127,7 +120,7 @@ public class HardenedTestEntryPointSetupTests
     /// Values accumulate rather than override: a method keeps everything its class and its assembly
     /// declared, and adds its own.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EnvironmentValuesFromEveryScopeAreMerged()
     {
         var (provider, _) = Setup<DeclaresClassLevelEnvironment>(
@@ -136,12 +129,12 @@ public class HardenedTestEntryPointSetupTests
 
         var environment = provider.GetRequiredService<IHardenedEnvironment>();
 
-        Assert.Equal("from-method", environment.Value<string>("method-scoped-value"));
-        Assert.Equal("from-class", environment.Value<string>("class-scoped-value"));
-        Assert.Equal("from-assembly", environment.Value<string>("assembly-scoped-value"));
+        Verify(environment.Value<string>("method-scoped-value") == "from-method");
+        Verify(environment.Value<string>("class-scoped-value") == "from-class");
+        Verify(environment.Value<string>("assembly-scoped-value") == "from-assembly");
     }
 
-    [Fact]
+    [VerifyTest]
     public void OneMethodMayDeclareSeveralValues()
     {
         var (provider, _) = Setup<DeclaresTwoValuesOnOneMethod>(
@@ -150,11 +143,11 @@ public class HardenedTestEntryPointSetupTests
 
         var environment = provider.GetRequiredService<IHardenedEnvironment>();
 
-        Assert.Equal("one", environment.Value<string>("first-value"));
-        Assert.Equal("two", environment.Value<string>("second-value"));
+        Verify(environment.Value<string>("first-value") == "one");
+        Verify(environment.Value<string>("second-value") == "two");
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMethodDoesNotSeeValuesDeclaredOnAnUnrelatedClass()
     {
         var (provider, _) = Setup<UsesTheAssemblyEnvironment>(
@@ -163,8 +156,8 @@ public class HardenedTestEntryPointSetupTests
 
         var environment = provider.GetRequiredService<IHardenedEnvironment>();
 
-        Assert.Null(environment.Value<string>("class-scoped-value"));
-        Assert.Equal("from-assembly", environment.Value<string>("assembly-scoped-value"));
+        Verify(environment.Value<string>("class-scoped-value") is null);
+        Verify(environment.Value<string>("assembly-scoped-value") == "from-assembly");
     }
 
     [RecordingEnvironment("hook-written-value", "written-by-hook")]
@@ -173,16 +166,16 @@ public class HardenedTestEntryPointSetupTests
         public void Method() { }
     }
 
-    [Fact]
+    [VerifyTest]
     public void EnvironmentHooksCanAddValuesOfTheirOwn()
     {
         var (provider, _) = Setup<DeclaresAnEnvironmentHook>(
             nameof(DeclaresAnEnvironmentHook.Method)
         );
 
-        Assert.Equal(
-            "written-by-hook",
+        Verify(
             provider.GetRequiredService<IHardenedEnvironment>().Value<string>("hook-written-value")
+                == "written-by-hook"
         );
     }
 
@@ -190,18 +183,17 @@ public class HardenedTestEntryPointSetupTests
     /// The name is resolved before the hooks run, so a hook can branch on it rather than having to
     /// read the attributes again itself.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EnvironmentHooksAreToldTheResolvedEnvironmentName()
     {
         var (provider, _) = Setup<DeclaresAnEnvironmentHook>(
             nameof(DeclaresAnEnvironmentHook.Method)
         );
 
-        Assert.Equal(
-            "assembly-environment",
+        Verify(
             provider
                 .GetRequiredService<IHardenedEnvironment>()
-                .Value<string>("environment-name-seen-by-configure")
+                .Value<string>("environment-name-seen-by-configure") == "assembly-environment"
         );
     }
 
@@ -222,39 +214,37 @@ public class HardenedTestEntryPointSetupTests
     /// method when it asks for a lower order, which is what lets a package guarantee it registers
     /// before the tests that consume it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RegistrationHooksRunInDeclaredOrderNotScopeOrder()
     {
         var (_, collection) = Setup<DeclaresOrderedHooks>(nameof(DeclaresOrderedHooks.Method));
 
-        Assert.Equal(
-            new[] { "class-first", "method-middle", "method-last" },
-            collection
-                .Select(descriptor => descriptor.ImplementationInstance)
-                .OfType<RegistrationMark>()
-                .Select(mark => mark.Name)
-        );
+        var names = collection
+            .Select(descriptor => descriptor.ImplementationInstance)
+            .OfType<RegistrationMark>()
+            .Select(mark => mark.Name);
+
+        Verify(names.SequenceEqual(["class-first", "method-middle", "method-last"]));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParameterProviderHooksRunInDeclaredOrderNotScopeOrder()
     {
         var (_, collection) = Setup<DeclaresOrderedHooks>(nameof(DeclaresOrderedHooks.Method));
 
-        Assert.Equal(
-            new[] { "class-provider", "method-provider" },
-            collection
-                .Select(descriptor => descriptor.ImplementationInstance)
-                .OfType<ParameterProviderMark>()
-                .Select(mark => mark.Name)
-        );
+        var names = collection
+            .Select(descriptor => descriptor.ImplementationInstance)
+            .OfType<ParameterProviderMark>()
+            .Select(mark => mark.Name);
+
+        Verify(names.SequenceEqual(["class-provider", "method-provider"]));
     }
 
     /// <summary>
     /// Parameter providers get a registration pass with no parameter in hand, so they can put
     /// services in place once for the whole test rather than once per parameter that names them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ParameterProviderHooksRegisterWithNoParameterInHand()
     {
         var (_, collection) = Setup<DeclaresOrderedHooks>(nameof(DeclaresOrderedHooks.Method));
@@ -263,7 +253,10 @@ public class HardenedTestEntryPointSetupTests
             .Select(descriptor => descriptor.ImplementationInstance)
             .OfType<ParameterProviderMark>();
 
-        Assert.All(marks, mark => Assert.DoesNotContain(":", mark.Name));
+        foreach (var mark in marks)
+        {
+            Verify(!mark.Name.Contains(':'));
+        }
     }
 
     [RecordingConfiguration("class-config", Order = 1)]
@@ -273,7 +266,7 @@ public class HardenedTestEntryPointSetupTests
         public void Method() { }
     }
 
-    [Fact]
+    [VerifyTest]
     public void ConfigurationHooksAmendTheRegisteredConfigurationPackageInDeclaredOrder()
     {
         var (provider, _) = Setup<DeclaresConfigurationHooks>(
@@ -289,7 +282,7 @@ public class HardenedTestEntryPointSetupTests
             amender.ApplyConfiguration(environment, log);
         }
 
-        Assert.Equal(new[] { "class-config", "method-config" }, log.Names);
+        Verify(log.Names.SequenceEqual(["class-config", "method-config"]));
     }
 
     // ---- startup ------------------------------------------------------------------------------
@@ -302,7 +295,7 @@ public class HardenedTestEntryPointSetupTests
         public void Method() { }
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task StartupHooksRunInDeclaredOrderNotScopeOrder()
     {
         var (provider, _) = Setup<DeclaresStartupHooks>(nameof(DeclaresStartupHooks.Method));
@@ -312,9 +305,14 @@ public class HardenedTestEntryPointSetupTests
             provider
         );
 
-        Assert.Equal(
-            new[] { "class-startup", "method-startup-middle", "method-startup-last" },
-            provider.GetRequiredService<StartupLog>().Names
+        Verify(
+            provider
+                .GetRequiredService<StartupLog>()
+                .Names.SequenceEqual([
+                    "class-startup",
+                    "method-startup-middle",
+                    "method-startup-last",
+                ])
         );
     }
 
@@ -333,7 +331,7 @@ public class HardenedTestEntryPointSetupTests
     /// The application's own startup services run before the test's, so a test never sees a
     /// half-started application.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ApplicationStartupServicesRunBeforeTheTestMethod()
     {
         var startupService = new RecordingStartupService();
@@ -350,7 +348,7 @@ public class HardenedTestEntryPointSetupTests
             provider
         );
 
-        Assert.True(startupService.Ran);
+        Verify(startupService.Ran);
     }
 
     // ---- what the container always carries ----------------------------------------------------
@@ -365,7 +363,7 @@ public class HardenedTestEntryPointSetupTests
     /// than the <c>ServiceProvider</c> the caller holds — a different object reaching the same
     /// registrations.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheApplicationRootResolvesFromTheSameContainerAsTheTest()
     {
         var (provider, _) = Setup<UsesTheAssemblyEnvironment>(
@@ -374,9 +372,11 @@ public class HardenedTestEntryPointSetupTests
 
         var root = provider.GetRequiredService<IApplicationRoot>();
 
-        Assert.Same(
-            provider.GetRequiredService<ITestContext>(),
-            root.Provider.GetRequiredService<ITestContext>()
+        Verify(
+            ReferenceEquals(
+                provider.GetRequiredService<ITestContext>(),
+                root.Provider.GetRequiredService<ITestContext>()
+            )
         );
     }
 
@@ -384,7 +384,7 @@ public class HardenedTestEntryPointSetupTests
     /// Disposing the root does not tear the container down: the harness built it and the harness
     /// disposes it, so a test that disposes what it was given does not take the container with it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task DisposingTheApplicationRootLeavesTheContainerUsable()
     {
         var (provider, _) = Setup<UsesTheAssemblyEnvironment>(
@@ -395,10 +395,10 @@ public class HardenedTestEntryPointSetupTests
 
         await root.DisposeAsync();
 
-        Assert.NotNull(provider.GetRequiredService<ITestContext>());
+        Verify(provider.GetRequiredService<ITestContext>() is not null);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ATestContextIsRegisteredWithARetryEngineAttached()
     {
         var (provider, _) = Setup<UsesTheAssemblyEnvironment>(
@@ -407,37 +407,39 @@ public class HardenedTestEntryPointSetupTests
 
         var context = provider.GetRequiredService<ITestContext>();
 
-        Assert.IsType<HardenedTestContext>(context);
-        Assert.IsType<RetryEngine>(context.Retry);
+        Verify(context.GetType() == typeof(HardenedTestContext));
+        Verify(context.Retry.GetType() == typeof(RetryEngine));
     }
 
     /// <summary>
     /// The context takes its token from the registered <see cref="TestCancellationToken"/>, which is
     /// the single place a run's cancellation would come from.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheTestContextTakesItsCancellationTokenFromTheRegisteredOne()
     {
         var (provider, _) = Setup<UsesTheAssemblyEnvironment>(
             nameof(UsesTheAssemblyEnvironment.Method)
         );
 
-        Assert.Equal(
-            provider.GetRequiredService<TestCancellationToken>().Token,
+        Verify(
             provider.GetRequiredService<ITestContext>().CancellationRequest
+                == provider.GetRequiredService<TestCancellationToken>().Token
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheTestContextIsSharedAcrossEveryResolutionInOneTest()
     {
         var (provider, _) = Setup<UsesTheAssemblyEnvironment>(
             nameof(UsesTheAssemblyEnvironment.Method)
         );
 
-        Assert.Same(
-            provider.GetRequiredService<ITestContext>(),
-            provider.GetRequiredService<ITestContext>()
+        Verify(
+            ReferenceEquals(
+                provider.GetRequiredService<ITestContext>(),
+                provider.GetRequiredService<ITestContext>()
+            )
         );
     }
 
@@ -452,7 +454,7 @@ public class HardenedTestEntryPointSetupTests
     /// Logging is redirected to the test's output, and any provider the application registered is
     /// removed rather than added to — otherwise a test run writes to the application's real sinks.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheApplicationsOwnLoggerProvidersAreReplacedNotJoined()
     {
         var (provider, _) = Setup<UsesTheAssemblyEnvironment>(
@@ -460,19 +462,22 @@ public class HardenedTestEntryPointSetupTests
             collection => collection.AddSingleton<ILoggerProvider, UnwantedLoggerProvider>()
         );
 
-        Assert.IsNotType<UnwantedLoggerProvider>(
-            Assert.Single(provider.GetServices<ILoggerProvider>())
+        Verify(
+            Single(provider.GetServices<ILoggerProvider>()).GetType()
+                != typeof(UnwantedLoggerProvider)
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheEnvironmentIsResolvableByServicesUnderTest()
     {
         var (provider, _) = Setup<UsesTheAssemblyEnvironment>(
             nameof(UsesTheAssemblyEnvironment.Method)
         );
 
-        Assert.IsType<TestEnvironment>(provider.GetRequiredService<IHardenedEnvironment>());
+        Verify(
+            provider.GetRequiredService<IHardenedEnvironment>().GetType() == typeof(TestEnvironment)
+        );
     }
 
     /// <summary>
@@ -492,7 +497,7 @@ public class HardenedTestEntryPointSetupTests
     /// something the other would have answered differently.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheEnvironmentIsRegisteredUnderBothInterfaces()
     {
         var (provider, _) = Setup<DeclaresClassLevelEnvironment>(
@@ -502,8 +507,8 @@ public class HardenedTestEntryPointSetupTests
         var hardened = provider.GetRequiredService<IHardenedEnvironment>();
         var module = provider.GetRequiredService<IModuleEnvironment>();
 
-        Assert.Same(hardened, module);
-        Assert.Equal("class-environment", hardened.Name);
-        Assert.Equal("class-environment", module.EnvironmentName);
+        Verify(ReferenceEquals(hardened, module));
+        Verify(hardened.Name == "class-environment");
+        Verify(module.EnvironmentName == "class-environment");
     }
 }

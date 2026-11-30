@@ -1,7 +1,6 @@
 using Hardened.Shared.Testing.Impl;
 using Hardened.Shared.Testing.Tests.Infrastructure;
 using Microsoft.Extensions.Logging;
-using Xunit;
 using HardenedTestContext = Hardened.Shared.Testing.Impl.TestContext;
 
 namespace Hardened.Shared.Testing.Tests.Impl;
@@ -19,7 +18,7 @@ namespace Hardened.Shared.Testing.Tests.Impl;
 /// that must go round the loop twice cost a second each; that is a floor, not a margin, and cannot
 /// make them flake.
 /// </remarks>
-public class RetryEngineTests
+public partial class RetryEngineTests
 {
     private static (IRetryEngine Retry, RecordingLogger Logger) Engine(
         CancellationTokenSource? cancellation = null
@@ -33,7 +32,7 @@ public class RetryEngineTests
 
     // ---- TillTrue -----------------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public async Task TillTrueStopsOnTheFirstTruePredicate()
     {
         var (retry, _) = Engine();
@@ -48,10 +47,10 @@ public class RetryEngineTests
             "waiting"
         );
 
-        Assert.Equal(1, attempts);
+        Verify(attempts == 1);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TillTrueKeepsAskingWhileThePredicateIsFalse()
     {
         var (retry, _) = Engine();
@@ -66,12 +65,12 @@ public class RetryEngineTests
             "waiting"
         );
 
-        Assert.Equal(2, attempts);
+        Verify(attempts == 2);
     }
 
     // ---- TillFalse ----------------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public async Task TillFalseStopsOnTheFirstFalsePredicate()
     {
         var (retry, _) = Engine();
@@ -86,10 +85,10 @@ public class RetryEngineTests
             "waiting"
         );
 
-        Assert.Equal(1, attempts);
+        Verify(attempts == 1);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TillFalseKeepsAskingWhileThePredicateIsTrue()
     {
         var (retry, _) = Engine();
@@ -104,22 +103,22 @@ public class RetryEngineTests
             "waiting"
         );
 
-        Assert.Equal(2, attempts);
+        Verify(attempts == 2);
     }
 
     // ---- TillValue ----------------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public async Task TillValueHandsBackWhateverThePredicateProduced()
     {
         var (retry, _) = Engine();
 
         var result = await retry.TillValue(() => Task.FromResult("produced"), "waiting");
 
-        Assert.Equal("produced", result);
+        Verify(result == "produced");
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TillValueAsksOnlyOnceWhenTheFirstCallSucceeds()
     {
         var (retry, _) = Engine();
@@ -134,7 +133,7 @@ public class RetryEngineTests
             "waiting"
         );
 
-        Assert.Equal(1, attempts);
+        Verify(attempts == 1);
     }
 
     // ---- exceptions in the predicate ----------------------------------------------------------
@@ -144,7 +143,7 @@ public class RetryEngineTests
     /// that is still starting throws before it answers, and a retry engine that gave up on the first
     /// throw would be useless for the case it exists to serve.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AThrownPredicateIsRetriedRatherThanFailingTheCaller()
     {
         var (retry, _) = Engine();
@@ -164,10 +163,10 @@ public class RetryEngineTests
             "waiting"
         );
 
-        Assert.Equal(2, attempts);
+        Verify(attempts == 2);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AThrownPredicateIsLoggedSoTheReasonSurvives()
     {
         var (retry, logger) = Engine();
@@ -187,12 +186,12 @@ public class RetryEngineTests
             "waiting"
         );
 
-        var failure = Assert.Single(logger.Entries, entry => entry.Exception != null);
+        var failure = Single(logger.Entries, entry => entry.Exception != null);
 
-        Assert.Equal("not ready", failure.Exception!.Message);
+        Verify(failure.Exception!.Message == "not ready");
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TillValueRetriesAThrownPredicateAndReturnsTheLaterValue()
     {
         var (retry, _) = Engine();
@@ -212,7 +211,7 @@ public class RetryEngineTests
             "waiting"
         );
 
-        Assert.Equal("eventually", result);
+        Verify(result == "eventually");
     }
 
     // ---- cancellation, which is the only timeout there is --------------------------------------
@@ -221,7 +220,7 @@ public class RetryEngineTests
     /// A token already cancelled stops the engine before it asks anything, so a cancelled run does
     /// not get one more round trip against a system that is going away.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ATokenAlreadyCancelledStopsBeforeTheFirstAttempt()
     {
         using var source = new CancellationTokenSource();
@@ -230,7 +229,7 @@ public class RetryEngineTests
         var (retry, _) = Engine(source);
         var attempts = 0;
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+        await ThrowsAsync<OperationCanceledException>(() =>
             retry.TillTrue(
                 () =>
                 {
@@ -241,10 +240,10 @@ public class RetryEngineTests
             )
         );
 
-        Assert.Equal(0, attempts);
+        Verify(attempts == 0);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task CancellingWhileWaitingEndsTheRetryLoop()
     {
         using var source = new CancellationTokenSource();
@@ -252,7 +251,7 @@ public class RetryEngineTests
         var (retry, _) = Engine(source);
         var attempts = 0;
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+        await ThrowsAsync<OperationCanceledException>(() =>
             retry.TillTrue(
                 () =>
                 {
@@ -264,17 +263,17 @@ public class RetryEngineTests
             )
         );
 
-        Assert.Equal(1, attempts);
+        Verify(attempts == 1);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task CancellingEndsTillFalseToo()
     {
         using var source = new CancellationTokenSource();
 
         var (retry, _) = Engine(source);
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+        await ThrowsAsync<OperationCanceledException>(() =>
             retry.TillFalse(
                 () =>
                 {
@@ -286,14 +285,14 @@ public class RetryEngineTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task CancellingEndsTillValueToo()
     {
         using var source = new CancellationTokenSource();
 
         var (retry, _) = Engine(source);
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+        await ThrowsAsync<OperationCanceledException>(() =>
             retry.TillValue<string>(
                 () =>
                 {
@@ -307,7 +306,7 @@ public class RetryEngineTests
 
     // ---- logging ------------------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public async Task EveryAttemptIsLoggedWithTheCallersDescription()
     {
         var (retry, logger) = Engine();
@@ -325,8 +324,11 @@ public class RetryEngineTests
 
         var described = logger.Entries.Where(entry => entry.Value("resource") is "queue").ToArray();
 
-        Assert.Equal(2, described.Length);
-        Assert.All(described, entry => Assert.Equal(LogLevel.Information, entry.Level));
+        Verify(described.Length == 2);
+        foreach (var entry in described)
+        {
+            Verify(entry.Level == LogLevel.Information);
+        }
     }
 
     // ---- the delay ----------------------------------------------------------------------------
@@ -341,11 +343,11 @@ public class RetryEngineTests
     /// no effect. That is reported as a defect rather than pinned here: a test asserting that a
     /// changed Delay is ignored would have to be deleted by whoever fixes it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheRetryIntervalDefaultsToOneSecond()
     {
         var (retry, _) = Engine();
 
-        Assert.Equal(1000, retry.Delay);
+        Verify(retry.Delay == 1000);
     }
 }

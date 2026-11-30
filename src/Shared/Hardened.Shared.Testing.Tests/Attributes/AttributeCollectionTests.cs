@@ -1,6 +1,6 @@
 using Hardened.Shared.Testing.Attributes;
 using Hardened.Shared.Testing.Tests.Infrastructure;
-using Xunit;
+using static Hardened.Shared.Testing.Tests.Infrastructure.ExactTypeSyntax;
 
 namespace Hardened.Shared.Testing.Tests.Attributes;
 
@@ -10,7 +10,7 @@ namespace Hardened.Shared.Testing.Tests.Attributes;
 /// startup hooks — is found through it, so the rules below are the ones a consumer sees when they
 /// move an attribute from a class up to an assembly.
 /// </summary>
-public class AttributeCollectionTests
+public partial class AttributeCollectionTests
 {
     private sealed class Marker : Attribute
     {
@@ -43,7 +43,7 @@ public class AttributeCollectionTests
         object[]? assembly = null
     ) => new(method ?? [], @class ?? [], assembly ?? []);
 
-    [Fact]
+    [VerifyTest]
     public void MethodLevelDeclarationBeatsClassAndAssembly()
     {
         var collection = Collection(
@@ -52,10 +52,10 @@ public class AttributeCollectionTests
             assembly: [new Marker("assembly")]
         );
 
-        Assert.Equal("method", collection.GetAttribute<Marker>()?.Scope);
+        Verify(collection.GetAttribute<Marker>()?.Scope == "method");
     }
 
-    [Fact]
+    [VerifyTest]
     public void ClassLevelDeclarationBeatsAssemblyWhenTheMethodDeclaresNone()
     {
         var collection = Collection(
@@ -63,26 +63,26 @@ public class AttributeCollectionTests
             assembly: [new Marker("assembly")]
         );
 
-        Assert.Equal("class", collection.GetAttribute<Marker>()?.Scope);
+        Verify(collection.GetAttribute<Marker>()?.Scope == "class");
     }
 
-    [Fact]
+    [VerifyTest]
     public void AssemblyLevelDeclarationIsUsedWhenNothingNarrowerDeclaresOne()
     {
         var collection = Collection(assembly: [new Marker("assembly")]);
 
-        Assert.Equal("assembly", collection.GetAttribute<Marker>()?.Scope);
+        Verify(collection.GetAttribute<Marker>()?.Scope == "assembly");
     }
 
-    [Fact]
+    [VerifyTest]
     public void MissingAttributeIsNullRatherThanAnError()
     {
         var collection = Collection(method: [new Unrelated()]);
 
-        Assert.Null(collection.GetAttribute<Marker>());
+        Verify(collection.GetAttribute<Marker>() is null);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EnumerationRunsNarrowestScopeFirst()
     {
         var collection = Collection(
@@ -91,13 +91,15 @@ public class AttributeCollectionTests
             assembly: [new Marker("assembly")]
         );
 
-        Assert.Equal(
-            new[] { "method", "class", "assembly" },
-            collection.OfType<Marker>().Select(marker => marker.Scope)
+        Verify(
+            collection
+                .OfType<Marker>()
+                .Select(marker => marker.Scope)
+                .SequenceEqual(["method", "class", "assembly"])
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void GetAttributesCollectsEveryScopeRatherThanStoppingAtTheFirst()
     {
         var collection = Collection(
@@ -106,7 +108,7 @@ public class AttributeCollectionTests
             assembly: [new Marker("assembly"), new Unrelated()]
         );
 
-        Assert.Equal(3, collection.GetAttributes<Marker>().Count);
+        Verify(collection.GetAttributes<Marker>().Count == 3);
     }
 
     /// <summary>
@@ -114,7 +116,7 @@ public class AttributeCollectionTests
     /// an assembly runs before one declared on the method when it asks to, so a package can put
     /// itself in front of the tests that consume it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DeclaredOrderOutranksScopeForOrderedAttributes()
     {
         var collection = Collection(
@@ -123,13 +125,15 @@ public class AttributeCollectionTests
             assembly: [new OrderedMarker("assembly", 20)]
         );
 
-        Assert.Equal(
-            new[] { "class", "assembly", "method" },
-            collection.GetAttributes<OrderedMarker>().Select(marker => marker.Scope)
+        Verify(
+            collection
+                .GetAttributes<OrderedMarker>()
+                .Select(marker => marker.Scope)
+                .SequenceEqual(["class", "assembly", "method"])
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void UnorderedAttributesKeepScopeOrder()
     {
         var collection = Collection(
@@ -138,9 +142,11 @@ public class AttributeCollectionTests
             assembly: [new Marker("assembly")]
         );
 
-        Assert.Equal(
-            new[] { "method", "class", "assembly" },
-            collection.GetAttributes<Marker>().Select(marker => marker.Scope)
+        Verify(
+            collection
+                .GetAttributes<Marker>()
+                .Select(marker => marker.Scope)
+                .SequenceEqual(["method", "class", "assembly"])
         );
     }
 
@@ -148,7 +154,7 @@ public class AttributeCollectionTests
     /// Sorting is requested from the type argument, not from the instances. Asking for a plain
     /// <c>Attribute</c> that happens to be ordered leaves the list in scope order.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OrderingIsDecidedByTheRequestedTypeNotTheInstances()
     {
         var collection = Collection(
@@ -156,12 +162,12 @@ public class AttributeCollectionTests
             @class: [new OrderedMarker("class", 10)]
         );
 
-        Assert.Equal(
-            new[] { "method", "class" },
+        Verify(
             collection
                 .GetAttributes<Attribute>()
                 .OfType<OrderedMarker>()
                 .Select(marker => marker.Scope)
+                .SequenceEqual(["method", "class"])
         );
     }
 
@@ -177,7 +183,7 @@ public class AttributeCollectionTests
     /// proves the three buckets are filled from the three places a consumer can declare an
     /// attribute, including the assembly — see Bootstrap.cs.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void FromMethodInfoFillsAllThreeScopesFromReflection()
     {
         var method = typeof(DeclaresAttributesAtEveryLevel).GetMethod(
@@ -186,21 +192,16 @@ public class AttributeCollectionTests
 
         var collection = AttributeCollection.FromMethodInfo(method);
 
-        Assert.Equal(
-            "method",
-            Assert
-                .IsType<RecordingRegistrationAttribute>(Assert.Single(collection.MethodAttributes))
-                .Name
+        Verify(
+            IsExactly<RecordingRegistrationAttribute>(Single(collection.MethodAttributes)).Name
+                == "method"
         );
-        Assert.Equal(
-            "class",
-            Assert
-                .IsType<RecordingRegistrationAttribute>(Assert.Single(collection.ClassAttributes))
-                .Name
+        Verify(
+            IsExactly<RecordingRegistrationAttribute>(Single(collection.ClassAttributes)).Name
+                == "class"
         );
-        Assert.Contains(
-            collection.AssemblyAttributes,
-            attribute => attribute is EnvironmentNameAttribute
+        Verify(
+            collection.AssemblyAttributes.Any(attribute => attribute is EnvironmentNameAttribute)
         );
     }
 }

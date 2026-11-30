@@ -1,7 +1,7 @@
 using Hardened.Shared.Testing.Impl;
 using Hardened.Shared.Testing.Tests.Infrastructure;
 using Microsoft.Extensions.Logging;
-using Xunit;
+using static Hardened.Shared.Testing.Tests.Infrastructure.ExactTypeSyntax;
 using HardenedTestContext = Hardened.Shared.Testing.Impl.TestContext;
 
 namespace Hardened.Shared.Testing.Tests.Impl;
@@ -23,7 +23,7 @@ namespace Hardened.Shared.Testing.Tests.Impl;
 /// covers, which is the one thing these tests are not allowed to leave to chance.
 /// </para>
 /// </remarks>
-public class TestContextStepTests
+public partial class TestContextStepTests
 {
     private static (ITestContext Context, RecordingLogger Logger) Context()
     {
@@ -57,7 +57,7 @@ public class TestContextStepTests
 
     // ---- the four overloads, passing ----------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void AnActionStepThatReturnsIsLoggedAsPassing()
     {
         var (context, logger) = Context();
@@ -65,13 +65,13 @@ public class TestContextStepTests
 
         context.Step(step, "doing the thing");
 
-        var entry = Assert.Single(logger.Entries);
+        var entry = Single(logger.Entries);
 
-        Assert.Equal("pass", entry.Value("status"));
-        Assert.Equal(LogLevel.Information, entry.Level);
+        Verify(entry.Value("status") is "pass");
+        Verify(entry.Level == LogLevel.Information);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFuncStepHandsBackItsResultAndIsLoggedAsPassing()
     {
         var (context, logger) = Context();
@@ -79,11 +79,11 @@ public class TestContextStepTests
 
         var result = context.Step(step, "computing the thing");
 
-        Assert.Equal(42, result);
-        Assert.Equal("pass", Assert.Single(logger.Entries).Value("status"));
+        Verify(result == 42);
+        Verify(Single(logger.Entries).Value("status") is "pass");
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnAsyncStepThatCompletesIsLoggedAsPassing()
     {
         var (context, logger) = Context();
@@ -91,10 +91,10 @@ public class TestContextStepTests
 
         await context.Step(step, "awaiting the thing");
 
-        Assert.Equal("pass", Assert.Single(logger.Entries).Value("status"));
+        Verify(Single(logger.Entries).Value("status") is "pass");
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnAsyncFuncStepHandsBackItsResultAndIsLoggedAsPassing()
     {
         var (context, logger) = Context();
@@ -105,8 +105,8 @@ public class TestContextStepTests
             "awaiting the thing"
         );
 
-        Assert.Equal("value", result);
-        Assert.Equal("pass", Assert.Single(logger.Entries).Value("status"));
+        Verify(result == "value");
+        Verify(Single(logger.Entries).Value("status") is "pass");
     }
 
     // ---- the four overloads, failing -----------------------------------------------------------
@@ -115,66 +115,66 @@ public class TestContextStepTests
     /// A failing step is logged at Error, and the exception still reaches the caller — the log
     /// narrates the failure, it does not absorb it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFailingActionStepIsLoggedAsFailingAndStillThrows()
     {
         var (context, logger) = Context();
         Action step = () => throw new StepFailed();
 
-        Assert.Throws<StepFailed>(() => context.Step(step, "doing the thing"));
+        ThrowsExactly<StepFailed>(() => context.Step(step, "doing the thing"));
 
-        var entry = Assert.Single(logger.Entries);
+        var entry = Single(logger.Entries);
 
-        Assert.Equal("fail", entry.Value("status"));
-        Assert.Equal(LogLevel.Error, entry.Level);
+        Verify(entry.Value("status") is "fail");
+        Verify(entry.Level == LogLevel.Error);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFailingFuncStepIsLoggedAsFailingAndStillThrows()
     {
         var (context, logger) = Context();
         Func<int> step = () => throw new StepFailed();
 
-        Assert.Throws<StepFailed>(() => context.Step(step, "computing"));
+        ThrowsExactly<StepFailed>(() => context.Step(step, "computing"));
 
-        var entry = Assert.Single(logger.Entries);
+        var entry = Single(logger.Entries);
 
-        Assert.Equal("fail", entry.Value("status"));
-        Assert.Equal(LogLevel.Error, entry.Level);
+        Verify(entry.Value("status") is "fail");
+        Verify(entry.Level == LogLevel.Error);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AFailingAsyncStepIsLoggedAsFailingAndStillThrows()
     {
         var (context, logger) = Context();
         Func<Task> step = () => Task.FromException(new StepFailed());
 
-        await Assert.ThrowsAsync<StepFailed>(() => context.Step(step, "awaiting"));
+        await ThrowsExactlyAsync<StepFailed>(() => context.Step(step, "awaiting"));
 
-        var entry = Assert.Single(logger.Entries);
+        var entry = Single(logger.Entries);
 
-        Assert.Equal("fail", entry.Value("status"));
-        Assert.Equal(LogLevel.Error, entry.Level);
+        Verify(entry.Value("status") is "fail");
+        Verify(entry.Level == LogLevel.Error);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AFailingAsyncFuncStepIsLoggedAsFailingAndStillThrows()
     {
         var (context, logger) = Context();
 
-        await Assert.ThrowsAsync<StepFailed>(() =>
+        await ThrowsExactlyAsync<StepFailed>(() =>
             AsyncFuncStep(context, () => Task.FromException<int>(new StepFailed()), "awaiting")
         );
 
-        var entry = Assert.Single(logger.Entries);
+        var entry = Single(logger.Entries);
 
-        Assert.Equal("fail", entry.Value("status"));
-        Assert.Equal(LogLevel.Error, entry.Level);
+        Verify(entry.Value("status") is "fail");
+        Verify(entry.Level == LogLevel.Error);
     }
 
     // ---- what the log carries -----------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void TheCallersDescriptionAndItsParametersReachTheLog()
     {
         var (context, logger) = Context();
@@ -182,14 +182,14 @@ public class TestContextStepTests
 
         context.Step(step, "fetching {resource} for {user}", "orders", "ian");
 
-        var entry = Assert.Single(logger.Entries);
+        var entry = Single(logger.Entries);
 
-        Assert.Equal("orders", entry.Value("resource"));
-        Assert.Equal("ian", entry.Value("user"));
-        Assert.Contains("orders", entry.Message);
+        Verify(entry.Value("resource") is "orders");
+        Verify(entry.Value("user") is "ian");
+        Verify(entry.Message.Contains("orders"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheOutcomeLeadsTheMessageAndTheDurationEndsIt()
     {
         var (context, logger) = Context();
@@ -197,10 +197,10 @@ public class TestContextStepTests
 
         context.Step(step, "doing the thing");
 
-        var message = Assert.Single(logger.Entries).Message;
+        var message = Single(logger.Entries).Message;
 
-        Assert.StartsWith("pass - doing the thing - ", message);
-        Assert.EndsWith("ms", message);
+        Verify(message.StartsWith("pass - doing the thing - ", StringComparison.Ordinal));
+        Verify(message.EndsWith("ms", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -208,7 +208,7 @@ public class TestContextStepTests
     /// against a floor an order of magnitude below what the step actually sleeps, because a loaded
     /// machine can only make the measurement larger.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePassingDurationCoversTheWorkTheStepDid()
     {
         var (context, logger) = Context();
@@ -216,15 +216,12 @@ public class TestContextStepTests
 
         context.Step(step, "sleeping");
 
-        var duration = Assert.IsType<double>(Assert.Single(logger.Entries).Value("duration"));
+        var duration = IsExactly<double>(Single(logger.Entries).Value("duration"));
 
-        Assert.True(
-            duration >= 20,
-            $"expected the logged duration to cover the step, was {duration}ms"
-        );
+        Verify(duration >= 20, $"expected the logged duration to cover the step, was {duration}ms");
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFailingStepStillReportsHowLongItRanBeforeItFailed()
     {
         var (context, logger) = Context();
@@ -234,14 +231,11 @@ public class TestContextStepTests
             throw new StepFailed();
         };
 
-        Assert.Throws<StepFailed>(() => context.Step(step, "sleeping then failing"));
+        ThrowsExactly<StepFailed>(() => context.Step(step, "sleeping then failing"));
 
-        var duration = Assert.IsType<double>(Assert.Single(logger.Entries).Value("duration"));
+        var duration = IsExactly<double>(Single(logger.Entries).Value("duration"));
 
-        Assert.True(
-            duration >= 20,
-            $"expected the logged duration to cover the step, was {duration}ms"
-        );
+        Verify(duration >= 20, $"expected the logged duration to cover the step, was {duration}ms");
     }
 
     // ---- nesting ------------------------------------------------------------------------------
@@ -250,7 +244,7 @@ public class TestContextStepTests
     /// Steps nest, and the inner one is reported first — it finishes first. A reader following the
     /// log sees the detail before the summary that contains it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANestedStepIsReportedBeforeTheStepThatContainsIt()
     {
         var (context, logger) = Context();
@@ -259,12 +253,12 @@ public class TestContextStepTests
 
         context.Step(outer, "outer");
 
-        Assert.Equal(2, logger.Entries.Count);
-        Assert.Contains("inner", logger.Entries[0].Message);
-        Assert.Contains("outer", logger.Entries[1].Message);
+        Verify(logger.Entries.Count == 2);
+        Verify(logger.Entries[0].Message.Contains("inner"));
+        Verify(logger.Entries[1].Message.Contains("outer"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AContainingStepsDurationIncludesTheStepsInsideIt()
     {
         var (context, logger) = Context();
@@ -273,10 +267,10 @@ public class TestContextStepTests
 
         context.Step(outer, "outer");
 
-        var innerDuration = Assert.IsType<double>(logger.Entries[0].Value("duration"));
-        var outerDuration = Assert.IsType<double>(logger.Entries[1].Value("duration"));
+        var innerDuration = IsExactly<double>(logger.Entries[0].Value("duration"));
+        var outerDuration = IsExactly<double>(logger.Entries[1].Value("duration"));
 
-        Assert.True(
+        Verify(
             outerDuration >= innerDuration,
             $"outer step reported {outerDuration}ms, which is less than the inner {innerDuration}ms"
         );
@@ -286,20 +280,23 @@ public class TestContextStepTests
     /// A failure inside a nested step is not absorbed by the step containing it: the exception
     /// propagates, so both are reported as failures rather than one passing over the other.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFailureInsideANestedStepFailsBothSteps()
     {
         var (context, logger) = Context();
         Action inner = () => throw new StepFailed();
         Action outer = () => context.Step(inner, "inner");
 
-        Assert.Throws<StepFailed>(() => context.Step(outer, "outer"));
+        ThrowsExactly<StepFailed>(() => context.Step(outer, "outer"));
 
-        Assert.Equal(2, logger.Entries.Count);
-        Assert.All(logger.Entries, entry => Assert.Equal("fail", entry.Value("status")));
+        Verify(logger.Entries.Count == 2);
+        foreach (var entry in logger.Entries)
+        {
+            Verify(entry.Value("status") is "fail");
+        }
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AsyncStepsNestTheSameWayAsSynchronousOnes()
     {
         var (context, logger) = Context();
@@ -310,8 +307,8 @@ public class TestContextStepTests
             "outer"
         );
 
-        Assert.Equal(7, result);
-        Assert.Contains("inner", logger.Entries[0].Message);
-        Assert.Contains("outer", logger.Entries[1].Message);
+        Verify(result == 7);
+        Verify(logger.Entries[0].Message.Contains("inner"));
+        Verify(logger.Entries[1].Message.Contains("outer"));
     }
 }

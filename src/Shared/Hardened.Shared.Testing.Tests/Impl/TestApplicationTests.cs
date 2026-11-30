@@ -4,7 +4,6 @@ using Hardened.Shared.Testing.Impl;
 using Hardened.Shared.Testing.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Xunit;
 
 namespace Hardened.Shared.Testing.Tests.Impl;
 
@@ -28,7 +27,7 @@ namespace Hardened.Shared.Testing.Tests.Impl;
 /// <see cref="BothModuleShapesProduceTheSameWiring"/> is what notices when only one is edited.
 /// </para>
 /// </remarks>
-public class TestApplicationTests
+public partial class TestApplicationTests
 {
     private static IHardenedEnvironment Environment() => new EnvironmentImpl();
 
@@ -73,29 +72,29 @@ public class TestApplicationTests
 
     #region what the container ends up with
 
-    [Fact]
+    [VerifyTest]
     public async Task TheModulesRegistrationsReachTheProvider()
     {
         await using var application = FromApplicationModule(
             (_, services) => services.AddSingleton<IGreetingService, RealGreetingService>()
         );
 
-        Assert.Equal(
-            "real hello world",
+        Verify(
             application.Provider.GetRequiredService<IGreetingService>().Greet("world")
+                == "real hello world"
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ADependencyModulesRegistrationsReachTheProviderToo()
     {
         await using var application = FromDependencyModule(services =>
             services.AddSingleton<IGreetingService, RealGreetingService>()
         );
 
-        Assert.Equal(
-            "real hello world",
+        Verify(
             application.Provider.GetRequiredService<IGreetingService>().Greet("world")
+                == "real hello world"
         );
     }
 
@@ -103,15 +102,17 @@ public class TestApplicationTests
     /// Logging is registered before the module, so a module resolving a logger does not have to
     /// bring its own stack.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task LoggingIsAvailableWithoutTheModuleRegisteringIt()
     {
         await using var application = FromApplicationModule();
 
-        Assert.NotNull(application.Provider.GetRequiredService<ILogger<TestApplicationTests>>());
+        Verify(
+            application.Provider.GetRequiredService<ILogger<TestApplicationTests>>() is not null
+        );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheEnvironmentIsResolvable()
     {
         var environment = Environment();
@@ -123,14 +124,19 @@ public class TestApplicationTests
             null
         );
 
-        Assert.Same(environment, application.Provider.GetRequiredService<IHardenedEnvironment>());
+        Verify(
+            ReferenceEquals(
+                environment,
+                application.Provider.GetRequiredService<IHardenedEnvironment>()
+            )
+        );
     }
 
     /// <summary>
     /// The module is handed the same environment the container gets, so a module that branches on
     /// it and a service that reads it agree.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheModuleIsGivenTheSameEnvironment()
     {
         var environment = Environment();
@@ -143,7 +149,7 @@ public class TestApplicationTests
             null
         );
 
-        Assert.Same(environment, seen);
+        Verify(ReferenceEquals(environment, seen));
     }
 
     #endregion
@@ -155,7 +161,7 @@ public class TestApplicationTests
     /// own registration. Reversed, every mock in every consumer's suite would silently stop taking
     /// effect — and the tests would mostly still pass, because the real service usually works.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnOverrideReplacesTheModulesRegistration()
     {
         await using var application = FromApplicationModule(
@@ -163,13 +169,13 @@ public class TestApplicationTests
             (_, services) => services.AddSingleton<IGreetingService>(new StubGreeting())
         );
 
-        Assert.Equal(
-            "stub hello world",
+        Verify(
             application.Provider.GetRequiredService<IGreetingService>().Greet("world")
+                == "stub hello world"
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnOverrideReplacesADependencyModulesRegistrationToo()
     {
         await using var application = FromDependencyModule(
@@ -177,34 +183,34 @@ public class TestApplicationTests
             (_, services) => services.AddSingleton<IGreetingService>(new StubGreeting())
         );
 
-        Assert.Equal(
-            "stub hello world",
+        Verify(
             application.Provider.GetRequiredService<IGreetingService>().Greet("world")
+                == "stub hello world"
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnOverrideMayAddAServiceTheModuleNeverRegistered()
     {
         await using var application = FromApplicationModule(
             overrides: (_, services) => services.AddSingleton<IGreetingService>(new StubGreeting())
         );
 
-        Assert.Equal(
-            "stub hello world",
+        Verify(
             application.Provider.GetRequiredService<IGreetingService>().Greet("world")
+                == "stub hello world"
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task NoOverrideIsFine()
     {
         await using var application = FromApplicationModule();
 
-        Assert.NotNull(application.Provider);
+        Verify(application.Provider is not null);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheOverrideIsGivenTheEnvironment()
     {
         var environment = Environment();
@@ -217,7 +223,7 @@ public class TestApplicationTests
             (given, _) => seen = given
         );
 
-        Assert.Same(environment, seen);
+        Verify(ReferenceEquals(environment, seen));
     }
 
     #endregion
@@ -228,7 +234,7 @@ public class TestApplicationTests
     /// The constructor runs startup services, so a test host reaches a handler with the wiring
     /// production would have rather than one that skipped every startup step.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task StartupServicesRunBeforeTheConstructorReturns()
     {
         var startup = new RecordingStartupService();
@@ -237,10 +243,10 @@ public class TestApplicationTests
             (_, services) => services.AddSingleton<IStartupService>(startup)
         );
 
-        Assert.True(startup.Ran, "the startup service had not run when the constructor returned");
+        Verify(startup.Ran, "the startup service had not run when the constructor returned");
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task EveryStartupServiceRuns()
     {
         var first = new RecordingStartupService();
@@ -254,15 +260,15 @@ public class TestApplicationTests
             }
         );
 
-        Assert.True(first.Ran);
-        Assert.True(second.Ran);
+        Verify(first.Ran);
+        Verify(second.Ran);
     }
 
     /// <summary>
     /// A startup service registered by an override runs too — it is in the container by the time
     /// startup happens.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AStartupServiceAddedByAnOverrideAlsoRuns()
     {
         var startup = new RecordingStartupService();
@@ -271,7 +277,7 @@ public class TestApplicationTests
             overrides: (_, services) => services.AddSingleton<IStartupService>(startup)
         );
 
-        Assert.True(startup.Ran);
+        Verify(startup.Ran);
     }
 
     #endregion
@@ -282,7 +288,7 @@ public class TestApplicationTests
     /// Registered by type, not by instance: the container only disposes what it constructed, so an
     /// <c>AddSingleton(new Thing())</c> would prove nothing about whether the provider was disposed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task DisposingDisposesSingletonsTheContainerOwns()
     {
         var application = FromApplicationModule(
@@ -291,11 +297,11 @@ public class TestApplicationTests
 
         var disposable = application.Provider.GetRequiredService<TrackedDisposable>();
 
-        Assert.False(disposable.Disposed);
+        Verify(!disposable.Disposed);
 
         await application.DisposeAsync();
 
-        Assert.True(disposable.Disposed);
+        Verify(disposable.Disposed);
     }
 
     #endregion
@@ -303,7 +309,7 @@ public class TestApplicationTests
     /// <summary>
     /// Two constructors, near-identical bodies. This fails when one is edited and the other is not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task BothModuleShapesProduceTheSameWiring()
     {
         var startup = new RecordingStartupService();
@@ -327,18 +333,20 @@ public class TestApplicationTests
             (_, services) => services.AddSingleton<IGreetingService>(new StubGreeting())
         );
 
-        Assert.Equal(
-            fromApplication.Provider.GetRequiredService<IGreetingService>().Greet("world"),
+        Verify(
             fromDependency.Provider.GetRequiredService<IGreetingService>().Greet("world")
+                == fromApplication.Provider.GetRequiredService<IGreetingService>().Greet("world")
         );
 
-        Assert.Equal(startup.Ran, otherStartup.Ran);
-        Assert.True(startup.Ran);
+        Verify(otherStartup.Ran == startup.Ran);
+        Verify(startup.Ran);
 
-        Assert.NotNull(
-            fromApplication.Provider.GetRequiredService<ILogger<TestApplicationTests>>()
+        Verify(
+            fromApplication.Provider.GetRequiredService<ILogger<TestApplicationTests>>() is not null
         );
-        Assert.NotNull(fromDependency.Provider.GetRequiredService<ILogger<TestApplicationTests>>());
+        Verify(
+            fromDependency.Provider.GetRequiredService<ILogger<TestApplicationTests>>() is not null
+        );
     }
 
     private sealed class StubGreeting : IGreetingService
@@ -374,9 +382,9 @@ public class TestApplicationTests
     /// <c>ASPNETCORE_ENVIRONMENT</c> - <c>Production</c> - while the application under test says
     /// <c>development</c>. Registration under both is what makes the two agree.
     /// </summary>
-    [Theory]
-    [InlineData("staging")]
-    [InlineData("development")]
+    [VerifyTest]
+    [Row("staging")]
+    [Row("development")]
     public void TheModuleSystemSeesTheEnvironmentTheTestWasGiven(string environmentName)
     {
         var environment = new EnvironmentImpl(environmentName);
@@ -388,10 +396,15 @@ public class TestApplicationTests
             null
         );
 
-        Assert.Same(environment, application.Provider.GetRequiredService<IModuleEnvironment>());
-        Assert.Equal(
-            environmentName,
+        Verify(
+            ReferenceEquals(
+                environment,
+                application.Provider.GetRequiredService<IModuleEnvironment>()
+            )
+        );
+        Verify(
             application.Provider.GetRequiredService<IModuleEnvironment>().EnvironmentName
+                == environmentName
         );
     }
 
@@ -399,7 +412,7 @@ public class TestApplicationTests
     /// Both constructors register the environment, and only one of them being fixed is exactly the
     /// drift <see cref="BothModuleShapesProduceTheSameWiring"/> exists to catch.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BothModuleShapesReachTheEnvironmentUnderBothInterfaces()
     {
         foreach (
@@ -410,9 +423,11 @@ public class TestApplicationTests
             }
         )
         {
-            Assert.Same(
-                provider.GetRequiredService<IHardenedEnvironment>(),
-                provider.GetRequiredService<IModuleEnvironment>()
+            Verify(
+                ReferenceEquals(
+                    provider.GetRequiredService<IHardenedEnvironment>(),
+                    provider.GetRequiredService<IModuleEnvironment>()
+                )
             );
         }
     }
