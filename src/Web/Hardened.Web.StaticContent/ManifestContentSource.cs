@@ -27,8 +27,8 @@ namespace Hardened.Web.StaticContent;
 /// <b>Deliberately not <c>[SingletonService]</c>.</b> Both sources implement
 /// <c>IStaticContentSource</c>, so auto-registering them registered two implementations of one
 /// interface with <c>TryAdd</c> - and the first one emitted won, silently, whatever the application
-/// had. Which source answers is a decision, made once in
-/// <c>HardenedStaticContent.ConfigureServices</c> from whether the build produced a manifest.
+/// had. Which source answers is a decision, made once in <c>StaticContentSourceFactory</c> from
+/// whether the build produced a manifest.
 /// </remarks>
 public class ManifestContentSource : IStaticContentSource
 {

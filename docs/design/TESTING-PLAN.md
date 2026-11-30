@@ -888,7 +888,7 @@ for a value type. Everything but `Path` and `FallBackFile` moved to `ConfigureSt
 **Both sources auto-registered against `IStaticContentSource`.** `[SingletonService(Try)]` on each
 meant two implementations of one interface with `TryAdd`, and the first emitted won - so the
 manifest was built, compiled in, and never used. Which source answers is a decision made once in
-`ConfigureServices`, not a registration race.
+`StaticContentSourceFactory`, not a registration race.
 
 **The manifest served hidden files the file system source refused**, making the build task the less
 safe of the two. **It also emitted `app.js.gz` as a route** rather than as `/app.js` stored
