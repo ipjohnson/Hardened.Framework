@@ -36,13 +36,19 @@ public class EncodedPathTests
     }
 
     /// <summary>
-    /// The one escape that stays. Kestrel binds <c>a/b</c> here, because its transport answers
-    /// the request target; the Lambda transports do not answer it yet.
+    /// <c>Path</c> keeps <c>%2F</c>, and the token is read from the function URL's
+    /// <c>rawPath</c>, as it is from the request target on Kestrel.
     /// </summary>
     [ModuleTest]
-    public async Task AnEscapedSeparatorStaysEncoded(ITestWebApp app)
+    public async Task AnEscapedSeparatorBindsAsASeparator(ITestWebApp app)
     {
-        Assert.Equal("a%2Fb", await Notice(app, "a%2Fb"));
+        Assert.Equal("a/b", await Notice(app, "a%2Fb"));
+    }
+
+    [ModuleTest]
+    public async Task AnEscapedPercentSignBindsAsAPercentSign(ITestWebApp app)
+    {
+        Assert.Equal("a%2Fb", await Notice(app, "a%252Fb"));
     }
 
     [ModuleTest]

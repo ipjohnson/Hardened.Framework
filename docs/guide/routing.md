@@ -125,7 +125,7 @@ A token matches at least one character. `GET /todos/files/` does not match `/fil
 
 `{name}` ends at the next `/`. `/files/{name}/download` matches `/files/a/download` and does not match `/files/a/b/c/download`. A literal can follow a token inside one segment. `/f/{id}.json` binds `id` to `7` for `/f/7.json`, and to `a.b` for `/f/a.b.json`.
 
-A token's value is the client's text for it, percent-decoded once. This holds on the Kestrel and ASP.NET Core hosts and in the test harness.
+A token's value is the client's text for it, percent-decoded once. This holds on the Kestrel and ASP.NET Core hosts, in the test harness, and on every Lambda front door except an HTTP API on payload format 2.0.
 
 | Request | `{name}` binds |
 |---|---|
@@ -143,7 +143,7 @@ A catch-all `{*name}` binds the path's value. `/files/a%2Fb/c` binds `a%2Fb/c` t
 
 A constraint tests the value before the last decode. For `/one/a%252Fb`, `{name:maxlength(5)}` tests `a%2Fb`, five characters, and matches. The typed constraints such as `int` and `guid` refuse a value that holds `%` or `/` either way. Only `length`, `minlength`, `maxlength` and an application's own constraints can see the difference. When the value the client meant would reach a different route, the token keeps the path's value.
 
-The Lambda hosts do not read the request line, so a token there binds the path's value.
+On Lambda, routing reads the token from the event's path, with the stage removed. A function URL, a REST API, a load balancer and an HTTP API on payload format 1.0 send that path as the client sent it. An HTTP API on payload format 2.0 sends it already decoded, so a token there binds the path's value, and `/one/a%2Fb` reaches the function as `/one/a/b`. [Lambda web](/aws/lambda-web) has the table.
 
 A token that no parameter binds is allowed. [Parameter binding](/guide/parameter-binding) covers where the other parameters come from, and how a token's text converts to the parameter's type.
 

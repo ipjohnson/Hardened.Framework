@@ -21,6 +21,14 @@ namespace Hardened.Aws.Lambda.Http;
 /// is the honest answer, and answering with the source IP would claim an observation nothing made.
 /// </para>
 /// <para>
+/// <b><see cref="KnownTransportKeys.RequestTargetPath"/> is answered for a function URL only.</b>
+/// A function URL's <c>rawPath</c> is the path as the client sent it, so routing can read a token
+/// holding <c>%2F</c> or <c>%25</c> from it. An HTTP API's <c>rawPath</c> was decoded by API
+/// Gateway: <c>%2F</c> and <c>%252F</c> both arrive as <c>/</c>, and no field of the event holds
+/// what the client sent. That front door answers null, and a token keeps the value the path gave
+/// it. Decoding its <c>rawPath</c> a second time would turn a client's <c>%2541</c> into <c>A</c>.
+/// </para>
+/// <para>
 /// The bag takes any key, so AWS-specific facts - the request id, the stage, the api id -
 /// can be published here without a change to the framework. Left out because the request id is
 /// already the correlation id and the rest have no consumer.
@@ -34,6 +42,7 @@ public sealed class LambdaHttpTransportInfo : ITransportInfo
         KnownTransportKeys.ServerAddress,
         KnownTransportKeys.NetworkProtocolVersion,
         KnownTransportKeys.UrlScheme,
+        KnownTransportKeys.RequestTargetPath,
     ];
 
     private readonly APIGatewayHttpApiV2ProxyRequest _request;
@@ -60,6 +69,13 @@ public sealed class LambdaHttpTransportInfo : ITransportInfo
             // Neither API Gateway nor a function URL serves plaintext, so this is not read off
             // the request - there is nothing on it that could say otherwise.
             KnownTransportKeys.UrlScheme => "https",
+
+            // Without the stage, as Path has it, so that decoding this gives Path.
+            KnownTransportKeys.RequestTargetPath => LambdaHttpRequest.IsFunctionUrl(
+                _request.RequestContext?.DomainName
+            )
+                ? LambdaHttpRequest.StripStagePath(_request.RawPath, _request.RequestContext?.Stage)
+                : null,
 
             _ => null,
         };

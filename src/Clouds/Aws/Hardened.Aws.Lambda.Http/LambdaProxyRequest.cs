@@ -108,7 +108,8 @@ public sealed class LambdaProxyRequest : IExecutionRequest
             new LambdaProxyTransportInfo(
                 request.RequestContext?.Identity?.SourceIp,
                 request.RequestContext?.DomainName,
-                protocol
+                protocol,
+                requestTargetPath: path
             ),
             body
         );
@@ -128,11 +129,12 @@ public sealed class LambdaProxyRequest : IExecutionRequest
     {
         var multiValue = request.MultiValueHeaders != null;
         var headers = EventHeaders(request.MultiValueHeaders, request.Headers);
+        var path = request.Path ?? "/";
 
         return new LambdaProxyRequest(
             multiValue ? LambdaProxySource.LoadBalancerMultiValue : LambdaProxySource.LoadBalancer,
             request.HttpMethod ?? "GET",
-            PathDecoder.Decode(request.Path ?? "/"),
+            PathDecoder.Decode(path),
             headers,
             // The load balancer passes the query string on as the caller encoded it.
             Query(request.MultiValueQueryStringParameters, request.QueryStringParameters, true),
@@ -140,7 +142,8 @@ public sealed class LambdaProxyRequest : IExecutionRequest
                 LastForwardedFor(headers),
                 headers.TryGetValue("Host", out var host) ? host.ToString() : null,
                 null,
-                headers.TryGetValue("X-Forwarded-Proto", out var scheme) ? scheme.ToString() : null
+                headers.TryGetValue("X-Forwarded-Proto", out var scheme) ? scheme.ToString() : null,
+                path
             ),
             body
         );

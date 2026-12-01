@@ -97,7 +97,7 @@ namespace Hardened.Aws.Lambda.Http
     }
     public sealed class LambdaProxyTransportInfo : Hardened.Requests.Abstract.Execution.ITransportInfo
     {
-        public LambdaProxyTransportInfo(string? clientAddress, string? serverAddress, string? protocol, string? scheme = null) { }
+        public LambdaProxyTransportInfo(string? clientAddress, string? serverAddress, string? protocol, string? scheme = null, string? requestTargetPath = null) { }
         public System.Collections.Generic.IReadOnlyList<string> Keys { get; }
         public string? Get(string key) { }
     }

@@ -69,7 +69,56 @@ public class LambdaHttpTransportTests
 
         Assert.Null(info.Get(KnownTransportKeys.NetworkPeerAddress));
         Assert.DoesNotContain(KnownTransportKeys.NetworkPeerAddress, info.Keys);
-        Assert.Equal(4, info.Keys.Count);
+        Assert.Equal(5, info.Keys.Count);
+    }
+
+    [Fact]
+    public void AFunctionUrlAnswersItsRawPathAsTheTarget()
+    {
+        var proxy = Proxy(domainName: "abcdefgh.lambda-url.us-east-1.on.aws");
+        proxy.RawPath = "/notices/a%252Fb/dismiss";
+
+        var info = new LambdaHttpTransportInfo(proxy);
+
+        Assert.Equal("/notices/a%252Fb/dismiss", info.Get(KnownTransportKeys.RequestTargetPath));
+    }
+
+    /// <summary>
+    /// API Gateway decoded <c>rawPath</c> before the function ran, so it is not what the client
+    /// sent.
+    /// </summary>
+    [Theory]
+    [InlineData("abcdefgh.execute-api.us-east-1.amazonaws.com")]
+    [InlineData("api.example.com")]
+    [InlineData(null)]
+    public void AnHttpApiAnswersNoTarget(string? domainName)
+    {
+        var proxy = Proxy(domainName: domainName);
+        proxy.RawPath = "/notices/a%2Fb/dismiss";
+
+        var info = new LambdaHttpTransportInfo(proxy);
+
+        Assert.Null(info.Get(KnownTransportKeys.RequestTargetPath));
+        Assert.Contains(KnownTransportKeys.RequestTargetPath, info.Keys);
+    }
+
+    [Fact]
+    public void APayloadFormatOneTransportAnswersTheTargetItWasGiven()
+    {
+        var info = new LambdaProxyTransportInfo(null, null, null, null, "/notices/a%2Fb");
+
+        Assert.Equal("/notices/a%2Fb", info.Get(KnownTransportKeys.RequestTargetPath));
+        Assert.Contains(KnownTransportKeys.RequestTargetPath, info.Keys);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void APayloadFormatOneTransportWithNoTargetAnswersNull(string? target)
+    {
+        var info = new LambdaProxyTransportInfo(null, null, null, null, target);
+
+        Assert.Null(info.Get(KnownTransportKeys.RequestTargetPath));
     }
 
     // ------------------------------------------------------------------ request clone
