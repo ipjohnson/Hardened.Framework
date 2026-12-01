@@ -16,7 +16,8 @@ using Microsoft.Extensions.Primitives;
 namespace Hardened.Aws.Lambda.Testing;
 
 /// <summary>
-/// Runs a web application's tests behind a function URL.
+/// Runs a web application's tests behind an API Gateway HTTP API, or behind a function URL when
+/// <see cref="FrontDoor"/> says so.
 /// </summary>
 /// <remarks>
 /// <para>
