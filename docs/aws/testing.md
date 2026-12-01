@@ -225,7 +225,9 @@ it needs. [Streams](/aws/stream) and [Changes](/aws/change) cover their reports.
 `LambdaInvocationHandler`, as the payload format 2.0 event a function URL sends. It reads the
 function's answer back as the test's response. The path goes into `rawPath` as the test wrote it,
 so the adapter decodes it as it decodes a function URL's, and `app.Get("/notices/caf%C3%A9")` binds
-`café` as it does on Kestrel. `LambdaWebTestingAttribute` is in the namespace
+`café` as it does on Kestrel. `app.Get("/notices/a%2Fb")` binds `a/b` and
+`app.Get("/notices/a%252Fb")` binds `a%2Fb`, as they do on Kestrel. An HTTP API on payload format
+2.0 binds neither that way, and this host does not send its event. `LambdaWebTestingAttribute` is in the namespace
 `Hardened.Aws.Lambda.Testing`, in the same package as `[LambdaTesting]`. It goes on a method, a
 class or the assembly.
 
