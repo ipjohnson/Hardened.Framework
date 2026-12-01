@@ -141,15 +141,7 @@ public partial class HardenedStaticContent : IServiceCollectionConfiguration
 
         services.TryAddSingleton<StaticContentController>();
 
-        // The manifest when the build produced one, the directory otherwise. Chosen here rather
-        // than by two registrations racing, because which one an application gets is a property of
-        // whether it declared <HardenedStaticContent> items - and that is only knowable once the
-        // container is built and the generated manifest, if any, has registered itself.
-        services.TryAddSingleton<IStaticContentSource>(serviceProvider =>
-            serviceProvider.GetService<IStaticContentManifest>() != null
-                ? ActivatorUtilities.CreateInstance<ManifestContentSource>(serviceProvider)
-                : ActivatorUtilities.CreateInstance<FileSystemContentSource>(serviceProvider)
-        );
+        // IStaticContentSource is registered by StaticContentSourceFactory.
 
         // As a fallback, so it is asked after every ordinary provider whatever order the modules
         // were listed in. A directory of files can shadow any path at all; see

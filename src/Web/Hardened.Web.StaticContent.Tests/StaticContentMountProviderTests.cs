@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using DependencyModules.Runtime;
 using Hardened.Requests.Abstract.Authorization;
 using Hardened.Requests.Abstract.Execution;
 using Hardened.Requests.Abstract.RequestFilter;
@@ -93,10 +94,13 @@ public class StaticContentMountProviderTests : IDisposable
         var services = new ServiceCollection();
 
         new HardenedWebModule().ConfigureServices(services);
-        new HardenedStaticContent().ConfigureServices(services);
 
-        // What the generated module registration would supply. Registered by hand here rather than
-        // by composing every module, because this test needs a working filter chain and not a
+        // Composed rather than configured, because IStaticContentSource and the Func of each source
+        // are generated registrations that ConfigureServices does not make.
+        services.AddModules(new HardenedStaticContent());
+
+        // What the generated registrations of the other modules would supply. Registered by hand
+        // here rather than by composing every module, because this test needs a working filter chain and not a
         // working application - and standing up the second to assert about the first is what the
         // integration SUTs are for.
         services.AddLogging();
