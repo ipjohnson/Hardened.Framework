@@ -58,6 +58,36 @@ public class EncodedPathTests
     }
 
     /// <summary>
+    /// An escaped percent before <c>2F</c> is decoded once, to the escape it spells, and not a
+    /// second time into a separator.
+    /// </summary>
+    [ModuleTest]
+    public async Task AnEscapedPercentIsDecodedOnlyOnce(ITestWebApp app)
+    {
+        Assert.Equal("a%2Fb", await Token(app, "a%252Fb"));
+    }
+
+    /// <summary>
+    /// The query and fragment delimiters decode like any other character. They were already
+    /// split off the target before the path was decoded.
+    /// </summary>
+    [ModuleTest]
+    public async Task AnEscapedDelimiterIsDecoded(ITestWebApp app)
+    {
+        Assert.Equal("a?b", await Token(app, "a%3Fb"));
+        Assert.Equal("a#b", await Token(app, "a%23b"));
+    }
+
+    /// <summary>
+    /// A byte that is not valid UTF-8 is left as written, not replaced with U+FFFD.
+    /// </summary>
+    [ModuleTest]
+    public async Task AnEscapeThatIsNotUtf8IsLeftAlone(ITestWebApp app)
+    {
+        Assert.Equal("%FF", await Token(app, "%FF"));
+    }
+
+    /// <summary>
     /// In either case. An escape is hex, and hex is case-insensitive - Kestrel decodes
     /// <c>%c3%a9</c> and leaves <c>%2f</c>, exactly as it does the capitals.
     /// </summary>
@@ -83,9 +113,6 @@ public class EncodedPathTests
     }
 
     /// <summary>
-    /// And neither is an escape that runs out of path before it has two digits.
-    /// </summary>
-    /// <summary>
     /// Nor are two characters that sit outside hex on the other side of it.
     /// </summary>
     [ModuleTest]
@@ -95,6 +122,9 @@ public class EncodedPathTests
         Assert.Equal("a%G0b", await Token(app, "a%G0b"));
     }
 
+    /// <summary>
+    /// And neither is an escape that runs out of path before it has two digits.
+    /// </summary>
     [ModuleTest]
     public async Task AnEscapeWithNothingAfterItIsLeftAlone(ITestWebApp app)
     {

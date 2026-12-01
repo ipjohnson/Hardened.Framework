@@ -16,9 +16,9 @@ namespace Hardened.Web.Kestrel.Runtime.Tests;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The SU-07 probe from the 0.18 trial, kept as a test. <c>RequestPathDecoder</c> in
-/// <c>Hardened.Web.Testing</c> documents this table and decodes the harness's paths by it, and
-/// <c>PipelineHttpMessageHandlerTests</c> holds the in-process transport to the same rows; this is
+/// The SU-07 probe from the 0.18 trial, kept as a test. <c>PathDecoder</c> in
+/// <c>Hardened.Requests.Runtime</c> documents this table and the harness decodes its paths by it,
+/// and <c>PipelineHttpMessageHandlerTests</c> holds the in-process transport to the same rows; this is
 /// the half that says the table is still Kestrel's. A row here that moves is a Kestrel change the
 /// harness has to follow.
 /// </para>
@@ -39,6 +39,10 @@ public class EncodedPathOverASocketTests
     [InlineData("/echo/path/a%25b", "/echo/path/a%b")]
     [InlineData("/echo/path/a%2Fb", "/echo/path/a%2Fb")]
     [InlineData("/echo/path/a%2fb", "/echo/path/a%2fb")]
+    [InlineData("/echo/path/a%252Fb", "/echo/path/a%2Fb")]
+    [InlineData("/echo/path/a%3Fb", "/echo/path/a?b")]
+    [InlineData("/echo/path/a%23b", "/echo/path/a#b")]
+    [InlineData("/echo/path/%FF", "/echo/path/%FF")]
     [InlineData("/echo/path/a+b", "/echo/path/a+b")]
     [InlineData("/echo/path/a%zz", "/echo/path/a%zz")]
     [InlineData("/echo/path/a%", "/echo/path/a%")]
