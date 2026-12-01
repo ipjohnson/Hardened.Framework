@@ -6,6 +6,7 @@ using Hardened.Requests.Abstract.Headers;
 using Hardened.Requests.Abstract.PathTokens;
 using Hardened.Requests.Abstract.QueryString;
 using Hardened.Requests.Runtime.Headers;
+using Hardened.Requests.Runtime.Paths;
 using Hardened.Requests.Runtime.QueryString;
 using Microsoft.Extensions.Primitives;
 
@@ -100,7 +101,7 @@ public sealed class LambdaProxyRequest : IExecutionRequest
         return new LambdaProxyRequest(
             LambdaProxySource.ApiGateway,
             request.HttpMethod ?? "GET",
-            path,
+            PathDecoder.Decode(path),
             EventHeaders(request.MultiValueHeaders, request.Headers),
             // API Gateway hands both collections over already percent-decoded.
             Query(request.MultiValueQueryStringParameters, request.QueryStringParameters, false),
@@ -131,7 +132,7 @@ public sealed class LambdaProxyRequest : IExecutionRequest
         return new LambdaProxyRequest(
             multiValue ? LambdaProxySource.LoadBalancerMultiValue : LambdaProxySource.LoadBalancer,
             request.HttpMethod ?? "GET",
-            request.Path ?? "/",
+            PathDecoder.Decode(request.Path ?? "/"),
             headers,
             // The load balancer passes the query string on as the caller encoded it.
             Query(request.MultiValueQueryStringParameters, request.QueryStringParameters, true),
@@ -150,6 +151,21 @@ public sealed class LambdaProxyRequest : IExecutionRequest
 
     public string Method { get; }
 
+    /// <summary>
+    /// The event's <c>path</c>, decoded by <see cref="PathDecoder"/>, so it means what a path on
+    /// Kestrel means. A path passed to <see cref="Clone"/> is used as given.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Every payload format 1.0 front door sends <c>path</c> still percent-encoded. AWS documents
+    /// none of them. A REST API and a load balancer were measured by third parties, in the captures
+    /// attached to hotsock/voker pull request 8 (September 2026), and that is not a contract.
+    /// </para>
+    /// <para>
+    /// An HTTP API integration set to 1.0 is unmeasured, and the sources conflict. AWS's Lambda Test
+    /// Tool sends its <c>path</c> encoded, so it is decoded here as the others are.
+    /// </para>
+    /// </remarks>
     public string Path { get; }
 
     /// <remarks>
