@@ -106,7 +106,9 @@ function URL ends in `.lambda-url.<region>.on.aws`. That holds behind CloudFront
 An HTTP API's path is not decoded again, because API Gateway has already decoded it twice. A client
 that sent `%252541` reaches the function as `%41`, and decoding again would make it `A`. For the
 same reason a token on an HTTP API binds what `rawPath` holds, and a `%2F` in it stays `%2F`. A
-client on an HTTP API cannot send a `/` inside a path token.
+client on an HTTP API cannot send a `/` inside a path token. A value that holds a `/` needs a
+catch-all route, such as `/notices/dismiss/{*id}`, and the client sends the `/` unescaped.
+[Routing](/guide/routing) covers it.
 
 `[LambdaWebTesting]` sends a test's request as an HTTP API's event, with the path decoded as API
 Gateway decodes it. `[LambdaWebTesting(FrontDoor = LambdaFrontDoor.FunctionUrl)]` sends it as a

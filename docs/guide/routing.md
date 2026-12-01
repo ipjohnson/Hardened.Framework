@@ -125,25 +125,7 @@ A token matches at least one character. `GET /todos/files/` does not match `/fil
 
 `{name}` ends at the next `/`. `/files/{name}/download` matches `/files/a/download` and does not match `/files/a/b/c/download`. A literal can follow a token inside one segment. `/f/{id}.json` binds `id` to `7` for `/f/7.json`, and to `a.b` for `/f/a.b.json`.
 
-A token's value is the client's text for it, percent-decoded once. This holds on the Kestrel and ASP.NET Core hosts, in the test harness, and on every Lambda front door except an HTTP API on payload format 2.0.
-
-| Request | `{name}` binds |
-|---|---|
-| `/one/a%20b` | `a b` |
-| `/one/caf%C3%A9` | `café` |
-| `/one/a%2Fb` | `a/b` |
-| `/one/a%252Fb` | `a%2Fb` |
-| `/one/a%zz` | `a%zz` |
-
-An escaped `/` does not split the segment. `/one/a%2Fb` matches `/one/{name}`, not `/one/{first}/{second}`.
-
-The request path keeps `%2F` as sent, because Kestrel decodes every other escape and leaves that one. Logging, static content and literal segments read that path. For `a%2Fb` and `a%252Fb` the path is the same, `/one/a%2Fb`, so routing reads the token from the request line instead. It does so only when a bound value holds a `%`. It keeps the path's value when the request line does not decode to the path. That happens when the server removed dot segments, when the application has a path base, and when a middleware rewrote the path.
-
-A catch-all `{*name}` binds the path's value. `/files/a%2Fb/c` binds `a%2Fb/c` to `{*path}`.
-
-A constraint tests the value before the last decode. For `/one/a%252Fb`, `{name:maxlength(5)}` tests `a%2Fb`, five characters, and matches. The typed constraints such as `int` and `guid` refuse a value that holds `%` or `/` either way. Only `length`, `minlength`, `maxlength` and an application's own constraints can see the difference. When the value the client meant would reach a different route, the token keeps the path's value.
-
-On Lambda, routing reads the token from the event's path, with the stage removed. A function URL, a REST API, a load balancer and an HTTP API on payload format 1.0 send that path as the client sent it. An HTTP API on payload format 2.0 sends it already decoded, so a token there binds the path's value, and `/one/a%2Fb` reaches the function as `/one/a/b`. [Lambda web](/aws/lambda-web) has the table.
+A token's value is the client's text for it, percent-decoded once. `/one/caf%C3%A9` binds `café` to `{name}` in `/one/{name}`. [A slash or a percent sign in a token](#a-slash-or-a-percent-sign-in-a-token) covers `%2F` and `%25`, and the hosts where a token cannot hold a `/`.
 
 A token that no parameter binds is allowed. [Parameter binding](/guide/parameter-binding) covers where the other parameters come from, and how a token's text converts to the parameter's type.
 
@@ -160,6 +142,50 @@ The build refuses these brace forms with `HRDR002`, an error:
 | `{id:length(1,2,3)}`, a wrong argument count | `'length' takes 'length(n)' or 'length(n,n)', but was given 3 arguments` |
 
 The build reports `HRDR002` once for each refused token. The message quotes the route, the handler and the token.
+
+## A slash or a percent sign in a token
+
+A token's value is the client's text for it, percent-decoded once. `a%2Fb` binds `a/b`, and `a%252Fb` binds `a%2Fb`.
+
+| Request | `{name}` in `/one/{name}` binds |
+|---|---|
+| `/one/a%20b` | `a b` |
+| `/one/caf%C3%A9` | `café` |
+| `/one/a%2Fb` | `a/b` |
+| `/one/a%252Fb` | `a%2Fb` |
+| `/one/a%25b` | `a%b` |
+| `/one/a%zz` | `a%zz` |
+
+An escaped `/` does not split the segment. `/one/a%2Fb` matches `/one/{name}`, not `/one/{first}/{second}`.
+
+A catch-all `{*name}` keeps `%2F` as written. `/files/a%2Fb/c` binds `a%2Fb/c` to `{*path}`. Its other escapes are decoded, so `/files/a%252Fb` binds `a%2Fb`. A client that means a `/` in a catch-all sends it unescaped, as a [route link](/guide/route-links) writes one.
+
+A `length`, `minlength`, `maxlength` or custom constraint is tested before the final decode, while `%2F` and `%25` are still escaped. For `/short/a%2Fb`, `{code:maxlength(3)}` tests `a%2Fb`, five characters, and the route answers 404, although `a/b` is three. The typed constraints such as `int` and `guid` refuse a value that holds `%` or `/` either way. When a constraint passes one form of the value and fails the other, the token binds the form it passed.
+
+The request path keeps `%2F` as sent, because Kestrel decodes every other escape and leaves that one. Logging, static content and literal segments read that path. For `a%2Fb` and `a%252Fb` the path is the same, `/one/a%2Fb`, so routing reads the token from the request line instead. It does so only when a bound value holds a `%`. It keeps the path's value when the request line does not decode to the path. That happens when the server removed dot segments, when the application has a path base, and when a middleware rewrote the path. `/one/x/../a%2Fb` binds `a%2Fb`.
+
+### Hosts
+
+Whether a token binds the decoded value depends on what the host receives. Some front doors decode the path before the application runs, and then nothing records what the client sent.
+
+| Host | `/one/a%2Fb` binds `a/b`, and `/one/a%252Fb` binds `a%2Fb` |
+|---|---|
+| Kestrel | Yes |
+| ASP.NET Core | Yes |
+| Google Cloud Run, and Cloud Functions, on Kestrel | Expected, and not measured. Cloud Run decodes some escapes before the container, such as `%41` to `A`, which does not change a decoded token. What it does with `%2F` has not been measured |
+| AWS Lambda, function URL | Yes |
+| AWS Lambda, REST API | Yes |
+| AWS Lambda, Application Load Balancer | Yes |
+| AWS Lambda, HTTP API with payload format 1.0 | Expected, and not measured |
+| AWS Lambda, HTTP API with payload format 2.0 | No. API Gateway decodes `%2F` to `/` before the function runs, so `/one/a%2Fb` arrives as `/one/a/b` and answers 404 |
+| Azure Functions, deployed | No. The Functions host hands the worker a decoded path with no record of what was sent, and the App Service front end is reported to turn `%2F` into `/` before that |
+| The `Hardened.Web.Testing` harness | Yes |
+
+On an API Gateway HTTP API with payload format 2.0, or on Azure Functions, a value that holds a `/` needs a catch-all route. The client sends the `/` unescaped, and the catch-all ends the route, so `/notices/{id}/dismiss` becomes `/notices/dismiss/{*id}`. `GET /notices/dismiss/a/b` then binds `a/b` to `id` on every host.
+
+Under `func start`, with no App Service in front, Azure Functions binds `a%2Fb` for both `/one/a%2Fb` and `/one/a%252Fb`.
+
+The cloud test hosts deliver the path the cloud delivers. `[LambdaWebTesting]` sends an HTTP API's event, and `/one/a%2Fb` answers 404. [Testing](/aws/testing) covers sending a function URL's event instead. `[AzureFunctionsWebTesting]` binds `a%2Fb`, as `func start` does. [Lambda web](/aws/lambda-web) has what each Lambda front door delivers.
 
 ## Route constraints
 
