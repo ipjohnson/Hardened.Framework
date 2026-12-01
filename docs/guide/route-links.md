@@ -117,8 +117,10 @@ A generated method escapes a `string` for a `{name}` token with `Uri.EscapeDataS
 | `int id` | `42` | `42` |
 | `decimal value` | `-4.5m` | `-4.5` |
 
-On the Kestrel host, a handler that receives the link for `a/b c` binds `a%2Fb c`. The host decodes
-`%20` and leaves `%2F` as it is. [Routing](/guide/routing) covers token values.
+A handler that receives the link for `a/b c` binds `a/b c`. The link for `a%2Fb` carries `a%252Fb`,
+and its handler binds `a%2Fb`. A catch-all is written unescaped, so it binds what the path holds.
+This holds on the Kestrel and ASP.NET Core hosts and in the test harness.
+[Routing](/guide/routing) covers token values.
 
 A `DateOnly` is written as `09/23/2026`, which a `{day:date}` token does not match.
 [Limits](#limits) covers this case.

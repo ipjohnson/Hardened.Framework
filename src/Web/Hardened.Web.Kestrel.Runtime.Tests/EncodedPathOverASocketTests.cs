@@ -51,7 +51,56 @@ public class EncodedPathOverASocketTests
     {
         await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
 
-        Assert.Equal(expected, await harness.Probe(sent, TestContext.Current.CancellationToken));
+        var (path, _) = await harness.Probe("GET", sent, TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, path);
+    }
+
+    /// <summary>
+    /// The transport answers the request line's target, query removed and nothing decoded. Both
+    /// rows reach the pipeline with the same <c>Path</c>, and this is what tells them apart.
+    /// </summary>
+    [Theory]
+    [InlineData("/echo/path/a%2Fb", "/echo/path/a%2Fb")]
+    [InlineData("/echo/path/a%252Fb?page=2", "/echo/path/a%252Fb")]
+    [InlineData("/echo/path/caf%C3%A9", "/echo/path/caf%C3%A9")]
+    public async Task TheTransportAnswersTheTargetAsSent(string sent, string expected)
+    {
+        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+
+        var (_, target) = await harness.Probe("GET", sent, TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, target);
+    }
+
+    /// <summary>
+    /// The two targets that are not a path. Routing compares the target, decoded, with the path
+    /// before it reads a token from it, and neither of these survives the comparison.
+    /// </summary>
+    [Fact]
+    public async Task ATargetThatIsNotAPathIsAnsweredAsSent()
+    {
+        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+
+        var (asteriskPath, asterisk) = await harness.Probe(
+            "OPTIONS",
+            "*",
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.Equal("*", asterisk);
+        Assert.NotEqual("*", asteriskPath);
+
+        var (absolutePath, absolute) = await harness.Probe(
+            "GET",
+            $"http://{harness.Host}/echo/path/a%2Fb?x",
+            TestContext.Current.CancellationToken
+        );
+
+        // Kestrel decodes %2F as well in an absolute-form target, so the path already has the
+        // separator and there is nothing for routing to re-read.
+        Assert.Equal($"http://{harness.Host}/echo/path/a%2Fb", absolute);
+        Assert.Equal("/echo/path/a/b", absolutePath);
     }
 
     /// <summary>
@@ -87,10 +136,29 @@ public class EncodedPathOverASocketTests
             return new Harness(app);
         }
 
+        /// <summary>The host and port the server bound.</summary>
+        public string Host => new Uri(_app.Addresses.First()).Authority;
+
         /// <summary>
-        /// One request line, written as-is, and the body of the answer.
+        /// One request line, written as-is, and the path and request target the pipeline saw.
         /// </summary>
-        public async Task<string> Probe(string path, CancellationToken cancellationToken)
+        public async Task<(string Path, string Target)> Probe(
+            string method,
+            string target,
+            CancellationToken cancellationToken
+        )
+        {
+            var body = await Send(method, target, cancellationToken);
+            var separator = body.IndexOf('\n');
+
+            return (body.Substring(0, separator), body.Substring(separator + 1));
+        }
+
+        private async Task<string> Send(
+            string method,
+            string path,
+            CancellationToken cancellationToken
+        )
         {
             var address = new Uri(_app.Addresses.First());
 
@@ -101,7 +169,7 @@ public class EncodedPathOverASocketTests
             await using var stream = socket.GetStream();
 
             var request = Encoding.ASCII.GetBytes(
-                $"GET {path} HTTP/1.1\r\nHost: {address.Host}\r\nConnection: close\r\n\r\n"
+                $"{method} {path} HTTP/1.1\r\nHost: {address.Authority}\r\nConnection: close\r\n\r\n"
             );
 
             await stream.WriteAsync(request, cancellationToken);
@@ -157,8 +225,11 @@ public class EncodedPathOverASocketTests
                 response.ContentType = "text/plain; charset=utf-8";
                 response.ShouldSerialize = false;
 
+                var request = chain.Context.Request;
+                var target = request.Transport.Get(KnownTransportKeys.RequestTargetPath);
+
                 await response.Body.WriteAsync(
-                    Encoding.UTF8.GetBytes(chain.Context.Request.Path),
+                    Encoding.UTF8.GetBytes(request.Path + "\n" + target),
                     chain.Context.CancellationToken
                 );
             }

@@ -2,6 +2,7 @@ using System.Net;
 using Hardened.Requests.Abstract.Execution;
 using Hardened.Web.AspNetCore.Runtime.Impl;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Xunit;
 
 namespace Hardened.Web.AspNetCore.Runtime.Tests.Impl;
@@ -22,7 +23,8 @@ public class AspNetTransportInfoTests
         IPAddress? local = null,
         int localPort = 0,
         string protocol = "HTTP/1.1",
-        string scheme = "https"
+        string scheme = "https",
+        string rawTarget = "/orders"
     )
     {
         var context = new DefaultHttpContext();
@@ -33,8 +35,31 @@ public class AspNetTransportInfoTests
         context.Connection.LocalPort = localPort;
         context.Request.Protocol = protocol;
         context.Request.Scheme = scheme;
+        context.Features.Get<IHttpRequestFeature>()!.RawTarget = rawTarget;
 
         return new AspNetTransportInfo(context.Request);
+    }
+
+    /// <summary>
+    /// The server's request line, which <c>UsePathBase</c> does not touch: a reader compares it
+    /// with the path it was given, and a path base makes the two differ.
+    /// </summary>
+    [Theory]
+    [InlineData("/x/a%2Fb", "/x/a%2Fb")]
+    [InlineData("/x/a%252Fb?page=2", "/x/a%252Fb")]
+    [InlineData("*", "*")]
+    public void TheRequestTargetPathIsTheTargetWithoutItsQuery(string rawTarget, string expected)
+    {
+        Assert.Equal(
+            expected,
+            Info(rawTarget: rawTarget).Get(KnownTransportKeys.RequestTargetPath)
+        );
+    }
+
+    [Fact]
+    public void AnEmptyRequestTargetIsNull()
+    {
+        Assert.Null(Info(rawTarget: "").Get(KnownTransportKeys.RequestTargetPath));
     }
 
     [Fact]

@@ -527,6 +527,7 @@ namespace Hardened.Requests.Abstract.Execution
         public const string NetworkPeerAddress = "network.peer.address";
         public const string NetworkPeerPort = "network.peer.port";
         public const string NetworkProtocolVersion = "network.protocol.version";
+        public const string RequestTargetPath = "hardened.request.target_path";
         public const string ServerAddress = "server.address";
         public const string ServerPort = "server.port";
         public const string UrlScheme = "url.scheme";

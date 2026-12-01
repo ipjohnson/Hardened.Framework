@@ -12,8 +12,8 @@ public interface ITestWebApp : ITestContext
     /// <param name="path">
     /// The request path, percent-encoded as a client would send it. It is decoded before the
     /// pipeline sees it, the way a transport decodes one - so <c>"/events/%20"</c> reaches the
-    /// handler as a space, and <c>%2F</c> alone stays as written because decoding it would put a
-    /// separator inside a segment.
+    /// handler as a space. <c>%2F</c> alone stays as written in the path, because decoding it would
+    /// put a separator inside a segment, and a token holding it binds <c>/</c>.
     /// </param>
     /// <param name="webRequest">web request configuration</param>
     /// <returns></returns>

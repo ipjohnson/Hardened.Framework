@@ -150,12 +150,22 @@ public partial class WebExecutionHandlerService : IWebExecutionHandlerService
         return null;
     }
 
+    /// <param name="alternative">
+    /// Whether <paramref name="match"/> was reached by the trailing-slash alternative rather than by
+    /// the path as written.
+    /// </param>
     private Task Dispatch(
         IExecutionContext context,
         RequestHandlerInfo match,
-        PathTokenCollection pathTokens
+        PathTokenCollection pathTokens,
+        bool alternative = false
     )
     {
+        if (HoldsPercent(context.Request.Path, pathTokens))
+        {
+            pathTokens = AsSent(context, match, pathTokens, alternative);
+        }
+
         context.Request.PathTokens = pathTokens;
         context.HandlerInfo = match.Handler!.HandlerInfo;
 
@@ -277,7 +287,7 @@ public partial class WebExecutionHandlerService : IWebExecutionHandlerService
             return true;
         }
 
-        await Dispatch(context, match, pathTokens);
+        await Dispatch(context, match, pathTokens, alternative: true);
 
         return true;
     }

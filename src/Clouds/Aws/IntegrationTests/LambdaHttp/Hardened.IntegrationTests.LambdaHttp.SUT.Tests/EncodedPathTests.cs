@@ -36,7 +36,8 @@ public class EncodedPathTests
     }
 
     /// <summary>
-    /// The one escape that stays, as it does on Kestrel.
+    /// The one escape that stays. Kestrel binds <c>a/b</c> here, because its transport answers
+    /// the request target; the Lambda transports do not answer it yet.
     /// </summary>
     [ModuleTest]
     public async Task AnEscapedSeparatorStaysEncoded(ITestWebApp app)

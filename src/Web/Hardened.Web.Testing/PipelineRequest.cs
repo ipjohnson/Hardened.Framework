@@ -61,6 +61,8 @@ internal static class PipelineRequest
         // /events/%20 reach the handler as the literal three characters and match nothing, while
         // the same request over a socket decoded to whitespace and reached the validator. See
         // PathDecoder for the rule and where it was measured.
+        var written = path;
+
         path = PathDecoder.Decode(path);
 
         credential?.ApplyTo(headers);
@@ -92,6 +94,9 @@ internal static class PipelineRequest
             Headers = headers,
             Cookies = cookies,
             Body = body,
+            // The path as written, which a socket host answers from the request line. Routing
+            // reads it to tell a/b sent as a%2Fb from the text a%2Fb sent as a%252Fb.
+            Transport = new TestTransportInfo((KnownTransportKeys.RequestTargetPath, written)),
         };
     }
 
