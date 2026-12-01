@@ -70,7 +70,7 @@ it.
 | The request's | Comes from the event's |
 |---|---|
 | Method | `requestContext.http.method` |
-| Path | `rawPath`, with the stage removed |
+| Path | `rawPath`, with the stage removed, and percent-decoded when a function URL sent it |
 | Query string | `queryStringParameters` |
 | Headers | `headers` |
 | Cookies | `cookies` |
@@ -79,6 +79,31 @@ it.
 When `rawPath` starts with `/` and the stage's name, the adapter removes them before routing. The
 same route then answers under every stage. [Route links](/guide/route-links) covers putting the
 stage back into the links that the application builds.
+
+A handler reads the path decoded, as it does on Kestrel. `GET /notices/caf%C3%A9` binds `café`, and
+a route written as `/notices/menu du jour` matches `GET /notices/menu%20du%20jour`. `%2F` stays
+encoded. The front doors do not deliver the path the same way:
+
+| Front door | The path the event carries | What the adapter does |
+|---|---|---|
+| Function URL | `rawPath`, as the client sent it | Decodes it |
+| HTTP API, payload format 2.0 | `rawPath`, already decoded by API Gateway. `%2F` and `%252F` both arrive as `/`, and `//` becomes `/` | Leaves it as it arrived |
+| REST API | `path`, as the client sent it | Decodes it |
+| Application Load Balancer | `path`, as the client sent it | Decodes it |
+| HTTP API, payload format 1.0 | `path`, believed to be as the client sent it | Decodes it |
+
+AWS does not document any of these. The first four rows come from captures that other projects
+published. No capture of the last row exists, and AWS's Lambda Test Tool sends that path encoded.
+The adapter tells a function URL from an HTTP API by `requestContext.domainName`, which for a
+function URL ends in `.lambda-url.<region>.on.aws`. That holds behind CloudFront too.
+
+An HTTP API's path is not decoded a second time, because a client that sent `%2541` meant `%41`,
+and decoding again would make it `A`. A client on an HTTP API cannot send a `/` inside a path
+token.
+
+Kestrel removes `.` and `..` segments from a path. These front doors do not, so a request for
+`/%2E%2E/secret.txt` reaches the application as `/../secret.txt`. Static content refuses a path that
+resolves outside its directory.
 
 A handler's `CancellationToken` is not cancelled when the client disconnects. The AWS
 [Overview](/aws/) covers the deadline that does cancel it.

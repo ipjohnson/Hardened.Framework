@@ -4,6 +4,7 @@ using Amazon.Lambda.ApplicationLoadBalancerEvents;
 using Hardened.Aws.Lambda.Http;
 using Hardened.Requests.Abstract.Execution;
 using Hardened.Requests.Testing.Conformance;
+using Xunit;
 
 namespace Hardened.Aws.Lambda.Runtime.Tests.Conformance;
 
@@ -13,6 +14,34 @@ namespace Hardened.Aws.Lambda.Runtime.Tests.Conformance;
 public class LambdaProxyRequestConformanceTests : ExecutionRequestConformanceTests
 {
     protected override IExecutionRequestConformanceAdapter Adapter { get; } = new Gateway();
+
+    [Fact]
+    public void AMultiByteCharacterIsDecoded()
+    {
+        Assert.Equal("/notices/café", Create(s => s.Path = "/notices/caf%C3%A9").Path);
+    }
+
+    [Fact]
+    public void AnEscapedSpaceIsASpace()
+    {
+        Assert.Equal("/notices/a b", Create(s => s.Path = "/notices/a%20b").Path);
+    }
+
+    [Fact]
+    public void AnEscapedSeparatorStaysEncoded()
+    {
+        Assert.Equal("/notices/a%2Fb", Create(s => s.Path = "/notices/a%2Fb").Path);
+    }
+
+    [Fact]
+    public void ACloneDoesNotDecodeAgain()
+    {
+        var request = Create(s => s.Path = "/notices/a%2520b");
+
+        Assert.Equal("/notices/a%20b", request.Path);
+        Assert.Equal("/notices/a%20b", request.Clone().Path);
+        Assert.Equal("/other/a%20b", request.Clone(path: "/other/a%20b").Path);
+    }
 
     private sealed class Gateway : IExecutionRequestConformanceAdapter
     {
@@ -69,6 +98,34 @@ public class LambdaProxyRequestConformanceTests : ExecutionRequestConformanceTes
 public class LambdaLoadBalancerRequestConformanceTests : ExecutionRequestConformanceTests
 {
     protected override IExecutionRequestConformanceAdapter Adapter { get; } = new Balancer();
+
+    [Fact]
+    public void AMultiByteCharacterIsDecoded()
+    {
+        Assert.Equal("/notices/café", Create(s => s.Path = "/notices/caf%C3%A9").Path);
+    }
+
+    [Fact]
+    public void AnEscapedSpaceIsASpace()
+    {
+        Assert.Equal("/notices/a b", Create(s => s.Path = "/notices/a%20b").Path);
+    }
+
+    [Fact]
+    public void AnEscapedSeparatorStaysEncoded()
+    {
+        Assert.Equal("/notices/a%2Fb", Create(s => s.Path = "/notices/a%2Fb").Path);
+    }
+
+    [Fact]
+    public void ACloneDoesNotDecodeAgain()
+    {
+        var request = Create(s => s.Path = "/notices/a%2520b");
+
+        Assert.Equal("/notices/a%20b", request.Path);
+        Assert.Equal("/notices/a%20b", request.Clone().Path);
+        Assert.Equal("/other/a%20b", request.Clone(path: "/other/a%20b").Path);
+    }
 
     private sealed class Balancer : IExecutionRequestConformanceAdapter
     {

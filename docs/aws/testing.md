@@ -222,8 +222,10 @@ it needs. [Streams](/aws/stream) and [Changes](/aws/change) cover their reports.
 ## Testing a web application
 
 `[LambdaWebTesting]` sends each request a web test makes to the function's
-`LambdaInvocationHandler`, as an API Gateway payload format 2.0 event. It reads the function's
-answer back as the test's response. `LambdaWebTestingAttribute` is in the namespace
+`LambdaInvocationHandler`, as the payload format 2.0 event a function URL sends. It reads the
+function's answer back as the test's response. The path goes into `rawPath` as the test wrote it,
+so the adapter decodes it as it decodes a function URL's, and `app.Get("/notices/caf%C3%A9")` binds
+`café` as it does on Kestrel. `LambdaWebTestingAttribute` is in the namespace
 `Hardened.Aws.Lambda.Testing`, in the same package as `[LambdaTesting]`. It goes on a method, a
 class or the assembly.
 
@@ -263,7 +265,7 @@ The attribute builds this event from each request:
 | `queryStringParameters` | The query string's parameters, percent-decoded |
 | `body` | The request body as text when its content type is `text/*`, `application/json`, `application/xml`, `application/javascript`, `application/x-www-form-urlencoded`, `*+json` or `*+xml`, or when it has none. Otherwise base64, with `isBase64Encoded` set to `true` |
 | `requestContext.http.sourceIp` | `203.0.113.7` |
-| `requestContext.domainName` | `apigateway.test` |
+| `requestContext.domainName` | `hardened-test.lambda-url.us-east-1.on.aws`, a function URL's host |
 | `cookies` | Not sent |
 | `requestContext.stage` | Not sent |
 

@@ -16,7 +16,7 @@ using Microsoft.Extensions.Primitives;
 namespace Hardened.Aws.Lambda.Testing;
 
 /// <summary>
-/// Runs a web application's tests behind API Gateway.
+/// Runs a web application's tests behind a function URL.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -108,7 +108,7 @@ public sealed class LambdaWebTestingAttribute : TestHostAttribute
 }
 
 /// <summary>
-/// API Gateway as a test host: a request in as a proxy event, a proxy response back out.
+/// A function URL as a test host: a request in as a proxy event, a proxy response back out.
 /// </summary>
 public sealed class LambdaWebHost : ITestHost
 {
@@ -155,7 +155,12 @@ public sealed class LambdaWebHost : ITestHost
     /// What a relative path resolves against. Nothing sends to it - the request never reaches a
     /// socket - so it only has to be a well-formed base.
     /// </summary>
-    public Uri BaseAddress { get; } = new("http://apigateway.test/");
+    public Uri BaseAddress { get; } = new("https://" + DomainName + "/");
+
+    /// <summary>
+    /// A function URL's host, which is what tells the adapter the path arrives undecoded.
+    /// </summary>
+    private const string DomainName = "hardened-test.lambda-url.us-east-1.on.aws";
 
     /// <summary>What each invocation's Lambda context reports remaining when it starts.</summary>
     internal TimeSpan RemainingTime { get; init; } = TimeSpan.FromSeconds(30);
@@ -275,12 +280,20 @@ public sealed class LambdaWebHost : ITestHost
     }
 
     /// <summary>
-    /// The request as API Gateway would have delivered it.
+    /// The request as a function URL would have delivered it.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// The wire shape rather than a serialized DTO, for the reason the adapter tests give: a
     /// fixture built by round-tripping <c>APIGatewayHttpApiV2ProxyRequest</c> would agree with the
     /// type it came from rather than with AWS.
+    /// </para>
+    /// <para>
+    /// A function URL rather than an HTTP API, because <c>rawPath</c> here is the path as the test
+    /// wrote it, and only a function URL sends that. An HTTP API decodes the path before the
+    /// function sees it, so an event naming an HTTP API's host with an encoded <c>rawPath</c> is
+    /// one no front door sends, and the adapter would route the encoded text.
+    /// </para>
     /// </remarks>
     private static string Event(TestHostRequest request)
     {
@@ -341,7 +354,7 @@ public sealed class LambdaWebHost : ITestHost
              "rawQueryString":{{JsonSerializer.Serialize(query)}},
              "headers":{ {{headers}} },
              "queryStringParameters":{ {{parameters}} },
-             "requestContext":{"domainName":"apigateway.test","http":{{http}} },
+             "requestContext":{"domainName":"{{DomainName}}","http":{{http}} },
              "body":{{JsonSerializer.Serialize(body)}},
              "isBase64Encoded":{{(base64 ? "true" : "false")}}}
             """;

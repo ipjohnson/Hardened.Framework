@@ -55,6 +55,47 @@ public class RouteTreeConflictTests
         Assert.Equal("BX", routing.Handler("GET", "/b/x").InvokeMethod);
     }
 
+    /// <summary>
+    /// A literal is part of the generated method's name, and a space, an apostrophe or a tilde
+    /// cannot appear in one. The name used to carry them through, and the routing table did not
+    /// compile.
+    /// </summary>
+    [Theory]
+    [InlineData("/notices/menu du jour", "Menu")]
+    [InlineData("/notices/crème", "Creme")]
+    [InlineData("/notices/o'clock", "Clock")]
+    [InlineData("/notices/~home", "Home")]
+    [InlineData("/notices/menu_du_jour", "Underscored")]
+    [InlineData("/notices/other", "Token")]
+    public void ALiteralWithCharactersNoIdentifierHoldsIsRouted(string path, string handler)
+    {
+        var routing = Routing(
+            """
+            public class NoticeController {
+                [Get("/notices/{name}")]
+                public string Token(string name) => name;
+
+                [Get("/notices/menu du jour")]
+                public string Menu() => "menu";
+
+                [Get("/notices/menu_du_jour")]
+                public string Underscored() => "underscored";
+
+                [Get("/notices/crème")]
+                public string Creme() => "creme";
+
+                [Get("/notices/o'clock")]
+                public string Clock() => "clock";
+
+                [Get("/notices/~home")]
+                public string Home() => "home";
+            }
+            """
+        );
+
+        Assert.Equal(handler, routing.Handler("GET", path).InvokeMethod);
+    }
+
     private const string LiteralAgainstToken = """
         public class MixController {
             [Get("/r/{id}")]

@@ -322,6 +322,119 @@ public class LambdaHttpAdapterTests
         Assert.Equal(expected, LambdaHttpRequest.StripStagePath(path, stage));
     }
 
+    // ------------------------------------------------------------------ the encoded path
+
+    private string PathOf(string json) =>
+        _adapter.CreateRequest(Payloads.Payload(json), TestLambdaContext.Instance).Path;
+
+    private static string FormatTwo(string domainName, string rawPath, string stage = "$default") =>
+        $$$"""
+            {"version":"2.0","rawPath":"{{{rawPath}}}",
+             "requestContext":{"domainName":"{{{domainName}}}","stage":"{{{stage}}}",
+               "http":{"method":"GET","path":"{{{rawPath}}}"}}
+            }
+            """;
+
+    [Theory]
+    [InlineData("/notices/caf%C3%A9", "/notices/café")]
+    [InlineData("/notices/a%20b", "/notices/a b")]
+    [InlineData("/notices/a%2Fb", "/notices/a%2Fb")]
+    public void AFunctionUrlsPathIsDecoded(string rawPath, string expected)
+    {
+        Assert.Equal(expected, PathOf(FormatTwo("abcdefgh.lambda-url.us-east-1.on.aws", rawPath)));
+    }
+
+    /// <summary>
+    /// What API Gateway delivered reaches the router unchanged. The <c>%41</c> is what a client's
+    /// <c>%2541</c> arrives as, and a second decode would make it <c>A</c>.
+    /// </summary>
+    [Theory]
+    [InlineData("abcdefgh.execute-api.us-east-1.amazonaws.com")]
+    [InlineData("api.example.com")]
+    public void AnHttpApisPathIsLeftAsItArrived(string domainName)
+    {
+        Assert.Equal("/notices/%41", PathOf(FormatTwo(domainName, "/notices/%41")));
+        Assert.Equal("/notices/a b", PathOf(FormatTwo(domainName, "/notices/a b")));
+    }
+
+    /// <summary>
+    /// The stage comes off the form API Gateway delivered, with nothing decoded.
+    /// </summary>
+    [Fact]
+    public void AnHttpApisStageIsRemovedFromThePathAsItArrived()
+    {
+        Assert.Equal(
+            "/notices/%41",
+            PathOf(FormatTwo("api.example.com", "/prod/notices/%41", "prod"))
+        );
+    }
+
+    [Theory]
+    [InlineData("/notices/caf%C3%A9", "/notices/café")]
+    [InlineData("/notices/a%20b", "/notices/a b")]
+    public void ARestApisPathIsDecoded(string path, string expected)
+    {
+        Assert.Equal(
+            expected,
+            PathOf(
+                $$$"""
+                {"httpMethod":"GET","path":"{{{path}}}","requestContext":{"stage":"prod"}}
+                """
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("/notices/caf%C3%A9", "/notices/café")]
+    [InlineData("/notices/a%20b", "/notices/a b")]
+    public void ALoadBalancersPathIsDecoded(string path, string expected)
+    {
+        Assert.Equal(
+            expected,
+            PathOf(
+                $$$"""
+                {"requestContext":{"elb":{"targetGroupArn":"arn:aws:elasticloadbalancing:us-east-1:123:targetgroup/n/abc"}},
+                 "httpMethod":"GET","path":"{{{path}}}","headers":{}}
+                """
+            )
+        );
+    }
+
+    /// <summary>
+    /// Unmeasured, and treated as encoded because AWS's Lambda Test Tool sends it encoded. The
+    /// stage comes off first.
+    /// </summary>
+    [Fact]
+    public void AnHttpApiFormatOnePathIsDecodedAfterItsStageIsRemoved()
+    {
+        Assert.Equal(
+            "/notices/café",
+            PathOf(
+                """
+                {"version":"1.0","httpMethod":"GET","path":"/prod/notices/caf%C3%A9",
+                 "requestContext":{"stage":"prod"}}
+                """
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("abcdefgh.lambda-url.us-east-1.on.aws", true)]
+    [InlineData("ABCDEFGH.LAMBDA-URL.EU-WEST-1.ON.AWS", true)]
+    [InlineData("abcdefgh.execute-api.us-east-1.amazonaws.com", false)]
+    [InlineData("lambda-url.us-east-1.on.aws", false)]
+    [InlineData(".lambda-url.us-east-1.on.aws", false)]
+    [InlineData("abcdefgh.lambda-url..on.aws", false)]
+    [InlineData("abcdefgh.lambda-url.on.aws", false)]
+    [InlineData("abcdefgh.lambda-url.us-east-1.on.aws.example.com", false)]
+    [InlineData("on.aws", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void AFunctionUrlIsToldByItsHost(string? domainName, bool expected)
+    {
+        Assert.Equal(expected, LambdaHttpRequest.IsFunctionUrl(domainName));
+    }
+
     // ------------------------------------------------------------------ the response
 
     [Fact]

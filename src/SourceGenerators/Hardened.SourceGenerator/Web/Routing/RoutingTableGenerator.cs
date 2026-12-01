@@ -1917,12 +1917,13 @@ public static class RoutingTableGenerator
             path = "NoPath";
         }
 
-        var baseName =
+        var baseName = IdentifierCharacters(
             "TestPath_"
-            + path.Replace("/", "Slash")
-                .Replace("-", "Dash")
-                .Replace(".", "Period")
-                .Replace("%", "Per");
+                + path.Replace("/", "Slash")
+                    .Replace("-", "Dash")
+                    .Replace(".", "Period")
+                    .Replace("%", "Per")
+        );
 
         var testMethodName = baseName + postfix;
         var count = 1;
@@ -1932,6 +1933,34 @@ public static class RoutingTableGenerator
         }
 
         return testMethodName;
+    }
+
+    /// <summary>
+    /// <paramref name="name"/> with every character that cannot appear in a C# identifier replaced
+    /// by <c>_</c>.
+    /// </summary>
+    /// <remarks>
+    /// A route literal can hold a space or any other character a client percent-encodes, and the
+    /// literal is part of the method's name. A name that is already valid is returned unchanged.
+    /// </remarks>
+    private static string IdentifierCharacters(string name)
+    {
+        if (name.All(c => char.IsLetterOrDigit(c) || c == '_'))
+        {
+            return name;
+        }
+
+        var characters = name.ToCharArray();
+
+        for (var i = 0; i < characters.Length; i++)
+        {
+            if (!char.IsLetterOrDigit(characters[i]) && characters[i] != '_')
+            {
+                characters[i] = '_';
+            }
+        }
+
+        return new string(characters);
     }
 
     private static RouteTreeNode<RequestHandlerModel> GetRoutingNodes(

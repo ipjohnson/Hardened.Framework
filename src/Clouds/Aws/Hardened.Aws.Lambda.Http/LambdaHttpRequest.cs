@@ -4,6 +4,7 @@ using Hardened.Requests.Abstract.Headers;
 using Hardened.Requests.Abstract.PathTokens;
 using Hardened.Requests.Abstract.QueryString;
 using Hardened.Requests.Runtime.Headers;
+using Hardened.Requests.Runtime.Paths;
 using Hardened.Requests.Runtime.QueryString;
 using Microsoft.Extensions.Primitives;
 
@@ -43,11 +44,75 @@ public class LambdaHttpRequest : IExecutionRequest
         _proxyRequest = request;
         _transport = transport;
         _method = method ?? request.RequestContext.Http.Method;
-        Path = path ?? StripStagePath(request.RawPath, request.RequestContext?.Stage);
+        Path = path ?? RoutedPath(request);
         _headerCollection = headers;
         _queryStringCollection = queryString;
         _cookies = cookies;
         Body = body;
+    }
+
+    /// <summary>
+    /// <c>rawPath</c> without its stage, decoded by <see cref="PathDecoder"/> when the event came
+    /// from a function URL.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// AWS documents neither front door's <c>rawPath</c>. What follows was measured by third
+    /// parties, in the captures attached to hotsock/voker pull request 8 (September 2026), and is
+    /// not a contract:
+    /// </para>
+    /// <list type="bullet">
+    /// <item>A function URL sends the path exactly as the client wrote it.</item>
+    /// <item>
+    /// An HTTP API sends it already decoded. <c>%2F</c> and <c>%252F</c> both arrive as <c>/</c>,
+    /// <c>//</c> collapses, and no field carries what the client sent.
+    /// </item>
+    /// </list>
+    /// <para>
+    /// So a function URL's path is decoded here, and means what a path on Kestrel means. An HTTP
+    /// API's is left as it arrives, because decoding it again would turn the <c>%41</c> a client
+    /// sent as <c>%2541</c> into <c>A</c>. The stage is removed before decoding, and a function URL
+    /// has no stage to remove.
+    /// </para>
+    /// </remarks>
+    private static string RoutedPath(APIGatewayHttpApiV2ProxyRequest request)
+    {
+        var path = StripStagePath(request.RawPath, request.RequestContext?.Stage);
+
+        return IsFunctionUrl(request.RequestContext?.DomainName) ? PathDecoder.Decode(path) : path;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="domainName"/> is a function URL's host,
+    /// <c>&lt;url-id&gt;.lambda-url.&lt;region&gt;.on.aws</c>.
+    /// </summary>
+    /// <remarks>
+    /// Both front doors send payload format 2.0, and the host is the one field that tells them
+    /// apart. It holds behind CloudFront too, because CloudFront addresses a function URL by this
+    /// host. An HTTP API's host is <c>execute-api</c> or a custom domain.
+    /// </remarks>
+    internal static bool IsFunctionUrl(string? domainName)
+    {
+        const string Suffix = ".on.aws";
+        const string Service = ".lambda-url";
+
+        if (domainName == null || !domainName.EndsWith(Suffix, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var host = domainName.AsSpan(0, domainName.Length - Suffix.Length);
+        var region = host.LastIndexOf('.');
+
+        if (region < 0 || region == host.Length - 1)
+        {
+            return false;
+        }
+
+        var service = host.Slice(0, region);
+
+        return service.Length > Service.Length
+            && service.EndsWith(Service, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -83,6 +148,10 @@ public class LambdaHttpRequest : IExecutionRequest
 
     public string Method => _method;
 
+    /// <remarks>
+    /// Decoded on a function URL and left as it arrived on an HTTP API, as
+    /// <see cref="RoutedPath"/> describes. A path passed to <see cref="Clone"/> is used as given.
+    /// </remarks>
     public string Path { get; }
 
     /// <remarks>
