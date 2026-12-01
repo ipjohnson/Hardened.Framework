@@ -328,6 +328,14 @@ The request's URL is `http://functions.test/api/` followed by the path and the q
 goes in the binding data under `path`. The adapter reads it there. A handler sees the path that the
 test sent, whatever route prefix the host project's `host.json` sets.
 
+The path is percent-decoded by the rule Kestrel follows, because the Functions host matches its
+route against the path ASP.NET Core has decoded and hands that value to the worker.
+`app.Get("/notices/caf%C3%A9")` binds `café`. `%2F` stays as written, and the worker receives
+nothing that holds the path as the client sent it, so `app.Get("/notices/a%2Fb/dismiss")` binds
+`a%2Fb` to `{id}` in `/notices/{id}/dismiss`. On Kestrel the same request binds `a/b`.
+`app.Get("/notices/a%252Fb/dismiss")` binds `a%2Fb` as well. The test host does not do what App
+Service's front end is reported to do to `%2F` before a deployed function runs.
+
 | Case | What the test sees |
 |---|---|
 | The server address and scheme a handler reads | `functions.test` and `http`, with no port |

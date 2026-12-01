@@ -11,6 +11,9 @@ public class NoticeController
     [Get("/notices/{name}")]
     public string Get(string name) => name;
 
+    [Get("/notices/{id}/dismiss")]
+    public string Dismiss(string id) => id;
+
     [Get("/notices/menu du jour")]
     public string Menu() => "literal: menu du jour";
 

@@ -222,14 +222,54 @@ it needs. [Streams](/aws/stream) and [Changes](/aws/change) cover their reports.
 ## Testing a web application
 
 `[LambdaWebTesting]` sends each request a web test makes to the function's
-`LambdaInvocationHandler`, as the payload format 2.0 event a function URL sends. It reads the
-function's answer back as the test's response. The path goes into `rawPath` as the test wrote it,
-so the adapter decodes it as it decodes a function URL's, and `app.Get("/notices/caf%C3%A9")` binds
-`café` as it does on Kestrel. `app.Get("/notices/a%2Fb")` binds `a/b` and
-`app.Get("/notices/a%252Fb")` binds `a%2Fb`, as they do on Kestrel. An HTTP API on payload format
-2.0 binds neither that way, and this host does not send its event. `LambdaWebTestingAttribute` is in the namespace
+`LambdaInvocationHandler`, as the payload format 2.0 event an API Gateway HTTP API sends. It reads
+the function's answer back as the test's response. `LambdaWebTestingAttribute` is in the namespace
 `Hardened.Aws.Lambda.Testing`, in the same package as `[LambdaTesting]`. It goes on a method, a
 class or the assembly.
+
+An HTTP API decodes the path before the function runs, and the test host decodes the test's path
+the same way before it puts it in `rawPath`. `app.Get("/notices/caf%C3%A9")` binds `café`, as it
+does on Kestrel. `%2F` is decoded too, so `app.Get("/notices/a%2Fb/dismiss")` reaches the function
+as `/notices/a/b/dismiss`, and the route `/notices/{id}/dismiss` answers 404, as a deployed HTTP API
+does. The rule the test host follows comes from captures that other projects published, because AWS
+does not document it:
+
+| The test sends | `rawPath` holds | What a request to `/notices/{name}` answers |
+|---|---|---|
+| `/notices/caf%C3%A9` | `/notices/café` | `café` |
+| `/notices/a%2Fb` | `/notices/a/b` | 404 |
+| `/notices/a%252Fb` | `/notices/a/b`, because API Gateway decodes twice | 404 |
+| `/notices/a%2520b` | `/notices/a b` | `a b` |
+| `/notices/a%3Fb` | `/notices/a`, because a `?` the first decode makes ends the path | `a` |
+| `/notices/percent%25done` | Nothing. The second decode meets `%do`, and the test host answers 400 with no body without invoking the function | 400 |
+| `/notices//a` | `/notices/a` | `a` |
+
+An escape that is not two hex digits answers 400 the same way. Empty, `.` and `..` segments are
+removed from the path the test sends, and not from what decoding makes of it, so `%2E%2E` reaches
+the function. No capture shows what API Gateway does with those three.
+
+`FrontDoor = LambdaFrontDoor.FunctionUrl` sends the event a function URL sends instead. A function
+URL puts the path in `rawPath` as the client wrote it, so the adapter decodes it as Kestrel does.
+`app.Get("/notices/a%2Fb/dismiss")` binds `a/b` and `app.Get("/notices/a%252Fb/dismiss")` binds
+`a%2Fb`, as they do on Kestrel. An application deployed behind a function URL tests its encoded
+paths this way:
+
+```csharp
+[LambdaWebTesting(FrontDoor = LambdaFrontDoor.FunctionUrl)]
+public class NoticeFunctionUrlTests
+{
+    [ModuleTest]
+    public async Task AnEscapedSeparatorBindsAsASeparator(ITestWebApp app)
+    {
+        var response = await app.Get("/notices/a%2Fb/dismiss");
+
+        Assert.Equal("a/b", response.Deserialize<string>());
+    }
+}
+```
+
+`LambdaFrontDoor` is in `Hardened.Aws.Lambda.Testing`. [Web applications](/aws/lambda-web) covers
+what each front door delivers.
 
 `dotnet new hardened-web --host aws-lambda` references `Hardened.Aws.Lambda.Testing` in its test
 project and writes one Lambda test class, `TodoLambdaTests`. [Test hosts](/guide/testing-hosts)
@@ -263,11 +303,12 @@ The attribute builds this event from each request:
 
 | Event field | Value |
 |---|---|
-| `requestContext.http.method`, `rawPath`, `rawQueryString`, `headers` | From the test's request |
+| `requestContext.http.method`, `rawQueryString`, `headers` | From the test's request |
+| `rawPath`, `requestContext.http.path` | The test's path, decoded as an HTTP API decodes it. Under `LambdaFrontDoor.FunctionUrl`, as the test wrote it |
 | `queryStringParameters` | The query string's parameters, percent-decoded |
 | `body` | The request body as text when its content type is `text/*`, `application/json`, `application/xml`, `application/javascript`, `application/x-www-form-urlencoded`, `*+json` or `*+xml`, or when it has none. Otherwise base64, with `isBase64Encoded` set to `true` |
 | `requestContext.http.sourceIp` | `203.0.113.7` |
-| `requestContext.domainName` | `hardened-test.lambda-url.us-east-1.on.aws`, a function URL's host |
+| `requestContext.domainName` | `hardened-test.execute-api.us-east-1.amazonaws.com`, an HTTP API's host. Under `LambdaFrontDoor.FunctionUrl`, `hardened-test.lambda-url.us-east-1.on.aws`, a function URL's host |
 | `cookies` | Not sent |
 | `requestContext.stage` | Not sent |
 
@@ -308,7 +349,9 @@ and reads the response's content headers from the response content, so a typed c
 
 `[LambdaWebTesting(ResponseMode = LambdaResponseMode.Stream)]` runs each invocation in `stream` mode.
 A function URL in `RESPONSE_STREAM` invoke mode needs this mode. [Web applications](/aws/lambda-web)
-covers the mode and what differs in it.
+covers the mode and what differs in it. The event is still an HTTP API's unless the test sets
+`FrontDoor = LambdaFrontDoor.FunctionUrl` as well, which matters only for a path that holds an
+escape.
 
 In this mode the attribute registers a `StreamedResponseCapture` as the application's
 `IResponseStreamFactory`. The invocation writes the response to the capture. The test host builds

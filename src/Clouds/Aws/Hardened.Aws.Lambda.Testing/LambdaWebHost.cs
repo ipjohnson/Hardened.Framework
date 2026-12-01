@@ -83,6 +83,22 @@ public sealed class LambdaWebTestingAttribute : TestHostAttribute
     /// </remarks>
     public int RemainingTimeMilliseconds { get; set; } = 30_000;
 
+    /// <summary>
+    /// The front door whose event each request is sent as. An HTTP API unless the test says
+    /// otherwise.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// An HTTP API decodes the path before the function runs, a <c>%2F</c> included, so
+    /// <c>app.Get("/notices/a%2Fb/dismiss")</c> reaches the function as
+    /// <c>/notices/a/b/dismiss</c> and a route with one token there answers 404. A function URL
+    /// sends the path as the client wrote it, and the same request binds <c>a/b</c>, as it does on
+    /// Kestrel. An application deployed behind a function URL tests what its clients will get with
+    /// <c>[LambdaWebTesting(FrontDoor = LambdaFrontDoor.FunctionUrl)]</c>.
+    /// </para>
+    /// </remarks>
+    public LambdaFrontDoor FrontDoor { get; set; } = LambdaFrontDoor.HttpApi;
+
     public override ITestHost CreateHost(ITestMethodContext testMethod, IServiceCollection services)
     {
         var remaining = TimeSpan.FromMilliseconds(RemainingTimeMilliseconds);
@@ -90,7 +106,7 @@ public sealed class LambdaWebTestingAttribute : TestHostAttribute
 
         if (responseMode == LambdaResponseMode.Buffered)
         {
-            return new LambdaWebHost { RemainingTime = remaining };
+            return new LambdaWebHost(FrontDoor) { RemainingTime = remaining };
         }
 
         var capture = new StreamedResponseCapture();
@@ -103,21 +119,39 @@ public sealed class LambdaWebTestingAttribute : TestHostAttribute
         services.AddSingleton<IResponseStreamFactory>(capture);
         services.ConfigureLambdaResponseMode(mode => mode.Mode = responseMode);
 
-        return new LambdaWebHost(capture) { RemainingTime = remaining };
+        return new LambdaWebHost(FrontDoor, capture) { RemainingTime = remaining };
     }
 }
 
 /// <summary>
-/// A function URL as a test host: a request in as a proxy event, a proxy response back out.
+/// An HTTP API or a function URL as a test host: a request in as a proxy event, a proxy response
+/// back out.
 /// </summary>
 public sealed class LambdaWebHost : ITestHost
 {
     private readonly StreamedResponseCapture? _capture;
+    private readonly LambdaFrontDoor _frontDoor;
+    private readonly string _domainName;
     private IServiceProvider? _provider;
     private ITestContainerSource? _source;
     private bool _started;
 
-    public LambdaWebHost() { }
+    /// <summary>An HTTP API's host.</summary>
+    public LambdaWebHost()
+        : this(LambdaFrontDoor.HttpApi) { }
+
+    /// <summary>The host of <paramref name="frontDoor"/>.</summary>
+    public LambdaWebHost(LambdaFrontDoor frontDoor)
+    {
+        _frontDoor = frontDoor;
+        _domainName = frontDoor switch
+        {
+            LambdaFrontDoor.HttpApi => HttpApiDomainName,
+            LambdaFrontDoor.FunctionUrl => FunctionUrlDomainName,
+            _ => throw new ArgumentOutOfRangeException(nameof(frontDoor), frontDoor, null),
+        };
+        BaseAddress = new Uri("https://" + _domainName + "/");
+    }
 
     /// <summary>
     /// The streaming host: the same invocation, reading what the response stream was given rather
@@ -129,7 +163,8 @@ public sealed class LambdaWebHost : ITestHost
     /// <c>[LambdaWebTesting(ResponseMode = LambdaResponseMode.Stream)]</c> is how a test asks for
     /// this.
     /// </remarks>
-    internal LambdaWebHost(StreamedResponseCapture capture)
+    internal LambdaWebHost(LambdaFrontDoor frontDoor, StreamedResponseCapture capture)
+        : this(frontDoor)
     {
         _capture = capture;
     }
@@ -155,12 +190,15 @@ public sealed class LambdaWebHost : ITestHost
     /// What a relative path resolves against. Nothing sends to it - the request never reaches a
     /// socket - so it only has to be a well-formed base.
     /// </summary>
-    public Uri BaseAddress { get; } = new("https://" + DomainName + "/");
+    public Uri BaseAddress { get; }
+
+    /// <summary>An HTTP API's default host, which tells the adapter the path arrives decoded.</summary>
+    private const string HttpApiDomainName = "hardened-test.execute-api.us-east-1.amazonaws.com";
 
     /// <summary>
     /// A function URL's host, which is what tells the adapter the path arrives undecoded.
     /// </summary>
-    private const string DomainName = "hardened-test.lambda-url.us-east-1.on.aws";
+    private const string FunctionUrlDomainName = "hardened-test.lambda-url.us-east-1.on.aws";
 
     /// <summary>What each invocation's Lambda context reports remaining when it starts.</summary>
     internal TimeSpan RemainingTime { get; init; } = TimeSpan.FromSeconds(30);
@@ -223,13 +261,27 @@ public sealed class LambdaWebHost : ITestHost
         bool reuseContainer
     )
     {
+        var split = request.PathAndQuery.IndexOf('?');
+
+        var path = split < 0 ? request.PathAndQuery : request.PathAndQuery.Substring(0, split);
+        var query = split < 0 ? "" : request.PathAndQuery.Substring(split + 1);
+
+        var rawPath = _frontDoor == LambdaFrontDoor.FunctionUrl ? path : HttpApiPath.Deliver(path);
+
+        if (rawPath == null)
+        {
+            return new TestWebResponse(BadRequest());
+        }
+
         var provider = await ContainerForRequestAsync(reuseContainer);
 
         var handler = provider.GetRequiredService<LambdaInvocationHandler>();
 
         _capture?.Reset();
 
-        using var input = new MemoryStream(Encoding.UTF8.GetBytes(Event(request)));
+        using var input = new MemoryStream(
+            Encoding.UTF8.GetBytes(Event(request, rawPath, query, _domainName))
+        );
 
         var output = await handler.Invoke(input, new TestContext(RemainingTime));
 
@@ -280,7 +332,17 @@ public sealed class LambdaWebHost : ITestHost
     }
 
     /// <summary>
-    /// The request as a function URL would have delivered it.
+    /// What an HTTP API answers for a path it cannot decode, without invoking the function.
+    /// </summary>
+    /// <remarks>
+    /// The status is from the captures <see cref="HttpApiPath"/> cites. They do not record the
+    /// body, so this sends none.
+    /// </remarks>
+    private static TestExecutionResponse BadRequest() => new(Stream.Null) { Status = 400 };
+
+    /// <summary>
+    /// The request as the front door would have delivered it, with <paramref name="rawPath"/> as
+    /// that front door delivers the test's path.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -289,19 +351,18 @@ public sealed class LambdaWebHost : ITestHost
     /// type it came from rather than with AWS.
     /// </para>
     /// <para>
-    /// A function URL rather than an HTTP API, because <c>rawPath</c> here is the path as the test
-    /// wrote it, and only a function URL sends that. An HTTP API decodes the path before the
-    /// function sees it, so an event naming an HTTP API's host with an encoded <c>rawPath</c> is
-    /// one no front door sends, and the adapter would route the encoded text.
+    /// <paramref name="domainName"/> is what tells the adapter which front door sent the event, so
+    /// it has to agree with <paramref name="rawPath"/>. An event naming an HTTP API's host with an
+    /// encoded <c>rawPath</c> is one no front door sends.
     /// </para>
     /// </remarks>
-    private static string Event(TestHostRequest request)
+    private static string Event(
+        TestHostRequest request,
+        string rawPath,
+        string query,
+        string domainName
+    )
     {
-        var split = request.PathAndQuery.IndexOf('?');
-
-        var path = split < 0 ? request.PathAndQuery : request.PathAndQuery.Substring(0, split);
-        var query = split < 0 ? "" : request.PathAndQuery.Substring(split + 1);
-
         using var bytes = new MemoryStream();
 
         request.Body.CopyTo(bytes);
@@ -344,17 +405,17 @@ public sealed class LambdaWebHost : ITestHost
 
         var http = $$"""
             {"method":{{JsonSerializer.Serialize(request.Method)}},
-             "path":{{JsonSerializer.Serialize(path)}},
+             "path":{{JsonSerializer.Serialize(rawPath)}},
              "protocol":"HTTP/1.1","sourceIp":"203.0.113.7"}
             """;
 
         return $$"""
             {"version":"2.0",
-             "rawPath":{{JsonSerializer.Serialize(path)}},
+             "rawPath":{{JsonSerializer.Serialize(rawPath)}},
              "rawQueryString":{{JsonSerializer.Serialize(query)}},
              "headers":{ {{headers}} },
              "queryStringParameters":{ {{parameters}} },
-             "requestContext":{"domainName":"{{DomainName}}","http":{{http}} },
+             "requestContext":{"domainName":"{{domainName}}","http":{{http}} },
              "body":{{JsonSerializer.Serialize(body)}},
              "isBase64Encoded":{{(base64 ? "true" : "false")}}}
             """;

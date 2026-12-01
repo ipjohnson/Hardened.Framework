@@ -450,7 +450,7 @@ public async Task GetTodo_UnknownId_IsNotFound(ITestWebApp app) {
 
 #if (lambda)
 `tests/Hardened1.Tests/TodoLambdaTests.cs` sends its requests one step further out.
-`[LambdaWebTesting]` builds each one as the payload format 2.0 event a function URL sends, and sends it through
+`[LambdaWebTesting]` builds each one as the payload format 2.0 event an API Gateway HTTP API sends, and sends it through
 the function's invocation handler, so the Lambda HTTP adapter runs too, still with no Lambda
 runtime. `[LambdaHttpModule]` beside it loads the adapter, which the library module does not import.
 #endif

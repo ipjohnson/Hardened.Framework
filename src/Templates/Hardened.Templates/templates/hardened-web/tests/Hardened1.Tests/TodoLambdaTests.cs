@@ -4,8 +4,8 @@ using Hardened.Aws.Lambda.Testing;
 namespace Hardened1.Tests;
 
 /// <summary>
-/// The same requests TodoTests sends, built as the payload format 2.0 events a function URL sends
-/// through the function's invocation handler, so the Lambda HTTP adapter is exercised without a
+/// The same requests TodoTests sends, built as the payload format 2.0 events an API Gateway HTTP API
+/// sends through the function's invocation handler, so the Lambda HTTP adapter is exercised without a
 /// Lambda runtime.
 /// </summary>
 /// <remarks>
