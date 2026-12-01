@@ -71,7 +71,7 @@ public class LambdaHttpRequest : IExecutionRequest
     /// <para>
     /// So a function URL's path is decoded here, and means what a path on Kestrel means. An HTTP
     /// API's is left as it arrives, because decoding it again would turn the <c>%41</c> a client
-    /// sent as <c>%2541</c> into <c>A</c>. The stage is removed before decoding, and a function URL
+    /// sent as <c>%252541</c> into <c>A</c>. The stage is removed before decoding, and a function URL
     /// has no stage to remove.
     /// </para>
     /// </remarks>

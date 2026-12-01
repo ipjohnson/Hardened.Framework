@@ -4,6 +4,7 @@ using DependencyModules.Testing.Attributes.Interfaces;
 using Hardened.Azure.Functions.Http;
 using Hardened.Azure.Functions.Runtime.Execution;
 using Hardened.Azure.Functions.Runtime.Hosting;
+using Hardened.Requests.Runtime.Paths;
 using Hardened.Requests.Testing;
 using Hardened.Shared.Runtime.Application;
 using Hardened.Web.Testing;
@@ -56,10 +57,24 @@ public sealed class AzureFunctionsWebTestingAttribute : TestHostAttribute, IDepe
 /// response data back out.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The URL is built the way the host builds it, under the <c>api</c> route prefix, and the path
 /// the catch-all route matched goes in the binding data under <c>path</c>, which is where the
 /// adapter reads it. A test that asked for <c>/orders/o-1</c> is therefore routed through the
 /// same prefix-stripping a deployed function does.
+/// </para>
+/// <para>
+/// Both are decoded by <see cref="PathDecoder"/>. The Functions host builds the URL from ASP.NET
+/// Core's <c>Request.Path</c>, which Kestrel has decoded, and matches the route values it puts in
+/// the binding data against that path (azure-functions-host, <c>GrpcMessageConversionExtensions</c>
+/// and <c>FunctionInvocationMiddleware</c>). So <c>/notices/caf%C3%A9</c> binds <c>café</c>, and
+/// <c>%2F</c> stays as written. The host hands the worker nothing that holds the path as the
+/// client sent it, so a token holding <c>%2F</c> binds <c>a%2Fb</c> rather than <c>a/b</c>.
+/// </para>
+/// <para>
+/// A deployed function on App Service is reported to see <c>%2F</c> turned into <c>/</c> by the
+/// front end before the host runs. That is not imitated here.
+/// </para>
 /// </remarks>
 public sealed class FunctionsWebHost : ITestHost
 {
@@ -107,7 +122,7 @@ public sealed class FunctionsWebHost : ITestHost
         var path = split < 0 ? request.PathAndQuery : request.PathAndQuery.Substring(0, split);
         var query = split < 0 ? "" : request.PathAndQuery.Substring(split);
 
-        var routed = path.TrimStart('/');
+        var routed = PathDecoder.Decode(path).TrimStart('/');
 
         var context = new TestFunctionContext(
             "Http",
@@ -119,7 +134,7 @@ public sealed class FunctionsWebHost : ITestHost
         var data = new TestHttpRequestData(
             context,
             request.Method,
-            new Uri(BaseAddress, RoutePrefix + "/" + routed + query),
+            new Uri(BaseAddress, RoutePrefix + "/" + UrlPath(routed) + query),
             request.Headers,
             request.Body
         );
@@ -131,6 +146,14 @@ public sealed class FunctionsWebHost : ITestHost
 
         return new TestWebResponse(Response((HttpResponseData)answer!));
     }
+
+    /// <summary>
+    /// A decoded path as the host writes it into the URL, with the characters that would end it or
+    /// that <see cref="Uri"/> reads as a separator escaped again. <see cref="Uri"/> escapes the
+    /// rest.
+    /// </summary>
+    private static string UrlPath(string decoded) =>
+        decoded.Replace("?", "%3F").Replace("#", "%23").Replace("\\", "%5C");
 
     /// <summary>
     /// The worker's response, back as something <see cref="TestWebResponse"/> reads.

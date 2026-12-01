@@ -7,6 +7,11 @@ namespace Hardened.Aws.Lambda.Testing
         public System.Threading.Tasks.Task<object?> Call(object message, string scheme, string path, System.Type? responseType) { }
         public System.Threading.Tasks.Task Deliver(System.Collections.Generic.IReadOnlyList<object> messages, string scheme, string path) { }
     }
+    public enum LambdaFrontDoor
+    {
+        HttpApi = 0,
+        FunctionUrl = 1,
+    }
     [System.AttributeUsage(System.AttributeTargets.Assembly | System.AttributeTargets.Class | System.AttributeTargets.Method)]
     public class LambdaTestingAttribute : System.Attribute, DependencyModules.Testing.Attributes.Interfaces.ITestServiceSetupAttribute
     {
@@ -16,6 +21,7 @@ namespace Hardened.Aws.Lambda.Testing
     public sealed class LambdaWebHost : Hardened.Web.Testing.ITestHost, System.IAsyncDisposable
     {
         public LambdaWebHost() { }
+        public LambdaWebHost(Hardened.Aws.Lambda.Testing.LambdaFrontDoor frontDoor) { }
         public System.Uri BaseAddress { get; }
         public Hardened.Web.Testing.TestContainerPolicy ContainerPolicy { get; }
         public bool IsTerminal { get; }
@@ -30,6 +36,7 @@ namespace Hardened.Aws.Lambda.Testing
     public sealed class LambdaWebTestingAttribute : Hardened.Web.Testing.TestHostAttribute
     {
         public LambdaWebTestingAttribute() { }
+        public Hardened.Aws.Lambda.Testing.LambdaFrontDoor FrontDoor { get; set; }
         public int RemainingTimeMilliseconds { get; set; }
         public Hardened.Aws.Lambda.Runtime.Streaming.LambdaResponseMode ResponseMode { get; set; }
         public override Hardened.Web.Testing.ITestHost CreateHost(DependencyModules.Testing.Attributes.Interfaces.ITestMethodContext testMethod, Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }

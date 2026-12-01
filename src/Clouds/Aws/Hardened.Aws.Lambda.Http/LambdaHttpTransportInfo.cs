@@ -26,7 +26,7 @@ namespace Hardened.Aws.Lambda.Http;
 /// holding <c>%2F</c> or <c>%25</c> from it. An HTTP API's <c>rawPath</c> was decoded by API
 /// Gateway: <c>%2F</c> and <c>%252F</c> both arrive as <c>/</c>, and no field of the event holds
 /// what the client sent. That front door answers null, and a token keeps the value the path gave
-/// it. Decoding its <c>rawPath</c> a second time would turn a client's <c>%2541</c> into <c>A</c>.
+/// it. Decoding its <c>rawPath</c> again would turn a client's <c>%252541</c> into <c>A</c>.
 /// </para>
 /// <para>
 /// The bag takes any key, so AWS-specific facts - the request id, the stage, the api id -

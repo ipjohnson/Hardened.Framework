@@ -254,14 +254,16 @@ Every host that a test can run on has a test attribute. All of them need `[assem
 | The pipeline, the default | `Hardened.Web.Testing` | Nothing, or `[PipelineHost]` on a method, a class or the assembly | The application's chain, in the test's own call |
 | Kestrel, and Google Cloud Run | `Hardened.Web.Kestrel.Testing` | `[assembly: KestrelTesting]`, then `[KestrelRuntime]` on a method, a class or the assembly | A Kestrel server on `127.0.0.1` |
 | ASP.NET Core | `Hardened.Web.AspNetCore.Testing` | `[assembly: AspNetCoreTesting]`, then `[AspNetCoreRuntime]` on a method, a class or the assembly | A `WebApplication` on `127.0.0.1` |
-| AWS Lambda | `Hardened.Aws.Lambda.Testing` | `[LambdaWebTesting]` on a method, a class or the assembly, with `[LambdaHttpModule]` beside it | A function URL's event, through the Lambda invocation handler |
+| AWS Lambda | `Hardened.Aws.Lambda.Testing` | `[LambdaWebTesting]` on a method, a class or the assembly, with `[LambdaHttpModule]` beside it | An HTTP API's event, or a function URL's, through the Lambda invocation handler |
 | Azure Functions | `Hardened.Azure.Functions.Testing` | `[AzureFunctionsWebTesting]` on a method, a class or the assembly | The worker's request data, through the Functions invocation handler |
 
 No test attribute runs the Google Cloud Functions server. `[CloudRunRuntime]` runs on the Kestrel
 host, so the tests of a Cloud Run or Cloud Functions application run on the pipeline, or on Kestrel
 under `[KestrelRuntime]`.
 
-`[LambdaWebTesting]` builds the payload format 2.0 event a function URL sends from the request. It invokes the
+`[LambdaWebTesting]` builds the payload format 2.0 event an API Gateway HTTP API sends from the
+request, with the path decoded as API Gateway decodes it. `FrontDoor = LambdaFrontDoor.FunctionUrl`
+builds a function URL's event instead, with the path as the test wrote it. It invokes the
 function's `LambdaInvocationHandler` and reads the proxy response back.
 
 The attribute needs the Lambda HTTP module in the test's application. The template's test project
@@ -316,7 +318,7 @@ nothing beside it. For `--host azure-functions`, the template writes
 `[assembly: AzureFunctionsWebTesting]`, so every test in that project runs through the worker.
 
 The Lambda and Azure Functions hosts answer 404 for a path with no route. They set `Failure` to
-null. AWS [Testing](/aws/testing) covers the `ResponseMode` of `[LambdaWebTesting]`.
+null. AWS [Testing](/aws/testing) covers the `ResponseMode` and `FrontDoor` of `[LambdaWebTesting]`.
 
 ## Limits
 

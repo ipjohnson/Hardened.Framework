@@ -5,12 +5,13 @@ using Xunit;
 namespace Hardened.IntegrationTests.LambdaHttp.SUT.Tests;
 
 /// <summary>
-/// A percent-encoded path through a function URL, answering what the same request answers on
-/// Kestrel.
+/// A percent-encoded path through an HTTP API, answering what a deployed HTTP API answers.
 /// </summary>
 /// <remarks>
-/// The test host sends the path in <c>rawPath</c> as the test wrote it, under a function URL's
-/// host, which is what a function URL delivers. The adapter decodes it before routing.
+/// The test host decodes the path the way API Gateway does before it puts it in <c>rawPath</c>,
+/// under an <c>execute-api</c> host. API Gateway decodes it twice and decodes <c>%2F</c> too, so a
+/// token cannot hold a <c>/</c> and a few requests answer what they would not answer on Kestrel.
+/// <c>FunctionUrlEncodedPathTests</c> sends the same requests through a function URL.
 /// </remarks>
 public class EncodedPathTests
 {
@@ -36,19 +37,56 @@ public class EncodedPathTests
     }
 
     /// <summary>
-    /// <c>Path</c> keeps <c>%2F</c>, and the token is read from the function URL's
-    /// <c>rawPath</c>, as it is from the request target on Kestrel.
+    /// API Gateway turns <c>%2F</c> into <c>/</c>, so the token is two segments and nothing
+    /// matches.
     /// </summary>
     [ModuleTest]
-    public async Task AnEscapedSeparatorBindsAsASeparator(ITestWebApp app)
+    public async Task AnEscapedSeparatorIsTwoSegments(ITestWebApp app)
     {
-        Assert.Equal("a/b", await Notice(app, "a%2Fb"));
+        var response = await app.Get("/notices/a%2Fb/dismiss");
+
+        Assert.Equal(404, response.StatusCode);
+    }
+
+    /// <summary>
+    /// Decoded twice, so <c>%252F</c> is a <c>/</c> as well.
+    /// </summary>
+    [ModuleTest]
+    public async Task AnEscapedPercentSignBeforeASeparatorIsTwoSegments(ITestWebApp app)
+    {
+        var response = await app.Get("/notices/a%252Fb/dismiss");
+
+        Assert.Equal(404, response.StatusCode);
     }
 
     [ModuleTest]
-    public async Task AnEscapedPercentSignBindsAsAPercentSign(ITestWebApp app)
+    public async Task ADoublyEscapedSpaceBindsAsASpace(ITestWebApp app)
     {
-        Assert.Equal("a%2Fb", await Notice(app, "a%252Fb"));
+        Assert.Equal("a b", await Notice(app, "a%2520b"));
+    }
+
+    [ModuleTest]
+    public async Task AnEscapedQuestionMarkEndsThePath(ITestWebApp app)
+    {
+        Assert.Equal("a", await Notice(app, "a%3Fb"));
+    }
+
+    /// <summary>
+    /// The first decode leaves <c>%do</c>, which the second cannot decode, and API Gateway answers
+    /// 400 without invoking the function.
+    /// </summary>
+    [ModuleTest]
+    public async Task AnEscapedPercentSignBeforeTextThatIsNotHexIsABadRequest(ITestWebApp app)
+    {
+        var response = await app.Get("/notices/percent%25done");
+
+        Assert.Equal(400, response.StatusCode);
+    }
+
+    [ModuleTest]
+    public async Task ADoubledSeparatorCollapses(ITestWebApp app)
+    {
+        Assert.Equal("a", await Notice(app, "/a"));
     }
 
     [ModuleTest]
