@@ -29,6 +29,7 @@ namespace Hardened.Aws.Lambda.Sqs;
 /// </remarks>
 [DependencyModule]
 [LambdaRuntimeModule]
+[ImportServices(typeof(BatchFilterServiceCollectionExtensions))]
 public partial class SqsModule : IServiceCollectionConfiguration
 {
     /// <summary>
@@ -54,8 +55,6 @@ public partial class SqsModule : IServiceCollectionConfiguration
     public void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<IPayloadAdapter>(new SqsAdapter(ReportBatchItemFailures ?? false));
-
-        services.AddBatchExecutionFilter();
     }
 
     /// <summary>

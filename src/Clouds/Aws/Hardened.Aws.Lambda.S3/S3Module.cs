@@ -18,6 +18,7 @@ namespace Hardened.Aws.Lambda.S3;
 /// </remarks>
 [DependencyModule]
 [LambdaRuntimeModule]
+[ImportServices(typeof(BatchFilterServiceCollectionExtensions))]
 public partial class S3Module : IServiceCollectionConfiguration
 {
     /// <summary>
@@ -32,8 +33,6 @@ public partial class S3Module : IServiceCollectionConfiguration
     public void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<IPayloadAdapter>(new S3Adapter());
-
-        services.AddBatchExecutionFilter();
     }
 
     /// <summary>

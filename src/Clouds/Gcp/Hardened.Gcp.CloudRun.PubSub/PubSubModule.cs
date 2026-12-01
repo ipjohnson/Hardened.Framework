@@ -26,6 +26,7 @@ namespace Hardened.Gcp.CloudRun.PubSub;
 /// </remarks>
 [DependencyModule]
 [CloudRunRuntime]
+[ImportServices(typeof(BatchFilterServiceCollectionExtensions))]
 public partial class PubSubModule : IServiceCollectionConfiguration
 {
     public void ConfigureServices(IServiceCollection services)
@@ -33,8 +34,6 @@ public partial class PubSubModule : IServiceCollectionConfiguration
         services.AddSingleton<ITriggerEnvelope, PubSubUnwrappedPushEnvelope>();
         services.AddSingleton<ITriggerEnvelope, PubSubTopicEnvelope>();
         services.AddSingleton<ITriggerEnvelope, PubSubPushEnvelope>();
-
-        services.AddBatchExecutionFilter();
     }
 
     /// <summary>By type alone, so applying the module twice registers each envelope once.</summary>

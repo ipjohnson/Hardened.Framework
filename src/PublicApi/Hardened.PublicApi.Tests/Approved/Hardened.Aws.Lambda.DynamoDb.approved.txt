@@ -68,6 +68,7 @@ namespace Hardened.Aws.Lambda.DynamoDb
         public override System.Text.Json.Serialization.Metadata.JsonTypeInfo? GetTypeInfo(System.Type type) { }
     }
     [DependencyModules.Runtime.Attributes.DependencyModule]
+    [DependencyModules.Runtime.Attributes.ImportServices(typeof(Hardened.Requests.Runtime.Filters.BatchFilterServiceCollectionExtensions))]
     [Hardened.Aws.Lambda.Runtime.Modules.LambdaRuntimeModule]
     public class DynamoDbStreamsModule : DependencyModules.Runtime.Interfaces.IDependencyModule, DependencyModules.Runtime.Interfaces.IServiceCollectionConfiguration
     {

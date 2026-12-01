@@ -19,13 +19,12 @@ namespace Hardened.Gcp.CloudRun.Firestore;
 /// </remarks>
 [DependencyModule]
 [CloudRunRuntime]
+[ImportServices(typeof(BatchFilterServiceCollectionExtensions))]
 public partial class FirestoreModule : IServiceCollectionConfiguration
 {
     public void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<ITriggerEnvelope, FirestoreEnvelope>();
-
-        services.AddBatchExecutionFilter();
     }
 
     /// <summary>By type alone, so applying the module twice registers one envelope.</summary>

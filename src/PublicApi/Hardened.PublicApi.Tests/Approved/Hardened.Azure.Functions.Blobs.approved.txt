@@ -25,6 +25,7 @@ namespace Hardened.Azure.Functions.Blobs
         }
     }
     [DependencyModules.Runtime.Attributes.DependencyModule]
+    [DependencyModules.Runtime.Attributes.ImportServices(typeof(Hardened.Requests.Runtime.Filters.BatchFilterServiceCollectionExtensions))]
     [Hardened.Azure.Functions.Runtime.Modules.FunctionsRuntimeModule]
     public class BlobsModule : DependencyModules.Runtime.Interfaces.IDependencyModule, DependencyModules.Runtime.Interfaces.IServiceCollectionConfiguration
     {

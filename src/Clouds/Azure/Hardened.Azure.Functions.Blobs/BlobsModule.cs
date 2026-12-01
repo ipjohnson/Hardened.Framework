@@ -17,6 +17,9 @@ namespace Hardened.Azure.Functions.Blobs;
 /// </remarks>
 [DependencyModule]
 [FunctionsRuntimeModule]
+// One blob per invocation is never a batch, but the neutral test delivery always is, and the
+// filter is what forks it per message; it passes an unbatched request straight through.
+[ImportServices(typeof(BatchFilterServiceCollectionExtensions))]
 public partial class BlobsModule : IServiceCollectionConfiguration
 {
     /// <summary>
@@ -29,10 +32,6 @@ public partial class BlobsModule : IServiceCollectionConfiguration
     public void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<ITriggerAdapter>(new BlobsAdapter());
-
-        // One blob per invocation is never a batch, but the neutral test delivery always is, and
-        // the filter is what forks it per message; it passes an unbatched request straight through.
-        services.AddBatchExecutionFilter();
     }
 
     /// <summary>By type alone, so applying the module twice loads one adapter.</summary>
