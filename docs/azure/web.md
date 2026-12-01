@@ -281,6 +281,12 @@ run does not show the limit.
 [Azure Functions HTTP trigger](https://learn.microsoft.com/azure/azure-functions/functions-bindings-http-webhook-trigger)
 on Microsoft Learn covers both limits.
 
+A path token cannot hold a `/`. The Functions host hands the worker a decoded path with no record of
+what the client sent, so `GET /notices/a%2Fb/dismiss` binds `a%2Fb` to `{id}` under `func start`.
+In Azure, the App Service front end is reported to turn `%2F` into `/` before the host runs. A value
+that holds a `/` needs a catch-all route, such as `/notices/dismiss/{*id}`, and the client sends the
+`/` unescaped. [Routing](/guide/routing) covers it.
+
 ## Next
 
 | Page | Covers |

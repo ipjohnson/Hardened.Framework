@@ -16,6 +16,8 @@ by name, and they are kept current with the code.
 - `described-authorization.md` — what a contract's `security` becomes
 - `validation-usage.md`, `validation-system.md` — constraints, custom validators, the error response
 - `response-caching.md`, `request-timeouts.md`, `client-testing.md`, `openapi-document.md`
+- `encoded-path-tokens.md` — what a token holding `%2F` or `%25` binds on each host, and the
+  measurements and sources behind it
 - `aws/application-types.md` — the module attribute, project shape and test setup per transport
 
 **Dated records.** A plan or an assessment, written on a day, kept because the argument in it is

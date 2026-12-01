@@ -111,6 +111,9 @@ The template's host project behaves differently on each host:
 | Google Cloud Functions | `dotnet run --project src/Todos.Host` | `PORT`, or 8080 | 404 | The request finishes |
 | Azure Functions | `func start` in `src/Todos.Host` | 7071 | 404 | The Functions host owns the connection |
 
+A path token holding `%2F` binds `/` on some hosts and not on others. An API Gateway HTTP API and
+Azure Functions decode the path before the application runs. [Routing](/guide/routing) has the table.
+
 ## Kestrel
 
 The Kestrel host builds no `HttpContext` and runs no ASP.NET Core middleware.

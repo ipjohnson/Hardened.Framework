@@ -243,6 +243,11 @@ A service that references `Hardened.Gcp.CloudRun.PubSub` or `Hardened.Gcp.CloudR
 answers 413 to a JSON `POST` whose body is over 16 MiB and sent without a `Content-Length`,
 whatever its path. The route never runs.
 
+Cloud Run decodes some escapes in the path before the request reaches the container, such as `%41`
+to `A`. That does not change what a path token binds. A token holding `%2F` is expected to bind `/`
+as it does on Kestrel, but what Cloud Run does with `%2F` has not been measured.
+[Routing](/guide/routing) covers token values.
+
 A test project that references a Cloud Functions project, such as the `hardened-function`
 template's test project, reports `HRDGF002`:
 
