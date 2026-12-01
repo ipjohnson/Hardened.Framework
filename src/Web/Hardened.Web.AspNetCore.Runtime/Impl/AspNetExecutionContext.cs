@@ -220,7 +220,12 @@ public class AspNetExecutionRequest : IExecutionRequest
 
     public string Method => _methodOverride ?? _httpRequest.Method;
 
-    public string Path => _pathOverride ?? _httpRequest.Path;
+    /// <remarks>
+    /// <see cref="PathString.Value"/>, which is the path as the server decoded it. Converting the
+    /// <see cref="PathString"/> to a string escapes it again, so <c>a%25b</c> reached routing as
+    /// <c>a%25b</c> here and as <c>a%b</c> on Kestrel.
+    /// </remarks>
+    public string Path => _pathOverride ?? _httpRequest.Path.Value ?? "";
 
     public string? ContentType => Headers.GetOrDefault(KnownHeaders.ContentType);
 

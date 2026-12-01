@@ -26,7 +26,8 @@ public class FeatureTransportInfoTests
         IPAddress? local = null,
         int localPort = 0,
         string protocol = "HTTP/1.1",
-        string scheme = "https"
+        string scheme = "https",
+        string rawTarget = "/orders"
     )
     {
         var connection = Substitute.For<IHttpConnectionFeature>();
@@ -36,9 +37,38 @@ public class FeatureTransportInfoTests
         connection.LocalIpAddress.Returns(local);
         connection.LocalPort.Returns(localPort);
 
-        var request = new HttpRequestFeature { Protocol = protocol, Scheme = scheme };
+        var request = new HttpRequestFeature
+        {
+            Protocol = protocol,
+            Scheme = scheme,
+            RawTarget = rawTarget,
+        };
 
         return new FeatureTransportInfo(connection, request);
+    }
+
+    /// <summary>
+    /// The request line's target with its query string removed and nothing decoded, which is what
+    /// tells <c>a%2Fb</c> from <c>a%252Fb</c> when <c>Path</c> holds <c>a%2Fb</c> for both.
+    /// </summary>
+    [Theory]
+    [InlineData("/x/a%2Fb", "/x/a%2Fb")]
+    [InlineData("/x/a%252Fb?page=2", "/x/a%252Fb")]
+    [InlineData("/x/?", "/x/")]
+    [InlineData("*", "*")]
+    [InlineData("http://example.test/x/a%2Fb?y", "http://example.test/x/a%2Fb")]
+    public void TheRequestTargetPathIsTheTargetWithoutItsQuery(string rawTarget, string expected)
+    {
+        Assert.Equal(
+            expected,
+            Info(rawTarget: rawTarget).Get(KnownTransportKeys.RequestTargetPath)
+        );
+    }
+
+    [Fact]
+    public void AnEmptyRequestTargetIsNull()
+    {
+        Assert.Null(Info(rawTarget: "").Get(KnownTransportKeys.RequestTargetPath));
     }
 
     [Fact]

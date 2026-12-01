@@ -77,6 +77,10 @@ The query string goes in the path. The path is percent-decoded the way Kestrel d
 | `%2F` | `%2F`, as written |
 | `+` | A plus |
 
+The pipeline's path keeps `%2F`, as Kestrel's does. A token reads it as `/`, because the harness
+keeps the path as written for routing the way a socket host keeps the request line. `%252F` reaches
+a token as `%2F`. [Routing](/guide/routing) covers token values.
+
 ## Headers, raw bodies and cancellation
 
 The callback receives a `TestWebRequest`:

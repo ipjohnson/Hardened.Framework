@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Hardened.Requests.Abstract.Execution;
 using Hardened.Requests.Abstract.Headers;
 using Hardened.Web.Runtime.Responses;
 using Hardened.Web.Testing.Tests.Conformance;
@@ -44,6 +45,30 @@ public class PipelineHttpMessageHandlerTests
         using var response = await client.GetAsync(sent, TestContext.Current.CancellationToken);
 
         Assert.Equal(expected, Assert.Single(host.Contexts).Request.Path);
+    }
+
+    /// <summary>
+    /// The path as sent, which the two rows share a <c>Path</c> for, is on the transport. Routing
+    /// reads it to bind the first as <c>a/b</c> and the second as <c>a%2Fb</c>, as a socket host
+    /// does from its request line.
+    /// </summary>
+    [Theory]
+    [InlineData("/echo/path/a%2Fb")]
+    [InlineData("/echo/path/a%252Fb")]
+    public async Task ThePathAsSentIsOnTheTransport(string sent)
+    {
+        var host = new SubstitutePipeline();
+
+        using var client = host.Client();
+        using var response = await client.GetAsync(
+            sent + "?page=2",
+            TestContext.Current.CancellationToken
+        );
+
+        var request = Assert.Single(host.Contexts).Request;
+
+        Assert.Equal("/echo/path/a%2Fb", request.Path);
+        Assert.Equal(sent, request.Transport.Get(KnownTransportKeys.RequestTargetPath));
     }
 
     /// <summary>

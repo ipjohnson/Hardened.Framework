@@ -95,6 +95,25 @@ public static class KnownTransportKeys
 
     /// <summary><c>http</c> or <c>https</c>, as the transport saw it.</summary>
     public const string UrlScheme = "url.scheme";
+
+    /// <summary>
+    /// The request target as the client sent it, without its query string and with no escape
+    /// decoded.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// OpenTelemetry has no attribute for this, so the key is the framework's own. It exists
+    /// because a server that decodes the path cannot say afterwards what was sent: Kestrel gives
+    /// <c>a%2Fb</c> and <c>a%252Fb</c> the same <c>Path</c>, <c>/x/a%2Fb</c>. Routing reads this
+    /// to bind the first as <c>a/b</c> and the second as <c>a%2Fb</c>.
+    /// </para>
+    /// <para>
+    /// Whatever the request line held. That is <c>*</c> for a server-wide <c>OPTIONS</c>, and an
+    /// absolute URL when a client sends one, so a reader compares it with the path it has before
+    /// relying on it. A transport that does not keep the request line answers null.
+    /// </para>
+    /// </remarks>
+    public const string RequestTargetPath = "hardened.request.target_path";
 }
 
 /// <summary>

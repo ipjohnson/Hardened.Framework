@@ -72,7 +72,8 @@ public class HttpClientTransportTests
                 ("%20", " "),
                 ("caf%C3%A9", "caf\u00e9"),
                 ("a%25b", "a%b"),
-                ("a%2Fb", "a%2Fb"),
+                ("a%2Fb", "a/b"),
+                ("a%252Fb", "a%2Fb"),
                 ("a+b", "a+b"),
             }
         )

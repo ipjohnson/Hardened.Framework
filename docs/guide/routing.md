@@ -125,7 +125,25 @@ A token matches at least one character. `GET /todos/files/` does not match `/fil
 
 `{name}` ends at the next `/`. `/files/{name}/download` matches `/files/a/download` and does not match `/files/a/b/c/download`. A literal can follow a token inside one segment. `/f/{id}.json` binds `id` to `7` for `/f/7.json`, and to `a.b` for `/f/a.b.json`.
 
-On the Kestrel host, a token's value arrives percent-decoded, except `%2F`, which stays as sent. `/one/a%20b` binds `a b`, and `/one/a%2Fb` binds `a%2Fb`.
+A token's value is the client's text for it, percent-decoded once. This holds on the Kestrel and ASP.NET Core hosts and in the test harness.
+
+| Request | `{name}` binds |
+|---|---|
+| `/one/a%20b` | `a b` |
+| `/one/caf%C3%A9` | `café` |
+| `/one/a%2Fb` | `a/b` |
+| `/one/a%252Fb` | `a%2Fb` |
+| `/one/a%zz` | `a%zz` |
+
+An escaped `/` does not split the segment. `/one/a%2Fb` matches `/one/{name}`, not `/one/{first}/{second}`.
+
+The request path keeps `%2F` as sent, because Kestrel decodes every other escape and leaves that one. Logging, static content and literal segments read that path. For `a%2Fb` and `a%252Fb` the path is the same, `/one/a%2Fb`, so routing reads the token from the request line instead. It does so only when a bound value holds a `%`. It keeps the path's value when the request line does not decode to the path. That happens when the server removed dot segments, when the application has a path base, and when a middleware rewrote the path.
+
+A catch-all `{*name}` binds the path's value. `/files/a%2Fb/c` binds `a%2Fb/c` to `{*path}`.
+
+A constraint tests the value before the last decode. For `/one/a%252Fb`, `{name:maxlength(5)}` tests `a%2Fb`, five characters, and matches. The typed constraints such as `int` and `guid` refuse a value that holds `%` or `/` either way. Only `length`, `minlength`, `maxlength` and an application's own constraints can see the difference. When the value the client meant would reach a different route, the token keeps the path's value.
+
+The Lambda hosts do not read the request line, so a token there binds the path's value.
 
 A token that no parameter binds is allowed. [Parameter binding](/guide/parameter-binding) covers where the other parameters come from, and how a token's text converts to the parameter's type.
 

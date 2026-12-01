@@ -33,6 +33,7 @@ public sealed class FeatureTransportInfo : ITransportInfo
         KnownTransportKeys.ServerPort,
         KnownTransportKeys.NetworkProtocolVersion,
         KnownTransportKeys.UrlScheme,
+        KnownTransportKeys.RequestTargetPath,
     ];
 
     private readonly IHttpConnectionFeature? _connection;
@@ -64,8 +65,25 @@ public sealed class FeatureTransportInfo : ITransportInfo
 
             KnownTransportKeys.UrlScheme => _request.Scheme,
 
+            KnownTransportKeys.RequestTargetPath => TargetPath(_request.RawTarget),
+
             _ => null,
         };
+
+    /// <summary>
+    /// The request target up to its query string, or null when there is none.
+    /// </summary>
+    private static string? TargetPath(string? rawTarget)
+    {
+        if (string.IsNullOrEmpty(rawTarget))
+        {
+            return null;
+        }
+
+        var query = rawTarget!.IndexOf('?');
+
+        return query < 0 ? rawTarget : rawTarget.Substring(0, query);
+    }
 
     /// <summary>
     /// A port, or null when there is none.
