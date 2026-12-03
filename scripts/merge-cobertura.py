@@ -19,6 +19,7 @@ Usage:
 """
 
 import argparse
+import pathlib
 import re
 import sys
 import time
@@ -167,6 +168,7 @@ def main() -> None:
     coverage.set("timestamp", str(int(time.time())))
 
     ET.indent(coverage)
+    pathlib.Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     ET.ElementTree(coverage).write(args.output, encoding="utf-8", xml_declaration=True)
     print(f"Merged {len(args.files)} files into {args.output}: {len(templates)} classes in {len(packages)} assemblies.")
 
