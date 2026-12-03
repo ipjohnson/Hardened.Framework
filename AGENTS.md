@@ -218,12 +218,15 @@ the measurements. A VerificationGlue project does not know `--filter` and exits 
 run of `Hardened.slnx` fails on it. Its own option is `--vg-filter "name:*Retry*"`, passed with
 `--project`.
 
-**Coverage is one file per test project, merged by the collector's tool.** CI passes
+**Coverage is one file per test project, merged by `scripts/merge-cobertura.py`.** CI passes
 `--coverage --coverage-output-format cobertura --coverage-settings "$PWD/build/coverage.config"`,
-then `dotnet dotnet-coverage merge` folds the files into one before `reportgenerator` reads it.
-reportgenerator merging the per-project files itself read branch coverage lower on 36 assemblies,
-by up to 28.6 points, and the gate failed 17 floors on it. The extension and `dotnet-coverage` in `.config/dotnet-tools.json` move
-together. `build/coverage.config` sets two things VSTest did not need, and says why:
+then the script folds the files into one before `reportgenerator` reads it. Do not put
+`dotnet-coverage merge` back. Its result depended on the order it read the files in: it dropped
+every line where two test projects covered different parts of one condition, and on 2026-12-03 it
+failed the `v0.46.0-rc1000` release on a `Hardened.Web.StaticContent` branch floor with every
+branch covered. A Cobertura condition records a percentage and not which arm ran, so the script's
+branch figure is a lower bound. The binary and XML formats carry no branches at all.
+`build/coverage.config` sets two things VSTest did not need, and says why:
 `ExcludeAssembliesWithoutSources` is `None`, or the extension drops `Hardened.OpenApi.BuildTask`,
 and the `ModulePaths` include is anchored to the file name, or `None` instruments xunit too and the
 test applications abort.

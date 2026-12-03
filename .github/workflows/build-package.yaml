@@ -777,12 +777,10 @@ jobs:
           # that assembly is a floor on a sibling repository's source, moved by edits nobody here
           # made, and it says nothing about whether the 148 lines are tested.
           #
-          # One Cobertura file per test project, merged first by the collector's own tool, which is
-          # what VSTest did before handing over a single file. reportgenerator merging the per-project
-          # files itself read branch coverage lower on 36 assemblies, by up to 28.6 points, for the
-          # same run, and the gate failed 17 floors. dotnet-coverage is pinned in .config/dotnet-tools.json to the extension's version.
-          dotnet dotnet-coverage merge "coverage/*.cobertura.xml" \
-            --output coverage-merged/Hardened.cobertura.xml --output-format cobertura
+          # One Cobertura file per test project, merged by scripts/merge-cobertura.py, which gives
+          # the same result whatever order it reads them in. Its docstring says why
+          # `dotnet-coverage merge` did not.
+          python3 scripts/merge-cobertura.py --output coverage-merged/Hardened.cobertura.xml coverage/*.cobertura.xml
           reportgenerator \
             -reports:"coverage-merged/Hardened.cobertura.xml" \
             -targetdir:coverage-report \

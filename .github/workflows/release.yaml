@@ -236,9 +236,7 @@ jobs:
       - name: Coverage gate
         run: |
           dotnet tool install --global dotnet-reportgenerator-globaltool
-          dotnet tool restore
-          dotnet dotnet-coverage merge "coverage/*.cobertura.xml" \
-            --output coverage-merged/Hardened.cobertura.xml --output-format cobertura
+          python3 scripts/merge-cobertura.py --output coverage-merged/Hardened.cobertura.xml coverage/*.cobertura.xml
           reportgenerator \
             -reports:"coverage-merged/Hardened.cobertura.xml" \
             -targetdir:coverage-report \
