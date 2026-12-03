@@ -8,10 +8,11 @@ it, and enforced nothing — the numbers could fall to zero and the build stayed
 
 It used to raise each floor as a workstream landed, and that is what made it fire on branches
 that changed nothing. A raise records one run's reading, and an assembly's reading moves on its
-own: coverage is an average over a denominator, and the denominator moves when the collector
-reports a branch point in one run and not the next. Hardened.Web.Kestrel.Runtime was pinned at
-85.9, then read 85.7 on main and 85.1 on a branch touching no file in it - not because anything
-regressed, but because four covered branches left the denominator. So improvements are reported
+own: coverage is an average over a denominator, and the denominator moved when the merge kept a
+branch point in one run and dropped it in the next (scripts/merge-cobertura.py says why).
+Hardened.Web.Kestrel.Runtime was pinned at 85.9, then read 85.7 on main and 85.1 on a branch
+touching no file in it - not because anything regressed, but because four covered branches left
+the denominator. So improvements are reported
 and the floor is left where it is. Raise one deliberately, when the coverage it records is meant
 to be kept, and take the reading from main rather than from the branch proposing the raise.
 
@@ -103,8 +104,8 @@ def read_summary(path: pathlib.Path) -> dict[str, dict[str, float]]:
         sys.exit(
             f"No coverage summary at {path}.\n"
             "  Generate one with:\n"
-            '    dotnet dotnet-coverage merge "coverage/*.cobertura.xml" '
-            "--output coverage-merged/Hardened.cobertura.xml --output-format cobertura\n"
+            "    python3 scripts/merge-cobertura.py "
+            "--output coverage-merged/Hardened.cobertura.xml coverage/*.cobertura.xml\n"
             '    reportgenerator -reports:"coverage-merged/Hardened.cobertura.xml" '
             '-targetdir:coverage-report -reporttypes:"JsonSummary"'
         )
