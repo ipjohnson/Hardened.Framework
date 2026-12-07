@@ -1,7 +1,6 @@
 using Hardened.Shared.Testing.Impl;
 using Hardened.Shared.Testing.Tests.Infrastructure;
 using Microsoft.Extensions.Logging;
-using static Hardened.Shared.Testing.Tests.Infrastructure.ExactTypeSyntax;
 using HardenedTestContext = Hardened.Shared.Testing.Impl.TestContext;
 
 namespace Hardened.Shared.Testing.Tests.Impl;
@@ -67,8 +66,8 @@ public partial class TestContextStepTests
 
         var entry = Single(logger.Entries);
 
-        Verify(entry.Value("status") is "pass");
-        Verify(entry.Level == LogLevel.Information);
+        entry.Value("status").Should().Be("pass");
+        entry.Level.Should().Be(LogLevel.Information);
     }
 
     [VerifyTest]
@@ -79,8 +78,8 @@ public partial class TestContextStepTests
 
         var result = context.Step(step, "computing the thing");
 
-        Verify(result == 42);
-        Verify(Single(logger.Entries).Value("status") is "pass");
+        result.Should().Be(42);
+        Single(logger.Entries).Value("status").Should().Be("pass");
     }
 
     [VerifyTest]
@@ -91,7 +90,7 @@ public partial class TestContextStepTests
 
         await context.Step(step, "awaiting the thing");
 
-        Verify(Single(logger.Entries).Value("status") is "pass");
+        Single(logger.Entries).Value("status").Should().Be("pass");
     }
 
     [VerifyTest]
@@ -105,8 +104,8 @@ public partial class TestContextStepTests
             "awaiting the thing"
         );
 
-        Verify(result == "value");
-        Verify(Single(logger.Entries).Value("status") is "pass");
+        result.Should().Be("value");
+        Single(logger.Entries).Value("status").Should().Be("pass");
     }
 
     // ---- the four overloads, failing -----------------------------------------------------------
@@ -125,8 +124,8 @@ public partial class TestContextStepTests
 
         var entry = Single(logger.Entries);
 
-        Verify(entry.Value("status") is "fail");
-        Verify(entry.Level == LogLevel.Error);
+        entry.Value("status").Should().Be("fail");
+        entry.Level.Should().Be(LogLevel.Error);
     }
 
     [VerifyTest]
@@ -139,8 +138,8 @@ public partial class TestContextStepTests
 
         var entry = Single(logger.Entries);
 
-        Verify(entry.Value("status") is "fail");
-        Verify(entry.Level == LogLevel.Error);
+        entry.Value("status").Should().Be("fail");
+        entry.Level.Should().Be(LogLevel.Error);
     }
 
     [VerifyTest]
@@ -153,8 +152,8 @@ public partial class TestContextStepTests
 
         var entry = Single(logger.Entries);
 
-        Verify(entry.Value("status") is "fail");
-        Verify(entry.Level == LogLevel.Error);
+        entry.Value("status").Should().Be("fail");
+        entry.Level.Should().Be(LogLevel.Error);
     }
 
     [VerifyTest]
@@ -168,8 +167,8 @@ public partial class TestContextStepTests
 
         var entry = Single(logger.Entries);
 
-        Verify(entry.Value("status") is "fail");
-        Verify(entry.Level == LogLevel.Error);
+        entry.Value("status").Should().Be("fail");
+        entry.Level.Should().Be(LogLevel.Error);
     }
 
     // ---- what the log carries -----------------------------------------------------------------
@@ -184,9 +183,9 @@ public partial class TestContextStepTests
 
         var entry = Single(logger.Entries);
 
-        Verify(entry.Value("resource") is "orders");
-        Verify(entry.Value("user") is "ian");
-        Verify(entry.Message.Contains("orders"));
+        entry.Value("resource").Should().Be("orders");
+        entry.Value("user").Should().Be("ian");
+        entry.Message.Should().Contain("orders");
     }
 
     [VerifyTest]
@@ -199,8 +198,8 @@ public partial class TestContextStepTests
 
         var message = Single(logger.Entries).Message;
 
-        Verify(message.StartsWith("pass - doing the thing - ", StringComparison.Ordinal));
-        Verify(message.EndsWith("ms", StringComparison.Ordinal));
+        message.Should().StartWith("pass - doing the thing - ");
+        message.Should().EndWith("ms");
     }
 
     /// <summary>
@@ -218,7 +217,7 @@ public partial class TestContextStepTests
 
         var duration = IsExactly<double>(Single(logger.Entries).Value("duration"));
 
-        Verify(duration >= 20, $"expected the logged duration to cover the step, was {duration}ms");
+        duration.Should().BeGreaterThanOrEqualTo(20, "the logged duration covers the step");
     }
 
     [VerifyTest]
@@ -235,7 +234,7 @@ public partial class TestContextStepTests
 
         var duration = IsExactly<double>(Single(logger.Entries).Value("duration"));
 
-        Verify(duration >= 20, $"expected the logged duration to cover the step, was {duration}ms");
+        duration.Should().BeGreaterThanOrEqualTo(20, "the logged duration covers the step");
     }
 
     // ---- nesting ------------------------------------------------------------------------------
@@ -253,9 +252,9 @@ public partial class TestContextStepTests
 
         context.Step(outer, "outer");
 
-        Verify(logger.Entries.Count == 2);
-        Verify(logger.Entries[0].Message.Contains("inner"));
-        Verify(logger.Entries[1].Message.Contains("outer"));
+        logger.Entries.Should().HaveCount(2);
+        logger.Entries[0].Message.Should().Contain("inner");
+        logger.Entries[1].Message.Should().Contain("outer");
     }
 
     [VerifyTest]
@@ -270,10 +269,7 @@ public partial class TestContextStepTests
         var innerDuration = IsExactly<double>(logger.Entries[0].Value("duration"));
         var outerDuration = IsExactly<double>(logger.Entries[1].Value("duration"));
 
-        Verify(
-            outerDuration >= innerDuration,
-            $"outer step reported {outerDuration}ms, which is less than the inner {innerDuration}ms"
-        );
+        outerDuration.Should().BeGreaterThanOrEqualTo(innerDuration);
     }
 
     /// <summary>
@@ -289,10 +285,10 @@ public partial class TestContextStepTests
 
         ThrowsExactly<StepFailed>(() => context.Step(outer, "outer"));
 
-        Verify(logger.Entries.Count == 2);
+        logger.Entries.Should().HaveCount(2);
         foreach (var entry in logger.Entries)
         {
-            Verify(entry.Value("status") is "fail");
+            entry.Value("status").Should().Be("fail");
         }
     }
 
@@ -307,8 +303,8 @@ public partial class TestContextStepTests
             "outer"
         );
 
-        Verify(result == 7);
-        Verify(logger.Entries[0].Message.Contains("inner"));
-        Verify(logger.Entries[1].Message.Contains("outer"));
+        result.Should().Be(7);
+        logger.Entries[0].Message.Should().Contain("inner");
+        logger.Entries[1].Message.Should().Contain("outer");
     }
 }

@@ -79,10 +79,11 @@ public partial class TestApplicationTests
             (_, services) => services.AddSingleton<IGreetingService, RealGreetingService>()
         );
 
-        Verify(
-            application.Provider.GetRequiredService<IGreetingService>().Greet("world")
-                == "real hello world"
-        );
+        application
+            .Provider.GetRequiredService<IGreetingService>()
+            .Greet("world")
+            .Should()
+            .Be("real hello world");
     }
 
     [VerifyTest]
@@ -92,10 +93,11 @@ public partial class TestApplicationTests
             services.AddSingleton<IGreetingService, RealGreetingService>()
         );
 
-        Verify(
-            application.Provider.GetRequiredService<IGreetingService>().Greet("world")
-                == "real hello world"
-        );
+        application
+            .Provider.GetRequiredService<IGreetingService>()
+            .Greet("world")
+            .Should()
+            .Be("real hello world");
     }
 
     /// <summary>
@@ -107,9 +109,10 @@ public partial class TestApplicationTests
     {
         await using var application = FromApplicationModule();
 
-        Verify(
-            application.Provider.GetRequiredService<ILogger<TestApplicationTests>>() is not null
-        );
+        application
+            .Provider.GetRequiredService<ILogger<TestApplicationTests>>()
+            .Should()
+            .NotBeNull();
     }
 
     [VerifyTest]
@@ -124,12 +127,9 @@ public partial class TestApplicationTests
             null
         );
 
-        Verify(
-            ReferenceEquals(
-                environment,
-                application.Provider.GetRequiredService<IHardenedEnvironment>()
-            )
-        );
+        environment
+            .Should()
+            .BeSameAs(application.Provider.GetRequiredService<IHardenedEnvironment>());
     }
 
     /// <summary>
@@ -149,7 +149,7 @@ public partial class TestApplicationTests
             null
         );
 
-        Verify(ReferenceEquals(environment, seen));
+        seen.Should().BeSameAs(environment);
     }
 
     #endregion
@@ -169,10 +169,11 @@ public partial class TestApplicationTests
             (_, services) => services.AddSingleton<IGreetingService>(new StubGreeting())
         );
 
-        Verify(
-            application.Provider.GetRequiredService<IGreetingService>().Greet("world")
-                == "stub hello world"
-        );
+        application
+            .Provider.GetRequiredService<IGreetingService>()
+            .Greet("world")
+            .Should()
+            .Be("stub hello world");
     }
 
     [VerifyTest]
@@ -183,10 +184,11 @@ public partial class TestApplicationTests
             (_, services) => services.AddSingleton<IGreetingService>(new StubGreeting())
         );
 
-        Verify(
-            application.Provider.GetRequiredService<IGreetingService>().Greet("world")
-                == "stub hello world"
-        );
+        application
+            .Provider.GetRequiredService<IGreetingService>()
+            .Greet("world")
+            .Should()
+            .Be("stub hello world");
     }
 
     [VerifyTest]
@@ -196,10 +198,11 @@ public partial class TestApplicationTests
             overrides: (_, services) => services.AddSingleton<IGreetingService>(new StubGreeting())
         );
 
-        Verify(
-            application.Provider.GetRequiredService<IGreetingService>().Greet("world")
-                == "stub hello world"
-        );
+        application
+            .Provider.GetRequiredService<IGreetingService>()
+            .Greet("world")
+            .Should()
+            .Be("stub hello world");
     }
 
     [VerifyTest]
@@ -207,7 +210,7 @@ public partial class TestApplicationTests
     {
         await using var application = FromApplicationModule();
 
-        Verify(application.Provider is not null);
+        application.Provider.Should().NotBeNull();
     }
 
     [VerifyTest]
@@ -223,7 +226,7 @@ public partial class TestApplicationTests
             (given, _) => seen = given
         );
 
-        Verify(ReferenceEquals(environment, seen));
+        seen.Should().BeSameAs(environment);
     }
 
     #endregion
@@ -243,7 +246,7 @@ public partial class TestApplicationTests
             (_, services) => services.AddSingleton<IStartupService>(startup)
         );
 
-        Verify(startup.Ran, "the startup service had not run when the constructor returned");
+        startup.Ran.Should().BeTrue("the startup service runs before the constructor returns");
     }
 
     [VerifyTest]
@@ -260,8 +263,8 @@ public partial class TestApplicationTests
             }
         );
 
-        Verify(first.Ran);
-        Verify(second.Ran);
+        first.Ran.Should().BeTrue();
+        second.Ran.Should().BeTrue();
     }
 
     /// <summary>
@@ -277,7 +280,7 @@ public partial class TestApplicationTests
             overrides: (_, services) => services.AddSingleton<IStartupService>(startup)
         );
 
-        Verify(startup.Ran);
+        startup.Ran.Should().BeTrue();
     }
 
     #endregion
@@ -297,11 +300,11 @@ public partial class TestApplicationTests
 
         var disposable = application.Provider.GetRequiredService<TrackedDisposable>();
 
-        Verify(!disposable.Disposed);
+        disposable.Disposed.Should().BeFalse();
 
         await application.DisposeAsync();
 
-        Verify(disposable.Disposed);
+        disposable.Disposed.Should().BeTrue();
     }
 
     #endregion
@@ -333,20 +336,23 @@ public partial class TestApplicationTests
             (_, services) => services.AddSingleton<IGreetingService>(new StubGreeting())
         );
 
-        Verify(
-            fromDependency.Provider.GetRequiredService<IGreetingService>().Greet("world")
-                == fromApplication.Provider.GetRequiredService<IGreetingService>().Greet("world")
-        );
+        fromDependency
+            .Provider.GetRequiredService<IGreetingService>()
+            .Greet("world")
+            .Should()
+            .Be(fromApplication.Provider.GetRequiredService<IGreetingService>().Greet("world"));
 
-        Verify(otherStartup.Ran == startup.Ran);
-        Verify(startup.Ran);
+        otherStartup.Ran.Should().Be(startup.Ran);
+        startup.Ran.Should().BeTrue();
 
-        Verify(
-            fromApplication.Provider.GetRequiredService<ILogger<TestApplicationTests>>() is not null
-        );
-        Verify(
-            fromDependency.Provider.GetRequiredService<ILogger<TestApplicationTests>>() is not null
-        );
+        fromApplication
+            .Provider.GetRequiredService<ILogger<TestApplicationTests>>()
+            .Should()
+            .NotBeNull();
+        fromDependency
+            .Provider.GetRequiredService<ILogger<TestApplicationTests>>()
+            .Should()
+            .NotBeNull();
     }
 
     private sealed class StubGreeting : IGreetingService
@@ -396,16 +402,14 @@ public partial class TestApplicationTests
             null
         );
 
-        Verify(
-            ReferenceEquals(
-                environment,
-                application.Provider.GetRequiredService<IModuleEnvironment>()
-            )
-        );
-        Verify(
-            application.Provider.GetRequiredService<IModuleEnvironment>().EnvironmentName
-                == environmentName
-        );
+        application
+            .Provider.GetRequiredService<IModuleEnvironment>()
+            .Should()
+            .BeSameAs(environment);
+        application
+            .Provider.GetRequiredService<IModuleEnvironment>()
+            .EnvironmentName.Should()
+            .Be(environmentName);
     }
 
     /// <summary>
@@ -423,12 +427,10 @@ public partial class TestApplicationTests
             }
         )
         {
-            Verify(
-                ReferenceEquals(
-                    provider.GetRequiredService<IHardenedEnvironment>(),
-                    provider.GetRequiredService<IModuleEnvironment>()
-                )
-            );
+            provider
+                .GetRequiredService<IModuleEnvironment>()
+                .Should()
+                .BeSameAs(provider.GetRequiredService<IHardenedEnvironment>());
         }
     }
 

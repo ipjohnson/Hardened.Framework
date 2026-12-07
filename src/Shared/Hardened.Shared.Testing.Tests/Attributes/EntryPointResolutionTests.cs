@@ -39,10 +39,9 @@ public partial class EntryPointResolutionTests
             nameof(InheritsTheAssemblyEntryPoint.Method)
         )!;
 
-        Verify(
-            method.GetTestAttribute<HardenedTestEntryPointAttribute>()?.EntryPoint
-                == typeof(AssemblyEntryPointModule)
-        );
+        (method.GetTestAttribute<HardenedTestEntryPointAttribute>()?.EntryPoint)
+            .Should()
+            .Be(typeof(AssemblyEntryPointModule));
     }
 
     [VerifyTest]
@@ -52,10 +51,9 @@ public partial class EntryPointResolutionTests
             nameof(DeclaresAClassEntryPoint.Method)
         )!;
 
-        Verify(
-            method.GetTestAttribute<HardenedTestEntryPointAttribute>()?.EntryPoint
-                == typeof(ClassEntryPointModule)
-        );
+        (method.GetTestAttribute<HardenedTestEntryPointAttribute>()?.EntryPoint)
+            .Should()
+            .Be(typeof(ClassEntryPointModule));
     }
 
     [VerifyTest]
@@ -65,10 +63,9 @@ public partial class EntryPointResolutionTests
             nameof(DeclaresAClassEntryPoint.MethodWithItsOwnEntryPoint)
         )!;
 
-        Verify(
-            method.GetTestAttribute<HardenedTestEntryPointAttribute>()?.EntryPoint
-                == typeof(MethodEntryPointModule)
-        );
+        (method.GetTestAttribute<HardenedTestEntryPointAttribute>()?.EntryPoint)
+            .Should()
+            .Be(typeof(MethodEntryPointModule));
     }
 
     /// <summary>
@@ -89,9 +86,9 @@ public partial class EntryPointResolutionTests
             .Select(attribute => attribute.EntryPoint)
             .ToArray();
 
-        Verify(entryPoints.Contains(typeof(AssemblyEntryPointModule)));
-        Verify(entryPoints.Contains(typeof(ClassEntryPointModule)));
-        Verify(entryPoints.Contains(typeof(MethodEntryPointModule)));
+        entryPoints.Should().Contain(typeof(AssemblyEntryPointModule));
+        entryPoints.Should().Contain(typeof(ClassEntryPointModule));
+        entryPoints.Should().Contain(typeof(MethodEntryPointModule));
     }
 
     /// <summary>
@@ -110,13 +107,13 @@ public partial class EntryPointResolutionTests
             .Select(attribute => attribute.EntryPoint)
             .ToArray();
 
-        Verify(
-            entryPoints.SequenceEqual([
+        entryPoints
+            .Should()
+            .Equal([
                 typeof(AssemblyEntryPointModule),
                 typeof(ClassEntryPointModule),
                 typeof(MethodEntryPointModule),
-            ])
-        );
+            ]);
     }
 
     [VerifyTest]
@@ -126,9 +123,9 @@ public partial class EntryPointResolutionTests
 
         var modules = attribute.GetModule().GetModules().ToArray();
 
-        Verify(modules.Length == 2);
-        Verify(modules[0].GetType() == typeof(AssemblyEntryPointModule));
-        Verify(modules[1].GetType() == typeof(HardenedCoreModule));
+        modules.Should().HaveCount(2);
+        modules[0].Should().BeOfType<AssemblyEntryPointModule>();
+        modules[1].Should().BeOfType<HardenedCoreModule>();
     }
 
     [VerifyTest]
@@ -136,11 +133,11 @@ public partial class EntryPointResolutionTests
     {
         var attribute = new HardenedTestEntryPointAttribute(typeof(AssemblyEntryPointModule));
 
-        Verify(
-            !ReferenceEquals(
-                attribute.GetModule().GetModules().First(),
-                attribute.GetModule().GetModules().First()
-            )
-        );
+        attribute
+            .GetModule()
+            .GetModules()
+            .First()
+            .Should()
+            .NotBeSameAs(attribute.GetModule().GetModules().First());
     }
 }

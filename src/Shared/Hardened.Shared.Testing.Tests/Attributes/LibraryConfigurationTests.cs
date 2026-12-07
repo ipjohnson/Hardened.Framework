@@ -10,38 +10,28 @@ namespace Hardened.Shared.Testing.Tests.Attributes;
 /// <c>HardenedCoreModule</c> reaches the container only because <c>[HardenedTestEntryPoint]</c>
 /// loads it.
 /// </summary>
-/// <remarks>
-/// <c>IOrdersOptions</c> is written by the library generator, and VerificationGlue's generator
-/// cannot see another generator's output. It copies an unresolved parameter type as written into
-/// the registration it generates, so the parameters name the type from <c>global::</c> for that
-/// copy to compile.
-/// </remarks>
 [HardenedTestEntryPoint(typeof(OrdersLibrary))]
 public partial class LibraryConfigurationTests
 {
     [VerifyTest]
-    public void ALibraryTestReadsTheModelsDefault(
-        IOptions<global::Hardened.Shared.Testing.Tests.Infrastructure.IOrdersOptions> options
-    )
+    public void ALibraryTestReadsTheModelsDefault(IOptions<IOrdersOptions> options)
     {
-        Verify(options.Value.QueueName == "orders");
+        options.Value.QueueName.Should().Be("orders");
     }
 
     [VerifyTest]
     [EnvironmentValue("ORDERS_QUEUE_NAME", "orders-test")]
-    public void ALibraryTestReadsTheModelFromTheTestsEnvironment(
-        IOptions<global::Hardened.Shared.Testing.Tests.Infrastructure.IOrdersOptions> options
-    )
+    public void ALibraryTestReadsTheModelFromTheTestsEnvironment(IOptions<IOrdersOptions> options)
     {
-        Verify(options.Value.QueueName == "orders-test");
+        options.Value.QueueName.Should().Be("orders-test");
     }
 
     [VerifyTest]
     public void TheConfigurationManagerReturnsTheSameModel(
-        IOptions<global::Hardened.Shared.Testing.Tests.Infrastructure.IOrdersOptions> options,
+        IOptions<IOrdersOptions> options,
         IConfigurationManager configuration
     )
     {
-        Verify(ReferenceEquals(options.Value, configuration.GetConfiguration<IOrdersOptions>()));
+        options.Value.Should().BeSameAs(configuration.GetConfiguration<IOrdersOptions>());
     }
 }

@@ -187,17 +187,16 @@ and `IsTestProject` itself.
 to `VerificationGlue` gets `VerificationGlue.Tests` and its usings instead of `xunit.v3.mtp-v2`,
 and references `DependencyModules.Testing` rather than `DependencyModules.xUnit4` and a mock
 support package. `Hardened.Shared.Testing.Tests` is the first. `VerificationGlue.Tests`
-0.6.0-preview.1 runs on a Microsoft.Testing.Platform 3 preview that only the dnceng `test-tools`
+0.9.0-preview.1 runs on a Microsoft.Testing.Platform 3 preview that only the dnceng `test-tools`
 feed serves, which is why `nuget.config` has that feed, mapped to `Microsoft.Testing.*`. MTP 3 and
-xunit.v3's MTP 2 cannot share a project. Three things catch a migration out:
+xunit.v3's MTP 2 cannot share a project. A check is a fluent `Should()` from
+`VerificationGlue.Fluent`, which `src/Directory.Build.props` adds as a global using. `Verify` and
+`Check` were removed in 0.9.0. Two things catch a migration out:
 
 - VerificationGlue.Tests adds a global alias that binds a bare `[Mock]` to its own attribute. A
   parameter that DependencyModules' `TestParameterResolver` reads, rather than a `[VerifyTest]`,
   has to name `DependencyModules.Testing.Attributes.MockAttribute` explicitly, or it gets the real
   service.
-- VerificationGlue's generator cannot see a type another generator writes, such as a configuration
-  model's `IOrdersOptions`, and copies its name into its own generated code as written. Name such a
-  parameter type from `global::`.
 - Every test runs in parallel, the tests of one class included. A test that replaces process-wide
   state goes in a `[ScheduleGroup]` of its own, with `[RunAfter("default")]` when nothing else may
   run beside it.
@@ -214,9 +213,8 @@ dotnet test --project src/Web/Hardened.Web.Runtime.Tests --filter "FullyQualifie
 
 `--filter` filters now, in xUnit and NUnit, but a project the filter leaves empty exits 8 and fails
 a solution run unless `--ignore-exit-code 8` is passed. The note in `Hardened.Simulators.slnx` has
-the measurements. A VerificationGlue project does not know `--filter` and exits 5, so a filtered
-run of `Hardened.slnx` fails on it. Its own option is `--vg-filter "name:*Retry*"`, passed with
-`--project`.
+the measurements. A VerificationGlue project takes the same `--filter` syntax and exits 8 the same
+way. Its own `--vg-filter "name:*Retry*"` is passed with `--project`.
 
 **Coverage is one file per test project, merged by `scripts/merge-cobertura.py`.** CI passes
 `--coverage --coverage-output-format cobertura --coverage-settings "$PWD/build/coverage.config"`,
@@ -244,7 +242,8 @@ without diagnostics, because that log would pass by saying nothing. The skipped-
 run summary's `skipped:` line. A planted duplicate ran green with 26 of 27 tests run, and a planted
 `Skip` ran green, so these two steps are the only thing that catches either. A VerificationGlue
 project needs neither: a repeated test ID is `VGT0001`, a build error, two identical `[Row]`s both
-run with the second ID ending `#2`, and there is no `Skip`.
+run with the second ID ending `#2`. Its `[Skip]` counts in the run summary's `skipped:` line, so
+the skipped-test step catches it.
 
 ## Generators
 
