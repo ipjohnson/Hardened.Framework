@@ -248,7 +248,7 @@
         <PackageVersion Include="SimpleFixture.xUnit" Version="4.0.0-RC191" />
         <PackageVersion Include="Testcontainers" Version="4.14.0" />
         <PackageVersion Include="Testcontainers.DynamoDb" Version="4.14.0" />
-        <PackageVersion Include="VerificationGlue.Tests" Version="0.6.0-preview.1" />
+        <PackageVersion Include="VerificationGlue.Tests" Version="0.9.0-preview.1" />
         <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.1" />
         <PackageVersion Include="xunit.v3.assert" Version="3.2.2" />
         <PackageVersion Include="xunit.v3.extensibility.core" Version="3.2.2" />

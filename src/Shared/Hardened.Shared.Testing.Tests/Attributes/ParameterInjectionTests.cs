@@ -4,7 +4,6 @@ using Hardened.Shared.Testing.Impl;
 using Hardened.Shared.Testing.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using VerificationGlue.Mocks;
-using static Hardened.Shared.Testing.Tests.Infrastructure.ExactTypeSyntax;
 using DependencyModulesMock = DependencyModules.Testing.Attributes.MockAttribute;
 using HardenedTestContext = Hardened.Shared.Testing.Impl.TestContext;
 
@@ -31,7 +30,7 @@ namespace Hardened.Shared.Testing.Tests.Attributes;
 /// The targets name DependencyModules' <c>MockAttribute</c> through an alias.
 /// VerificationGlue.Tests adds a global alias that binds a bare <c>[Mock]</c> to its own attribute,
 /// which <c>TestParameterResolver</c> does not read, so a bare <c>[Mock]</c> here would hand back
-/// the real service. The mock comes from <see cref="VerificationGlueMockSupportAttribute"/> in
+/// the real service. The mock comes from the <c>VerificationGlueMockSupport</c> attribute in
 /// Bootstrap.cs.
 /// </para>
 /// </remarks>
@@ -102,7 +101,7 @@ public partial class ParameterInjectionTests
 
         var context = IsExactly<HardenedTestContext>(Single(arguments));
 
-        Verify(context.Retry is not null);
+        context.Retry.Should().NotBeNull();
     }
 
     [VerifyTest]
@@ -114,10 +113,10 @@ public partial class ParameterInjectionTests
 
         var greeting = Is<IGreetingService>(Single(arguments));
 
-        Verify(greeting.GetType() != typeof(RealGreetingService));
+        greeting.GetType().Should().NotBe(typeof(RealGreetingService));
 
         greeting.Greet("world").Returns("mocked");
-        Verify(greeting.Greet("world") == "mocked");
+        greeting.Greet("world").Should().Be("mocked");
     }
 
     /// <summary>
@@ -136,8 +135,8 @@ public partial class ParameterInjectionTests
         var consumer = IsExactly<GreetingConsumer>(arguments[1]);
         var greeting = Is<IGreetingService>(arguments[2]);
 
-        Verify(ReferenceEquals(greeting, consumer.GreetingService));
-        Verify(consumer.GreetingService.GetType() != typeof(RealGreetingService));
+        greeting.Should().BeSameAs(consumer.GreetingService);
+        consumer.GreetingService.GetType().Should().NotBe(typeof(RealGreetingService));
     }
 
     [VerifyTest]
@@ -152,7 +151,7 @@ public partial class ParameterInjectionTests
 
         greeting.Greet("world").Returns("mocked");
 
-        Verify(consumer.GreetWorld() == "mocked");
+        consumer.GreetWorld().Should().Be("mocked");
         greeting.Received(1).Greet("world");
     }
 
@@ -163,7 +162,7 @@ public partial class ParameterInjectionTests
             nameof(InjectionTargets.ServiceContextAndMockTogether)
         );
 
-        Verify(arguments.Length == 3);
+        arguments.Should().HaveCount(3);
         IsExactly<HardenedTestContext>(arguments[0]);
         IsExactly<GreetingConsumer>(arguments[1]);
         Is<IGreetingService>(arguments[2]);
@@ -196,7 +195,7 @@ public partial class ParameterInjectionTests
 
         var arguments = await resolver.ResolveArgumentsAsync(provider, []);
 
-        Verify(ReferenceEquals(provider, Single(arguments)));
+        Single(arguments).Should().BeSameAs(provider);
     }
 
     /// <summary>

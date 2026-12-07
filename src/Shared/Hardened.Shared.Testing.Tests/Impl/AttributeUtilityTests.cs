@@ -79,41 +79,37 @@ public partial class AttributeUtilityTests
     [VerifyTest]
     public void AMethodPrefersItsOwnDeclaration()
     {
-        Verify(
-            MethodOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodOnly))
-                .GetTestAttribute<ScopedAttribute>()!
-                .Scope == "method"
-        );
+        MethodOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodOnly))
+            .GetTestAttribute<ScopedAttribute>()!
+            .Scope.Should()
+            .Be("method");
     }
 
     [VerifyTest]
     public void AMethodFallsBackToItsClass()
     {
-        Verify(
-            MethodOf(typeof(DecoratedClass), nameof(DecoratedClass.ClassOnly))
-                .GetTestAttribute<ScopedAttribute>()!
-                .Scope == "class"
-        );
+        MethodOf(typeof(DecoratedClass), nameof(DecoratedClass.ClassOnly))
+            .GetTestAttribute<ScopedAttribute>()!
+            .Scope.Should()
+            .Be("class");
     }
 
     [VerifyTest]
     public void AMethodFallsBackToTheAssembly()
     {
-        Verify(
-            MethodOf(typeof(PlainClass), nameof(PlainClass.AssemblyOnly))
-                .GetTestAttribute<ScopedAttribute>()!
-                .Scope == "assembly"
-        );
+        MethodOf(typeof(PlainClass), nameof(PlainClass.AssemblyOnly))
+            .GetTestAttribute<ScopedAttribute>()!
+            .Scope.Should()
+            .Be("assembly");
     }
 
     [VerifyTest]
     public void AnAttributeDeclaredNowhereIsNull()
     {
-        Verify(
-            MethodOf(typeof(PlainClass), nameof(PlainClass.NoneAnywhere))
-                .GetTestAttribute<UnrelatedAttribute>()
-                is null
-        );
+        MethodOf(typeof(PlainClass), nameof(PlainClass.NoneAnywhere))
+            .GetTestAttribute<UnrelatedAttribute>()
+            .Should()
+            .BeNull();
     }
 
     /// <summary>
@@ -122,51 +118,46 @@ public partial class AttributeUtilityTests
     [VerifyTest]
     public void AParameterPrefersItsOwnDeclaration()
     {
-        Verify(
-            ParameterOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodDeclares))
-                .GetTestAttribute<ScopedAttribute>()!
-                .Scope == "parameter"
-        );
+        ParameterOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodDeclares))
+            .GetTestAttribute<ScopedAttribute>()!
+            .Scope.Should()
+            .Be("parameter");
     }
 
     [VerifyTest]
     public void AParameterFallsBackToItsMethod()
     {
-        Verify(
-            ParameterOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodOnly))
-                .GetTestAttribute<ScopedAttribute>()!
-                .Scope == "method"
-        );
+        ParameterOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodOnly))
+            .GetTestAttribute<ScopedAttribute>()!
+            .Scope.Should()
+            .Be("method");
     }
 
     [VerifyTest]
     public void AParameterFallsBackToItsClass()
     {
-        Verify(
-            ParameterOf(typeof(DecoratedClass), nameof(DecoratedClass.ClassOnly))
-                .GetTestAttribute<ScopedAttribute>()!
-                .Scope == "class"
-        );
+        ParameterOf(typeof(DecoratedClass), nameof(DecoratedClass.ClassOnly))
+            .GetTestAttribute<ScopedAttribute>()!
+            .Scope.Should()
+            .Be("class");
     }
 
     [VerifyTest]
     public void AParameterFallsBackToTheAssembly()
     {
-        Verify(
-            ParameterOf(typeof(PlainClass), nameof(PlainClass.AssemblyOnly))
-                .GetTestAttribute<ScopedAttribute>()!
-                .Scope == "assembly"
-        );
+        ParameterOf(typeof(PlainClass), nameof(PlainClass.AssemblyOnly))
+            .GetTestAttribute<ScopedAttribute>()!
+            .Scope.Should()
+            .Be("assembly");
     }
 
     [VerifyTest]
     public void AParameterAttributeDeclaredNowhereIsNull()
     {
-        Verify(
-            ParameterOf(typeof(PlainClass), nameof(PlainClass.NoneAnywhere))
-                .GetTestAttribute<UnrelatedAttribute>()
-                is null
-        );
+        ParameterOf(typeof(PlainClass), nameof(PlainClass.NoneAnywhere))
+            .GetTestAttribute<UnrelatedAttribute>()
+            .Should()
+            .BeNull();
     }
 
     #endregion
@@ -185,7 +176,7 @@ public partial class AttributeUtilityTests
             .Select(attribute => attribute.Scope)
             .ToArray();
 
-        Verify(scopes.SequenceEqual(["assembly", "class", "method"]));
+        scopes.Should().Equal(["assembly", "class", "method"]);
     }
 
     /// <summary>
@@ -201,14 +192,13 @@ public partial class AttributeUtilityTests
             .Select(attribute => attribute.Scope)
             .ToArray();
 
-        Verify(scopes.SequenceEqual(["assembly", "class", "method", "parameter"]));
+        scopes.Should().Equal(["assembly", "class", "method", "parameter"]);
 
         // The single-attribute lookup answers with the last of these, not the first.
-        Verify(
-            ParameterOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodDeclares))
-                .GetTestAttribute<ScopedAttribute>()!
-                .Scope == scopes[^1]
-        );
+        ParameterOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodDeclares))
+            .GetTestAttribute<ScopedAttribute>()!
+            .Scope.Should()
+            .Be(scopes[^1]);
     }
 
     [VerifyTest]
@@ -219,34 +209,31 @@ public partial class AttributeUtilityTests
             .Select(attribute => attribute.Scope)
             .ToArray();
 
-        Verify(scopes.SequenceEqual(["assembly", "class"]));
+        scopes.Should().Equal(["assembly", "class"]);
     }
 
     [VerifyTest]
     public void AMethodOnAnUndecoratedClassStillCollectsTheAssembly()
     {
-        Verify(
-            MethodOf(typeof(PlainClass), nameof(PlainClass.AssemblyOnly))
-                .GetTestAttributes<ScopedAttribute>()
-                .Select(attribute => attribute.Scope)
-                .SequenceEqual(["assembly"])
-        );
+        MethodOf(typeof(PlainClass), nameof(PlainClass.AssemblyOnly))
+            .GetTestAttributes<ScopedAttribute>()
+            .Select(attribute => attribute.Scope)
+            .Should()
+            .Equal(["assembly"]);
     }
 
     [VerifyTest]
     public void AnAttributeDeclaredNowhereCollectsNothing()
     {
-        Verify(
-            !MethodOf(typeof(PlainClass), nameof(PlainClass.NoneAnywhere))
-                .GetTestAttributes<UnrelatedAttribute>()
-                .Any()
-        );
+        MethodOf(typeof(PlainClass), nameof(PlainClass.NoneAnywhere))
+            .GetTestAttributes<UnrelatedAttribute>()
+            .Should()
+            .BeEmpty();
 
-        Verify(
-            !ParameterOf(typeof(PlainClass), nameof(PlainClass.NoneAnywhere))
-                .GetTestAttributes<UnrelatedAttribute>()
-                .Any()
-        );
+        ParameterOf(typeof(PlainClass), nameof(PlainClass.NoneAnywhere))
+            .GetTestAttributes<UnrelatedAttribute>()
+            .Should()
+            .BeEmpty();
     }
 
     /// <summary>
@@ -256,11 +243,10 @@ public partial class AttributeUtilityTests
     [VerifyTest]
     public void AnUnrelatedAttributeInTheSameScopeIsIgnored()
     {
-        Verify(
-            !MethodOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodOnly))
-                .GetTestAttributes<UnrelatedAttribute>()
-                .Any()
-        );
+        MethodOf(typeof(DecoratedClass), nameof(DecoratedClass.MethodOnly))
+            .GetTestAttributes<UnrelatedAttribute>()
+            .Should()
+            .BeEmpty();
     }
 
     #endregion

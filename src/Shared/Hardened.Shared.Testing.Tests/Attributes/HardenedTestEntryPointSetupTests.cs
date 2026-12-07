@@ -81,7 +81,7 @@ public partial class HardenedTestEntryPointSetupTests
     {
         var (provider, _) = Setup<ApplicationLogic>(nameof(ApplicationLogic.Start));
 
-        Verify(provider.GetRequiredService<IHardenedEnvironment>().Name == "test");
+        provider.GetRequiredService<IHardenedEnvironment>().Name.Should().Be("test");
     }
 
     [VerifyTest]
@@ -91,7 +91,10 @@ public partial class HardenedTestEntryPointSetupTests
             nameof(UsesTheAssemblyEnvironment.Method)
         );
 
-        Verify(provider.GetRequiredService<IHardenedEnvironment>().Name == "assembly-environment");
+        provider
+            .GetRequiredService<IHardenedEnvironment>()
+            .Name.Should()
+            .Be("assembly-environment");
     }
 
     [VerifyTest]
@@ -101,7 +104,7 @@ public partial class HardenedTestEntryPointSetupTests
             nameof(DeclaresClassLevelEnvironment.Method)
         );
 
-        Verify(provider.GetRequiredService<IHardenedEnvironment>().Name == "class-environment");
+        provider.GetRequiredService<IHardenedEnvironment>().Name.Should().Be("class-environment");
     }
 
     [VerifyTest]
@@ -111,7 +114,7 @@ public partial class HardenedTestEntryPointSetupTests
             nameof(DeclaresClassLevelEnvironment.MethodWithItsOwnEnvironment)
         );
 
-        Verify(provider.GetRequiredService<IHardenedEnvironment>().Name == "method-environment");
+        provider.GetRequiredService<IHardenedEnvironment>().Name.Should().Be("method-environment");
     }
 
     // ---- environment values ------------------------------------------------------------------
@@ -129,9 +132,9 @@ public partial class HardenedTestEntryPointSetupTests
 
         var environment = provider.GetRequiredService<IHardenedEnvironment>();
 
-        Verify(environment.Value<string>("method-scoped-value") == "from-method");
-        Verify(environment.Value<string>("class-scoped-value") == "from-class");
-        Verify(environment.Value<string>("assembly-scoped-value") == "from-assembly");
+        environment.Value<string>("method-scoped-value").Should().Be("from-method");
+        environment.Value<string>("class-scoped-value").Should().Be("from-class");
+        environment.Value<string>("assembly-scoped-value").Should().Be("from-assembly");
     }
 
     [VerifyTest]
@@ -143,8 +146,8 @@ public partial class HardenedTestEntryPointSetupTests
 
         var environment = provider.GetRequiredService<IHardenedEnvironment>();
 
-        Verify(environment.Value<string>("first-value") == "one");
-        Verify(environment.Value<string>("second-value") == "two");
+        environment.Value<string>("first-value").Should().Be("one");
+        environment.Value<string>("second-value").Should().Be("two");
     }
 
     [VerifyTest]
@@ -156,8 +159,8 @@ public partial class HardenedTestEntryPointSetupTests
 
         var environment = provider.GetRequiredService<IHardenedEnvironment>();
 
-        Verify(environment.Value<string>("class-scoped-value") is null);
-        Verify(environment.Value<string>("assembly-scoped-value") == "from-assembly");
+        environment.Value<string>("class-scoped-value").Should().BeNull();
+        environment.Value<string>("assembly-scoped-value").Should().Be("from-assembly");
     }
 
     [RecordingEnvironment("hook-written-value", "written-by-hook")]
@@ -173,10 +176,11 @@ public partial class HardenedTestEntryPointSetupTests
             nameof(DeclaresAnEnvironmentHook.Method)
         );
 
-        Verify(
-            provider.GetRequiredService<IHardenedEnvironment>().Value<string>("hook-written-value")
-                == "written-by-hook"
-        );
+        provider
+            .GetRequiredService<IHardenedEnvironment>()
+            .Value<string>("hook-written-value")
+            .Should()
+            .Be("written-by-hook");
     }
 
     /// <summary>
@@ -190,11 +194,11 @@ public partial class HardenedTestEntryPointSetupTests
             nameof(DeclaresAnEnvironmentHook.Method)
         );
 
-        Verify(
-            provider
-                .GetRequiredService<IHardenedEnvironment>()
-                .Value<string>("environment-name-seen-by-configure") == "assembly-environment"
-        );
+        provider
+            .GetRequiredService<IHardenedEnvironment>()
+            .Value<string>("environment-name-seen-by-configure")
+            .Should()
+            .Be("assembly-environment");
     }
 
     // ---- ordered hooks -----------------------------------------------------------------------
@@ -224,7 +228,7 @@ public partial class HardenedTestEntryPointSetupTests
             .OfType<RegistrationMark>()
             .Select(mark => mark.Name);
 
-        Verify(names.SequenceEqual(["class-first", "method-middle", "method-last"]));
+        names.Should().Equal(["class-first", "method-middle", "method-last"]);
     }
 
     [VerifyTest]
@@ -237,7 +241,7 @@ public partial class HardenedTestEntryPointSetupTests
             .OfType<ParameterProviderMark>()
             .Select(mark => mark.Name);
 
-        Verify(names.SequenceEqual(["class-provider", "method-provider"]));
+        names.Should().Equal(["class-provider", "method-provider"]);
     }
 
     /// <summary>
@@ -255,7 +259,7 @@ public partial class HardenedTestEntryPointSetupTests
 
         foreach (var mark in marks)
         {
-            Verify(!mark.Name.Contains(':'));
+            mark.Name.Should().NotContain(":");
         }
     }
 
@@ -282,7 +286,7 @@ public partial class HardenedTestEntryPointSetupTests
             amender.ApplyConfiguration(environment, log);
         }
 
-        Verify(log.Names.SequenceEqual(["class-config", "method-config"]));
+        log.Names.Should().Equal(["class-config", "method-config"]);
     }
 
     // ---- startup ------------------------------------------------------------------------------
@@ -305,15 +309,10 @@ public partial class HardenedTestEntryPointSetupTests
             provider
         );
 
-        Verify(
-            provider
-                .GetRequiredService<StartupLog>()
-                .Names.SequenceEqual([
-                    "class-startup",
-                    "method-startup-middle",
-                    "method-startup-last",
-                ])
-        );
+        provider
+            .GetRequiredService<StartupLog>()
+            .Names.Should()
+            .Equal(["class-startup", "method-startup-middle", "method-startup-last"]);
     }
 
     private sealed class RecordingStartupService : IStartupService
@@ -348,7 +347,7 @@ public partial class HardenedTestEntryPointSetupTests
             provider
         );
 
-        Verify(startupService.Ran);
+        startupService.Ran.Should().BeTrue();
     }
 
     // ---- what the container always carries ----------------------------------------------------
@@ -372,12 +371,10 @@ public partial class HardenedTestEntryPointSetupTests
 
         var root = provider.GetRequiredService<IApplicationRoot>();
 
-        Verify(
-            ReferenceEquals(
-                provider.GetRequiredService<ITestContext>(),
-                root.Provider.GetRequiredService<ITestContext>()
-            )
-        );
+        provider
+            .GetRequiredService<ITestContext>()
+            .Should()
+            .BeSameAs(root.Provider.GetRequiredService<ITestContext>());
     }
 
     /// <summary>
@@ -395,7 +392,7 @@ public partial class HardenedTestEntryPointSetupTests
 
         await root.DisposeAsync();
 
-        Verify(provider.GetRequiredService<ITestContext>() is not null);
+        provider.GetRequiredService<ITestContext>().Should().NotBeNull();
     }
 
     [VerifyTest]
@@ -407,8 +404,8 @@ public partial class HardenedTestEntryPointSetupTests
 
         var context = provider.GetRequiredService<ITestContext>();
 
-        Verify(context.GetType() == typeof(HardenedTestContext));
-        Verify(context.Retry.GetType() == typeof(RetryEngine));
+        context.Should().BeOfType<HardenedTestContext>();
+        context.Retry.Should().BeOfType<RetryEngine>();
     }
 
     /// <summary>
@@ -422,10 +419,10 @@ public partial class HardenedTestEntryPointSetupTests
             nameof(UsesTheAssemblyEnvironment.Method)
         );
 
-        Verify(
-            provider.GetRequiredService<ITestContext>().CancellationRequest
-                == provider.GetRequiredService<TestCancellationToken>().Token
-        );
+        provider
+            .GetRequiredService<ITestContext>()
+            .CancellationRequest.Should()
+            .Be(provider.GetRequiredService<TestCancellationToken>().Token);
     }
 
     [VerifyTest]
@@ -435,12 +432,10 @@ public partial class HardenedTestEntryPointSetupTests
             nameof(UsesTheAssemblyEnvironment.Method)
         );
 
-        Verify(
-            ReferenceEquals(
-                provider.GetRequiredService<ITestContext>(),
-                provider.GetRequiredService<ITestContext>()
-            )
-        );
+        provider
+            .GetRequiredService<ITestContext>()
+            .Should()
+            .BeSameAs(provider.GetRequiredService<ITestContext>());
     }
 
     private sealed class UnwantedLoggerProvider : ILoggerProvider
@@ -462,10 +457,10 @@ public partial class HardenedTestEntryPointSetupTests
             collection => collection.AddSingleton<ILoggerProvider, UnwantedLoggerProvider>()
         );
 
-        Verify(
-            Single(provider.GetServices<ILoggerProvider>()).GetType()
-                != typeof(UnwantedLoggerProvider)
-        );
+        Single(provider.GetServices<ILoggerProvider>())
+            .GetType()
+            .Should()
+            .NotBe(typeof(UnwantedLoggerProvider));
     }
 
     [VerifyTest]
@@ -475,9 +470,7 @@ public partial class HardenedTestEntryPointSetupTests
             nameof(UsesTheAssemblyEnvironment.Method)
         );
 
-        Verify(
-            provider.GetRequiredService<IHardenedEnvironment>().GetType() == typeof(TestEnvironment)
-        );
+        provider.GetRequiredService<IHardenedEnvironment>().Should().BeOfType<TestEnvironment>();
     }
 
     /// <summary>
@@ -507,8 +500,8 @@ public partial class HardenedTestEntryPointSetupTests
         var hardened = provider.GetRequiredService<IHardenedEnvironment>();
         var module = provider.GetRequiredService<IModuleEnvironment>();
 
-        Verify(ReferenceEquals(hardened, module));
-        Verify(hardened.Name == "class-environment");
-        Verify(module.EnvironmentName == "class-environment");
+        module.Should().BeSameAs(hardened);
+        hardened.Name.Should().Be("class-environment");
+        module.EnvironmentName.Should().Be("class-environment");
     }
 }

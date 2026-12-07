@@ -35,12 +35,10 @@ public partial class CurrentTestTests
     [VerifyTest]
     public void InsideATestTheRunnersProviderNamesIt(TestContext context)
     {
-        Verify(CurrentTest.Provider is not null);
-        Verify(ReferenceEquals(CurrentTest.Key, context));
-        Verify(CurrentTest.Assembly == typeof(CurrentTestTests).Assembly);
-        Verify(
-            CurrentTest.DisplayName?.Contains(nameof(InsideATestTheRunnersProviderNamesIt)) == true
-        );
+        CurrentTest.Provider.Should().NotBeNull();
+        CurrentTest.Key.Should().BeSameAs(context);
+        CurrentTest.Assembly.Should().Be(typeof(CurrentTestTests).Assembly);
+        CurrentTest.DisplayName.Should().Contain(nameof(InsideATestTheRunnersProviderNamesIt));
     }
 
     /// <summary>
@@ -65,9 +63,10 @@ public partial class CurrentTestTests
                 collection
             );
 
-            Verify(
-                !collection.Any(descriptor => descriptor.ServiceType == typeof(ILoggerProvider))
-            );
+            collection
+                .Any(descriptor => descriptor.ServiceType == typeof(ILoggerProvider))
+                .Should()
+                .BeFalse();
         }
         finally
         {
@@ -106,12 +105,13 @@ public partial class CurrentTestTests
 
             using var entry = JsonDocument.Parse(Single(fake.Lines));
 
-            Verify(
-                entry.RootElement.GetProperty("logger").GetString()
-                    == typeof(CurrentTestTests).FullName
-            );
-            Verify(entry.RootElement.GetProperty("logLevel").GetString() == "Warning");
-            Verify(entry.RootElement.GetProperty("message").GetString() == "Order 42 rejected");
+            entry
+                .RootElement.GetProperty("logger")
+                .GetString()
+                .Should()
+                .Be(typeof(CurrentTestTests).FullName);
+            entry.RootElement.GetProperty("logLevel").GetString().Should().Be("Warning");
+            entry.RootElement.GetProperty("message").GetString().Should().Be("Order 42 rejected");
         }
         finally
         {

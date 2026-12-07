@@ -14,13 +14,13 @@ public partial class TestEnvironmentTests
     [VerifyTest]
     public void AValueOfTheTypeAskedForIsReturnedAsItIs()
     {
-        Verify(Environment("RETENTION_DAYS", 90).Value<int>("RETENTION_DAYS") == 90);
+        Environment("RETENTION_DAYS", 90).Value<int>("RETENTION_DAYS").Should().Be(90);
     }
 
     [VerifyTest]
     public void TextIsConvertedToTheTypeAskedFor()
     {
-        Verify(Environment("RETENTION_DAYS", "90").Value<int?>("RETENTION_DAYS") == 90);
+        Environment("RETENTION_DAYS", "90").Value<int?>("RETENTION_DAYS").Should().Be(90);
     }
 
     [VerifyTest]
@@ -30,11 +30,10 @@ public partial class TestEnvironmentTests
             Environment("FLEET_LOW_FUEL_PERCENT", "fifteen").Value<int>("FLEET_LOW_FUEL_PERCENT")
         );
 
-        Verify(
-            exception.Message.StartsWith(
-                "The environment variable FLEET_LOW_FUEL_PERCENT could not be read as Int32: ",
-                StringComparison.Ordinal
-            )
-        );
+        exception
+            .Message.Should()
+            .StartWith(
+                "The environment variable FLEET_LOW_FUEL_PERCENT could not be read as Int32: "
+            );
     }
 }

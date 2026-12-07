@@ -47,7 +47,7 @@ public partial class RetryEngineTests
             "waiting"
         );
 
-        Verify(attempts == 1);
+        attempts.Should().Be(1);
     }
 
     [VerifyTest]
@@ -65,7 +65,7 @@ public partial class RetryEngineTests
             "waiting"
         );
 
-        Verify(attempts == 2);
+        attempts.Should().Be(2);
     }
 
     // ---- TillFalse ----------------------------------------------------------------------------
@@ -85,7 +85,7 @@ public partial class RetryEngineTests
             "waiting"
         );
 
-        Verify(attempts == 1);
+        attempts.Should().Be(1);
     }
 
     [VerifyTest]
@@ -103,7 +103,7 @@ public partial class RetryEngineTests
             "waiting"
         );
 
-        Verify(attempts == 2);
+        attempts.Should().Be(2);
     }
 
     // ---- TillValue ----------------------------------------------------------------------------
@@ -115,7 +115,7 @@ public partial class RetryEngineTests
 
         var result = await retry.TillValue(() => Task.FromResult("produced"), "waiting");
 
-        Verify(result == "produced");
+        result.Should().Be("produced");
     }
 
     [VerifyTest]
@@ -133,7 +133,7 @@ public partial class RetryEngineTests
             "waiting"
         );
 
-        Verify(attempts == 1);
+        attempts.Should().Be(1);
     }
 
     // ---- exceptions in the predicate ----------------------------------------------------------
@@ -163,7 +163,7 @@ public partial class RetryEngineTests
             "waiting"
         );
 
-        Verify(attempts == 2);
+        attempts.Should().Be(2);
     }
 
     [VerifyTest]
@@ -188,7 +188,7 @@ public partial class RetryEngineTests
 
         var failure = Single(logger.Entries, entry => entry.Exception != null);
 
-        Verify(failure.Exception!.Message == "not ready");
+        failure.Exception!.Message.Should().Be("not ready");
     }
 
     [VerifyTest]
@@ -211,7 +211,7 @@ public partial class RetryEngineTests
             "waiting"
         );
 
-        Verify(result == "eventually");
+        result.Should().Be("eventually");
     }
 
     // ---- cancellation, which is the only timeout there is --------------------------------------
@@ -240,7 +240,7 @@ public partial class RetryEngineTests
             )
         );
 
-        Verify(attempts == 0);
+        attempts.Should().Be(0);
     }
 
     [VerifyTest]
@@ -263,7 +263,7 @@ public partial class RetryEngineTests
             )
         );
 
-        Verify(attempts == 1);
+        attempts.Should().Be(1);
     }
 
     [VerifyTest]
@@ -324,10 +324,10 @@ public partial class RetryEngineTests
 
         var described = logger.Entries.Where(entry => entry.Value("resource") is "queue").ToArray();
 
-        Verify(described.Length == 2);
+        described.Should().HaveCount(2);
         foreach (var entry in described)
         {
-            Verify(entry.Level == LogLevel.Information);
+            entry.Level.Should().Be(LogLevel.Information);
         }
     }
 
@@ -348,6 +348,6 @@ public partial class RetryEngineTests
     {
         var (retry, _) = Engine();
 
-        Verify(retry.Delay == 1000);
+        retry.Delay.Should().Be(1000);
     }
 }

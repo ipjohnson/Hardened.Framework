@@ -1,6 +1,5 @@
 using Hardened.Shared.Testing.Attributes;
 using Hardened.Shared.Testing.Tests.Infrastructure;
-using static Hardened.Shared.Testing.Tests.Infrastructure.ExactTypeSyntax;
 
 namespace Hardened.Shared.Testing.Tests.Attributes;
 
@@ -52,7 +51,7 @@ public partial class AttributeCollectionTests
             assembly: [new Marker("assembly")]
         );
 
-        Verify(collection.GetAttribute<Marker>()?.Scope == "method");
+        (collection.GetAttribute<Marker>()?.Scope).Should().Be("method");
     }
 
     [VerifyTest]
@@ -63,7 +62,7 @@ public partial class AttributeCollectionTests
             assembly: [new Marker("assembly")]
         );
 
-        Verify(collection.GetAttribute<Marker>()?.Scope == "class");
+        (collection.GetAttribute<Marker>()?.Scope).Should().Be("class");
     }
 
     [VerifyTest]
@@ -71,7 +70,7 @@ public partial class AttributeCollectionTests
     {
         var collection = Collection(assembly: [new Marker("assembly")]);
 
-        Verify(collection.GetAttribute<Marker>()?.Scope == "assembly");
+        (collection.GetAttribute<Marker>()?.Scope).Should().Be("assembly");
     }
 
     [VerifyTest]
@@ -79,7 +78,7 @@ public partial class AttributeCollectionTests
     {
         var collection = Collection(method: [new Unrelated()]);
 
-        Verify(collection.GetAttribute<Marker>() is null);
+        collection.GetAttribute<Marker>().Should().BeNull();
     }
 
     [VerifyTest]
@@ -91,12 +90,11 @@ public partial class AttributeCollectionTests
             assembly: [new Marker("assembly")]
         );
 
-        Verify(
-            collection
-                .OfType<Marker>()
-                .Select(marker => marker.Scope)
-                .SequenceEqual(["method", "class", "assembly"])
-        );
+        collection
+            .OfType<Marker>()
+            .Select(marker => marker.Scope)
+            .Should()
+            .Equal(["method", "class", "assembly"]);
     }
 
     [VerifyTest]
@@ -108,7 +106,7 @@ public partial class AttributeCollectionTests
             assembly: [new Marker("assembly"), new Unrelated()]
         );
 
-        Verify(collection.GetAttributes<Marker>().Count == 3);
+        collection.GetAttributes<Marker>().Should().HaveCount(3);
     }
 
     /// <summary>
@@ -125,12 +123,11 @@ public partial class AttributeCollectionTests
             assembly: [new OrderedMarker("assembly", 20)]
         );
 
-        Verify(
-            collection
-                .GetAttributes<OrderedMarker>()
-                .Select(marker => marker.Scope)
-                .SequenceEqual(["class", "assembly", "method"])
-        );
+        collection
+            .GetAttributes<OrderedMarker>()
+            .Select(marker => marker.Scope)
+            .Should()
+            .Equal(["class", "assembly", "method"]);
     }
 
     [VerifyTest]
@@ -142,12 +139,11 @@ public partial class AttributeCollectionTests
             assembly: [new Marker("assembly")]
         );
 
-        Verify(
-            collection
-                .GetAttributes<Marker>()
-                .Select(marker => marker.Scope)
-                .SequenceEqual(["method", "class", "assembly"])
-        );
+        collection
+            .GetAttributes<Marker>()
+            .Select(marker => marker.Scope)
+            .Should()
+            .Equal(["method", "class", "assembly"]);
     }
 
     /// <summary>
@@ -162,13 +158,12 @@ public partial class AttributeCollectionTests
             @class: [new OrderedMarker("class", 10)]
         );
 
-        Verify(
-            collection
-                .GetAttributes<Attribute>()
-                .OfType<OrderedMarker>()
-                .Select(marker => marker.Scope)
-                .SequenceEqual(["method", "class"])
-        );
+        collection
+            .GetAttributes<Attribute>()
+            .OfType<OrderedMarker>()
+            .Select(marker => marker.Scope)
+            .Should()
+            .Equal(["method", "class"]);
     }
 
     [RecordingRegistration("class")]
@@ -192,16 +187,15 @@ public partial class AttributeCollectionTests
 
         var collection = AttributeCollection.FromMethodInfo(method);
 
-        Verify(
-            IsExactly<RecordingRegistrationAttribute>(Single(collection.MethodAttributes)).Name
-                == "method"
-        );
-        Verify(
-            IsExactly<RecordingRegistrationAttribute>(Single(collection.ClassAttributes)).Name
-                == "class"
-        );
-        Verify(
-            collection.AssemblyAttributes.Any(attribute => attribute is EnvironmentNameAttribute)
-        );
+        IsExactly<RecordingRegistrationAttribute>(Single(collection.MethodAttributes))
+            .Name.Should()
+            .Be("method");
+        IsExactly<RecordingRegistrationAttribute>(Single(collection.ClassAttributes))
+            .Name.Should()
+            .Be("class");
+        collection
+            .AssemblyAttributes.Any(attribute => attribute is EnvironmentNameAttribute)
+            .Should()
+            .BeTrue();
     }
 }
