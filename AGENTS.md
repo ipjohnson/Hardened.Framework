@@ -144,8 +144,9 @@ both: `HardenedTargetFramework` is `net8.0` and is what every package, applicati
 fixture and benchmark names, because that is what a consumer is promised.
 `HardenedTestTargetFramework` is `net10.0` and is what every project that only hosts tests names:
 the `.Tests` and `.NUnitTests` projects, the projects in `Hardened.Simulators.slnx`, and the two
-unpacked `Testing.Containers` libraries only they reference. The tests moved because
-VerificationGlue, which is to replace xUnit here, targets `net10.0` alone. The Union suite is the
+unpacked `Testing.Containers` libraries only they reference. The tests moved when
+VerificationGlue, which is to replace xUnit here, targeted `net10.0` alone. It targets `net8.0` as
+well from 1.0.0-preview.1. The Union suite is the
 exception to both: its SUT and its tests are `net11.0` for the keyword.
 
 A test assembly is framework-dependent on `Microsoft.NETCore.App` 10.0.0 with no `rollForward`,
@@ -187,11 +188,10 @@ and `IsTestProject` itself.
 to `VerificationGlue` gets `VerificationGlue.Tests` and its usings instead of `xunit.v3.mtp-v2`,
 and references `DependencyModules.Testing` rather than `DependencyModules.xUnit4` and a mock
 support package. `Hardened.Shared.Testing.Tests` is the first. `VerificationGlue.Tests`
-0.9.0-preview.1 runs on a Microsoft.Testing.Platform 3 preview that only the dnceng `test-tools`
-feed serves, which is why `nuget.config` has that feed, mapped to `Microsoft.Testing.*`. MTP 3 and
-xunit.v3's MTP 2 cannot share a project. A check is a fluent `Should()` from
-`VerificationGlue.Fluent`, which `src/Directory.Build.props` adds as a global using. `Verify` and
-`Check` were removed in 0.9.0. Two things catch a migration out:
+1.0.0-preview.1 runs on Microsoft.Testing.Platform 2.5.3 from nuget.org. A check is a fluent
+`Should()` from `VerificationGlue.Fluent`, which `src/Directory.Build.props` adds as a global
+using. A failed check throws and ends the test; `using var scope = VerifyScope.Begin();` collects
+every failure of a test instead. Two things catch a migration out:
 
 - VerificationGlue.Tests adds a global alias that binds a bare `[Mock]` to its own attribute. A
   parameter that DependencyModules' `TestParameterResolver` reads, rather than a `[VerifyTest]`,

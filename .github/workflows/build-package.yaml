@@ -25,8 +25,7 @@ jobs:
       - uses: actions/checkout@v4
 
       # No source-url, and no NUGET_AUTH_TOKEN. Restore reads nuget.config, which is nuget.org
-      # since ValidationModules was published there at 0.1.0-alpha.1, and the public dnceng
-      # test-tools feed mapped to Microsoft.Testing.* alone. Neither needs a credential.
+      # since ValidationModules was published there at 0.1.0-alpha.1, and needs no credential.
       #
       # It used to point setup-dotnet at GitHub Packages, which writes a nuget.config whose
       # credential is the literal string %NUGET_AUTH_TOKEN% - expanded by NuGet when it restores,

@@ -64,8 +64,9 @@
       test and benchmark names it, because net8.0 is what a consumer of the packages is promised.
       HardenedTestTargetFramework is net10.0, and every project that only hosts tests names it: the
       .Tests and .NUnitTests projects, the simulator projects, and the unpacked Testing.Containers
-      libraries that only they reference. Tests are on net10.0 because VerificationGlue, which is
-      to replace xUnit here, targets net10.0 alone. A net10.0 test referencing a net8.0 project is
+      libraries that only they reference. Tests moved to net10.0 when VerificationGlue, which is
+      to replace xUnit here, targeted net10.0 alone; it targets net8.0 as well from
+      1.0.0-preview.1. A net10.0 test referencing a net8.0 project is
       the ordinary direction, so the applications under test do not move with them. The Union
       suite is the exception to both: its SUT is net11.0 for the C# 15 keyword, and its tests are
       net11.0 to reference it.
@@ -116,8 +117,7 @@
       projects move to it one at a time, so it is an opt-in rather than the default.
 
       It brings VerificationGlue and VerificationGlue.Mocks, and its build props make the project an
-      MTP application. It runs on a Microsoft.Testing.Platform 3 preview and xunit.v3 on 2.x, so the
-      xUnit group above leaves such a project out. Such a project takes DependencyModules.Testing
+      MTP application, so the xUnit group above leaves such a project out. Such a project takes DependencyModules.Testing
       for [Mock] and the module attributes, and no DependencyModules.xUnit4 or mock support package:
       VerificationGlue builds each test's container through ModuleTestComposition and makes every
       [Mock] parameter a VerificationGlue mock.
