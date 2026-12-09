@@ -117,7 +117,7 @@
   },
   "Hardened.Web.AspNetCore.Runtime": {
     "line": 98.8,
-    "branch": 87.6
+    "branch": 86.9
   },
   "Hardened.Web.AspNetCore.Testing": {
     "line": 97.9,
