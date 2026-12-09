@@ -49,7 +49,7 @@ public class MachineTimestampTests
     /// </summary>
     private const double ToleranceMilliseconds = 50;
 
-    [Fact]
+    [VerifyTest]
     public void GetElapsedMilliseconds_AgreesWithTheWallClock()
     {
         var wallStart = DateTime.UtcNow;
@@ -67,7 +67,7 @@ public class MachineTimestampTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void GetElapsedTime_AgreesWithTheWallClock()
     {
         var wallStart = DateTime.UtcNow;
@@ -90,7 +90,7 @@ public class MachineTimestampTests
     /// is what a unit error in either conversion looks like from the inside, and it needs no clock
     /// of its own to find one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheTwoAccessorsReportTheSameElapsedTime()
     {
         var timestamp = MachineTimestamp.Now;
@@ -112,7 +112,7 @@ public class MachineTimestampTests
     /// whatever the machine was doing in between - which is the guarantee a monotonic clock exists
     /// to give over a wall clock, and the one thing the wall clock above cannot be asked to confirm.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ElapsedTimeIsMonotonic()
     {
         var timestamp = MachineTimestamp.Now;
@@ -129,7 +129,7 @@ public class MachineTimestampTests
     /// <c>default</c> carries no reading, and the type says so rather than reporting the time since
     /// the machine started.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADefaultTimestampRefusesToBeRead()
     {
         Assert.Throws<Exception>(() => default(MachineTimestamp).GetElapsedMilliseconds());
@@ -146,7 +146,7 @@ public class MachineTimestampTests
     /// A timestamp taken later has a smaller elapsed reading than one taken earlier, which is what
     /// says <c>Now</c> reads the clock rather than returning a constant.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ALaterTimestampHasElapsedLess()
     {
         var earlier = MachineTimestamp.Now;
@@ -165,7 +165,7 @@ public class MachineTimestampTests
     /// Two timestamps of the same tick count are the same timestamp, which is what lets a caller
     /// compare them directly rather than comparing two readings taken at different moments.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TimestampsOfTheSameTickCountAreEqual()
     {
         var ticks = Stopwatch.GetTimestamp();
@@ -202,7 +202,7 @@ public class MachineTimestampTests
     /// machine it can be a lot of time. That shows up in both clocks, so the sum of the two is what
     /// stays put.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AddMsPutsTheTimestampThatFarAhead()
     {
         var wallStart = DateTime.UtcNow;
@@ -222,7 +222,7 @@ public class MachineTimestampTests
     /// A negative value moves the timestamp back, and the reading it produces carries the sign that
     /// says so.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AddingNegativeMillisecondsPutsTheTimestampBehind()
     {
         var wallStart = DateTime.UtcNow;
@@ -243,7 +243,7 @@ public class MachineTimestampTests
     /// out is the only assertion here that needs the clock to advance, and a machine that stalls
     /// only makes it more true.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeadlineIsPastOnceItsSpanHasElapsed()
     {
         var deadline = MachineTimestamp.Now.AddMs(SleepMilliseconds);
@@ -263,7 +263,7 @@ public class MachineTimestampTests
     /// Exactly one of the three holds, whatever the timestamp. Anything else and a caller that tests
     /// them in turn either takes two branches or takes none.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATimestampIsPastPresentOrFutureAndOnlyOne()
     {
         foreach (
@@ -285,7 +285,7 @@ public class MachineTimestampTests
     /// One reading in two units, the same pairing the elapsed accessors have, and the same factor of
     /// a thousand between a right answer and a wrong one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheTwoRemainingAccessorsReportTheSameTime()
     {
         var deadline = MachineTimestamp.Now.AddMs(DeadlineMilliseconds);
@@ -304,7 +304,7 @@ public class MachineTimestampTests
     /// Time remaining and time elapsed are the same distance measured from opposite ends, so on a
     /// timestamp that has gone by they differ only in sign.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RemainingIsElapsedNegated()
     {
         var timestamp = MachineTimestamp.Now;
@@ -325,7 +325,7 @@ public class MachineTimestampTests
     /// Timestamps order by the moment they were taken, which is what lets a caller hold several and
     /// ask which came first without reading elapsed time off each one at some later moment.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TimestampsOrderByWhenTheyWereTaken()
     {
         var ticks = Stopwatch.GetTimestamp();
@@ -350,7 +350,7 @@ public class MachineTimestampTests
     /// Subtracting one timestamp from another gives the time between them. The wall clock brackets
     /// the same pair, so it is what says the machine ticks were converted to a time span correctly.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SubtractingTwoTimestampsGivesTheTimeBetweenThem()
     {
         var wallStart = DateTime.UtcNow;
@@ -372,7 +372,7 @@ public class MachineTimestampTests
     /// The difference runs negative the other way round, so a caller subtracting in the wrong order
     /// is told rather than handed a plausible positive number.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SubtractingInTheOtherOrderIsNegated()
     {
         var ticks = Stopwatch.GetTimestamp();
@@ -387,7 +387,7 @@ public class MachineTimestampTests
     /// Subtracting <c>Now</c> from a timestamp is the reading <see cref="MachineTimestamp.GetElapsedTime"/>
     /// gives, negated. Two ways to the same measurement, so they must not disagree about it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDifferenceFromNowIsTheElapsedTime()
     {
         var timestamp = MachineTimestamp.Now;
@@ -409,7 +409,7 @@ public class MachineTimestampTests
     /// side of it rather than measured from the moment the machine started. Ordering and equality
     /// are deliberately not guarded this way, because a sort or a dictionary must not throw.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SubtractingADefaultTimestampThrows()
     {
         var timestamp = MachineTimestamp.Now;

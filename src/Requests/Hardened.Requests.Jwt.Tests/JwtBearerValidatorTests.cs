@@ -54,7 +54,7 @@ public class JwtBearerValidatorTests
         return rejected;
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnAcceptedTokenIsItsCaller()
     {
         var (validator, issuer) = Build();
@@ -81,7 +81,7 @@ public class JwtBearerValidatorTests
     /// <summary>
     /// An array claim, as <c>roles</c> usually is, gives one grant per element.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnArrayGrantClaimGivesAGrantPerElement()
     {
         var (validator, issuer) = Build(grantClaim: "roles");
@@ -93,7 +93,7 @@ public class JwtBearerValidatorTests
         Assert.Equal(["admin", "editor"], caller!.Grants.Order(StringComparer.Ordinal));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ATokenWithNoSubjectHasNoSubject()
     {
         var (validator, issuer) = Build();
@@ -104,7 +104,7 @@ public class JwtBearerValidatorTests
         Assert.Null(caller.Subject);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnExpiredTokenIsToldWhenItExpired()
     {
         var (validator, issuer) = Build();
@@ -120,7 +120,7 @@ public class JwtBearerValidatorTests
     /// <summary>
     /// The configured skew covers clocks that disagree a little.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ATokenExpiredWithinTheSkewIsAccepted()
     {
         var (validator, issuer) = Build();
@@ -133,7 +133,7 @@ public class JwtBearerValidatorTests
         Assert.True(caller!.IsAuthenticated);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ATokenNotYetValidIsToldWhenItWillBe()
     {
         var (validator, issuer) = Build();
@@ -146,7 +146,7 @@ public class JwtBearerValidatorTests
         Assert.StartsWith("The token is not valid until ", rejected.RejectionDescription);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ATokenValidFromAfterItExpiresIsInvalid()
     {
         var (validator, issuer) = Build();
@@ -163,7 +163,7 @@ public class JwtBearerValidatorTests
         Assert.Equal("The token is invalid.", rejected.RejectionDescription);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnotherIssuersTokenIsRefused()
     {
         var (validator, issuer) = Build();
@@ -176,7 +176,7 @@ public class JwtBearerValidatorTests
         Assert.Equal("The token's issuer is not accepted.", rejected.RejectionDescription);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ATokenForAnotherAudienceIsRefused()
     {
         var (validator, issuer) = Build();
@@ -189,7 +189,7 @@ public class JwtBearerValidatorTests
         Assert.Equal("The token is not for this audience.", rejected.RejectionDescription);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ATokenSignedByAKeyNotTrustedIsRefused()
     {
         var (validator, issuer) = Build();
@@ -207,9 +207,9 @@ public class JwtBearerValidatorTests
     /// whose <c>kid</c> names the trusted RSA key is the algorithm confusion attack. That key does
     /// not verify it, so it is told its signature is invalid.
     /// </summary>
-    [Theory]
-    [InlineData(null, "No known key signed the token.")]
-    [InlineData("hardened-test", "The token's signature is invalid.")]
+    [VerifyTest]
+    [Row(null, "No known key signed the token.")]
+    [Row("hardened-test", "The token's signature is invalid.")]
     public async Task AnHmacSignedTokenIsRefused(string? keyId, string description)
     {
         var (validator, _) = Build();
@@ -239,7 +239,7 @@ public class JwtBearerValidatorTests
     /// A token that names the trusted key but was signed by another is told its signature is
     /// invalid, rather than that no known key signed it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ATokenNamingATrustedKeyItWasNotSignedWithIsRefused()
     {
         var (validator, _) = Build();
@@ -263,7 +263,7 @@ public class JwtBearerValidatorTests
         Assert.Equal("The token's signature is invalid.", rejected.RejectionDescription);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnUnsignedTokenIsRefused()
     {
         var (validator, _) = Build();
@@ -282,8 +282,8 @@ public class JwtBearerValidatorTests
         Assert.Equal("The token's signature is invalid.", rejected.RejectionDescription);
     }
 
-    [Fact]
-    public async Task ATokenWithNoExpiryIsRefused()
+    [VerifyTest]
+    public async Task ATokenWithNoExpiryIsRefused(CancellationToken cancellationToken)
     {
         var (validator, _) = Build();
 
@@ -293,12 +293,7 @@ public class JwtBearerValidatorTests
                 Issuer = TestJwtIssuer.DefaultIssuer,
                 Audience = TestJwtIssuer.DefaultAudience,
                 SigningCredentials = new SigningCredentials(
-                    (
-                        await new TestJwtIssuer(Configuration()).GetKeys(
-                            null,
-                            TestContext.Current.CancellationToken
-                        )
-                    )[0],
+                    (await new TestJwtIssuer(Configuration()).GetKeys(null, cancellationToken))[0],
                     SecurityAlgorithms.RsaSha256
                 ),
             }
@@ -309,9 +304,9 @@ public class JwtBearerValidatorTests
         Assert.Equal("The token has no expiry.", rejected.RejectionDescription);
     }
 
-    [Theory]
-    [InlineData("not-a-token")]
-    [InlineData("a.b")]
+    [VerifyTest]
+    [Row("not-a-token")]
+    [Row("a.b")]
     public async Task SomethingThatIsNotAJwtIsRefused(string token)
     {
         var (validator, _) = Build();
@@ -324,7 +319,7 @@ public class JwtBearerValidatorTests
     /// <summary>
     /// Shaped like a JWT, three segments of URL-safe characters, but its header does not decode.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ATokenThatDoesNotDecodeIsMalformed()
     {
         var (validator, _) = Build();
@@ -334,15 +329,15 @@ public class JwtBearerValidatorTests
         Assert.Equal("The token is malformed.", rejected.RejectionDescription);
     }
 
-    [Fact]
-    public async Task TheKeySourceIsAskedForTheTokensKey()
+    [VerifyTest]
+    public async Task TheKeySourceIsAskedForTheTokensKey(CancellationToken cancellationToken)
     {
         var configuration = Configuration();
         var issuer = new TestJwtIssuer(configuration);
         var keys = Substitute.For<IJwtSigningKeySource>();
 
         keys.GetKeys(Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns(call => issuer.GetKeys(null, TestContext.Current.CancellationToken));
+            .Returns(call => issuer.GetKeys(null, cancellationToken));
 
         await new JwtBearerValidator(configuration, keys).Validate(issuer.Token(), Context());
 

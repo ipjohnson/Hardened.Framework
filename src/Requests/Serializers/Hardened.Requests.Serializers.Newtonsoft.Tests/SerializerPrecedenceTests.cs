@@ -63,7 +63,7 @@ public class SerializerPrecedenceTests
 
     #region responses
 
-    [Fact]
+    [VerifyTest]
     public void NewtonsoftWritesTheResponseWhenItRegisteredLast()
     {
         var locator = Locator([], [SystemTextJson(), Newtonsoft()]);
@@ -81,7 +81,7 @@ public class SerializerPrecedenceTests
     /// makes the package win in an application is that its module is applied after
     /// <c>HardenedRequestModule</c>, not anything either class declares.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void SystemTextJsonWritesTheResponseWhenNewtonsoftRegisteredFirst()
     {
         var locator = Locator([], [Newtonsoft(), SystemTextJson()]);
@@ -91,7 +91,7 @@ public class SerializerPrecedenceTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void NewtonsoftIsTheDefaultResponseSerializerForAClientWithNoPreference()
     {
         var context = Pipeline.Context();
@@ -107,7 +107,7 @@ public class SerializerPrecedenceTests
 
     #region requests
 
-    [Fact]
+    [VerifyTest]
     public void NewtonsoftReadsTheRequestWhenItRegisteredLast()
     {
         var locator = Locator([SystemTextJsonReader(), NewtonsoftReader()], []);
@@ -117,7 +117,7 @@ public class SerializerPrecedenceTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void NewtonsoftReadsTheRequestWhenItRegisteredFirst()
     {
         var locator = Locator([NewtonsoftReader(), SystemTextJsonReader()], []);
@@ -132,7 +132,7 @@ public class SerializerPrecedenceTests
     /// deserializer that would have claimed it — otherwise one request is read by Newtonsoft and
     /// the next by System.Text.Json depending on a header.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NewtonsoftIsAlsoTheDefaultForABodyWithNoContentType()
     {
         var locator = Locator([SystemTextJsonReader(), NewtonsoftReader()], []);
@@ -148,7 +148,7 @@ public class SerializerPrecedenceTests
     /// Both directions agree. A package that wrote responses with Newtonsoft while System.Text.Json
     /// read the requests would apply one naming strategy on the way out and another on the way in.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BothDirectionsResolveToNewtonsoft()
     {
         var locator = Locator(
@@ -180,7 +180,7 @@ public class SerializerPrecedenceTests
     /// Both orders are asserted, because the point is that the answer follows registration.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheAotResponseSerializerAnswersWhenItRegisteredLast()
     {
         var locator = Locator(
@@ -191,7 +191,7 @@ public class SerializerPrecedenceTests
         Assert.IsType<AotResponseSerializer>(locator.FindResponseSerializer(Pipeline.Context()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void NewtonsoftAnswersWhenItRegisteredAfterTheAotSerializer()
     {
         var locator = Locator(
@@ -206,7 +206,7 @@ public class SerializerPrecedenceTests
     /// The request half keeps its order, so the AOT deserializer still outranks this one however the
     /// two are registered.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheAotRequestDeserializerStillOutranksNewtonsoft()
     {
         var aot = new AotRequestDeserializer(
@@ -227,7 +227,7 @@ public class SerializerPrecedenceTests
     /// It claims the media type it means to displace, which is what puts it in the same contest as
     /// the built-in pair in the first place.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NewtonsoftClaimsApplicationJson()
     {
         Assert.Equal("application/json", Newtonsoft().ContentType);
@@ -238,7 +238,7 @@ public class SerializerPrecedenceTests
     /// The read half sits between the two named values, so it outranks the built-in pair without
     /// being ahead of a deserializer that claims one specific content type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheNewtonsoftReaderSitsBetweenSpecializedAndNormal()
     {
         Assert.InRange(

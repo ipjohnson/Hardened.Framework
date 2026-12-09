@@ -29,7 +29,7 @@ public class EntryPointAttributeTests
     /// transform keeps the constant strings for a diagnostic to read, and the other two pass
     /// through it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AModulesPositionalArgumentsOfEveryKindAreRead()
     {
         var result = GeneratorTestHarness

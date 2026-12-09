@@ -5,7 +5,7 @@ namespace Hardened.Shared.Runtime.Tests.Collections;
 
 public class CollectionExtensionsTests
 {
-    [Fact]
+    [VerifyTest]
     public void ForeachVisitsEveryValueInOrder()
     {
         var visited = new List<int>();
@@ -15,7 +15,7 @@ public class CollectionExtensionsTests
         Assert.Equal([1, 2, 3], visited);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ForeachOverNothingDoesNothing()
     {
         var visited = 0;
@@ -25,7 +25,7 @@ public class CollectionExtensionsTests
         Assert.Equal(0, visited);
     }
 
-    [Fact]
+    [VerifyTest]
     public void GetOrDefaultReturnsTheValueForAKeyThatIsPresent()
     {
         var dictionary = new Dictionary<string, int> { ["present"] = 7 };
@@ -33,7 +33,7 @@ public class CollectionExtensionsTests
         Assert.Equal(7, dictionary.GetOrDefault("present"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void GetOrDefaultReturnsTheGivenDefaultForAMissingKey()
     {
         var dictionary = new Dictionary<string, int> { ["present"] = 7 };
@@ -44,7 +44,7 @@ public class CollectionExtensionsTests
     /// <summary>
     /// With no default given, a missing key reads as the type's own default rather than throwing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GetOrDefaultWithNoDefaultReturnsTheTypesDefault()
     {
         Assert.Equal(0, new Dictionary<string, int>().GetOrDefault("absent"));
@@ -55,7 +55,7 @@ public class CollectionExtensionsTests
     /// A key present with a value equal to the default is still a hit. A lookup that cannot tell
     /// "absent" from "present and false" makes every flag unreadable.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GetOrDefaultDistinguishesAPresentDefaultValueFromAMissingKey()
     {
         var dictionary = new Dictionary<string, bool> { ["explicitlyFalse"] = false };

@@ -18,7 +18,7 @@ namespace Hardened.Requests.Serializers.Newtonsoft.Tests;
 /// </remarks>
 public class NewtonsoftSerializerTests
 {
-    [Fact]
+    [VerifyTest]
     public async Task AValueIsWrittenAsJson()
     {
         var context = Pipeline.Context();
@@ -30,7 +30,7 @@ public class NewtonsoftSerializerTests
         Assert.Equal("""{"Name":"first","Count":2}""", Pipeline.BodyOf(context));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ANullValueIsWrittenAsJsonNull()
     {
         var context = Pipeline.Context();
@@ -42,7 +42,7 @@ public class NewtonsoftSerializerTests
         Assert.Equal("null", Pipeline.BodyOf(context));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheConfiguredNamingStrategyIsHonoured()
     {
         var serializer = JsonSerializer.CreateDefault(
@@ -67,7 +67,7 @@ public class NewtonsoftSerializerTests
     /// <summary>
     /// The setting that most often motivates reaching for this package at all.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ConfiguredNullHandlingIsHonoured()
     {
         var serializer = JsonSerializer.CreateDefault(
@@ -83,7 +83,7 @@ public class NewtonsoftSerializerTests
         Assert.Equal("""{"Count":2}""", Pipeline.BodyOf(context));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ThePooledBufferIsReturnedAfterUse()
     {
         var pool = Pipeline.Pool();
@@ -101,7 +101,7 @@ public class NewtonsoftSerializerTests
     /// <summary>
     /// The response body belongs to the transport, which writes headers and closes it afterwards.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheResponseBodyIsLeftOpen()
     {
         var context = Pipeline.Context();
@@ -113,7 +113,7 @@ public class NewtonsoftSerializerTests
         Assert.True(context.Response.Body.CanWrite, "the serializer closed a body it was handed");
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TwoResponsesOnOneInstanceDoNotBleedIntoEachOther()
     {
         var serializer = Pipeline.ResponseSerializer(Pipeline.Pool());
@@ -133,16 +133,16 @@ public class NewtonsoftSerializerTests
 
     #region media type
 
-    [Fact]
+    [VerifyTest]
     public void ItDeclaresApplicationJson()
     {
         Assert.Equal("application/json", Pipeline.ResponseSerializer(Pipeline.Pool()).ContentType);
     }
 
-    [Theory]
-    [InlineData("application/json")]
-    [InlineData("*/*")]
-    [InlineData("application/*")]
+    [VerifyTest]
+    [Row("application/json")]
+    [Row("*/*")]
+    [Row("application/*")]
     public void JsonMediaTypesAreClaimed(string mediaType)
     {
         IResponseSerializer serializer = Pipeline.ResponseSerializer(Pipeline.Pool());
@@ -150,10 +150,10 @@ public class NewtonsoftSerializerTests
         Assert.True(serializer.CanProduce(mediaType, Pipeline.Context()));
     }
 
-    [Theory]
-    [InlineData("text/plain")]
-    [InlineData("text/html")]
-    [InlineData("application/xml")]
+    [VerifyTest]
+    [Row("text/plain")]
+    [Row("text/html")]
+    [Row("application/xml")]
     public void OtherMediaTypesAreNotClaimed(string mediaType)
     {
         IResponseSerializer serializer = Pipeline.ResponseSerializer(Pipeline.Pool());
@@ -161,7 +161,7 @@ public class NewtonsoftSerializerTests
         Assert.False(serializer.CanProduce(mediaType, Pipeline.Context()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ItOffersItselfAsTheDefault()
     {
         Assert.True(Pipeline.ResponseSerializer(Pipeline.Pool()).IsDefaultSerializer);

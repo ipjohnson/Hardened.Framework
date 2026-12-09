@@ -89,11 +89,11 @@ public class JwksSigningKeySourceTests
     }
 
     private static async Task<string?[]> KeyIds(JwksSigningKeySource keys, string? keyId = null) =>
-        (await keys.GetKeys(keyId, TestContext.Current.CancellationToken))
+        (await keys.GetKeys(keyId, VerificationGlue.Tests.TestContext.Current!.CancellationToken))
             .Select(key => key.KeyId)
             .ToArray();
 
-    [Fact]
+    [VerifyTest]
     public async Task TheKeysAreReadFromTheJwks()
     {
         var (keys, issuer, _) = Build();
@@ -103,7 +103,7 @@ public class JwksSigningKeySourceTests
         Assert.Equal(["k1"], await KeyIds(keys));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheAuthoritysDiscoveryDocumentNamesTheJwks()
     {
         var (keys, issuer, _) = Build(jwksUrl: "", authority: "https://issuer.test/tenant/");
@@ -115,7 +115,7 @@ public class JwksSigningKeySourceTests
         Assert.Equal(["k1"], await KeyIds(keys));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ADiscoveryDocumentWithNoJwksFails()
     {
         var (keys, issuer, _) = Build(jwksUrl: "", authority: "https://issuer.test");
@@ -128,7 +128,7 @@ public class JwksSigningKeySourceTests
         Assert.Contains("jwks_uri", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheKeysAreKept()
     {
         var (keys, issuer, clock) = Build();
@@ -142,7 +142,7 @@ public class JwksSigningKeySourceTests
         Assert.Single(issuer.Requested);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheKeysAreFetchedAgainAfterADay()
     {
         var (keys, issuer, clock) = Build();
@@ -161,7 +161,7 @@ public class JwksSigningKeySourceTests
     /// A rotated key is picked up when a token names it, but a stream of tokens naming a key that
     /// does not exist asks the issuer at most once a minute.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnUnknownKeyFetchesTheKeysAgainAtMostOnceAMinute()
     {
         var (keys, issuer, clock) = Build();
@@ -184,7 +184,7 @@ public class JwksSigningKeySourceTests
         Assert.Equal(2, issuer.Requested.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AFailedFetchKeepsTheKeysAlreadyHeld()
     {
         var (keys, issuer, clock) = Build();
@@ -203,7 +203,7 @@ public class JwksSigningKeySourceTests
     /// With no keys held, a failure fails the request, and the requests of the next minute fail
     /// without asking the issuer again.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WithNoKeysAFailureIsNotRetriedForAMinute()
     {
         var (keys, issuer, clock) = Build();
@@ -229,7 +229,7 @@ public class JwksSigningKeySourceTests
     /// not cancel it. With no keys held, a cancelled fetch would fail every request of the next
     /// minute.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ACallerHangingUpDoesNotCancelTheFetch()
     {
         var (keys, issuer, _) = Build();
@@ -250,18 +250,18 @@ public class JwksSigningKeySourceTests
         Assert.Single(issuer.Requested);
     }
 
-    [Theory]
-    [InlineData("https://issuer.test/keys")]
-    [InlineData("http://localhost:8080/keys")]
-    [InlineData("http://127.0.0.1/keys")]
+    [VerifyTest]
+    [Row("https://issuer.test/keys")]
+    [Row("http://localhost:8080/keys")]
+    [Row("http://127.0.0.1/keys")]
     public void AnHttpsOrLoopbackAddressIsAccepted(string url)
     {
         Assert.Equal(new Uri(url), JwksSigningKeySource.Checked("JWT_JWKS_URL", url));
     }
 
-    [Theory]
-    [InlineData("http://issuer.test/keys")]
-    [InlineData("issuer.test/keys")]
+    [VerifyTest]
+    [Row("http://issuer.test/keys")]
+    [Row("issuer.test/keys")]
     public void AnyOtherAddressIsRefused(string url)
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>

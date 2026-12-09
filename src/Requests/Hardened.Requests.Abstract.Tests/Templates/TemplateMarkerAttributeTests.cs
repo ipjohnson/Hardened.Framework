@@ -24,12 +24,12 @@ public class TemplateMarkerAttributeTests
     /// <summary>An engine package's marker, as it would ship.</summary>
     [TemplateBase(typeof(FakeTemplateBase<>))]
     [TemplateContentType("text/html")]
-    private class HtmlMarker;
+    internal class HtmlMarker;
 
     /// <summary>A second engine producing something else, which is how a new format is added.</summary>
     [TemplateBase(typeof(FakeTemplateBase<>))]
     [TemplateContentType("text/calendar")]
-    private class CalendarMarker;
+    internal class CalendarMarker;
 
     private class FakeTemplateBase<TModel>;
 
@@ -39,7 +39,7 @@ public class TemplateMarkerAttributeTests
     /// <c>typeof(X&lt;&gt;)</c> is legal as an attribute argument, while
     /// <c>[Enable&lt;HardenedHtmlTemplate&lt;&gt;&gt;]</c> is not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TemplateBaseCarriesAnUnboundGenericBackToTheGenerator()
     {
         var baseType = typeof(HtmlMarker).GetCustomAttribute<TemplateBaseAttribute>()!.BaseType;
@@ -53,9 +53,9 @@ public class TemplateMarkerAttributeTests
     /// class — a base that escapes its output produces HTML, one that does not produces text. Two
     /// markers naming different types is how a package adds a format.
     /// </summary>
-    [Theory]
-    [InlineData(typeof(HtmlMarker), "text/html")]
-    [InlineData(typeof(CalendarMarker), "text/calendar")]
+    [VerifyTest]
+    [Row(typeof(HtmlMarker), "text/html")]
+    [Row(typeof(CalendarMarker), "text/calendar")]
     public void TemplateContentTypeCarriesWhatTheMarkersTemplatesProduce(
         Type marker,
         string expected
@@ -72,9 +72,9 @@ public class TemplateMarkerAttributeTests
     /// deriving from another engine's marker and quietly picking up its content type is exactly the
     /// confusion this extension point exists to avoid.
     /// </summary>
-    [Theory]
-    [InlineData(typeof(TemplateBaseAttribute))]
-    [InlineData(typeof(TemplateContentTypeAttribute))]
+    [VerifyTest]
+    [Row(typeof(TemplateBaseAttribute))]
+    [Row(typeof(TemplateContentTypeAttribute))]
     public void BothMarkerAttributesApplyToOneClassAndAreNotInherited(Type attributeType)
     {
         var usage = attributeType.GetCustomAttribute<AttributeUsageAttribute>()!;

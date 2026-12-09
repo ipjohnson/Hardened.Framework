@@ -1,13 +1,10 @@
 using Hardened.Shared.Runtime.Application;
 using Hardened.Shared.Runtime.Configuration;
 using NSubstitute;
-using SimpleFixture.NSubstitute;
-using SimpleFixture.xUnit;
 using Xunit;
 
 namespace Hardened.Shared.Runtime.Tests.Configuration;
 
-[SubFixtureInitialize]
 public class ConfigurationManagerTests
 {
     public interface ITestConfig;
@@ -18,7 +15,7 @@ public class ConfigurationManagerTests
 
     public class OtherConfig : IOtherConfig;
 
-    [Fact]
+    [VerifyTest]
     public void GetConfiguration_ReturnsValueFromProvider()
     {
         var env = Substitute.For<IHardenedEnvironment>();
@@ -39,7 +36,7 @@ public class ConfigurationManagerTests
         Assert.Same(config, result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void GetConfiguration_CachesResultOnSecondCall()
     {
         var env = Substitute.For<IHardenedEnvironment>();
@@ -62,7 +59,7 @@ public class ConfigurationManagerTests
         provider.Received(1).ProvideValue(env, Arg.Any<Action<IHardenedEnvironment, object>>());
     }
 
-    [Fact]
+    [VerifyTest]
     public void GetConfiguration_ThrowsForUnregisteredType()
     {
         var env = Substitute.For<IHardenedEnvironment>();
@@ -79,7 +76,7 @@ public class ConfigurationManagerTests
         Assert.Contains("ITestConfig", ex.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Amenders_AreAppliedToConfigurationValues()
     {
         var env = Substitute.For<IHardenedEnvironment>();
@@ -110,7 +107,7 @@ public class ConfigurationManagerTests
         valueAmender.Received(1).ApplyConfiguration(env, config);
     }
 
-    [Fact]
+    [VerifyTest]
     public void MultiplePackages_RegisterProvidersCorrectly()
     {
         var env = Substitute.For<IHardenedEnvironment>();
@@ -148,7 +145,7 @@ public class ConfigurationManagerTests
     /// model lives in an assembly whose module was never imported", which is unguessable from a
     /// message that only says a configuration was missing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheUnregisteredTypeMessageNamesTheTypeAndWhatIsWrong()
     {
         var manager = new ConfigurationManager(
@@ -167,7 +164,7 @@ public class ConfigurationManagerTests
     /// type gets the same "not registered" failure as one asking for something that does not exist,
     /// because registration is keyed on <c>InterfaceType</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RegisteringAnInterfaceDoesNotAlsoRegisterTheImplementation()
     {
         var env = Substitute.For<IHardenedEnvironment>();
@@ -185,7 +182,7 @@ public class ConfigurationManagerTests
     /// Amenders are collected across packages in registration order, so a library's own amender runs
     /// before an application's override of it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AmendersFromEveryPackageRunInPackageOrder()
     {
         var env = Substitute.For<IHardenedEnvironment>();
@@ -213,7 +210,7 @@ public class ConfigurationManagerTests
     /// Amenders run once per type, not once per resolution. Running them again on the cached value
     /// would double every list an amender appends to.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AmendersRunOnceEvenWhenTheConfigurationIsResolvedRepeatedly()
     {
         var env = Substitute.For<IHardenedEnvironment>();
@@ -240,7 +237,7 @@ public class ConfigurationManagerTests
     /// Every amender is offered every value, whatever type it was written for — filtering is the
     /// amender's job, not the manager's.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryAmenderIsOfferedEveryConfigurationValue()
     {
         var env = Substitute.For<IHardenedEnvironment>();
@@ -267,7 +264,7 @@ public class ConfigurationManagerTests
     /// A manager built from no packages at all resolves nothing, rather than failing while it is
     /// being constructed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AManagerWithNoPackagesConstructsAndResolvesNothing()
     {
         var manager = new ConfigurationManager(
@@ -282,7 +279,7 @@ public class ConfigurationManagerTests
     /// Once a value is cached, concurrent readers all get the one instance. Configuration is read
     /// from every request path, so this is the access pattern that matters at run time.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ACachedConfigurationIsTheSameInstanceForEveryConcurrentReader()
     {
         var env = Substitute.For<IHardenedEnvironment>();

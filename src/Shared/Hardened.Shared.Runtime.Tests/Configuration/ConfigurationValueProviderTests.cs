@@ -29,7 +29,7 @@ public class ConfigurationValueProviderTests
     /// The provider names the interface it satisfies and the type it builds. Registration is keyed on
     /// the interface, so getting this wrong makes the model unresolvable rather than wrong.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANewProviderNamesTheInterfaceAndTheImplementation()
     {
         var provider = new NewConfigurationValueProvider<IServiceOptions, ServiceOptions>(null);
@@ -38,7 +38,7 @@ public class ConfigurationValueProviderTests
         Assert.Equal(typeof(ServiceOptions), provider.ImplementationType);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANewProviderConstructsTheImplementation()
     {
         var provider = new NewConfigurationValueProvider<IServiceOptions, ServiceOptions>(null);
@@ -50,7 +50,7 @@ public class ConfigurationValueProviderTests
     /// A provider with no init action is the shape the generator emits for a model with no
     /// environment-backed field, and it must not be treated as a missing collaborator.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANewProviderWithNoInitActionLeavesTheDefaultsAlone()
     {
         var provider = new NewConfigurationValueProvider<IServiceOptions, ServiceOptions>(null);
@@ -60,7 +60,7 @@ public class ConfigurationValueProviderTests
         Assert.Equal("http://default", value.ServiceUrl);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANewProviderRunsItsInitActionBeforeReturning()
     {
         var provider = new NewConfigurationValueProvider<IServiceOptions, ServiceOptions>(
@@ -72,7 +72,7 @@ public class ConfigurationValueProviderTests
         Assert.Equal("http://initialised", value.ServiceUrl);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANewProviderPassesTheEnvironmentToItsInitAction()
     {
         IHardenedEnvironment? received = null;
@@ -91,7 +91,7 @@ public class ConfigurationValueProviderTests
     /// The init action runs before the amenders, so an application amending a model overrides what
     /// the environment set rather than being overwritten by it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANewProviderRunsItsInitActionBeforeTheAmenders()
     {
         var order = new List<string>();
@@ -105,7 +105,7 @@ public class ConfigurationValueProviderTests
         Assert.Equal(["init", "amend"], order);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFuncProviderNamesTheInterfaceAndTheImplementation()
     {
         var provider = new FuncConfigurationValueProvider<IServiceOptions, ServiceOptions>(
@@ -116,7 +116,7 @@ public class ConfigurationValueProviderTests
         Assert.Equal(typeof(ServiceOptions), provider.ImplementationType);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFuncProviderReturnsWhatItsFunctionBuilt()
     {
         var built = new ServiceOptions { ServiceUrl = "http://built" };
@@ -127,7 +127,7 @@ public class ConfigurationValueProviderTests
         Assert.Same(built, provider.ProvideValue(Environment(), NoAmenders));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFuncProviderPassesTheEnvironmentToItsFunction()
     {
         IHardenedEnvironment? received = null;
@@ -144,7 +144,7 @@ public class ConfigurationValueProviderTests
         Assert.Same(environment, received);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFuncProviderAmendsWhatItsFunctionBuilt()
     {
         var built = new ServiceOptions();
@@ -163,7 +163,7 @@ public class ConfigurationValueProviderTests
     /// An amender only applies to the model it was written for. A configuration package holds
     /// amenders for every type, and every one of them is offered every value.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAmenderAppliesToItsOwnType()
     {
         var amender = new SimpleConfigurationValueAmender<ServiceOptions>(
@@ -180,7 +180,7 @@ public class ConfigurationValueProviderTests
         Assert.Equal("http://amended", value.ServiceUrl);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAmenderLeavesAValueOfAnotherTypeUntouched()
     {
         var ran = false;
@@ -199,7 +199,7 @@ public class ConfigurationValueProviderTests
         Assert.False(ran);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAmenderNamesTheTypeItAmends()
     {
         var amender = new SimpleConfigurationValueAmender<ServiceOptions>((_, options) => options);
@@ -207,7 +207,7 @@ public class ConfigurationValueProviderTests
         Assert.Equal(typeof(ServiceOptions), amender.ConfigurationType);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAmenderReceivesTheEnvironment()
     {
         IHardenedEnvironment? received = null;
@@ -230,7 +230,7 @@ public class ConfigurationValueProviderTests
     /// A package built from providers alone reports no amenders rather than null, so a manager
     /// iterating them does not have to check.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APackageOfProvidersAloneReportsNoAmenders()
     {
         var provider = new NewConfigurationValueProvider<IServiceOptions, ServiceOptions>(null);
@@ -241,7 +241,7 @@ public class ConfigurationValueProviderTests
         Assert.Empty(package.ConfigurationValueAmenders(environment));
     }
 
-    [Fact]
+    [VerifyTest]
     public void APackageCarriesBothItsProvidersAndItsAmenders()
     {
         var provider = new NewConfigurationValueProvider<IServiceOptions, ServiceOptions>(null);
@@ -258,9 +258,9 @@ public class ConfigurationValueProviderTests
     /// A simple package reports the same contents whatever environment it is asked about — the
     /// environment-sensitive package is <see cref="AppConfig"/>.
     /// </summary>
-    [Theory]
-    [InlineData("development")]
-    [InlineData("production")]
+    [VerifyTest]
+    [Row("development")]
+    [Row("production")]
     public void APackageReportsTheSameContentsInEveryEnvironment(string environment)
     {
         var provider = new NewConfigurationValueProvider<IServiceOptions, ServiceOptions>(null);

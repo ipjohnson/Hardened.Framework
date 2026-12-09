@@ -20,7 +20,7 @@ public class FilterOrderTests
     /// The reason authentication is early: a request presenting no credential must not cause a
     /// 10 MB body to be read before it is rejected.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AuthenticationRunsBeforeAnythingIsDeserialized()
     {
         Assert.True(FilterOrder.Authentication < FilterOrder.BeforeSerialization);
@@ -35,7 +35,7 @@ public class FilterOrderTests
     /// This was spelled <c>Authentication + 1</c> on both sides until the stage got a name. A
     /// position documented in three files and expressed nowhere is one nothing can sit beside.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void GrantAuthorizationRunsAfterAuthenticationAndAheadOfSerialization()
     {
         Assert.True(FilterOrder.GrantAuthorization > FilterOrder.Authentication);
@@ -46,7 +46,7 @@ public class FilterOrderTests
     /// The other position: a requirement over the resource reads bound parameters, which do not
     /// exist until deserialization and validation have run.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AuthorizationRunsAfterParametersAreBound()
     {
         Assert.True(FilterOrder.Authorization > FilterOrder.Serialization);
@@ -57,7 +57,7 @@ public class FilterOrderTests
     /// Both authorization positions are ahead of the handler. Either running after the endpoint has
     /// been invoked would authorize work that has already happened.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BothAuthorizationPositionsRunBeforeTheHandler()
     {
         Assert.True(FilterOrder.GrantAuthorization < FilterOrder.EndPointInvoke);
@@ -68,7 +68,7 @@ public class FilterOrderTests
     /// Handler creation stays first. Authentication running before it would have no handler to read
     /// metadata from, and the accepted schemes for an operation are metadata.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void HandlerCreationStillPrecedesAuthentication()
     {
         Assert.True(FilterOrder.HandlerCreation < FilterOrder.Authentication);
@@ -81,7 +81,7 @@ public class FilterOrderTests
     /// filters deliberately sharing a position through <see cref="FilterOrder.Before"/> or
     /// <see cref="FilterOrder.After"/> is the case that is fine.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NeitherAuthorizationSlotCollidesWithAnExistingStage()
     {
         int[] existing =

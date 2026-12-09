@@ -5,7 +5,7 @@ namespace Hardened.Shared.Runtime.Tests.Collections;
 
 public class ItemPoolTests
 {
-    [Fact]
+    [VerifyTest]
     public void Get_ReturnsNewItem_WhenPoolIsEmpty()
     {
         var created = 0;
@@ -17,7 +17,7 @@ public class ItemPoolTests
         Assert.Equal(1, created);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Get_ReturnsPooledItem_AfterDisposal()
     {
         var created = 0;
@@ -34,7 +34,7 @@ public class ItemPoolTests
         Assert.Equal(1, created);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Get_CreatesNewItem_WhenAllPooledItemsInUse()
     {
         var created = 0;
@@ -48,7 +48,7 @@ public class ItemPoolTests
         Assert.Equal(2, created);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ConcurrentGetDispose_IsSafe()
     {
         var created = 0;
@@ -73,7 +73,7 @@ public class ItemPoolTests
         Assert.True(created <= 10000);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Dispose_DisposesAllPooledItems_ViaDisposeAction()
     {
         var disposed = new List<int>();
@@ -87,7 +87,7 @@ public class ItemPoolTests
         Assert.Contains(1, disposed);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CleanupAction_IsCalledWhenItemReturnedToPool()
     {
         var cleanupCount = 0;
@@ -102,7 +102,8 @@ public class ItemPoolTests
     /// A pool with no dispose action has nothing to do when it is disposed, and must not treat the
     /// absent action as something to call. This is the shape <see cref="StringBuilderPool"/> uses.
     /// </summary>
-    [Fact]
+    [VerifyTest]
+    [AllowNoChecks]
     public void APoolWithNoDisposeActionDisposesQuietly()
     {
         var pool = new ItemPool<int>(() => 1, _ => { });
@@ -117,7 +118,7 @@ public class ItemPoolTests
     /// <c>using</c> inside a container that also disposes its singletons — and disposing a
     /// <c>MemoryStream</c> twice would be harmless, but disposing a second pool's worth would not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DisposingTwiceDisposesThePooledItemsOnce()
     {
         var disposed = new List<int>();
@@ -135,7 +136,7 @@ public class ItemPoolTests
     /// <summary>
     /// Every item held by the pool is disposed, not only the one at the head of the list.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DisposingThePoolDisposesEveryPooledItem()
     {
         var disposed = new List<int>();
@@ -159,7 +160,7 @@ public class ItemPoolTests
     /// An item returned after the pool was disposed is dropped rather than pushed onto a list
     /// nothing will ever dispose again. A reservation outliving its pool is normal at shutdown.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnItemReturnedAfterDisposalIsNotPooled()
     {
         var disposed = new List<int>();
@@ -179,7 +180,7 @@ public class ItemPoolTests
     /// Returning an item to a disposed pool skips the cleanup action too. Cleanup often touches the
     /// item — resetting a stream's length — and the item may already have been disposed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnItemReturnedAfterDisposalIsNotCleanedUp()
     {
         var cleaned = 0;
@@ -199,7 +200,7 @@ public class ItemPoolTests
     /// iteration. Asserted as a bound, not an exact count: the pool is lock-free, so a contended
     /// push may lose its race and allocate.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ConcurrentBorrowersReuseItemsRatherThanAllocatingPerIteration()
     {
         var created = 0;
@@ -228,7 +229,7 @@ public class ItemPoolTests
     /// Every item a concurrent workload holds at one time is distinct. Two callers sharing a pooled
     /// <c>MemoryStream</c> is the failure this pool exists to prevent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task NoTwoConcurrentReservationsShareAnItem()
     {
         var created = 0;
@@ -271,7 +272,7 @@ public class ItemPoolTests
     /// Disposing the pool while items are still being borrowed and returned neither throws nor
     /// leaves a returned item pooled.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task DisposingWhileItemsAreInFlightIsSafe()
     {
         var pool = new ItemPool<int>(() => 1, _ => { }, _ => { });

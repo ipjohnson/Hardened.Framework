@@ -21,7 +21,7 @@ public class EntityTagHeaderTests
     /// Quoted, because <c>opaque-tag = DQUOTE *etagc DQUOTE</c>. The hash arrives as base64, which
     /// contains characters that may not appear in an unquoted header value of this shape.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOpaqueValueIsQuoted()
     {
         Assert.Equal(
@@ -34,7 +34,7 @@ public class EntityTagHeaderTests
     /// A variant's tag differs from the resource's, inside the quotes. Two representations sharing
     /// one validator is what tells a cache holding both that they are interchangeable.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AVariantGetsItsOwnTag()
     {
         var plain = EntityTagHeader.Format("abc");
@@ -51,7 +51,7 @@ public class EntityTagHeaderTests
     /// The one shape a computed tag has. SHA-1 of nothing is a known value, which pins the digest
     /// as well as the formatting.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AComputedTagIsTheQuotedBase64Sha1OfTheBytes()
     {
         Assert.Equal(
@@ -64,7 +64,7 @@ public class EntityTagHeaderTests
     /// The same bytes carry the same tag whichever filter computed it, and different bytes never
     /// share one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AComputedTagFollowsTheBytes()
     {
         var catalog = "catalog"u8.ToArray();
@@ -76,7 +76,7 @@ public class EntityTagHeaderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AComputedTagIsStrongAndMatchesItself()
     {
         var tag = EntityTagHeader.ForContent("catalog"u8.ToArray());
@@ -89,13 +89,13 @@ public class EntityTagHeaderTests
 
     #region matching
 
-    [Fact]
+    [VerifyTest]
     public void TheSameTagMatches()
     {
         Assert.True(EntityTagHeader.Matches(new StringValues("\"abc\""), "\"abc\""));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADifferentTagDoesNotMatch()
     {
         Assert.False(EntityTagHeader.Matches(new StringValues("\"xyz\""), "\"abc\""));
@@ -105,7 +105,7 @@ public class EntityTagHeaderTests
     /// A tag and its variant are different representations and must not match each other, which is
     /// the whole reason the variant is in the opaque part.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AVariantTagDoesNotMatchTheResourceTag()
     {
         Assert.False(EntityTagHeader.Matches(new StringValues("\"abc-gzip\""), "\"abc\""));
@@ -117,17 +117,17 @@ public class EntityTagHeaderTests
     /// reading; not splitting at all is what string equality does, and it answers false for every
     /// list.
     /// </summary>
-    [Theory]
-    [InlineData("\"one\", \"abc\", \"three\"")]
-    [InlineData("\"abc\",\"two\"")]
-    [InlineData("\"one\", \"abc\"")]
-    [InlineData("  \"abc\"  ")]
+    [VerifyTest]
+    [Row("\"one\", \"abc\", \"three\"")]
+    [Row("\"abc\",\"two\"")]
+    [Row("\"one\", \"abc\"")]
+    [Row("  \"abc\"  ")]
     public void ATagAnywhereInTheListMatches(string header)
     {
         Assert.True(EntityTagHeader.Matches(new StringValues(header), "\"abc\""));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AListWithoutTheTagDoesNotMatch()
     {
         Assert.False(EntityTagHeader.Matches(new StringValues("\"one\", \"two\""), "\"abc\""));
@@ -136,9 +136,9 @@ public class EntityTagHeaderTests
     /// <summary>
     /// <c>*</c> asks whether the resource exists at all. Reaching this code means it does.
     /// </summary>
-    [Theory]
-    [InlineData("*")]
-    [InlineData(" * ")]
+    [VerifyTest]
+    [Row("*")]
+    [Row(" * ")]
     public void TheWildcardMatches(string header)
     {
         Assert.True(EntityTagHeader.Matches(new StringValues(header), "\"abc\""));
@@ -149,18 +149,18 @@ public class EntityTagHeaderTests
     /// that was handed a weak validator and one that was handed a strong one are asking the same
     /// question.
     /// </summary>
-    [Theory]
-    [InlineData("W/\"abc\"", "\"abc\"")]
-    [InlineData("\"abc\"", "W/\"abc\"")]
-    [InlineData("W/\"abc\"", "W/\"abc\"")]
-    [InlineData("\"one\", W/\"abc\"", "\"abc\"")]
+    [VerifyTest]
+    [Row("W/\"abc\"", "\"abc\"")]
+    [Row("\"abc\"", "W/\"abc\"")]
+    [Row("W/\"abc\"", "W/\"abc\"")]
+    [Row("\"one\", W/\"abc\"", "\"abc\"")]
     public void WeakAndStrongCompareEqual(string header, string etag)
     {
         Assert.True(EntityTagHeader.Matches(new StringValues(header), etag));
     }
 
     /// <summary>Two header lines carrying one tag each.</summary>
-    [Fact]
+    [VerifyTest]
     public void ATagInEitherOfTwoValuesMatches()
     {
         Assert.True(
@@ -172,13 +172,13 @@ public class EntityTagHeaderTests
 
     #region nothing to match against
 
-    [Fact]
+    [VerifyTest]
     public void NoHeaderDoesNotMatch()
     {
         Assert.False(EntityTagHeader.Matches(StringValues.Empty, "\"abc\""));
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoTagToCompareAgainstDoesNotMatch()
     {
         Assert.False(EntityTagHeader.Matches(new StringValues("*"), ""));
@@ -188,12 +188,12 @@ public class EntityTagHeaderTests
     /// Malformed input answers false rather than throwing. It arrives from the network, and a
     /// header nobody can parse is a header that says nothing about what the client holds.
     /// </summary>
-    [Theory]
-    [InlineData("abc")]
-    [InlineData("\"unterminated")]
-    [InlineData("W/")]
-    [InlineData(",,,")]
-    [InlineData("\"one\", garbage, \"abc\"")]
+    [VerifyTest]
+    [Row("abc")]
+    [Row("\"unterminated")]
+    [Row("W/")]
+    [Row(",,,")]
+    [Row("\"one\", garbage, \"abc\"")]
     public void MalformedInputDoesNotMatch(string header)
     {
         Assert.False(EntityTagHeader.Matches(new StringValues(header), "\"abc\""));
@@ -204,7 +204,7 @@ public class EntityTagHeaderTests
     /// Ours never would - they are base64 - but a validator arriving here was written by whatever
     /// served the resource last.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATagContainingACommaIsNotCutInHalf()
     {
         Assert.True(EntityTagHeader.Matches(new StringValues("\"a,b\""), "\"a,b\""));

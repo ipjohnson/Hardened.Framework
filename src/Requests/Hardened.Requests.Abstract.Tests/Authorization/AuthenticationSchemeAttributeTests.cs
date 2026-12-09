@@ -9,7 +9,7 @@ namespace Hardened.Requests.Abstract.Tests.Authorization;
 /// </summary>
 public class AuthenticationSchemeAttributeTests
 {
-    [Fact]
+    [VerifyTest]
     public void HttpSchemeCarriesItsShape()
     {
         var attribute = new HttpAuthenticationSchemeAttribute("bearer")
@@ -23,7 +23,7 @@ public class AuthenticationSchemeAttributeTests
         Assert.Equal("The bearer.", attribute.Description);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ApiKeySchemeCarriesItsShape()
     {
         var attribute = new ApiKeyAuthenticationSchemeAttribute("X-Api-Key", ApiKeyLocation.Header)
@@ -36,7 +36,7 @@ public class AuthenticationSchemeAttributeTests
         Assert.Equal("The key.", attribute.Description);
     }
 
-    [Fact]
+    [VerifyTest]
     public void OAuth2SchemeCarriesItsShape()
     {
         var attribute = new OAuth2AuthenticationSchemeAttribute(OAuth2Flow.ClientCredentials)

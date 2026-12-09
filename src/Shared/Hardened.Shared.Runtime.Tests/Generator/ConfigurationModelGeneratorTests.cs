@@ -78,7 +78,7 @@ public class ConfigurationModelGeneratorTests
     private static string WithoutWhitespace(string source) =>
         new string(source.Where(character => !char.IsWhiteSpace(character)).ToArray());
 
-    [Fact]
+    [VerifyTest]
     public void AModelOfPlainFieldsCompiles()
     {
         GenerateModel(
@@ -95,7 +95,7 @@ public class ConfigurationModelGeneratorTests
     /// depends on that interface, so the name is part of the contract rather than an implementation
     /// detail.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheGeneratedInterfaceIsINameOfTheModel()
     {
         var result = GenerateModel(
@@ -110,7 +110,7 @@ public class ConfigurationModelGeneratorTests
     }
 
     /// <summary>The model is made to implement the interface the generator invented for it.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheModelImplementsItsGeneratedInterface()
     {
         var result = GenerateModel(
@@ -134,14 +134,14 @@ public class ConfigurationModelGeneratorTests
     /// whole name, a field with no underscore at all keeps its spelling, and leading underscores are
     /// stripped as a run rather than one at a time.
     /// </summary>
-    [Theory]
-    [InlineData("_serviceUrl", "ServiceUrl")]
-    [InlineData("_retentionDays", "RetentionDays")]
-    [InlineData("_URL", "URL")]
-    [InlineData("serviceUrl", "ServiceUrl")]
-    [InlineData("__doubled", "Doubled")]
-    [InlineData("_x", "X")]
-    [InlineData("x", "X")]
+    [VerifyTest]
+    [Row("_serviceUrl", "ServiceUrl")]
+    [Row("_retentionDays", "RetentionDays")]
+    [Row("_URL", "URL")]
+    [Row("serviceUrl", "ServiceUrl")]
+    [Row("__doubled", "Doubled")]
+    [Row("_x", "X")]
+    [Row("x", "X")]
     public void APropertyIsNamedAfterItsFieldWithoutTheLeadingUnderscore(
         string field,
         string property
@@ -161,7 +161,7 @@ public class ConfigurationModelGeneratorTests
     /// Two fields on one line share a declaration, so a generator that reads the declaration rather
     /// than each declarator would silently emit one property instead of two.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryDeclaratorInASharedDeclarationGetsItsOwnProperty()
     {
         var result = GenerateModel("        private string _first = \"a\", _second = \"b\";")
@@ -178,7 +178,7 @@ public class ConfigurationModelGeneratorTests
     /// so the initialiser survives without the generator copying it anywhere — which is exactly why
     /// this needs asserting rather than assuming.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePropertyReadsTheFieldSoTheInitialiserIsTheDefault()
     {
         var result = GenerateModel(
@@ -198,7 +198,7 @@ public class ConfigurationModelGeneratorTests
     /// Documented: "To keep a field out of the generated interface entirely — a factory, a secret,
     /// something with no sensible property — mark it <c>[HideConfigurationField]</c>."
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHiddenFieldGetsNoProperty()
     {
         var result = GenerateModel(
@@ -218,9 +218,9 @@ public class ConfigurationModelGeneratorTests
     }
 
     /// <summary>The attribute is honoured under its full name as well as its short form.</summary>
-    [Theory]
-    [InlineData("HideConfigurationField")]
-    [InlineData("HideConfigurationFieldAttribute")]
+    [VerifyTest]
+    [Row("HideConfigurationField")]
+    [Row("HideConfigurationFieldAttribute")]
     public void AHiddenFieldIsRecognisedByEitherSpellingOfTheAttribute(string attribute)
     {
         var result = GenerateModel(
@@ -240,7 +240,7 @@ public class ConfigurationModelGeneratorTests
     /// Hiding every field leaves an empty interface and an empty partial rather than nothing at all;
     /// the model still has to satisfy its own interface.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AModelWhoseFieldsAreAllHiddenStillCompiles()
     {
         GenerateModel(
@@ -253,7 +253,7 @@ public class ConfigurationModelGeneratorTests
     }
 
     /// <summary>A model with no fields at all is the degenerate case, and is not an error.</summary>
-    [Fact]
+    [VerifyTest]
     public void AModelWithNoFieldsCompiles()
     {
         GenerateModel("").AssertNoErrors();
@@ -265,20 +265,20 @@ public class ConfigurationModelGeneratorTests
     /// may replace it wholesale". These are the field types most likely to be emitted with the wrong
     /// arity or a lost generic argument.
     /// </summary>
-    [Theory]
-    [InlineData("Dictionary<string, string>", "Dictionary<string, string>")]
-    [InlineData(
+    [VerifyTest]
+    [Row("Dictionary<string, string>", "Dictionary<string, string>")]
+    [Row(
         "Dictionary<string, Func<IServiceProvider, string>>",
         "Dictionary<string, Func<IServiceProvider, string>>"
     )]
-    [InlineData("Func<IServiceProvider, string>", "Func<IServiceProvider, string>")]
-    [InlineData("Action<string>", "Action<string>")]
-    [InlineData("IReadOnlyList<int>", "IReadOnlyList<int>")]
-    [InlineData("List<KeyValuePair<string, int>>", "List<KeyValuePair<string, int>>")]
-    [InlineData("string[]", "string[]")]
-    [InlineData("int?", "int?")]
-    [InlineData("TimeSpan", "TimeSpan")]
-    [InlineData("System.Text.Json.JsonSerializerOptions", "JsonSerializerOptions")]
+    [Row("Func<IServiceProvider, string>", "Func<IServiceProvider, string>")]
+    [Row("Action<string>", "Action<string>")]
+    [Row("IReadOnlyList<int>", "IReadOnlyList<int>")]
+    [Row("List<KeyValuePair<string, int>>", "List<KeyValuePair<string, int>>")]
+    [Row("string[]", "string[]")]
+    [Row("int?", "int?")]
+    [Row("TimeSpan", "TimeSpan")]
+    [Row("System.Text.Json.JsonSerializerOptions", "JsonSerializerOptions")]
     public void ANonTrivialFieldTypeSurvivesIntoTheProperty(
         string fieldType,
         string expectedPropertyType
@@ -303,7 +303,7 @@ public class ConfigurationModelGeneratorTests
     /// A nullable delegate field, the shape <c>DynamoDbOptions._defaultClient</c> uses. The trailing
     /// <c>?</c> is handled on a separate path from the type itself.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANullableDelegateFieldCompiles()
     {
         GenerateModel("        private Func<IServiceProvider, string>? _defaultClient;")
@@ -314,7 +314,7 @@ public class ConfigurationModelGeneratorTests
     /// The shape shipped in <c>Hardened.Amz.DynamoDbClient.DynamoDbOptions</c>: two environment-backed
     /// strings, a dictionary of factories and a nullable factory, all in one model.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheShippedDynamoDbOptionsShapeCompiles()
     {
         Generate(
@@ -346,7 +346,7 @@ public class ConfigurationModelGeneratorTests
     /// The generated interface exposes a getter only. Documented as "a consumer cannot reach past the
     /// interface and mutate the model" — the setter lives on the class, for amenders.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheInterfacePropertyIsReadOnlyWhileTheClassPropertyIsNot()
     {
         var result = GenerateModel(
@@ -373,7 +373,7 @@ public class ConfigurationModelGeneratorTests
     }
 
     /// <summary>Two models in one file each get their own interface and their own emitted file.</summary>
-    [Fact]
+    [VerifyTest]
     public void TwoModelsInOneFileEachGetTheirOwnInterface()
     {
         var result = Generate(
@@ -404,7 +404,7 @@ public class ConfigurationModelGeneratorTests
     /// looks like one. The selector matching too broadly would generate an interface for every class
     /// in the assembly.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AClassWithoutTheAttributeGeneratesNothing()
     {
         var result = Generate(
@@ -443,7 +443,7 @@ public class ConfigurationModelGeneratorTests
     /// <c>IConfigurationPackage</c> <c>ConfigurationManager</c> reads, so if it is not emitted no
     /// model in the assembly resolves.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheModuleGetsAConfigurationProviderPackage()
     {
         var result = GenerateModule(
@@ -472,7 +472,7 @@ public class ConfigurationModelGeneratorTests
     /// interface, which is what makes <c>GetConfiguration&lt;IServiceOptions&gt;()</c> resolve rather
     /// than throw "is not a registered configuration type".
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryModelInTheAssemblyIsRegisteredOnTheModule()
     {
         var result = GenerateModule(
@@ -506,7 +506,7 @@ public class ConfigurationModelGeneratorTests
     /// A module with no configuration models still emits a provider, and it has to yield break rather
     /// than fall off the end of an iterator with a declared return type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AModuleWithNoConfigurationModelsStillCompiles()
     {
         GenerateModule("").AssertNoErrors();
@@ -518,7 +518,7 @@ public class ConfigurationModelGeneratorTests
     /// empty." The emitted read passes the current value as the default, which is what makes the
     /// fallback work — see <c>FromEnvironmentVariableTests</c> for the runtime half.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEnvironmentBackedFieldIsReadThroughTheEnvironmentWithTheFieldValueAsFallback()
     {
         var result = GenerateModule(
@@ -544,7 +544,7 @@ public class ConfigurationModelGeneratorTests
     /// A model with no environment-backed field gets <c>null</c> for its init action rather than an
     /// empty method, which is a different branch of the emitter.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AModelWithNoEnvironmentBackedFieldGetsNoInitialiser()
     {
         var result = GenerateModule(
@@ -570,12 +570,12 @@ public class ConfigurationModelGeneratorTests
     /// Field types the environment read has to convert to. The emitted assignment is the same shape
     /// for all of them, so a type the generator cannot express shows up here as a compile error.
     /// </summary>
-    [Theory]
-    [InlineData("string", "\"\"")]
-    [InlineData("int", "0")]
-    [InlineData("bool", "false")]
-    [InlineData("double", "0")]
-    [InlineData("long", "0")]
+    [VerifyTest]
+    [Row("string", "\"\"")]
+    [Row("int", "0")]
+    [Row("bool", "false")]
+    [Row("double", "0")]
+    [Row("long", "0")]
     public void AnEnvironmentBackedFieldOfAnyConvertibleTypeCompiles(
         string fieldType,
         string initialiser
@@ -597,9 +597,9 @@ public class ConfigurationModelGeneratorTests
     /// Both spellings of the attribute reach the emitter. The generator matches on the syntax name,
     /// so the suffixed form is a separate path from the short one.
     /// </summary>
-    [Theory]
-    [InlineData("FromEnvironmentVariable")]
-    [InlineData("FromEnvironmentVariableAttribute")]
+    [VerifyTest]
+    [Row("FromEnvironmentVariable")]
+    [Row("FromEnvironmentVariableAttribute")]
     public void AnEnvironmentBackedFieldIsRecognisedByEitherSpellingOfTheAttribute(string attribute)
     {
         var result = GenerateModule(
@@ -623,7 +623,7 @@ public class ConfigurationModelGeneratorTests
     /// A hidden field is hidden everywhere: it gets no property, so an environment read written
     /// against it would not compile.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHiddenFieldIsNotReadFromTheEnvironmentEvenWhenItSaysItShouldBe()
     {
         var result = GenerateModule(
@@ -645,7 +645,7 @@ public class ConfigurationModelGeneratorTests
     /// The module registers <c>IOptions&lt;IServiceOptions&gt;</c> as well as the package, which is
     /// the shape the documentation tells consumers to inject.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheModuleRegistersIOptionsOfTheGeneratedInterface()
     {
         var result = GenerateModule(

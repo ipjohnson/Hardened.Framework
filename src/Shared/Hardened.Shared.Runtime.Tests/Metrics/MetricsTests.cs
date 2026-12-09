@@ -10,7 +10,7 @@ namespace Hardened.Shared.Runtime.Tests.Metrics;
 /// </summary>
 public class MetricsTests
 {
-    [Fact]
+    [VerifyTest]
     public void AMetricDefinitionCarriesItsNameAndUnits()
     {
         var definition = new MetricDefinition("RequestDuration", MetricUnits.Milliseconds);
@@ -19,7 +19,7 @@ public class MetricsTests
         Assert.Same(MetricUnits.Milliseconds, definition.Units);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMetricDefinitionSatisfiesTheInterfaceItIsConsumedAs()
     {
         IMetricDefinition definition = new MetricDefinition("Requests", MetricUnits.Count);
@@ -32,10 +32,10 @@ public class MetricsTests
     /// The unit names are what a metrics backend is given verbatim. CloudWatch rejects a unit it
     /// does not recognise, so these strings are a contract rather than a label.
     /// </summary>
-    [Theory]
-    [InlineData("Milliseconds")]
-    [InlineData("Seconds")]
-    [InlineData("Count")]
+    [VerifyTest]
+    [Row("Milliseconds")]
+    [Row("Seconds")]
+    [Row("Count")]
     public void TheKnownUnitsAreNamedAsTheBackendExpects(string name)
     {
         var units = name switch
@@ -48,7 +48,7 @@ public class MetricsTests
         Assert.Equal(name, units.Name);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AUnitCanBeNamedForABackendTheFrameworkDoesNotKnowAbout()
     {
         Assert.Equal("Bytes/Second", new MetricUnits("Bytes/Second").Name);
@@ -58,7 +58,7 @@ public class MetricsTests
     /// The null provider hands out one shared logger. It holds no state, so allocating one per
     /// request would be pure waste on the hottest path there is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheNullProviderHandsOutOneSharedLogger()
     {
         var provider = new NullMetricLoggerProvider();
@@ -66,7 +66,7 @@ public class MetricsTests
         Assert.Same(provider.CreateLogger("first"), provider.CreateLogger("second"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheNullProviderIsSharedAcrossInstancesToo()
     {
         Assert.Same(
@@ -79,7 +79,8 @@ public class MetricsTests
     /// Every operation on the null logger is a no-op that returns rather than throws. Anything else
     /// would make "metrics not configured" break the request it was measuring.
     /// </summary>
-    [Fact]
+    [VerifyTest]
+    [AllowNoChecks]
     public async Task TheNullLoggerAcceptsEveryOperationWithoutThrowing()
     {
         IMetricLogger logger = new NullMetricsLogger();
@@ -93,13 +94,13 @@ public class MetricsTests
         logger.Dispose();
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheNullLoggersFlushIsAlreadyComplete()
     {
         Assert.True(new NullMetricsLogger().Flush().IsCompletedSuccessfully);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheNullProviderSatisfiesTheInterfaceItIsRegisteredAs()
     {
         Assert.IsAssignableFrom<IMetricLoggerProvider>(new NullMetricLoggerProvider());

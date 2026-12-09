@@ -19,13 +19,13 @@ public class CallerPrincipalTests
     /// One instance, shared. It holds nothing and answers nothing, so there is no per-request state
     /// to get wrong under concurrency.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Anonymous_IsASingleSharedInstance()
     {
         Assert.Same(AnonymousCallerPrincipal.Instance, AnonymousCallerPrincipal.Instance);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Anonymous_IsNotAuthenticatedAndNamesNoScheme()
     {
         Assert.Null(AnonymousCallerPrincipal.Instance.AuthenticationScheme);
@@ -36,7 +36,7 @@ public class CallerPrincipalTests
     /// Empty rather than null, which is what lets a policy walk the same code path for an anonymous
     /// caller as for an authenticated one instead of null-checking first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Anonymous_HoldsNoGrantsAndNoClaims()
     {
         Assert.Empty(AnonymousCallerPrincipal.Instance.Grants);
@@ -61,7 +61,7 @@ public class CallerPrincipalTests
     /// execution context exposes the interface.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void IsAuthenticated_FollowsFromTheSchemeBeingPresent()
     {
         ICallerPrincipal principal = new CallerPrincipal("bearer");
@@ -69,14 +69,14 @@ public class CallerPrincipalTests
         Assert.True(principal.IsAuthenticated);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Constructing_WithoutASchemeThrows()
     {
         Assert.Throws<ArgumentException>(() => new CallerPrincipal(""));
         Assert.Throws<ArgumentException>(() => new CallerPrincipal(null!));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Constructing_CarriesSubjectIssuerAndGrants()
     {
         var principal = new CallerPrincipal(
@@ -93,7 +93,7 @@ public class CallerPrincipalTests
         Assert.Contains("pets:write", principal.Grants);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Constructing_WithNoGrantsYieldsAnEmptySetRatherThanNull()
     {
         Assert.Empty(new CallerPrincipal("bearer").Grants);
@@ -104,7 +104,7 @@ public class CallerPrincipalTests
     /// through the interface and cast back to a live <c>HashSet</c> would make "the value never
     /// mutates" false while looking true.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Grants_AreNotWritableThroughTheSetHandedIn()
     {
         var source = new HashSet<string> { "pets:read" };
@@ -119,7 +119,7 @@ public class CallerPrincipalTests
 
     #region claims
 
-    [Fact]
+    [VerifyTest]
     public void TryGetClaim_ReadsAClaimTheCredentialCarried()
     {
         var principal = new CallerPrincipal(
@@ -131,7 +131,7 @@ public class CallerPrincipalTests
         Assert.Equal("acme", value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TryGetClaim_ReportsFalseForAClaimThatIsNotThere()
     {
         Assert.False(new CallerPrincipal("bearer").TryGetClaim("tenant", out var value));
@@ -141,7 +141,7 @@ public class CallerPrincipalTests
     /// <summary>
     /// A claim name is a wire identifier, so it is matched ordinally for the same reason a grant is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TryGetClaim_MatchesTheNameCaseSensitively()
     {
         var principal = new CallerPrincipal(
@@ -156,7 +156,7 @@ public class CallerPrincipalTests
     /// A token can present the same claim twice. Throwing would turn a token that some other
     /// validator accepts into a 500; taking the last one is what a dictionary build would do anyway.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Constructing_WithADuplicateClaimKeepsTheLastRatherThanThrowing()
     {
         var principal = new CallerPrincipal(

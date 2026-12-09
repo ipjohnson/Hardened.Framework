@@ -23,13 +23,13 @@ public class RequirementTests
 
     #region grants
 
-    [Fact]
+    [VerifyTest]
     public void Grant_IsSatisfiedWhenTheCallerHoldsIt()
     {
         Assert.True(Requirement.Grant("pets:read").IsSatisfiedBy(Holding("pets:read"), Context));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Grant_IsNotSatisfiedWhenTheCallerDoesNot()
     {
         Assert.False(Requirement.Grant("pets:write").IsSatisfiedBy(Holding("pets:read"), Context));
@@ -39,7 +39,7 @@ public class RequirementTests
     /// An anonymous caller holds nothing, so it satisfies nothing - without any code path that knows
     /// what anonymous means. That is the point of the empty grant set.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Grant_IsNotSatisfiedByTheAnonymousPrincipal()
     {
         Assert.False(
@@ -51,7 +51,7 @@ public class RequirementTests
     /// Ordinal. <c>pets:read</c> and <c>Pets:Read</c> are different scopes to every authorization
     /// server, and a case-insensitive match here would admit a grant the issuer never made.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Grant_MatchesCaseSensitively()
     {
         Assert.False(Requirement.Grant("pets:read").IsSatisfiedBy(Holding("Pets:Read"), Context));
@@ -61,7 +61,7 @@ public class RequirementTests
     /// <c>admin:*</c> is a string in v1, not a pattern. Wildcard semantics invite a grant lattice,
     /// which then constrains what a grant is allowed to be; this pins that the decision was to wait.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Grant_TreatsAWildcardAsAnOrdinaryString()
     {
         var requirement = Requirement.Grant("admin:*");
@@ -70,7 +70,7 @@ public class RequirementTests
         Assert.False(requirement.IsSatisfiedBy(Holding("admin:delete"), Context));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Grant_RejectsAnEmptyName()
     {
         Assert.Throws<ArgumentException>(() => Requirement.Grant(""));
@@ -80,13 +80,13 @@ public class RequirementTests
 
     #region authenticated
 
-    [Fact]
+    [VerifyTest]
     public void Authenticated_IsSatisfiedByAnyAuthenticatedCaller()
     {
         Assert.True(Requirement.Authenticated().IsSatisfiedBy(Holding(), Context));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Authenticated_IsNotSatisfiedByTheAnonymousPrincipal()
     {
         Assert.False(
@@ -100,13 +100,13 @@ public class RequirementTests
     /// cannot be known to ignore the context, so it would move the requirement to the later pipeline
     /// position and read a body for a request that presented no credential at all.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Authenticated_DoesNotNeedTheContext()
     {
         Assert.False(Requirement.Authenticated().RequiresContext);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Authenticated_NamesNoGrants()
     {
         Assert.Empty(Requirement.Authenticated().RequiredGrants);
@@ -116,7 +116,7 @@ public class RequirementTests
 
     #region composition
 
-    [Fact]
+    [VerifyTest]
     public void AllOf_NeedsEveryGrant()
     {
         var requirement = Requirement.AllOf(
@@ -129,7 +129,7 @@ public class RequirementTests
         Assert.False(requirement.IsSatisfiedBy(Holding("pets:write"), Context));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnyOf_NeedsOnlyOne()
     {
         var requirement = Requirement.AnyOf(
@@ -147,7 +147,7 @@ public class RequirementTests
     /// reads as "(read and write) or admin" without the parentheses - but getting that backwards
     /// would turn an AND into an OR silently, so it is asserted rather than assumed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Operators_BindAndTighterThanOr()
     {
         var requirement =
@@ -163,7 +163,7 @@ public class RequirementTests
         Assert.False(requirement.IsSatisfiedBy(Holding(), Context));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Operators_ProduceTheSameResultAsTheNamedCombinators()
     {
         var written = Requirement.Grant("a") & Requirement.Grant("b");
@@ -177,7 +177,7 @@ public class RequirementTests
     /// Changes no result; keeps the rendered form and <see cref="Requirement.RequiredGrants"/>
     /// readable, which both end up in a caller-visible challenge.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Combining_FlattensNestedNodesOfTheSameKind()
     {
         var requirement = Requirement.Grant("a") & Requirement.Grant("b") & Requirement.Grant("c");
@@ -185,7 +185,7 @@ public class RequirementTests
         Assert.Equal("(a & b & c)", requirement.ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void Combining_DoesNotFlattenAcrossKinds()
     {
         var requirement =
@@ -194,7 +194,7 @@ public class RequirementTests
         Assert.Equal("((a & b) | c)", requirement.ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void Combining_OneRequirementReturnsItUnwrapped()
     {
         var grant = Requirement.Grant("only");
@@ -208,7 +208,7 @@ public class RequirementTests
     /// "nothing can satisfy this" - and the first silently grants access. A requirement only exists
     /// because something declared a constraint, so an empty one is a bug worth saying out loud.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Combining_NothingThrowsRatherThanEvaluatingToAnything()
     {
         Assert.Throws<ArgumentException>(() => Requirement.AllOf());
@@ -219,7 +219,7 @@ public class RequirementTests
 
     #region required grants
 
-    [Fact]
+    [VerifyTest]
     public void RequiredGrants_NamesEveryGrantInAnAnd()
     {
         var requirement = Requirement.Grant("pets:read") & Requirement.Grant("pets:write");
@@ -231,7 +231,7 @@ public class RequirementTests
     /// An OR reports every branch rather than picking one. A 403 names what would have satisfied it,
     /// and naming one arbitrary branch would send the caller after the wrong grant.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RequiredGrants_NamesEveryBranchOfAnOr()
     {
         var requirement = Requirement.Grant("pets:read") | Requirement.Grant("admin:*");
@@ -239,7 +239,7 @@ public class RequirementTests
         Assert.Equal(["pets:read", "admin:*"], requirement.RequiredGrants);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RequiredGrants_DoesNotRepeatAGrantNamedTwice()
     {
         var requirement =
@@ -258,13 +258,13 @@ public class RequirementTests
     /// move every handler to the later slot and deserialize bodies for requests that were going to
     /// be rejected anyway.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RequiresContext_IsFalseForGrantsAlone()
     {
         Assert.False((Requirement.Grant("a") & Requirement.Grant("b")).RequiresContext);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RequiresContext_IsTrueForAPredicate()
     {
         Assert.True(Requirement.Predicate((_, _) => true).RequiresContext);
@@ -275,7 +275,7 @@ public class RequirementTests
     /// most of the tree is grants would run the predicate before parameters are bound, which is the
     /// case it exists to serve.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RequiresContext_IsTrueWhenAnyBranchNeedsIt()
     {
         var requirement = Requirement.Grant("pets:read") | Requirement.Predicate((_, _) => true);
@@ -287,7 +287,7 @@ public class RequirementTests
 
     #region predicates
 
-    [Fact]
+    [VerifyTest]
     public void Predicate_IsHandedThePrincipalAndTheContext()
     {
         ICallerPrincipal? seenPrincipal = null;
@@ -309,7 +309,7 @@ public class RequirementTests
         Assert.Same(Context, seenContext);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Predicate_ContributesNoRequiredGrants()
     {
         Assert.Empty(Requirement.Predicate((_, _) => true).RequiredGrants);
@@ -318,7 +318,7 @@ public class RequirementTests
     /// <summary>
     /// A lambda has no useful name, so the description is what a diagnostic or a log line can show.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Predicate_RendersItsDescription()
     {
         Assert.Equal(
@@ -327,7 +327,7 @@ public class RequirementTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Predicate_RejectsANullDelegate()
     {
         Assert.Throws<ArgumentNullException>(() => Requirement.Predicate(null!));

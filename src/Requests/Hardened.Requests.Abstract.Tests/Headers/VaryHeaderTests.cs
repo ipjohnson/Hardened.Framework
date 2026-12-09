@@ -23,7 +23,7 @@ public class VaryHeaderTests
         return headers;
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAbsentVaryIsSetToTheName()
     {
         var headers = Headers();
@@ -33,7 +33,7 @@ public class VaryHeaderTests
         Assert.Equal("Accept-Encoding", headers[KnownHeaders.Vary].ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyVaryIsSetToTheName()
     {
         var headers = Headers(StringValues.Empty);
@@ -43,7 +43,7 @@ public class VaryHeaderTests
         Assert.Equal("Origin", headers[KnownHeaders.Vary].ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnExistingVaryKeepsWhatItSaid()
     {
         var headers = Headers("Origin");
@@ -53,11 +53,11 @@ public class VaryHeaderTests
         Assert.Equal("Origin, Accept-Encoding", headers[KnownHeaders.Vary].ToString());
     }
 
-    [Theory]
-    [InlineData("Accept-Encoding")]
-    [InlineData("accept-encoding")]
-    [InlineData("Origin, Accept-Encoding")]
-    [InlineData("Origin,Accept-Encoding")]
+    [VerifyTest]
+    [Row("Accept-Encoding")]
+    [Row("accept-encoding")]
+    [Row("Origin, Accept-Encoding")]
+    [Row("Origin,Accept-Encoding")]
     public void ANameAlreadyListedIsNotListedTwice(string existing)
     {
         var headers = Headers(existing);
@@ -78,7 +78,7 @@ public class VaryHeaderTests
     /// A star already covers every request header, so adding one to it would only confuse whoever
     /// reads it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStarIsLeftAlone()
     {
         var headers = Headers("*");
@@ -92,7 +92,7 @@ public class VaryHeaderTests
     /// A header that arrived as two values leaves as one, which is how it reads on the wire and
     /// how a cache compares it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SeveralValuesAreMergedIntoOne()
     {
         var headers = Headers(new StringValues(["Origin", "Accept-Language"]));

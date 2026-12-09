@@ -40,7 +40,7 @@ public class ProcessEnvironmentTests
     /// Documented behaviour: an environment given no name takes it from <c>HARDENED_ENVIRONMENT</c>.
     /// This is how a deployed process knows which environment it is in.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnnamedEnvironmentTakesItsNameFromHardenedEnvironment()
     {
         WithProcessVariable(
@@ -54,7 +54,7 @@ public class ProcessEnvironmentTests
     /// An explicit name wins. A test host that constructs its own environment must not be overridden
     /// by whatever the developer's shell happens to export.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnExplicitNameWinsOverHardenedEnvironment()
     {
         WithProcessVariable(
@@ -68,7 +68,7 @@ public class ProcessEnvironmentTests
     /// Documented default: with no name and no variable, the environment is <c>development</c> —
     /// the safe end of the range to default to.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDefaultEnvironmentIsDevelopment()
     {
         WithProcessVariable(
@@ -82,7 +82,7 @@ public class ProcessEnvironmentTests
     /// A variable nothing put in the dictionary is read from the process, which is how a Lambda
     /// picks up the variables its function configuration sets.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AVariableNotInTheDictionaryIsReadFromTheProcess()
     {
         WithProcessVariable(
@@ -100,7 +100,7 @@ public class ProcessEnvironmentTests
     /// The dictionary wins over the process. A test host seeding an environment must not be
     /// silently overridden by a variable the developer exported.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADictionaryValueWinsOverTheProcessVariable()
     {
         WithProcessVariable(
@@ -128,7 +128,7 @@ public class ProcessEnvironmentTests
     /// An empty dictionary entry is not a value, so the process variable is consulted rather than
     /// the empty string being taken as an answer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptyDictionaryValueFallsThroughToTheProcessVariable()
     {
         WithProcessVariable(
@@ -153,7 +153,7 @@ public class ProcessEnvironmentTests
     }
 
     /// <summary>A value read from the process is converted like any other.</summary>
-    [Fact]
+    [VerifyTest]
     public void AProcessVariableIsConvertedToTheRequestedType()
     {
         WithProcessVariable(
@@ -171,7 +171,7 @@ public class ProcessEnvironmentTests
     /// With neither a dictionary entry nor a process variable, the default is returned — the case
     /// every optional setting takes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AVariableSetNowhereFallsBackToTheDefault()
     {
         WithProcessVariable(

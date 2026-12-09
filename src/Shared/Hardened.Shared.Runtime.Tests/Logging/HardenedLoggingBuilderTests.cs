@@ -17,7 +17,7 @@ namespace Hardened.Shared.Runtime.Tests.Logging;
 /// </remarks>
 public class HardenedLoggingBuilderTests
 {
-    [Fact]
+    [VerifyTest]
     public void ServicesIsTheCollectionItWasGiven()
     {
         var services = new ServiceCollection();
@@ -28,7 +28,7 @@ public class HardenedLoggingBuilderTests
     /// <summary>
     /// A standard logging extension registers into the application's own collection.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStandardLoggingExtensionRegistersIntoTheApplicationsCollection()
     {
         var services = new ServiceCollection();

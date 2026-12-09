@@ -22,8 +22,8 @@ public class PrimitiveJsonTypeInfoResolverTests
         return options;
     }
 
-    public static TheoryData<Type> LeafTypes() =>
-        new()
+    public static IEnumerable<Type> LeafTypes() =>
+        new List<Type>()
         {
             typeof(string),
             typeof(bool),
@@ -71,8 +71,8 @@ public class PrimitiveJsonTypeInfoResolverTests
             typeof(char?),
         };
 
-    [Theory]
-    [MemberData(nameof(LeafTypes))]
+    [VerifyTest]
+    [RowSource(nameof(LeafTypes), DeterministicReplay = true)]
     public void GetTypeInfo_AnswersEveryLeafType(Type type)
     {
         var info = PrimitiveJsonTypeInfoResolver.Instance.GetTypeInfo(type, Options());
@@ -81,7 +81,7 @@ public class PrimitiveJsonTypeInfoResolverTests
         Assert.Equal(type, info.Type);
     }
 
-    [Fact]
+    [VerifyTest]
     public void GetTypeInfo_ReturnsNullForATypeItDoesNotOwn()
     {
         Assert.Null(PrimitiveJsonTypeInfoResolver.Instance.GetTypeInfo(typeof(Uri[]), Options()));
@@ -91,7 +91,7 @@ public class PrimitiveJsonTypeInfoResolverTests
     /// <c>object</c> is deliberately not answered: a type info for it would shadow the polymorphic
     /// handling a generated resolver sets up on the base of a hierarchy.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GetTypeInfo_DoesNotAnswerForObject()
     {
         Assert.Null(PrimitiveJsonTypeInfoResolver.Instance.GetTypeInfo(typeof(object), Options()));
@@ -102,7 +102,7 @@ public class PrimitiveJsonTypeInfoResolverTests
     /// options, which walks the chain, so a chain that cannot answer <c>typeof(string)</c> throws on
     /// every string property rather than degrading.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GetTypeInfo_SuppliesTheLeafMetadataAPropertyInfoResolves()
     {
         var options = Options();
@@ -173,7 +173,7 @@ public class PrimitiveJsonTypeInfoResolverTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void GetTypeInfo_PrefersARegisteredConverterOverTheBuiltInOne()
     {
         var options = Options(new UnixSecondsDateTimeConverter());
@@ -184,7 +184,7 @@ public class PrimitiveJsonTypeInfoResolverTests
         Assert.Equal("1755388800", JsonSerializer.Serialize(Timestamp, info));
     }
 
-    [Fact]
+    [VerifyTest]
     public void GetTypeInfo_FallsBackToTheBuiltInConverterWhenNoneIsRegistered()
     {
         var info = (JsonTypeInfo<DateTime>)Options().GetTypeInfo(typeof(DateTime));
@@ -197,7 +197,7 @@ public class PrimitiveJsonTypeInfoResolverTests
     /// the nullable form picks up a registered converter without the lookup the non-nullable form
     /// needs.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GetTypeInfo_RoutesTheNullableFormThroughARegisteredConverter()
     {
         var options = Options(new UnixSecondsDateTimeConverter());
@@ -207,7 +207,7 @@ public class PrimitiveJsonTypeInfoResolverTests
         Assert.Equal("1755388800", JsonSerializer.Serialize((DateTime?)Timestamp, info));
     }
 
-    [Fact]
+    [VerifyTest]
     public void GetTypeInfo_PrefersAConverterAFactoryProduces()
     {
         var options = Options(new ShoutingStringConverterFactory());

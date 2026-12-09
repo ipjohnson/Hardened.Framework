@@ -22,7 +22,7 @@ public class AuthorizationDecisionTests
     /// Zero is abstain, so a default-initialised decision is the one that does not permit. A struct
     /// field, an array slot or an uninitialised local all land on the safe answer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Default_IsAbstain()
     {
         Assert.Equal(AuthorizationDecision.Abstain, default);
@@ -34,7 +34,7 @@ public class AuthorizationDecisionTests
     /// <summary>
     /// Only allow permits. Abstain is not a quiet yes, and neither kind of deny is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Permits_IsTrueForAllowAndNothingElse()
     {
         Assert.True(AuthorizationDecision.Allow.Permits());
@@ -48,7 +48,7 @@ public class AuthorizationDecisionTests
     /// Stated as a property over every member rather than the three literals above, so a new member
     /// defaults to not permitting unless someone says otherwise here.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Permits_IsFalseForEveryMemberExceptAllow()
     {
         Assert.All(
@@ -66,56 +66,40 @@ public class AuthorizationDecisionTests
     /// commutativity at the same time. Commutativity is what makes the answer independent of the
     /// order handlers were registered in.
     /// </summary>
-    [Theory]
+    [VerifyTest]
     // abstain yields to anything with an opinion
-    [InlineData(
+    [Row(
         AuthorizationDecision.Abstain,
         AuthorizationDecision.Abstain,
         AuthorizationDecision.Abstain
     )]
-    [InlineData(
-        AuthorizationDecision.Abstain,
-        AuthorizationDecision.Allow,
-        AuthorizationDecision.Allow
-    )]
-    [InlineData(
+    [Row(AuthorizationDecision.Abstain, AuthorizationDecision.Allow, AuthorizationDecision.Allow)]
+    [Row(
         AuthorizationDecision.Abstain,
         AuthorizationDecision.DenyInsufficientAuthentication,
         AuthorizationDecision.DenyInsufficientAuthentication
     )]
-    [InlineData(
-        AuthorizationDecision.Abstain,
-        AuthorizationDecision.Deny,
-        AuthorizationDecision.Deny
-    )]
+    [Row(AuthorizationDecision.Abstain, AuthorizationDecision.Deny, AuthorizationDecision.Deny)]
     // allow is overridden by either refusal
-    [InlineData(
-        AuthorizationDecision.Allow,
-        AuthorizationDecision.Allow,
-        AuthorizationDecision.Allow
-    )]
-    [InlineData(
+    [Row(AuthorizationDecision.Allow, AuthorizationDecision.Allow, AuthorizationDecision.Allow)]
+    [Row(
         AuthorizationDecision.Allow,
         AuthorizationDecision.DenyInsufficientAuthentication,
         AuthorizationDecision.DenyInsufficientAuthentication
     )]
-    [InlineData(
-        AuthorizationDecision.Allow,
-        AuthorizationDecision.Deny,
-        AuthorizationDecision.Deny
-    )]
+    [Row(AuthorizationDecision.Allow, AuthorizationDecision.Deny, AuthorizationDecision.Deny)]
     // a plain deny outranks a step-up: a better credential would not help
-    [InlineData(
+    [Row(
         AuthorizationDecision.DenyInsufficientAuthentication,
         AuthorizationDecision.DenyInsufficientAuthentication,
         AuthorizationDecision.DenyInsufficientAuthentication
     )]
-    [InlineData(
+    [Row(
         AuthorizationDecision.DenyInsufficientAuthentication,
         AuthorizationDecision.Deny,
         AuthorizationDecision.Deny
     )]
-    [InlineData(AuthorizationDecision.Deny, AuthorizationDecision.Deny, AuthorizationDecision.Deny)]
+    [Row(AuthorizationDecision.Deny, AuthorizationDecision.Deny, AuthorizationDecision.Deny)]
     public void Combine_FollowsTheStatedTableInEitherOrder(
         AuthorizationDecision left,
         AuthorizationDecision right,
@@ -131,7 +115,7 @@ public class AuthorizationDecisionTests
     /// fall through <c>Combine</c>'s branches to abstain, and abstaining is a decision this type
     /// exists to stop anyone making by accident.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Combine_TableCoversEveryMember()
     {
         Assert.Equal(4, AllDecisions.Length);
@@ -151,7 +135,7 @@ public class AuthorizationDecisionTests
     /// Associative as well as commutative, over every triple. Together those are what let the fold
     /// consult handlers in any order, in parallel, or short-circuit partway and still agree.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Combine_IsAssociativeOverEveryTriple()
     {
         foreach (var a in AllDecisions)
@@ -169,7 +153,7 @@ public class AuthorizationDecisionTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void Combine_IsIdempotent()
     {
         Assert.All(AllDecisions, d => Assert.Equal(d, AuthorizationDecisions.Combine(d, d)));
@@ -185,7 +169,7 @@ public class AuthorizationDecisionTests
     /// whose authorization switches itself off when its handlers are missing has the worst failure
     /// mode available to it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Combine_OfNothingIsAbstainAndDoesNotPermit()
     {
         var decision = AuthorizationDecisions.Combine([]);
@@ -194,7 +178,7 @@ public class AuthorizationDecisionTests
         Assert.False(decision.Permits());
     }
 
-    [Fact]
+    [VerifyTest]
     public void Combine_OfAllAbstentionsDoesNotPermit()
     {
         var decision = AuthorizationDecisions.Combine([
@@ -206,7 +190,7 @@ public class AuthorizationDecisionTests
         Assert.False(decision.Permits());
     }
 
-    [Fact]
+    [VerifyTest]
     public void Combine_OneAllowAmongAbstentionsPermits()
     {
         var decision = AuthorizationDecisions.Combine([
@@ -221,7 +205,7 @@ public class AuthorizationDecisionTests
     /// <summary>
     /// One refusal is enough, however many contributors permitted.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Combine_OneDenyAmongManyAllowsDenies()
     {
         var decision = AuthorizationDecisions.Combine([
@@ -238,7 +222,7 @@ public class AuthorizationDecisionTests
     /// Registration order is not part of the answer. Two handlers disagreeing must not resolve
     /// differently because a module happened to register one first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Combine_DoesNotDependOnTheOrderContributorsAreConsulted()
     {
         AuthorizationDecision[] decisions =
@@ -259,7 +243,7 @@ public class AuthorizationDecisionTests
     /// pinning: a handler behind this one may be a database round trip or an entitlement service
     /// call, and there is no answer it could give that would change the result.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Combine_StopsConsultingContributorsOnceDenied()
     {
         var consulted = 0;
@@ -281,7 +265,7 @@ public class AuthorizationDecisionTests
     /// A step-up does not short-circuit, because a plain deny still outranks it and a later
     /// contributor may yet produce one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Combine_KeepsConsultingAfterAStepUpBecauseADenyStillOutranksIt()
     {
         var decision = AuthorizationDecisions.Combine([
@@ -292,7 +276,7 @@ public class AuthorizationDecisionTests
         Assert.Equal(AuthorizationDecision.Deny, decision);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Combine_RejectsANullSequence()
     {
         Assert.Throws<ArgumentNullException>(() => AuthorizationDecisions.Combine(null!));

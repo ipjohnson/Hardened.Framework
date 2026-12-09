@@ -51,7 +51,7 @@ public class AuthorizationPolicyTests
     private static ICallerPrincipal Holding(string? subject, params string[] grants) =>
         new CallerPrincipal("bearer", grants, subject);
 
-    [Fact]
+    [VerifyTest]
     public void Define_ProducesTheRequirementTheAttributeWillUse()
     {
         var requirement = new CanManagePets().Requirement;
@@ -65,7 +65,7 @@ public class AuthorizationPolicyTests
     /// Built once and kept. A policy is constructed once per closed attribute type and consulted on
     /// every request, so rebuilding the tree per read would put allocation on the request path.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Requirement_IsBuiltOnceAndReused()
     {
         var policy = new CountingPolicy();
@@ -81,13 +81,13 @@ public class AuthorizationPolicyTests
     /// Nothing is built until something asks. A policy type that is referenced but never reached
     /// costs nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Define_IsNotCalledUntilTheRequirementIsRead()
     {
         Assert.Equal(0, new CountingPolicy().DefineCalls);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Policy_IsAnIAuthorizationPolicy()
     {
         IAuthorizationPolicy policy = new CanManagePets();
@@ -99,7 +99,7 @@ public class AuthorizationPolicyTests
     /// The escape hatch reaches the principal and the context from inside a policy, which is the
     /// alternative to constructor-injecting dependencies into a type the attribute has to build.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Predicate_IsAvailableInsideAPolicy()
     {
         var requirement = new OwnsTheResource().Requirement;
@@ -109,7 +109,7 @@ public class AuthorizationPolicyTests
         Assert.True(requirement.RequiresContext);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NamedCombinators_AreAvailableInsideAPolicy()
     {
         var requirement = new UsesNamedCombinators().Requirement;

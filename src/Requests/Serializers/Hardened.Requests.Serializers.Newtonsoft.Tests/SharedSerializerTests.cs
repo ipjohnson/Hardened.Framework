@@ -33,13 +33,13 @@ public class SharedSerializerTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheDefaultConfigurationYieldsASerializer()
     {
         Assert.NotNull(Build().Serializer);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheConfiguredProviderIsWhatBuildsIt()
     {
         var expected = JsonSerializer.CreateDefault();
@@ -51,7 +51,7 @@ public class SharedSerializerTests
     /// Built once, in the constructor. A provider called per access would rebuild the contract
     /// cache on every request.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheProviderRunsOnceRatherThanPerAccess()
     {
         var calls = 0;
@@ -69,7 +69,7 @@ public class SharedSerializerTests
         Assert.Equal(1, calls);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheSerializerIsTheSameInstanceEveryTime()
     {
         var shared = Build();
@@ -81,7 +81,7 @@ public class SharedSerializerTests
     /// The provider is handed the application's container, so a serializer can be built from
     /// registered services — a converter that needs a clock or a tenant, for instance.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheProviderIsGivenTheServiceProvider()
     {
         IServiceProvider? seen = null;
@@ -103,7 +103,7 @@ public class SharedSerializerTests
     /// <summary>
     /// Reading and writing share one instance, so settings configured once apply to both.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BothDirectionsSeeTheSameSerializer()
     {
         var shared = Build();

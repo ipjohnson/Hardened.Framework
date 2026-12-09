@@ -1,16 +1,15 @@
 ﻿using System.Text;
 using Hardened.Shared.Runtime.Collections;
-using SimpleFixture.xUnit;
 using Xunit;
 
 namespace Hardened.Shared.Runtime.Tests.Collections;
 
 public class StringBuilderPoolServiceTests
 {
-    [Theory]
-    [AutoData]
-    public void GetSameStringBuilder(StringBuilderPool poolService)
+    [VerifyTest]
+    public void GetSameStringBuilder()
     {
+        var poolService = new StringBuilderPool();
         StringBuilder builder;
 
         using (var builderHolder = poolService.Get())
@@ -24,20 +23,20 @@ public class StringBuilderPoolServiceTests
         }
     }
 
-    [Theory]
-    [AutoData]
-    public void GetMultipleBuilders(StringBuilderPool poolService)
+    [VerifyTest]
+    public void GetMultipleBuilders()
     {
+        var poolService = new StringBuilderPool();
         using var builderHolder = poolService.Get();
         using var builderHolder2 = poolService.Get();
 
         Assert.NotSame(builderHolder, builderHolder2);
     }
 
-    [Theory]
-    [AutoData]
-    public void ClearStringBuilderUponReturn(StringBuilderPool poolService)
+    [VerifyTest]
+    public void ClearStringBuilderUponReturn()
     {
+        var poolService = new StringBuilderPool();
         StringBuilder builder;
 
         using (var builderHolder = poolService.Get())
