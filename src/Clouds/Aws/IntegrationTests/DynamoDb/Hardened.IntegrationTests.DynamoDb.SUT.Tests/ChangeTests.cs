@@ -1,9 +1,8 @@
 using Amazon.Lambda.DynamoDBEvents;
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.IntegrationTests.DynamoDb.SUT;
 using Hardened.Requests.Abstract.Execution;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.DynamoDb.SUT.Tests;
@@ -24,7 +23,7 @@ public class ChangeTests
     /// The claim the adapter rests on: a handler that names a table and binds a plain type is
     /// reached with the row, and never sees an AttributeValue.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AChangeReachesTheHandlerAsThePlainRow(
         ChangeTestApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -52,7 +51,7 @@ public class ChangeTests
     /// One invocation, one handler call per change. The route was chosen once from the table the
     /// batch arrived against; the fan-out is the filter.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task EveryChangeInABatchIsHandledSeparately(
         ChangeTestApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -72,7 +71,7 @@ public class ChangeTests
     /// Each fork binds its own record's image, so a handler sees the row that changed rather than
     /// the batch it arrived in.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task EachChangeBindsItsOwnImage(
         ChangeTestApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -94,7 +93,7 @@ public class ChangeTests
     /// The half of the record the bound parameter cannot express. It arrives off the request rather
     /// than off a singleton holding "the record being handled", which is what Hardened.Amz did.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheRawImageIsReachableThroughNewImage(
         ChangeTestApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -115,7 +114,7 @@ public class ChangeTests
     /// A transition sends a MODIFY whose images differ, so a handler comparing them can be tested
     /// through the façade.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AModifyCarriesTheRowBeforeAndTheRowAfter(
         ChangeTestApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -142,7 +141,7 @@ public class ChangeTests
             );
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnInsertHasNoRowBefore(
         ChangeTestApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -164,7 +163,7 @@ public class ChangeTests
     /// <summary>
     /// A REMOVE has no new image, so the handler binds the row as it was.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ARemoveBindsTheRowBefore(
         ChangeTestApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -189,7 +188,7 @@ public class ChangeTests
     /// <summary>
     /// A plain message is still a MODIFY with the message on both sides.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task APlainMessageIsAModifyOfTheSameRow(
         ChangeTestApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -215,7 +214,7 @@ public class ChangeTests
     /// default, because a report sent to a mapping that did not ask for one is discarded - a failed
     /// change has to take the whole batch with it.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFailedChangeFailsTheInvocation(
         ChangeTestApp.Changes changes,
         [Mock] IOrderProjection projection

@@ -1,9 +1,8 @@
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.Functions.Testing;
 using Hardened.IntegrationTests.Sqs.SUT;
 using Microsoft.Extensions.DependencyInjection;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.Sqs.SUT.Tests;
@@ -20,13 +19,13 @@ namespace Hardened.IntegrationTests.Sqs.SUT.Tests;
 [PipelineDelivery]
 public class PipelineDeliveryTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public void TheClassAttributeWinsOverTheAssemblyAttribute(IServiceProvider provider)
     {
         Assert.IsType<PipelineDelivery>(provider.GetRequiredService<ITriggerDelivery>());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AQueueMessageReachesTheHandlerThroughThePipelineAlone(
         SqsTestApp.Queues queues,
         [Mock] IOrderStore store

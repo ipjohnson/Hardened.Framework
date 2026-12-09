@@ -1,4 +1,3 @@
-using DependencyModules.xUnit.Attributes;
 using Hardened.Aws.Lambda.Http;
 using Hardened.Aws.Lambda.Runtime.Adapters;
 using Hardened.Requests.Abstract.Execution;
@@ -22,7 +21,7 @@ public class AdapterRegistrationTests
     /// <summary>
     /// Verbs bound the adapter. Nothing in the application mentions a front door, SQS or Lambda.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public void TheVerbsRegisteredTheHttpAdapter(IServiceProvider provider)
     {
         Assert.IsType<LambdaHttpAdapter>(Assert.Single(provider.GetServices<IPayloadAdapter>()));
@@ -32,7 +31,7 @@ public class AdapterRegistrationTests
     /// A web application answers rather than failing. The caller is on the other end of a
     /// connection, and a failed invocation would give them a 502 with nothing in it.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public void TheGatewayAdapterAnswersFailuresRatherThanRethrowing(IServiceProvider provider)
     {
         var adapter = Assert.Single(provider.GetServices<IPayloadAdapter>());

@@ -9,7 +9,7 @@ namespace Hardened.IntegrationTests.Sqs.SUT.Tests;
 /// </summary>
 public class SqsModuleTests
 {
-    [Fact]
+    [VerifyTest]
     public void EveryInstallOfTheModuleIsTheSameInstall()
     {
         var reporting = new SqsModule { ReportBatchItemFailures = true };

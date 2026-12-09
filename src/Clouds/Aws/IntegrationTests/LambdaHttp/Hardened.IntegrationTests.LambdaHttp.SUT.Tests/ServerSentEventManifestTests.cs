@@ -1,4 +1,3 @@
-using DependencyModules.xUnit.Attributes;
 using Hardened.Requests.Abstract.Serializer;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -17,7 +16,7 @@ namespace Hardened.IntegrationTests.LambdaHttp.SUT.Tests;
 /// </remarks>
 public class ServerSentEventManifestTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public void TheEventStreamHandlerIsInTheManifest(IServiceProvider provider)
     {
         var handlers = provider
@@ -34,7 +33,7 @@ public class ServerSentEventManifestTests
     /// constraint a contract declared is named after a hash of its pattern -
     /// <c>{deviceId:spec_p_588343bc}</c> - which appears in nobody's source.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public void AConstrainedRouteIsListedWithoutItsConstraint(IServiceProvider provider)
     {
         var handlers = provider
@@ -50,7 +49,7 @@ public class ServerSentEventManifestTests
     /// The three ordinary routes are not listed. Only a handler framed as events belongs here, and
     /// a manifest naming every route would have the host warn about all of them.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public void OrdinaryHandlersAreNotListed(IServiceProvider provider)
     {
         var handlers = provider

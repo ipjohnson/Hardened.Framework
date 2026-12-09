@@ -1,7 +1,6 @@
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.IntegrationTests.Events.SUT;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.Events.SUT.Tests;
@@ -33,7 +32,7 @@ public class ContainerIsolationTests
     /// the ones the sends ran on. The mock is pinned, so what every container did is visible here,
     /// and that is the arrangement <c>[Mock]</c> declaring itself shared exists to give.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task EachInvocationRunsOnItsOwnContainer(
         EventsTestApp.Queues queues,
         [Mock] ITriggerLog log
@@ -52,7 +51,7 @@ public class ContainerIsolationTests
     /// <summary>
     /// Two queues are two functions, so nothing one leaves behind is there for the other.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TwoSourcesDoNotShareAContainer(
         EventsTestApp.Queues queues,
         EventsTestApp.Topics topics,
@@ -79,7 +78,7 @@ public class ContainerIsolationTests
     /// batch filter's work inside that single invocation. Three separate calls would be three
     /// invocations and three containers.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ABatchIsOneInvocationAndOneContainer(
         EventsTestApp.Queues queues,
         [Mock] ITriggerLog log

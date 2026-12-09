@@ -17,7 +17,7 @@ namespace Hardened.IntegrationTests.Sqs.SUT.Tests;
 /// </summary>
 public class FacadeRecognitionTests
 {
-    [Fact]
+    [VerifyTest]
     public void AGeneratedFacadeIsRecognised()
     {
         Assert.NotNull(TriggerInvoker.Constructor(typeof(SqsTestApp.Queues)));
@@ -27,13 +27,13 @@ public class FacadeRecognitionTests
     /// The case the named delegate exists for. This type has exactly the shape a <c>Func</c> match
     /// would accept, and it is not a façade.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstructorOfTheSameShapeIsNotAFacade()
     {
         Assert.Null(TriggerInvoker.Constructor(typeof(LooksLikeOne)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOrdinaryTypeIsNotAFacade()
     {
         Assert.Null(TriggerInvoker.Constructor(typeof(Order)));

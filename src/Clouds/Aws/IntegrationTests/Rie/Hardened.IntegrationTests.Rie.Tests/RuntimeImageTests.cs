@@ -19,15 +19,9 @@ namespace Hardened.IntegrationTests.Rie.Tests;
 /// </para>
 /// </remarks>
 [Trait("Category", "Simulator")]
-public sealed class RuntimeImageTests : IClassFixture<RuntimeImageTests.Function>
+[Fixture<Function>]
+public sealed class RuntimeImageTests
 {
-    private readonly Function _function;
-
-    public RuntimeImageTests(Function function)
-    {
-        _function = function;
-    }
-
     private static string Envelope(string id, int quantity) =>
         $$"""
             {"Records":[{
@@ -44,13 +38,13 @@ public sealed class RuntimeImageTests : IClassFixture<RuntimeImageTests.Function
     /// envelope, the batch filter forks it, the binder binds the order, the handler runs and the
     /// batch report is what comes back. Nothing here is in-process.
     /// </summary>
-    [Fact]
-    public async Task AQueueMessageIsHandledInsideTheLambdaRuntimeImage()
+    [VerifyTest]
+    public async Task AQueueMessageIsHandledInsideTheLambdaRuntimeImage(
+        Function function,
+        CancellationToken cancellationToken
+    )
     {
-        var result = await _function.Emulator.InvokeAsync(
-            Envelope("rie-1", 4),
-            TestContext.Current.CancellationToken
-        );
+        var result = await function.Emulator.InvokeAsync(Envelope("rie-1", 4), cancellationToken);
 
         Assert.False(result.Failed, result.Body);
 
@@ -58,9 +52,9 @@ public sealed class RuntimeImageTests : IClassFixture<RuntimeImageTests.Function
 
         Assert.Empty(report.RootElement.GetProperty("batchItemFailures").EnumerateArray());
 
-        var observed = await _function.Emulator.Observed.WaitFor(
+        var observed = await function.Emulator.Observed.WaitFor(
             one => one.Has("id", "rie-1"),
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         Assert.Equal("queue", observed.Get("kind"));
@@ -72,25 +66,26 @@ public sealed class RuntimeImageTests : IClassFixture<RuntimeImageTests.Function
     /// runtime has to post it to the Runtime API as an error, and the emulator has to report it the
     /// way the Invoke API does, or SQS would delete the message as handled.
     /// </summary>
-    [Fact]
-    public async Task AFailedHandlerFailsTheInvocation()
+    [VerifyTest]
+    public async Task AFailedHandlerFailsTheInvocation(
+        Function function,
+        CancellationToken cancellationToken
+    )
     {
-        var result = await _function.Emulator.InvokeAsync(
+        var result = await function.Emulator.InvokeAsync(
             Envelope("rie-refused", -1),
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         Assert.True(result.Failed, result.Body);
         Assert.Contains("refused rie-refused", result.Body);
 
-        var observed = await _function.Emulator.Observed.Current(
-            TestContext.Current.CancellationToken
-        );
+        var observed = await function.Emulator.Observed.Current(cancellationToken);
 
         Assert.DoesNotContain(observed, one => one.Has("id", "rie-refused"));
     }
 
-    public sealed class Function : IAsyncLifetime
+    public sealed class Function : ITestFixture<Function>
     {
         public LambdaRuntimeInterfaceEmulator Emulator { get; } =
             new(
@@ -98,8 +93,12 @@ public sealed class RuntimeImageTests : IClassFixture<RuntimeImageTests.Function
                 "Hardened.IntegrationTests.Rie.SUT"
             );
 
-        public async ValueTask InitializeAsync() =>
-            await Emulator.StartAsync(TestContext.Current.CancellationToken);
+        public static async ValueTask<Function> StartAsync(TestFixtureContext context)
+        {
+            var function = new Function();
+            await function.Emulator.StartAsync(context.CancellationToken);
+            return function;
+        }
 
         public async ValueTask DisposeAsync() => await Emulator.DisposeAsync();
     }

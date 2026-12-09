@@ -20,7 +20,7 @@ public class UnixEpochDateTimeConverterTests
         Converters = { new UnixEpochDateTimeConverter() },
     };
 
-    [Fact]
+    [VerifyTest]
     public void EpochSeconds_ReadAsUtc()
     {
         var read = JsonSerializer.Deserialize<DateTime>("1767225600", Options);
@@ -32,7 +32,7 @@ public class UnixEpochDateTimeConverterTests
     /// Read through a double rather than a long, so a stream reporting sub-second creation times
     /// does not have the fraction truncated away.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void FractionalSeconds_KeepTheirMilliseconds()
     {
         var read = JsonSerializer.Deserialize<DateTime>("1767225600.25", Options);
@@ -40,7 +40,7 @@ public class UnixEpochDateTimeConverterTests
         Assert.Equal(250, read.Millisecond);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnIso8601String_IsAlsoAccepted()
     {
         var read = JsonSerializer.Deserialize<DateTime>("\"2026-01-01T00:00:00Z\"", Options);
@@ -49,7 +49,7 @@ public class UnixEpochDateTimeConverterTests
     }
 
     /// <summary>Written back as epoch seconds, so a round trip produces what AWS sent.</summary>
-    [Fact]
+    [VerifyTest]
     public void Writing_ProducesEpochSeconds()
     {
         var written = JsonSerializer.Serialize(

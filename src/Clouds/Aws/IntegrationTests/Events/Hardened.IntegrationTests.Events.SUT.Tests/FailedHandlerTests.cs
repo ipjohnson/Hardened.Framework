@@ -1,7 +1,6 @@
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.IntegrationTests.Events.SUT;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.Events.SUT.Tests;
@@ -21,7 +20,7 @@ namespace Hardened.IntegrationTests.Events.SUT.Tests;
 /// </remarks>
 public class FailedHandlerTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFailedTimerHandlerFailsTheInvocation(
         EventsTestApp.Timers timers,
         [Mock] ITriggerLog log

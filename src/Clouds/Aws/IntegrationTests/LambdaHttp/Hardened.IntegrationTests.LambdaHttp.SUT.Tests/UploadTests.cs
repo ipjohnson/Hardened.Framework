@@ -1,5 +1,4 @@
 using System.Text;
-using DependencyModules.xUnit.Attributes;
 using Hardened.Web.Testing;
 using Xunit;
 
@@ -16,7 +15,7 @@ namespace Hardened.IntegrationTests.LambdaHttp.SUT.Tests;
 /// </remarks>
 public class UploadTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFileKeepsEveryByte(ITestWebApp app)
     {
         var binary = Enumerable.Range(0, 256).Select(value => (byte)value).ToArray();

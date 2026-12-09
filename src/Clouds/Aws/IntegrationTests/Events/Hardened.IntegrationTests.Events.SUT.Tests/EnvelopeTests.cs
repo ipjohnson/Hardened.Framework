@@ -1,12 +1,11 @@
 using System.Text;
 using Amazon.Lambda.Core;
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.Aws.Lambda.Runtime.Hosting;
 using Hardened.Aws.Lambda.Sqs;
 using Hardened.IntegrationTests.Events.SUT;
 using Microsoft.Extensions.DependencyInjection;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.Events.SUT.Tests;
@@ -32,7 +31,7 @@ public class EnvelopeTests
     /// The same envelope a schedule arrives in, told apart by its source, and bound from its detail
     /// rather than the envelope around it.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ABusEventReachesItsHandlerAndBindsItsDetail(
         IServiceProvider provider,
         [Mock] ITriggerLog log
@@ -54,7 +53,7 @@ public class EnvelopeTests
     /// A source the deployment wired that no handler asked for. Guessing would hand it to code
     /// written for another shape, so the invocation fails and names what the function serves.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task APayloadNoAdapterClaimsFailsTheInvocation(
         IServiceProvider provider,
         [Mock] ITriggerLog log

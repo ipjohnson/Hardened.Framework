@@ -4,7 +4,7 @@ using Amazon.Lambda.DynamoDBEvents;
 using Hardened.Aws.Lambda.DynamoDb;
 using Hardened.Requests.Abstract.Execution;
 using Microsoft.Extensions.Primitives;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.DynamoDb.SUT.Tests;
@@ -43,12 +43,12 @@ public class ImageBindingTests
 
     private static IExecutionContext ContextFor(IExecutionRequest request)
     {
-        var context = Substitute.For<IExecutionContext>();
+        var context = Mock.Of<IExecutionContext>();
         context.Request.Returns(request);
         return context;
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task NewImage_BindsTheRowAsItIsNow()
     {
         var image = new Dictionary<string, DynamoDBEvent.AttributeValue>
@@ -58,12 +58,12 @@ public class ImageBindingTests
 
         var bound = await new NewImageAttribute().BindValue<
             IDictionary<string, DynamoDBEvent.AttributeValue>
-        >(ContextFor(ChangeWith(newImage: image)), Substitute.For<IExecutionRequestParameter>());
+        >(ContextFor(ChangeWith(newImage: image)), Mock.Of<IExecutionRequestParameter>());
 
         Assert.Same(image, bound);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task OldImage_BindsTheRowAsItWas()
     {
         var image = new Dictionary<string, DynamoDBEvent.AttributeValue>
@@ -73,7 +73,7 @@ public class ImageBindingTests
 
         var bound = await new OldImageAttribute().BindValue<
             IDictionary<string, DynamoDBEvent.AttributeValue>
-        >(ContextFor(ChangeWith(oldImage: image)), Substitute.For<IExecutionRequestParameter>());
+        >(ContextFor(ChangeWith(oldImage: image)), Mock.Of<IExecutionRequestParameter>());
 
         Assert.Same(image, bound);
     }
@@ -82,27 +82,24 @@ public class ImageBindingTests
     /// A REMOVE has no new image, and an INSERT has no old one. Both are legitimate answers rather
     /// than failures, so a nullable parameter receives null.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnAbsentImage_IsNullRatherThanAThrow()
     {
         var bound = await new NewImageAttribute().BindValue<IDictionary<
             string,
             DynamoDBEvent.AttributeValue
-        >?>(ContextFor(ChangeWith()), Substitute.For<IExecutionRequestParameter>());
+        >?>(ContextFor(ChangeWith()), Mock.Of<IExecutionRequestParameter>());
 
         Assert.Null(bound);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task BoundOutsideAChange_SaysSo()
     {
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await new NewImageAttribute().BindValue<
                 IDictionary<string, DynamoDBEvent.AttributeValue>
-            >(
-                ContextFor(Substitute.For<IExecutionRequest>()),
-                Substitute.For<IExecutionRequestParameter>()
-            )
+            >(ContextFor(Mock.Of<IExecutionRequest>()), Mock.Of<IExecutionRequestParameter>())
         );
 
         Assert.Contains("[NewImage]", exception.Message);
@@ -113,13 +110,13 @@ public class ImageBindingTests
     /// A non-nullable parameter of the wrong type cannot be answered with null, so it is told what
     /// the attribute actually binds rather than receiving a default.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ANonNullableParameterOfTheWrongType_NamesWhatIsBound()
     {
         var exception = await Assert.ThrowsAsync<InvalidCastException>(async () =>
             await new OldImageAttribute().BindValue<int>(
                 ContextFor(ChangeWith()),
-                Substitute.For<IExecutionRequestParameter>()
+                Mock.Of<IExecutionRequestParameter>()
             )
         );
 

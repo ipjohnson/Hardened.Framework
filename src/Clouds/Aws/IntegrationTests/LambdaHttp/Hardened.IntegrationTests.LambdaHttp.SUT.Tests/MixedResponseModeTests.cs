@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text;
-using DependencyModules.xUnit.Attributes;
 using Hardened.Aws.Lambda.Runtime.Streaming;
 using Hardened.Aws.Lambda.Testing;
 using Hardened.Requests.Abstract.Headers;
@@ -20,7 +19,7 @@ namespace Hardened.IntegrationTests.LambdaHttp.SUT.Tests;
 [LambdaWebTesting(ResponseMode = LambdaResponseMode.Mixed)]
 public class MixedResponseModeTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEventStreamOpensALambdaResponseStream(
         ITestWebApp app,
         IResponseStreamFactory streams
@@ -42,7 +41,7 @@ public class MixedResponseModeTests
         );
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnOrderIsAnsweredAsOnePayload(ITestWebApp app, IResponseStreamFactory streams)
     {
         var response = await app.Get("/orders/o-1");
@@ -56,7 +55,7 @@ public class MixedResponseModeTests
     /// <summary>
     /// Stream mode answers this with a body of one newline.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnAnswerWithNoBodyHasNoBody(ITestWebApp app, IResponseStreamFactory streams)
     {
         var response = await app.Delete("/orders/o-1");
@@ -70,7 +69,7 @@ public class MixedResponseModeTests
     /// A HEAD request runs the stream to its end and discards every byte, so nothing reaches the
     /// body and the answer is one payload carrying the length the GET's body has.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AHeadRequestToAnEventStreamIsAnsweredAsOnePayload(
         ITestWebApp app,
         IResponseStreamFactory streams
