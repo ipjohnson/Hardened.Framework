@@ -5,7 +5,7 @@ namespace Hardened.Web.Runtime.Tests.Cors;
 
 public class CorsConfigurationTests
 {
-    [Fact]
+    [VerifyTest]
     public void AllowedOriginIsMatched()
     {
         var config = new CorsConfiguration();
@@ -14,7 +14,7 @@ public class CorsConfigurationTests
         Assert.True(config.IsOriginAllowed("https://app.example.com"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void UnknownOriginIsNotMatched()
     {
         var config = new CorsConfiguration();
@@ -23,7 +23,7 @@ public class CorsConfigurationTests
         Assert.False(config.IsOriginAllowed("https://evil.example.com"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void MatchingIsCaseInsensitive()
     {
         var config = new CorsConfiguration();
@@ -36,10 +36,10 @@ public class CorsConfigurationTests
     /// Trailing slashes are normalised on both sides, so a configured
     /// "https://app.example.com/" matches a browser-sent "https://app.example.com".
     /// </summary>
-    [Theory]
-    [InlineData("https://app.example.com/", "https://app.example.com")]
-    [InlineData("https://app.example.com", "https://app.example.com/")]
-    [InlineData("https://app.example.com/", "https://app.example.com/")]
+    [VerifyTest]
+    [Row("https://app.example.com/", "https://app.example.com")]
+    [Row("https://app.example.com", "https://app.example.com/")]
+    [Row("https://app.example.com/", "https://app.example.com/")]
     public void TrailingSlashesAreNormalisedOnBothSides(string configured, string requested)
     {
         var config = new CorsConfiguration();
@@ -48,14 +48,14 @@ public class CorsConfigurationTests
         Assert.True(config.IsOriginAllowed(requested));
     }
 
-    [Fact]
+    [VerifyTest]
     public void NothingIsAllowedByDefault()
     {
         Assert.False(new CorsConfiguration().IsOriginAllowed("https://app.example.com"));
         Assert.Empty(new CorsConfiguration().AllowedOrigins);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DefaultsAreSensible()
     {
         var config = new CorsConfiguration();
@@ -72,7 +72,7 @@ public class CorsConfigurationTests
     /// request - and is distinguishable from the misspelled environment variable that produces it
     /// by accident.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void IsConfigured_IsFalseUntilSomethingIsAllowed()
     {
         Assert.False(new CorsConfiguration().IsConfigured);
@@ -92,12 +92,12 @@ public class CorsConfigurationTests
     /// A suffix rule admits subdomains and nothing that merely ends the same way -
     /// <c>example.com</c> must not admit <c>notexample.com</c>.
     /// </summary>
-    [Theory]
-    [InlineData("https://app.example.com", true)]
-    [InlineData("https://deep.app.example.com", true)]
-    [InlineData("https://notexample.com", false)]
-    [InlineData("https://example.com.evil.net", false)]
-    [InlineData("https://example.com", false)]
+    [VerifyTest]
+    [Row("https://app.example.com", true)]
+    [Row("https://deep.app.example.com", true)]
+    [Row("https://notexample.com", false)]
+    [Row("https://example.com.evil.net", false)]
+    [Row("https://example.com", false)]
     public void AllowOriginSuffix_AdmitsSubdomainsOnly(string origin, bool expected)
     {
         var config = new CorsConfiguration();
@@ -108,7 +108,7 @@ public class CorsConfigurationTests
     }
 
     /// <summary>A port does not defeat a suffix rule.</summary>
-    [Fact]
+    [VerifyTest]
     public void AllowOriginSuffix_IgnoresThePort()
     {
         var config = new CorsConfiguration();
@@ -122,7 +122,7 @@ public class CorsConfigurationTests
     /// The <c>null</c> origin a sandboxed document or a <c>file:</c> page sends has no scheme and no
     /// host, and a suffix rule does not admit it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AllowOriginSuffix_DoesNotAdmitTheNullOrigin()
     {
         var config = new CorsConfiguration();
@@ -133,7 +133,7 @@ public class CorsConfigurationTests
     }
 
     /// <summary>Any origin admits everything, which is the point and why it is opt-in.</summary>
-    [Fact]
+    [VerifyTest]
     public void AllowAnyOrigin_AdmitsAnything()
     {
         Assert.True(
@@ -145,7 +145,7 @@ public class CorsConfigurationTests
     /// The environment variable understands the two wildcard spellings, so a deployment can
     /// configure a suffix without code.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void LoadFromEnvironment_UnderstandsWildcards()
     {
         var variable = "CORS_TEST_" + Guid.NewGuid().ToString("N");
@@ -172,7 +172,7 @@ public class CorsConfigurationTests
     /// Headers come from their own variable, so a deployment can allow one an operation needs
     /// without a code change.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void LoadFromEnvironment_ReadsAllowedHeaders()
     {
         var variable = "CORS_TEST_" + Guid.NewGuid().ToString("N");
@@ -194,7 +194,7 @@ public class CorsConfigurationTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void LoadFromEnvironment_TreatsAStarAsAnyOrigin()
     {
         var variable = "CORS_TEST_" + Guid.NewGuid().ToString("N");
@@ -219,7 +219,7 @@ public class CorsConfigurationTests
     /// The allowed-header set is what a preflight is checked against, and it is case-insensitive
     /// because header names are.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AreHeadersAllowed_IsCaseInsensitiveAndRequiresEveryHeader()
     {
         var config = new CorsConfiguration();
@@ -232,7 +232,7 @@ public class CorsConfigurationTests
         Assert.True(config.AreHeadersAllowed(new[] { "Content-Type", "X-Nope" }));
     }
 
-    [Fact]
+    [VerifyTest]
     public void LoadFromEnvironmentReadsCommaSeparatedOrigins()
     {
         var variable = "CORS_TEST_" + Guid.NewGuid().ToString("N");
@@ -257,7 +257,7 @@ public class CorsConfigurationTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void LoadFromEnvironmentIsANoOpWhenUnset()
     {
         var config = new CorsConfiguration
@@ -270,7 +270,7 @@ public class CorsConfigurationTests
         Assert.Empty(config.AllowedOrigins);
     }
 
-    [Fact]
+    [VerifyTest]
     public void LoadFromEnvironmentIsANoOpWhenBlank()
     {
         var variable = "CORS_TEST_" + Guid.NewGuid().ToString("N");
@@ -289,7 +289,7 @@ public class CorsConfigurationTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void LoadFromEnvironmentSkipsEmptyEntries()
     {
         var variable = "CORS_TEST_" + Guid.NewGuid().ToString("N");

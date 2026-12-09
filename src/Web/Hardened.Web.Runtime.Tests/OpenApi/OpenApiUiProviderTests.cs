@@ -73,7 +73,7 @@ public class OpenApiUiProviderTests
         return match!.Handler!.HandlerInfo;
     }
 
-    [Fact]
+    [VerifyTest]
     public void AllowAnonymousOnTheDocumentOpensThePage()
     {
         var handlerInfo = HandlerInfo(collection =>
@@ -83,7 +83,7 @@ public class OpenApiUiProviderTests
         Assert.Contains(handlerInfo.Metadata, item => item is AllowAnonymousAttribute);
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithoutTheSettingThePageKeepsThePosture()
     {
         Assert.DoesNotContain(HandlerInfo(null).Metadata, item => item is AllowAnonymousAttribute);

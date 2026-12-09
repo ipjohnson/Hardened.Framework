@@ -29,7 +29,7 @@ public class RouteRegistrationStartupServiceTests
 
     private const string Operation = "\"get\":{\"summary\":\"orders\"}";
 
-    [Fact]
+    [VerifyTest]
     public async Task ARegisteredRouteIsWrittenIntoTheServedDocument()
     {
         var services = Services(new Catalog(Prefix, Suffix), Operation);
@@ -46,7 +46,7 @@ public class RouteRegistrationStartupServiceTests
     /// Without a catalog there are no compiled halves to write a route between, so the document is
     /// served as the build wrote it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WithNoCatalogTheDocumentIsServedAsBuilt()
     {
         var services = Services(catalog: null, Operation);
@@ -60,7 +60,7 @@ public class RouteRegistrationStartupServiceTests
     /// A route from an entry point without <c>[OpenApiDocument]</c> publishes no operation, and a
     /// table of those leaves the document as the build wrote it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task RoutesThatPublishNoOperationLeaveTheDocumentAsBuilt()
     {
         var services = Services(new Catalog(Prefix, Suffix), operation: "");
@@ -74,7 +74,7 @@ public class RouteRegistrationStartupServiceTests
     /// A catalog with no document halves belongs to an application that serves no document, so an
     /// operation has nowhere to go.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ACatalogWithNoDocumentLeavesTheServedOneAsBuilt()
     {
         var services = Services(new Catalog("", ""), Operation);

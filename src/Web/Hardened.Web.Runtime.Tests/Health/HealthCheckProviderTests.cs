@@ -201,9 +201,9 @@ public class HealthCheckProviderTests
     /// <c>ExecutionHelper.CreateFilterArray</c>, so neither endpoint was reachable by any
     /// authorization mechanism at all.
     /// </remarks>
-    [Theory]
-    [InlineData("/health/live")]
-    [InlineData("/health/ready")]
+    [VerifyTest]
+    [Row("/health/live")]
+    [Row("/health/ready")]
     public void AConventionReachesAProbe(string path)
     {
         var config = new HealthCheckConfiguration();
@@ -221,7 +221,7 @@ public class HealthCheckProviderTests
     /// <summary>
     /// A deployment that wants its probes guarded states it on the configuration.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredRequirementReachesAProbe()
     {
         var config = new HealthCheckConfiguration { Requirement = Requirement.Grant("ops:probe") };
@@ -241,7 +241,7 @@ public class HealthCheckProviderTests
     /// rather than overriding it. A liveness probe that has to authenticate reports unhealthy when
     /// the identity provider is down, which is the opposite of what it is for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NothingConfiguredLeavesAProbeUnguarded()
     {
         var config = new HealthCheckConfiguration();
@@ -260,9 +260,9 @@ public class HealthCheckProviderTests
     /// A deployment on default-deny opens its probes on the configuration, and both carry
     /// <c>[AllowAnonymous]</c>. Without the setting neither does.
     /// </summary>
-    [Theory]
-    [InlineData("/health/live")]
-    [InlineData("/health/ready")]
+    [VerifyTest]
+    [Row("/health/live")]
+    [Row("/health/ready")]
     public void AllowAnonymousOpensAProbe(string path)
     {
         var open = new HealthCheckConfiguration { AllowAnonymous = true };
@@ -297,7 +297,7 @@ public class HealthCheckProviderTests
     /// orchestrator restarts what fails it, and a liveness probe wired to a dependency restarts
     /// every replica the moment that dependency blinks.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Live_AnswersHealthyWithoutRunningAnyCheck()
     {
         var unhealthy = new Stub("db", HealthCheckResult.Unhealthy("down"));
@@ -316,7 +316,7 @@ public class HealthCheckProviderTests
     /// No registered checks is ready. An application that registered none has not said it is
     /// unhealthy, it has said it has nothing to verify.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Ready_AnswersHealthyWhenNoChecksAreRegistered()
     {
         var (provider, _, services) = Build();
@@ -327,7 +327,7 @@ public class HealthCheckProviderTests
         Assert.Equal("Healthy", body.GetProperty("status").GetString());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task Ready_RunsEveryRegisteredCheck()
     {
         var first = new Stub("a", HealthCheckResult.Healthy());
@@ -346,10 +346,10 @@ public class HealthCheckProviderTests
     /// instance out of the load balancer, and treating it as one drains capacity exactly when the
     /// system is under strain.
     /// </summary>
-    [Theory]
-    [InlineData(HealthStatus.Healthy, 200)]
-    [InlineData(HealthStatus.Degraded, 200)]
-    [InlineData(HealthStatus.Unhealthy, 503)]
+    [VerifyTest]
+    [Row(HealthStatus.Healthy, 200)]
+    [Row(HealthStatus.Degraded, 200)]
+    [Row(HealthStatus.Unhealthy, 503)]
     public async Task Ready_MapsStatusToCode(HealthStatus status, int expected)
     {
         var (provider, _, services) = Build(new Stub("only", new HealthCheckResult(status)));
@@ -361,7 +361,7 @@ public class HealthCheckProviderTests
     }
 
     /// <summary>The worst check decides the overall answer.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task Ready_ReportsTheWorstOfTheChecks()
     {
         var (provider, _, services) = Build(
@@ -381,7 +381,7 @@ public class HealthCheckProviderTests
     /// dependency failure looks like from inside, and a 500 from a readiness endpoint tells an
     /// orchestrator far less than a 503.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Ready_TreatsAThrowingCheckAsUnhealthyRatherThanFailing()
     {
         var (provider, _, services) = Build(
@@ -399,7 +399,7 @@ public class HealthCheckProviderTests
     /// endpoint that hangs is worse than one that fails, because the orchestrator's own probe
     /// timeout decides instead - and it decides to restart.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Ready_BoundsACheckThatWouldHang()
     {
         var config = new HealthCheckConfiguration
@@ -427,7 +427,7 @@ public class HealthCheckProviderTests
     }
 
     /// <summary>The check is handed a token that will actually be cancelled.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task Ready_PassesACancellableTokenToTheCheck()
     {
         var config = new HealthCheckConfiguration { CheckTimeout = TimeSpan.FromMilliseconds(50) };
@@ -457,7 +457,7 @@ public class HealthCheckProviderTests
     /// Status only by default. Readiness is unauthenticated by construction, so a body enumerating
     /// dependency names and error strings hands an anonymous caller a map of the system.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Ready_ReportsNoDetailByDefault()
     {
         var (provider, _, services) = Build(
@@ -469,7 +469,7 @@ public class HealthCheckProviderTests
         Assert.False(body.TryGetProperty("checks", out _));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task Ready_ReportsPerCheckDetailWhenAsked()
     {
         var config = new HealthCheckConfiguration { IncludeDetail = true };
@@ -494,9 +494,9 @@ public class HealthCheckProviderTests
 
     // -------------------------------------------------------------- routing
 
-    [Theory]
-    [InlineData("/health/live")]
-    [InlineData("/health/ready")]
+    [VerifyTest]
+    [Row("/health/live")]
+    [Row("/health/ready")]
     public void GetExecutionRequestHandler_AnswersBothPaths(string path)
     {
         var (provider, _, services) = Build();
@@ -505,7 +505,7 @@ public class HealthCheckProviderTests
     }
 
     /// <summary>A probe issuing HEAD is asking the same question.</summary>
-    [Fact]
+    [VerifyTest]
     public void GetExecutionRequestHandler_AnswersHeadAsWellAsGet()
     {
         var (provider, _, services) = Build();
@@ -517,9 +517,9 @@ public class HealthCheckProviderTests
     /// A write verb is not a health probe. Declining rather than answering leaves the path free for
     /// whatever else is registered.
     /// </summary>
-    [Theory]
-    [InlineData("POST")]
-    [InlineData("DELETE")]
+    [VerifyTest]
+    [Row("POST")]
+    [Row("DELETE")]
     public void GetExecutionRequestHandler_DeclinesWriteVerbs(string method)
     {
         var (provider, _, services) = Build();
@@ -527,7 +527,7 @@ public class HealthCheckProviderTests
         Assert.Null(provider.Match(Context("/health/live", method)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void GetExecutionRequestHandler_DeclinesEverythingElse()
     {
         var (provider, _, services) = Build();
@@ -536,7 +536,7 @@ public class HealthCheckProviderTests
         Assert.Null(provider.Match(Context("/health")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void GetExecutionRequestHandler_HonoursConfiguredPaths()
     {
         var config = new HealthCheckConfiguration { LivePath = "/_alive", ReadyPath = "/_ready" };
@@ -554,7 +554,7 @@ public class HealthCheckProviderTests
     /// Never cached. A cached readiness answer is worse than none: it reports the state of the
     /// instance at some earlier moment, to a load balancer making a decision now.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Ready_IsNotCacheable()
     {
         var (provider, _, services) = Build();
@@ -572,7 +572,7 @@ public class HealthCheckProviderTests
     /// The body is written directly, so the response is answerable even when the serialization
     /// stack is itself what is broken - and nothing negotiates a representation for it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Ready_DoesNotGoThroughSerialization()
     {
         var (provider, _, services) = Build();

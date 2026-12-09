@@ -127,7 +127,7 @@ public class CorsAttributeTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnAllowedOriginIsAnsweredWithTheDefaultPolicy()
     {
         var declaration = new CorsAttribute();
@@ -142,7 +142,7 @@ public class CorsAttributeTests
     /// Refused by carrying no allow header, and still marked as varying by origin, because the
     /// answer was decided by it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnOriginThePolicyDoesNotAllowGetsNoAllowHeader()
     {
         var declaration = new CorsAttribute();
@@ -157,7 +157,7 @@ public class CorsAttributeTests
     /// A request without Origin gets no CORS headers and is still varied on: the route declared
     /// CORS, so its answer depends on Origin.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARequestWithNoOriginIsVariedOnAndNotAnnotated()
     {
         var declaration = new CorsAttribute();
@@ -168,7 +168,7 @@ public class CorsAttributeTests
         Assert.Equal(KnownHeaders.Origin, headers[KnownHeaders.Vary].ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ANamedPolicyAnswersWithItsOwnOrigins()
     {
         var declaration = new CorsAttribute<Partners>();
@@ -184,7 +184,7 @@ public class CorsAttributeTests
     /// On the route's first request, which is when its filter is built. The message names the
     /// policy, because the attribute is what the developer has to go and find.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APolicyNothingRegisteredFailsWithItsName()
     {
         var declaration = new CorsAttribute<Unregistered>();
@@ -202,7 +202,7 @@ public class CorsAttributeTests
     /// A method's declaration comes first in the metadata, so its class's installs nothing. Two
     /// filters would each write the allow header, and the later one would decide it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task OnlyTheNearestDeclarationInstallsAFilter()
     {
         var method = new CorsAttribute<Partners>();
@@ -220,7 +220,7 @@ public class CorsAttributeTests
     /// A module's declaration is appended to the handler's metadata as its chain is built. It
     /// installs the filter where the handler declares nothing, and stands down where it does.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheModulesDeclarationReachesAHandlerThatDeclaresNone()
     {
         var module = new CorsAttribute();
@@ -235,7 +235,7 @@ public class CorsAttributeTests
     /// Ahead of the first stage that can refuse a request, so a refusal still carries the headers a
     /// browser needs before a script may read it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheFilterRunsAheadOfEveryRefusal()
     {
         var declaration = new CorsAttribute();

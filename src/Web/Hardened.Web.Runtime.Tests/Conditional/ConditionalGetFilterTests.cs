@@ -215,11 +215,11 @@ public class ConditionalGetFilterTests
     /// The conditionals mean a 412 on any other method, which is not evaluated here, so the
     /// request is left alone rather than half-handled: nothing is wrapped, so nothing is tagged.
     /// </summary>
-    [Theory]
-    [InlineData("POST")]
-    [InlineData("PUT")]
-    [InlineData("DELETE")]
-    [InlineData("PATCH")]
+    [VerifyTest]
+    [Row("POST")]
+    [Row("PUT")]
+    [Row("DELETE")]
+    [Row("PATCH")]
     public async Task AMethodOtherThanGetOrHeadIsPassedThrough(string method)
     {
         var context = Context(method, ifNoneMatch: Computed);
@@ -233,9 +233,9 @@ public class ConditionalGetFilterTests
     /// A HEAD reaches the GET handler and is revalidated the same way. The bytes it would have
     /// discarded are the bytes a 304 does not send.
     /// </summary>
-    [Theory]
-    [InlineData("HEAD")]
-    [InlineData("head")]
+    [VerifyTest]
+    [Row("HEAD")]
+    [Row("head")]
     public async Task AHeadIsRevalidatedLikeAGet(string method)
     {
         var context = Context(method, ifNoneMatch: Tag);
@@ -249,7 +249,7 @@ public class ConditionalGetFilterTests
     /// A response something ahead of this stage already started can neither be tagged nor have
     /// its status changed, so it is not wrapped either.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AResponseThatAlreadyStartedIsLeftAlone()
     {
         var context = Context(ifNoneMatch: Computed);
@@ -278,7 +278,7 @@ public class ConditionalGetFilterTests
     /// <summary>
     /// API Gateway delivers header names lowercased.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheConditionalHeadersAreReadWhateverTheirCase()
     {
         var headers = new Dictionary<string, StringValues> { ["if-none-match"] = Tag };
@@ -295,7 +295,7 @@ public class ConditionalGetFilterTests
     /// The path that costs nothing but the decision. The tag is on the response at the first
     /// write, so the bytes go straight to the transport: they are there before the chain returns.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHandlerThatWritesItsOwnTagIsPassedStraightThrough()
     {
         var context = Context();
@@ -317,7 +317,7 @@ public class ConditionalGetFilterTests
         AssertSentInFull(context);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AMatchingTagIsAnswered304WithNoBody()
     {
         var context = Context(ifNoneMatch: Tag);
@@ -331,9 +331,9 @@ public class ConditionalGetFilterTests
     /// Weak comparison, and the whole list, per RFC 9110 §13.1.2 - the rule is
     /// <c>EntityTagHeader</c>'s and this only checks it is the rule being applied.
     /// </summary>
-    [Theory]
-    [InlineData("W/" + Tag)]
-    [InlineData("\"one\", " + Tag + ", \"three\"")]
+    [VerifyTest]
+    [Row("W/" + Tag)]
+    [Row("\"one\", " + Tag + ", \"three\"")]
     public async Task AWeakOrListedTagStillMatches(string ifNoneMatch)
     {
         var context = Context(ifNoneMatch: ifNoneMatch);
@@ -343,7 +343,7 @@ public class ConditionalGetFilterTests
         AssertNotModified(context);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AStaleTagIsAnsweredInFull()
     {
         var context = Context(ifNoneMatch: Stale);
@@ -355,9 +355,9 @@ public class ConditionalGetFilterTests
 
     // ---------------------------------------------------------------- If-Modified-Since
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(3600)]
+    [VerifyTest]
+    [Row(0)]
+    [Row(3600)]
     public async Task IfModifiedSinceAtOrAfterLastModifiedIsAnswered304(int secondsLater)
     {
         var context = Context(ifModifiedSince: HttpDate.Format(Noon.AddSeconds(secondsLater)));
@@ -368,7 +368,7 @@ public class ConditionalGetFilterTests
         Assert.Equal(HttpDate.Format(Noon), Header(context, KnownHeaders.LastModified));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task IfModifiedSinceBeforeLastModifiedIsAnsweredInFull()
     {
         var context = Context(ifModifiedSince: HttpDate.Format(Noon.AddSeconds(-1)));
@@ -382,7 +382,7 @@ public class ConditionalGetFilterTests
     /// A handler that wrote a date and no tag is held back and tagged like any other, and the
     /// date it wrote is still what the caller's date is judged against.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHandlerThatWritesOnlyLastModifiedIsTaggedAndJudgedByTheDate()
     {
         var context = Context(ifModifiedSince: HttpDate.Format(Noon));
@@ -396,7 +396,7 @@ public class ConditionalGetFilterTests
     /// A validator is a stronger statement than a timestamp, and a client that sent both meant the
     /// validator: a stale tag is a full body even when the date alone would have been a 304.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AStaleTagOutranksASatisfiedDate()
     {
         var context = Context(ifNoneMatch: Stale, ifModifiedSince: HttpDate.Format(Noon));
@@ -406,7 +406,7 @@ public class ConditionalGetFilterTests
         AssertSentInFull(context);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task IfModifiedSinceAgainstAResponseWithNoLastModifiedIsAnsweredInFull()
     {
         var context = Context(ifModifiedSince: HttpDate.Format(Noon));
@@ -420,7 +420,7 @@ public class ConditionalGetFilterTests
     /// A <c>Last-Modified</c> nothing can read is a <c>Last-Modified</c> the response does not
     /// have, so the date is not judged against it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnUnparseableLastModifiedIsIgnored()
     {
         var context = Context(ifModifiedSince: HttpDate.Format(Noon));
@@ -436,7 +436,7 @@ public class ConditionalGetFilterTests
     /// The path that costs a buffer and a hash. Nothing reaches the transport until the chain has
     /// returned, and then the tag is over exactly the bytes that did.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AResponseWithNoTagIsHeldBackAndTaggedOverTheBytesItSends()
     {
         var context = Context();
@@ -458,7 +458,7 @@ public class ConditionalGetFilterTests
         AssertSentInFull(context, etag: Computed);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheSameBytesGetTheSameTagAndDifferentBytesADifferentOne()
     {
         var first = Context();
@@ -473,7 +473,7 @@ public class ConditionalGetFilterTests
         Assert.NotEqual(Header(first, KnownHeaders.ETag), Header(different, KnownHeaders.ETag));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AClientHoldingTheComputedTagIsAnswered304()
     {
         var context = Context(ifNoneMatch: Computed);
@@ -483,7 +483,7 @@ public class ConditionalGetFilterTests
         AssertNotModified(context, etag: Computed);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AClientHoldingAStaleTagIsAnsweredInFullWithTheNewOne()
     {
         var context = Context(ifNoneMatch: Stale);
@@ -498,11 +498,11 @@ public class ConditionalGetFilterTests
     /// tagging. A 404 or a 500 is about the moment; a 201 or a 204 is not something a caller
     /// could hold.
     /// </summary>
-    [Theory]
-    [InlineData(201)]
-    [InlineData(204)]
-    [InlineData(404)]
-    [InlineData(500)]
+    [VerifyTest]
+    [Row(201)]
+    [Row(204)]
+    [Row(404)]
+    [Row(500)]
     public async Task AStatusOtherThan200IsNeitherTaggedNorA304(int status)
     {
         var own = Context(ifNoneMatch: Tag);
@@ -520,7 +520,7 @@ public class ConditionalGetFilterTests
     /// behind this stage. A tag on it, or a 304 in its place, would tell a caller who may not
     /// read the resource what it holds.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARefusedRequestIsNeitherTaggedNorAnswered304()
     {
         var own = Context(ifNoneMatch: Tag);
@@ -542,7 +542,7 @@ public class ConditionalGetFilterTests
     /// A response that writes no body - a handler returning nothing, an empty 200 - never makes
     /// the first write, so it is decided as the chain returns.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AResponseThatWritesNothingIsDecidedAsTheChainReturns()
     {
         var context = Context(ifNoneMatch: Tag);
@@ -570,7 +570,7 @@ public class ConditionalGetFilterTests
     /// An empty body is still a representation. It is tagged as one, and a caller holding that
     /// tag is told it has not changed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AResponseThatWritesNothingAndHasNoTagIsTaggedAsEmpty()
     {
         var empty = EntityTagHeader.ForContent(ReadOnlySpan<byte>.Empty);
@@ -601,7 +601,7 @@ public class ConditionalGetFilterTests
     /// A flush before any write decides, because on Kestrel a flush starts the response and a
     /// status changed after that throws. The validator is on the response by then or never.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFlushBeforeTheFirstWriteDecides()
     {
         var context = Context(ifNoneMatch: Tag);
@@ -629,7 +629,7 @@ public class ConditionalGetFilterTests
     /// And a flush before any write on a response with no tag holds it back like a write would,
     /// so the flush reaches nothing and the body is still delivered whole and tagged.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFlushBeforeTheFirstWriteHoldsAnUntaggedResponseBack()
     {
         var context = Context();
@@ -657,7 +657,7 @@ public class ConditionalGetFilterTests
     /// failure would set a status the host then overwrites, so nothing is decided and the
     /// transport is put back for the error path.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AThrowingChainIsNotDecidedAndPutsTheTransportBack()
     {
         var context = Context(ifNoneMatch: Tag);
@@ -684,7 +684,7 @@ public class ConditionalGetFilterTests
     /// What was held back is still written when the chain throws - the error path serialized
     /// into the same buffer - but it is not tagged, since nothing decided it was a representation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AThrowingChainStillWritesWhatWasHeldBack()
     {
         var context = Context();
@@ -707,7 +707,7 @@ public class ConditionalGetFilterTests
         Assert.Null(context.Response.Status);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheTransportIsRestoredAfterTheChain()
     {
         var context = Context(ifNoneMatch: Stale);
@@ -722,7 +722,7 @@ public class ConditionalGetFilterTests
     /// A class-level and a method-level declaration both install a filter. The inner one finds
     /// the body already wrapped and stands down, so the request is decided once.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ADoubleRegistrationWrapsOnce()
     {
         var context = Context(ifNoneMatch: Computed);
@@ -739,7 +739,7 @@ public class ConditionalGetFilterTests
     /// reach the transport untouched when the caller does not hold the representation, and the
     /// wrapper is write-only.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EveryWritePathReachesTheTransportWhenTheCallerHoldsNothing()
     {
         var context = Context(ifNoneMatch: Stale);
@@ -785,7 +785,7 @@ public class ConditionalGetFilterTests
     /// Everything written after a 304 is dropped, through every path there is. The count still
     /// advances, because it is what the testing response reads to decide the response started.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EveryWritePathIsDroppedAfterA304()
     {
         var context = Context(ifNoneMatch: Tag);
@@ -822,7 +822,7 @@ public class ConditionalGetFilterTests
     /// Everything written to an untagged response is held back, through every path there is, and
     /// arrives whole and in order once the tag is known.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EveryWritePathIsHeldBackUntilTheTagIsKnown()
     {
         var context = Context();
@@ -868,7 +868,7 @@ public class ConditionalGetFilterTests
     /// The tag stays weak, because that is the tag the 200 would have carried through the same
     /// encoder, and <c>Vary</c> stays for the same reason.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task A304ThroughTheCompressingBodyCarriesNoCodingAndNoBytes()
     {
         var context = Context(ifNoneMatch: Tag, acceptEncoding: "gzip");
@@ -883,7 +883,7 @@ public class ConditionalGetFilterTests
     /// And a full answer through the same pair is the compressed body it always was, with the
     /// strong tag weakened by the encoder as before.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AStaleTagThroughTheCompressingBodyIsGzipped()
     {
         var context = Context(ifNoneMatch: Stale, acceptEncoding: "gzip");
@@ -900,7 +900,7 @@ public class ConditionalGetFilterTests
     /// so a gzip client holds a different tag from an identity client, as it does for a compressed
     /// static file - and it is strong, because it names exactly the bytes it was given.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AComputedTagCoversTheBytesAsSentThroughTheEncoder()
     {
         var gzip = Context(acceptEncoding: "gzip");
@@ -921,7 +921,7 @@ public class ConditionalGetFilterTests
     /// Each representation is revalidated against its own tag: the gzip tag is a 304 to a gzip
     /// client and a full identity body, with the identity tag, to a client that sends it plain.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AGzipClientRevalidatesAgainstTheGzipTag()
     {
         var first = Context(acceptEncoding: "gzip");
@@ -1002,7 +1002,7 @@ public class ConditionalGetFilterTests
     /// miss; and a hit replays that tag, so the hit is a 304 that neither ran the handler nor sent
     /// the stored bytes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHitWithTheTagTheMissCarriedIs304WithoutTheStoredBody()
     {
         var (services, store) = Caching();
@@ -1039,7 +1039,7 @@ public class ConditionalGetFilterTests
     /// A miss with a matching tag - the client holds it from before the store was emptied - still
     /// runs the handler and fills the store, and still sends no body.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMissWithAMatchingTagIs304AndStillFillsTheStore()
     {
         var (services, store) = Caching();
@@ -1056,7 +1056,7 @@ public class ConditionalGetFilterTests
     /// decided as the cache copies the buffer out, so an entry read from the response afterwards
     /// served every later caller a 304 with no body until it expired.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMissWithAMatchingTagStoresThe200ForACallerHoldingNothing()
     {
         var (services, store) = Caching();
@@ -1234,7 +1234,7 @@ public class ConditionalGetFilterTests
     /// The held-back body is written into a stream reserved from the application's pool. The
     /// stream is held until the bytes are on the transport, and then it goes back once.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHeldBackBodyIsReservedFromThePoolAndReturnedOnceSent()
     {
         var (services, pool) = Pooled(new CountingStreamPool());
@@ -1257,7 +1257,7 @@ public class ConditionalGetFilterTests
         AssertSentInFull(context, etag: Computed);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AHeldBackBodyAnswered304ReturnsItsStream()
     {
         var (services, pool) = Pooled(new CountingStreamPool());
@@ -1269,7 +1269,7 @@ public class ConditionalGetFilterTests
         AssertNotModified(context, etag: Computed);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AThrowingChainReturnsTheStreamOnceWhatWasHeldIsWritten()
     {
         var (services, pool) = Pooled(new CountingStreamPool());
@@ -1292,7 +1292,7 @@ public class ConditionalGetFilterTests
         AssertReturnedOnce(pool);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ATransportThatFailsTheWriteStillGetsTheStreamReturned()
     {
         var (services, pool) = Pooled(new CountingStreamPool());
@@ -1311,7 +1311,7 @@ public class ConditionalGetFilterTests
     /// Only a body that is held back reserves a stream. A handler's own tag sends the bytes
     /// straight through, and a response that writes nothing is decided with nothing held.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task OnlyAHeldBackBodyReservesAStream()
     {
         var (services, pool) = Pooled(new CountingStreamPool());
@@ -1330,8 +1330,8 @@ public class ConditionalGetFilterTests
     /// A caller that kept the body and writes after the chain returned is refused, rather than
     /// writing into a stream the pool may have lent to another request.
     /// </summary>
-    [Fact]
-    public async Task AWriteAfterTheStreamIsReturnedThrows()
+    [VerifyTest]
+    public async Task AWriteAfterTheStreamIsReturnedThrows(CancellationToken cancellationToken)
     {
         var (services, pool) = Pooled(new CountingStreamPool());
         var context = Context(services: services);
@@ -1351,8 +1351,7 @@ public class ConditionalGetFilterTests
         Assert.NotNull(kept);
         Assert.Throws<ObjectDisposedException>(() => kept.WriteByte(0));
         await Assert.ThrowsAsync<ObjectDisposedException>(() =>
-            kept.WriteAsync(Encoding.UTF8.GetBytes(Json), TestContext.Current.CancellationToken)
-                .AsTask()
+            kept.WriteAsync(Encoding.UTF8.GetBytes(Json), cancellationToken).AsTask()
         );
         AssertReturnedOnce(pool);
         AssertSentInFull(context, etag: Computed);
@@ -1363,7 +1362,7 @@ public class ConditionalGetFilterTests
     /// capacity the last body gave it, so a body of the same size does not grow it again, and with
     /// none of the last body's bytes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AReturnedStreamIsLentAgainWithItsCapacityAndWithoutItsBytes()
     {
         var (services, pool) = Pooled(new RecordingPool());

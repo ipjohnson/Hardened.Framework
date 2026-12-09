@@ -23,11 +23,11 @@ namespace Hardened.Web.Runtime.Tests.Responses;
 /// </remarks>
 public class DefaultInstanceTests
 {
-    public static TheoryData<Type> RecordsWithADefault
+    public static IEnumerable<Type> RecordsWithADefault
     {
         get
         {
-            var data = new TheoryData<Type>();
+            var data = new List<Type>();
 
             foreach (var type in Records())
             {
@@ -58,8 +58,8 @@ public class DefaultInstanceTests
         }
     }
 
-    [Theory]
-    [MemberData(nameof(RecordsWithADefault))]
+    [VerifyTest]
+    [RowSource(nameof(RecordsWithADefault), DeterministicReplay = true)]
     public void ADefault_IsAnInstanceOfItsOwnTypeAtItsOwnStatus(Type type)
     {
         var field = type.GetField("Default", BindingFlags.Public | BindingFlags.Static)!;
@@ -74,8 +74,8 @@ public class DefaultInstanceTests
     }
 
     /// <summary>The message is generic, and there is one: the point is a body that says something.</summary>
-    [Theory]
-    [MemberData(nameof(RecordsWithADefault))]
+    [VerifyTest]
+    [RowSource(nameof(RecordsWithADefault), DeterministicReplay = true)]
     public void ADefault_CarriesAGenericDetail(Type type)
     {
         var instance = type.GetField("Default", BindingFlags.Public | BindingFlags.Static)!
@@ -90,7 +90,7 @@ public class DefaultInstanceTests
     /// Every problem-kind record whose constructor a caller need not feed has one, and the three
     /// that cannot have one do not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryRecordThatCanHaveADefaultDoes()
     {
         var withDefault = new HashSet<Type>(Records());
@@ -104,7 +104,7 @@ public class DefaultInstanceTests
         Assert.DoesNotContain(typeof(NotAcceptable), withDefault);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NotFound_DefaultNamesNoParticularResource()
     {
         Assert.Equal("resource", NotFound.Default.Resource);
@@ -112,7 +112,7 @@ public class DefaultInstanceTests
     }
 
     /// <summary>Returning the same instance twice is the same answer; nothing is built per return.</summary>
-    [Fact]
+    [VerifyTest]
     public void ADefault_IsOneInstance()
     {
         Assert.Same(NotFound.Default, NotFound.Default);

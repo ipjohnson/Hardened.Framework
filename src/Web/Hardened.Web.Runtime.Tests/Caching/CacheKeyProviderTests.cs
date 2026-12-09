@@ -56,7 +56,7 @@ public class CacheKeyProviderTests
 
     #region VaryByQuery
 
-    [Fact]
+    [VerifyTest]
     public async Task VaryByQueryReadsTheKeysItWasNamed()
     {
         var context = Context(
@@ -72,7 +72,7 @@ public class CacheKeyProviderTests
     /// Named keys rather than the whole query string. A cache keyed on everything is one a caller
     /// misses at will by adding a parameter nothing reads.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task VaryByQueryIgnoresAKeyItWasNotNamed()
     {
         var withExtra = Context(
@@ -95,7 +95,7 @@ public class CacheKeyProviderTests
     /// The name is in the key as well as the value, so two keys whose values would concatenate the
     /// same way stay distinct.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task VaryByQueryDistinguishesValuesThatWouldConcatenateAlike()
     {
         var first = Context(query: new Dictionary<string, string> { { "a", "xy" }, { "b", "" } });
@@ -107,7 +107,7 @@ public class CacheKeyProviderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task VaryByQueryTreatsAnAbsentKeyAsEmpty()
     {
         var context = Context(query: new Dictionary<string, string>());
@@ -119,7 +119,7 @@ public class CacheKeyProviderTests
     /// With no names, the keys are the ones the operation binds, which the generator puts on the
     /// handler info. A query value the operation does not bind stays out of the key.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task VaryByQueryWithNoKeysReadsTheKeysTheOperationBinds()
     {
         var context = Context(
@@ -139,7 +139,7 @@ public class CacheKeyProviderTests
     /// <summary>
     /// Page 2 is not served page 1's entry, which is what the 0.41 trial saw with a misspelt key.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task VaryByQueryWithNoKeysTellsTwoPagesApart()
     {
         var first = Context(query: new Dictionary<string, string> { { "cursor", "" } });
@@ -153,7 +153,7 @@ public class CacheKeyProviderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task VaryByQueryWithNoKeysOnAnOperationBindingNoneKeysAsEmpty()
     {
         var context = Context(query: new Dictionary<string, string> { { "page", "2" } });
@@ -176,7 +176,7 @@ public class CacheKeyProviderTests
 
     #region VaryByHeader
 
-    [Fact]
+    [VerifyTest]
     public async Task VaryByHeaderReadsTheHeadersItWasNamed()
     {
         var context = Context(
@@ -196,7 +196,7 @@ public class CacheKeyProviderTests
     /// Header names are case-insensitive over the wire. API Gateway's HTTP API delivers them
     /// lowercased, and a key that read one as absent would store one entry per casing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task VaryByHeaderReadsAHeaderWhateverItsCasing()
     {
         var lowercased = Context(
@@ -217,7 +217,7 @@ public class CacheKeyProviderTests
     /// service serves to the wrong caller. ASP.NET Core's <c>VaryByHeaderNames</c> does not write
     /// this.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task VaryByHeaderWritesVaryOnTheResponse()
     {
         var context = Context();
@@ -230,7 +230,7 @@ public class CacheKeyProviderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void VaryByHeaderNeedsAtLeastOneName()
     {
         Assert.Throws<ArgumentException>(() => VaryByHeader.Create([]));
@@ -240,7 +240,7 @@ public class CacheKeyProviderTests
     /// A response keyed on a session has one caller, so the entry is never hit and the name reads as
     /// though it might be.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void VaryByHeaderRefusesCookie()
     {
         var exception = Assert.Throws<ArgumentException>(() => VaryByHeader.Create(["cookie"]));
@@ -252,7 +252,7 @@ public class CacheKeyProviderTests
 
     #region VaryByRoute
 
-    [Fact]
+    [VerifyTest]
     public async Task VaryByRouteReadsEveryToken()
     {
         var tokens = new PathTokenCollection(["ownerId", "petId"]);
@@ -270,13 +270,13 @@ public class CacheKeyProviderTests
     /// A route with no tokens keys on the route alone, which the filter already puts in front of
     /// every key. That is a cache of one entry, which is what a collection endpoint should have.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARouteWithNoTokensKeysAsEmpty()
     {
         Assert.Equal(string.Empty, await KeyOf(VaryByRoute.Create([]), Context()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void VaryByRouteTakesNoValues()
     {
         var exception = Assert.Throws<ArgumentException>(() => VaryByRoute.Create(["culture"]));

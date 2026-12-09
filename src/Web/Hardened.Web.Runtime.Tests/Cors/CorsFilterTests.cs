@@ -170,9 +170,9 @@ public class CorsFilterTests
     /// one origin's response - allow header included - to the next origin that asks, which is the
     /// most consequential thing this filter does.
     /// </summary>
-    [Theory]
-    [InlineData(Allowed)]
-    [InlineData(Denied)]
+    [VerifyTest]
+    [Row(Allowed)]
+    [Row(Denied)]
     public async Task Execute_SetsVaryOriginWhicheverWayTheOriginIsDecided(string origin)
     {
         var context = Context("GET", origin);
@@ -187,9 +187,9 @@ public class CorsFilterTests
     /// the answer depends on Origin. A shared cache that stored this response without the header
     /// would serve it, with no CORS headers, to a browser that sends one.
     /// </summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("")]
     public async Task Execute_VariesARequestWithNoOriginAndAnnotatesNothing(string? origin)
     {
         var context = Context("GET", origin);
@@ -204,7 +204,7 @@ public class CorsFilterTests
     }
 
     /// <summary>With nothing configured, nothing depends on Origin, and nothing is added.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_LeavesARequestWithNoOriginAloneWhenNothingIsConfigured()
     {
         var context = Context("GET", origin: null);
@@ -217,7 +217,7 @@ public class CorsFilterTests
 
     // ------------------------------------------------------- actual requests
 
-    [Fact]
+    [VerifyTest]
     public async Task Execute_AnnotatesAnAllowedCrossOriginRequestAndContinues()
     {
         var context = Context("GET", Allowed);
@@ -231,7 +231,7 @@ public class CorsFilterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task Execute_DoesNotAnnotateADisallowedOrigin()
     {
         var context = Context("GET", Denied);
@@ -248,7 +248,7 @@ public class CorsFilterTests
     /// The preflight-only headers are not put on an ordinary response. They mean nothing there;
     /// the previous version attached all three to every cross-origin response.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_DoesNotPutPreflightHeadersOnAnActualResponse()
     {
         var context = Context("GET", Allowed);
@@ -268,7 +268,7 @@ public class CorsFilterTests
     /// Without this, a cross-origin script can read only the safelisted headers - not a correlation
     /// id, not a pagination header, not <c>RateLimit-*</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_ExposesTheConfiguredResponseHeaders()
     {
         var config = ConfigAllowing(Allowed);
@@ -292,7 +292,7 @@ public class CorsFilterTests
     /// it is not CORS-safelisted - so without this it would come back on every response and be
     /// unreadable to exactly the browser client most likely to want to report it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_ExposesTheCorrelationHeaderByDefault()
     {
         var context = Context("GET", Allowed);
@@ -309,7 +309,7 @@ public class CorsFilterTests
     /// The challenge on a 401 is exposed out of the box, so a single-page app can read
     /// <c>error_description</c> and tell an expired token from a missing one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_ExposesTheChallengeHeaderByDefault()
     {
         var context = Context("GET", Allowed);
@@ -323,7 +323,7 @@ public class CorsFilterTests
     }
 
     /// <summary>An application that wants none of it can say so.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_ExposesNothingOnceTheListIsCleared()
     {
         var config = ConfigAllowing(Allowed);
@@ -346,7 +346,7 @@ public class CorsFilterTests
     /// reach whatever answers <c>OPTIONS</c>. The previous version answered 204 to every
     /// <c>OPTIONS</c>, so such a handler was unreachable.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_TreatsAnOptionsWithoutARequestMethodAsAnOrdinaryRequest()
     {
         var context = Context("OPTIONS", Allowed);
@@ -358,7 +358,7 @@ public class CorsFilterTests
     }
 
     /// <summary>A preflight is answered here and goes no further.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_AnswersAPreflightWithoutContinuing()
     {
         var context = Context("OPTIONS", Allowed, requestMethod: "GET");
@@ -370,7 +370,7 @@ public class CorsFilterTests
         Assert.False(context.Response.ShouldSerialize);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task Execute_AnswersAnAllowedPreflightWithTheCorsHeaders()
     {
         var context = Context("OPTIONS", Allowed, requestMethod: "GET");
@@ -387,7 +387,7 @@ public class CorsFilterTests
     /// A refused preflight is still a 204, and carries no CORS headers. Their absence is what tells
     /// the browser not to send the real request.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_AnswersAPreflightFromADeniedOriginWithNoCorsHeaders()
     {
         var context = Context("OPTIONS", Denied, requestMethod: "GET");
@@ -405,7 +405,7 @@ public class CorsFilterTests
     /// A header the target operation reads is allowed though nothing configured it. A contract that
     /// requires one on every call otherwise had to name it again before a browser could send it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_AllowsAHeaderTheOperationReads()
     {
         var handler = Substitute.For<IExecutionRequestHandler>();
@@ -434,7 +434,7 @@ public class CorsFilterTests
     }
 
     /// <summary>A header neither configured nor read by the operation still fails the preflight.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_RefusesAHeaderTheOperationDoesNotRead()
     {
         var handler = Substitute.For<IExecutionRequestHandler>();
@@ -465,7 +465,7 @@ public class CorsFilterTests
     /// The requested headers are echoed rather than the whole configured set, which is what the
     /// specification asks for and keeps the header from growing with the configuration.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_EchoesTheRequestedHeadersOnAnAllowedPreflight()
     {
         var context = Context(
@@ -487,7 +487,7 @@ public class CorsFilterTests
     /// Asking for a header that is not allowed fails the whole preflight. Echoing a subset would
     /// have the browser block the real request anyway, having been told the preflight succeeded.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_RefusesAPreflightAskingForAnUnallowedHeader()
     {
         var context = Context(
@@ -505,7 +505,7 @@ public class CorsFilterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task Execute_AllowsAnExplicitlyConfiguredRequestHeader()
     {
         var config = ConfigAllowing(Allowed);
@@ -533,7 +533,7 @@ public class CorsFilterTests
     /// The advertised verbs come from the routing table, not from configuration. A path with only a
     /// <c>GET</c> must not advertise <c>DELETE</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_AdvertisesTheVerbsTheRouteActuallyHas()
     {
         var context = Context("OPTIONS", Allowed, requestMethod: "GET");
@@ -553,7 +553,7 @@ public class CorsFilterTests
     /// A verb the path does not have is refused, rather than advertised because configuration
     /// listed it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_RefusesAPreflightForAVerbTheRouteDoesNotHave()
     {
         var context = Context("OPTIONS", Allowed, requestMethod: "DELETE");
@@ -573,7 +573,7 @@ public class CorsFilterTests
     /// A path no table recognises falls back to the configured list - "no route" is also what a
     /// request for static content looks like.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_FallsBackToTheConfiguredVerbsForAnUnroutedPath()
     {
         var context = Context("OPTIONS", Allowed, requestMethod: "GET");
@@ -590,7 +590,7 @@ public class CorsFilterTests
     }
 
     /// <summary>An application with no web routing at all still answers preflights.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_FallsBackToTheConfiguredVerbsWhenThereIsNoRouting()
     {
         var context = Context("OPTIONS", Allowed, requestMethod: "GET");
@@ -609,7 +609,7 @@ public class CorsFilterTests
     /// unavailable. The same case <c>WebExecutionHandlerService</c> merges <c>Allow</c> for on a
     /// 405.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_MergesTheVerbsFromEveryTableThatRecognisesThePath()
     {
         var context = Context("OPTIONS", Allowed, requestMethod: "POST");
@@ -638,7 +638,7 @@ public class CorsFilterTests
     /// A table that recognises the path but reports nothing allowed contributes nothing, rather
     /// than an empty entry in the advertised list.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_IgnoresATableThatNamesNoAllowedVerbs()
     {
         var context = Context("OPTIONS", Allowed, requestMethod: "GET");
@@ -665,7 +665,7 @@ public class CorsFilterTests
     /// A preflight naming no verb is malformed and is refused rather than answered with the
     /// configured list, which would advertise verbs nobody asked about.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_RefusesAPreflightThatNamesNoVerb()
     {
         var context = Context("OPTIONS", Allowed, requestMethod: "");
@@ -683,7 +683,7 @@ public class CorsFilterTests
     /// browser sends the header empty rather than omitting it in some cases, and treating that as a
     /// request for an unnamed header would fail every such preflight.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_TreatsABlankRequestHeadersListAsNone()
     {
         var context = Context("OPTIONS", Allowed, requestMethod: "GET", requestHeaders: "   ");
@@ -720,7 +720,7 @@ public class CorsFilterTests
 
     // ----------------------------------------------------------- credentials
 
-    [Fact]
+    [VerifyTest]
     public async Task Execute_EmitsAllowCredentialsWhenConfigured()
     {
         var config = ConfigAllowing(Allowed);
@@ -742,7 +742,7 @@ public class CorsFilterTests
     /// actual response has already decided not to send them, so omitting it here defeats the
     /// setting entirely.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_EmitsAllowCredentialsOnThePreflightAsWell()
     {
         var config = ConfigAllowing(Allowed);
@@ -763,7 +763,7 @@ public class CorsFilterTests
     /// Credentials and a wildcard origin are not a valid pair and browsers reject it, so the filter
     /// emits neither the wildcard nor the credentials header rather than an unusable combination.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_NeverPairsCredentialsWithAWildcardOrigin()
     {
         var config = new CorsConfiguration { AllowAnyOrigin = true, AllowCredentials = true };
@@ -781,7 +781,7 @@ public class CorsFilterTests
     }
 
     /// <summary>Any origin, without credentials, answers with the cacheable wildcard.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_AnswersAnyOriginWithAWildcard()
     {
         var config = new CorsConfiguration { AllowAnyOrigin = true };

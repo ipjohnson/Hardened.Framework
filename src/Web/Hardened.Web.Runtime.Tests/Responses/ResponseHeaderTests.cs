@@ -25,7 +25,7 @@ public class ResponseHeaderTests
     /// A 401 that carries no challenge tells a client it must authenticate without saying how, so
     /// the default is a challenge rather than no header.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Unauthorized_ChallengesEvenWhenNoneWasGiven()
     {
         var headers = HeadersOf(new Unauthorized());
@@ -37,7 +37,7 @@ public class ResponseHeaderTests
     /// Formatted by AuthorizationChallenge rather than here. The same challenge reaches the wire
     /// from a filter and from a thrown refusal, and only one formatter guarantees they agree.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Unauthorized_UsesTheChallengeItWasGiven()
     {
         var challenge = AuthorizationChallenge.InvalidToken(realm: "pets");
@@ -51,7 +51,7 @@ public class ResponseHeaderTests
 
     #region Retry-After
 
-    [Fact]
+    [VerifyTest]
     public void RateLimited_WritesRetryAfterInWholeSeconds()
     {
         var headers = HeadersOf(new RateLimited(TimeSpan.FromSeconds(30)));
@@ -64,7 +64,7 @@ public class ResponseHeaderTests
     /// produces a second refusal - which is the reason the rate limiter's own exception has always
     /// rounded this way, and why both now go through one function.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RateLimited_RoundsAPartialSecondUp()
     {
         var headers = HeadersOf(new RateLimited(TimeSpan.FromMilliseconds(1200)));
@@ -76,7 +76,7 @@ public class ResponseHeaderTests
     /// Never zero. <c>Retry-After: 0</c> reads as "immediately", which is certainly wrong when the
     /// whole reason for the header is that the caller must wait.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RateLimited_NeverWritesZero()
     {
         var headers = HeadersOf(new RateLimited(TimeSpan.Zero));
@@ -88,7 +88,7 @@ public class ResponseHeaderTests
     /// A rate limiter always knows when the window reopens; a service shedding load frequently does
     /// not, and a fabricated number would be a guess presented as a fact.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ServiceUnavailable_WritesNoRetryAfterWhenItHasNothingToSay()
     {
         var headers = HeadersOf(new ServiceUnavailable());
@@ -96,7 +96,7 @@ public class ResponseHeaderTests
         Assert.False(headers.ContainsKey("Retry-After"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ServiceUnavailable_WritesRetryAfterWhenItDoes()
     {
         var headers = HeadersOf(new ServiceUnavailable(TimeSpan.FromMinutes(2)));
@@ -108,7 +108,7 @@ public class ResponseHeaderTests
 
     #region Location
 
-    [Fact]
+    [VerifyTest]
     public void Created_WritesTheLocationOfWhatItMade()
     {
         var headers = HeadersOf(new Created<string>("value", "/todos/7"));
@@ -116,7 +116,7 @@ public class ResponseHeaderTests
         Assert.Equal("/todos/7", headers["Location"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Accepted_WritesLocationOnlyWhenThereIsSomewhereToWatch()
     {
         Assert.False(HeadersOf(new Accepted()).ContainsKey("Location"));
@@ -131,7 +131,7 @@ public class ResponseHeaderTests
     /// The contract the interface states: a retried or forked request producing the same response
     /// twice must not send the header twice.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ApplyHeaders_AssignsRatherThanAppends()
     {
         var headers = new Dictionary<string, StringValues>();
@@ -151,7 +151,7 @@ public class ResponseHeaderTests
     /// The reason ResponseException formats nothing of its own. If it decided any header here,
     /// that would be a second place one is written, and the two would drift.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ResponseException_ContributesTheSameHeadersAsTheResponse()
     {
         var response = new Unauthorized(Challenge: AuthorizationChallenge.InvalidToken());
@@ -165,7 +165,7 @@ public class ResponseHeaderTests
         Assert.Equal(returned, thrown);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ResponseException_AddsNothingForAResponseThatContributesNoHeaders()
     {
         var headers = new Dictionary<string, StringValues>();

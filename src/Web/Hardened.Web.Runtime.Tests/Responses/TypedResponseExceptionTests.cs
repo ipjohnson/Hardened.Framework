@@ -22,7 +22,7 @@ public class TypedResponseExceptionTests
     /// The point of it. A catch for one case does not catch another, which is what makes the type
     /// parameter worth having rather than decorative.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACatchForOneCaseDoesNotCatchAnother()
     {
         var caught = false;
@@ -48,7 +48,7 @@ public class TypedResponseExceptionTests
     /// Deriving from the non-generic form is what keeps a catch-all working, so an existing handler
     /// that catches ResponseException does not stop seeing these.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheBaseCatchStillCatchesIt()
     {
         try
@@ -65,7 +65,7 @@ public class TypedResponseExceptionTests
     /// And the pipeline's own path is unchanged: the converter matches the interface and reads the
     /// body off StatusCodeException.Value, both inherited.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ItIsStillAStatusCodeExceptionCarryingItsBody()
     {
         var response = new NotFound("todo", "No todo with id 7.");
@@ -81,7 +81,7 @@ public class TypedResponseExceptionTests
     /// The typed property and the base one are the same instance, so the two never disagree about
     /// what was thrown.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheTypedAndUntypedResponseAreTheSameInstance()
     {
         var response = new Conflict("clash");
@@ -95,7 +95,7 @@ public class TypedResponseExceptionTests
     /// Headers still come from the response, so a typed throw and a returned value produce the same
     /// bytes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void HeadersStillComeFromTheResponse()
     {
         var response = new Unauthorized(Challenge: AuthorizationChallenge.InvalidToken());
@@ -112,7 +112,7 @@ public class TypedResponseExceptionTests
     /// <summary>
     /// A bodyless case still carries no body, so a typed throw of a 204 does not start sending one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABodylessCaseStillCarriesNoBody()
     {
         Assert.Null(new ResponseException<NoContent>(new NoContent()).Value);
@@ -123,7 +123,7 @@ public class TypedResponseExceptionTests
     /// <summary>
     /// The type argument is inferred, so the case type is named once rather than twice.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AsExceptionInfersTheCaseType()
     {
         var exception = new NotFound("todo").AsException();
@@ -132,7 +132,7 @@ public class TypedResponseExceptionTests
         Assert.Equal(404, exception.StatusCode);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AsExceptionCarriesAMessageWhenGivenOne()
     {
         var exception = new Gone().AsException("The board was deleted in March.");
@@ -140,7 +140,7 @@ public class TypedResponseExceptionTests
         Assert.Equal("The board was deleted in March.", exception.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AsExceptionNamesTheStatusWhenGivenNoMessage()
     {
         Assert.Contains("410", new Gone().AsException().Message, StringComparison.Ordinal);

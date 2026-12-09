@@ -28,18 +28,18 @@ namespace Hardened.Web.Runtime.Tests.Handlers;
 /// </remarks>
 public class EncodedTokenTests
 {
-    [Theory]
-    [InlineData("/notices/a%2Fb/dismiss", "a/b")]
-    [InlineData("/notices/a%2fb/dismiss", "a/b")]
-    [InlineData("/notices/a%252Fb/dismiss", "a%2Fb")]
-    [InlineData("/notices/a%25b/dismiss", "a%b")]
-    [InlineData("/notices/a%2525b/dismiss", "a%25b")]
-    [InlineData("/notices/a%zz/dismiss", "a%zz")]
-    [InlineData("/notices/a%2Fb%zz/dismiss", "a/b%zz")]
-    [InlineData("/notices/a%2Fb%2/dismiss", "a/b%2")]
-    [InlineData("/notices/%FF%2F/dismiss", "%FF/")]
-    [InlineData("/notices/caf%C3%A9%2F/dismiss", "café/")]
-    [InlineData("/notices/a%20b/dismiss", "a b")]
+    [VerifyTest]
+    [Row("/notices/a%2Fb/dismiss", "a/b")]
+    [Row("/notices/a%2fb/dismiss", "a/b")]
+    [Row("/notices/a%252Fb/dismiss", "a%2Fb")]
+    [Row("/notices/a%25b/dismiss", "a%b")]
+    [Row("/notices/a%2525b/dismiss", "a%25b")]
+    [Row("/notices/a%zz/dismiss", "a%zz")]
+    [Row("/notices/a%2Fb%zz/dismiss", "a/b%zz")]
+    [Row("/notices/a%2Fb%2/dismiss", "a/b%2")]
+    [Row("/notices/%FF%2F/dismiss", "%FF/")]
+    [Row("/notices/caf%C3%A9%2F/dismiss", "café/")]
+    [Row("/notices/a%20b/dismiss", "a b")]
     public async Task ATokenIsTheClientsTextDecodedOnce(string sent, string expected)
     {
         var fixture = new Fixture();
@@ -50,7 +50,7 @@ public class EncodedTokenTests
         Assert.Equal(expected, fixture.Token("id"));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task EachTokenInARouteIsReadOnItsOwn()
     {
         var fixture = new Fixture();
@@ -61,7 +61,7 @@ public class EncodedTokenTests
         Assert.Equal("c%2Fd", fixture.Token("second"));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ATokenWithNoEscapeBesideOneThatHasIsLeftAsItWas()
     {
         var fixture = new Fixture();
@@ -76,10 +76,10 @@ public class EncodedTokenTests
     /// A catch-all keeps the value it binds today. The generated link writes one unescaped and
     /// static content reads the path by Kestrel's rule, so <c>%2F</c> stays as sent.
     /// </summary>
-    [Theory]
-    [InlineData("/files/a%2Fb/c", "a%2Fb/c")]
-    [InlineData("/files/a%252Fb", "a%2Fb")]
-    [InlineData("/files/a%25b", "a%b")]
+    [VerifyTest]
+    [Row("/files/a%2Fb/c", "a%2Fb/c")]
+    [Row("/files/a%252Fb", "a%2Fb")]
+    [Row("/files/a%25b", "a%b")]
     public async Task ACatchAllKeepsTheValueItBindsToday(string sent, string expected)
     {
         var fixture = new Fixture();
@@ -93,7 +93,7 @@ public class EncodedTokenTests
     /// <summary>
     /// A token before a catch-all is read from the target even though the catch-all is not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ATokenBeforeACatchAllIsStillRead()
     {
         var fixture = new Fixture();
@@ -104,9 +104,9 @@ public class EncodedTokenTests
         Assert.Equal("c%2Fd", fixture.Token("path"));
     }
 
-    [Theory]
-    [InlineData("/notices/a%2Fb/dismiss/", "a/b")]
-    [InlineData("/notices/a%252Fb/dismiss/", "a%2Fb")]
+    [VerifyTest]
+    [Row("/notices/a%2Fb/dismiss/", "a/b")]
+    [Row("/notices/a%252Fb/dismiss/", "a%2Fb")]
     public async Task ARouteReachedByTheTrailingSlashAlternativeIsReadToo(
         string sent,
         string expected
@@ -120,7 +120,7 @@ public class EncodedTokenTests
         Assert.Equal(expected, fixture.Token("id"));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ATransportThatKeepsNoTargetKeepsTodaysValue()
     {
         var fixture = new Fixture();
@@ -135,14 +135,14 @@ public class EncodedTokenTests
     /// server-wide <c>OPTIONS</c>, an absolute URL, dot segments the server removed, a path base,
     /// or a path a middleware rewrote. The value stays as the path gave it.
     /// </summary>
-    [Theory]
-    [InlineData("*")]
-    [InlineData("http://example.test/notices/a%2Fb/dismiss")]
-    [InlineData("/x/../notices/a%2Fb/dismiss")]
-    [InlineData("/notices/./a%2Fb/dismiss")]
-    [InlineData("/base/notices/a%2Fb/dismiss")]
-    [InlineData("/legacy/a%2Fb/dismiss")]
-    [InlineData("")]
+    [VerifyTest]
+    [Row("*")]
+    [Row("http://example.test/notices/a%2Fb/dismiss")]
+    [Row("/x/../notices/a%2Fb/dismiss")]
+    [Row("/notices/./a%2Fb/dismiss")]
+    [Row("/base/notices/a%2Fb/dismiss")]
+    [Row("/legacy/a%2Fb/dismiss")]
+    [Row("")]
     public async Task ATargetThatIsNotThePathKeepsTodaysValue(string target)
     {
         var fixture = new Fixture();
@@ -160,7 +160,7 @@ public class EncodedTokenTests
     /// A constraint sees the value before the final decode, so the second match can disagree with
     /// the first. The route was chosen by the path, and its value stays as the path gave it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ASecondMatchThatFindsNoRouteKeepsTodaysValue()
     {
         var fixture = new Fixture();
@@ -172,7 +172,7 @@ public class EncodedTokenTests
         Assert.Equal("a%2Fb", fixture.Token("code"));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ASecondMatchThatFindsAnotherRouteKeepsTodaysValue()
     {
         var fixture = new Fixture();
@@ -189,11 +189,11 @@ public class EncodedTokenTests
     /// A request whose values hold no percent sign never asks the transport, and dispatches the
     /// collection the match bound.
     /// </summary>
-    [Theory]
-    [InlineData("/notices/plain/dismiss")]
-    [InlineData("/notices/caf%C3%A9/dismiss")]
-    [InlineData("/notices/a%20b/dismiss")]
-    [InlineData("/static%25/dismiss")]
+    [VerifyTest]
+    [Row("/notices/plain/dismiss")]
+    [Row("/notices/caf%C3%A9/dismiss")]
+    [Row("/notices/a%20b/dismiss")]
+    [Row("/static%25/dismiss")]
     public async Task AValueWithNoPercentSignNeverAsksTheTransport(string sent)
     {
         var fixture = new Fixture();
@@ -205,7 +205,7 @@ public class EncodedTokenTests
         transport.DidNotReceiveWithAnyArgs().Get(default!);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ARouteWithNoTokensNeverAsksTheTransport()
     {
         var fixture = new Fixture();
@@ -282,7 +282,7 @@ public class EncodedTokenTests
                 Substitute.For<IKnownServices>(),
                 request,
                 new TestExecutionResponse(new MemoryStream()),
-                TestContext.Current.CancellationToken
+                VerificationGlue.Tests.TestContext.Current!.CancellationToken
             );
 
             var chain = Substitute.For<IExecutionChain>();

@@ -31,11 +31,11 @@ public class GenericResponseTests
     /// Every generic problem type, found by reflection rather than listed, so one added later is
     /// covered without anyone remembering.
     /// </summary>
-    public static TheoryData<Type> GenericProblemTypes
+    public static IEnumerable<Type> GenericProblemTypes
     {
         get
         {
-            var data = new TheoryData<Type>();
+            var data = new List<Type>();
 
             foreach (var type in typeof(NotFound<>).Assembly.GetExportedTypes())
             {
@@ -78,8 +78,8 @@ public class GenericResponseTests
     /// The whole point. Sending the wrapper would nest the caller's payload under a Body member and
     /// ship Type, Title and Status beside it - a shape they did not ask for and no client expects.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(GenericProblemTypes))]
+    [VerifyTest]
+    [RowSource(nameof(GenericProblemTypes), DeterministicReplay = true)]
     public void TheBodyIsThePayloadNotTheWrapper(Type openGeneric)
     {
         var response = (ICarriesResponseBody)Build(openGeneric);
@@ -93,8 +93,8 @@ public class GenericResponseTests
     /// Declared explicitly, so it is reachable through the interface and not through the record's
     /// own <c>Body</c> - which is what the generated cast in the dispatch goes through.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(GenericProblemTypes))]
+    [VerifyTest]
+    [RowSource(nameof(GenericProblemTypes), DeterministicReplay = true)]
     public void EveryGenericProblemCarriesItsBody(Type openGeneric)
     {
         Assert.True(
@@ -106,7 +106,7 @@ public class GenericResponseTests
     /// <summary>
     /// Created&lt;T&gt; had this noted as outstanding when it was written; it is the same case.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CreatedCarriesItsValueRatherThanItself()
     {
         ICarriesResponseBody created = new Created<ApiError>(new ApiError("e", "m"), "/things/1");
@@ -127,8 +127,8 @@ public class GenericResponseTests
     /// declaration that kept the wrong <c>ProblemTypes</c> constant would read correctly and
     /// describe the wrong problem - which a client matching on <c>type</c> acts on.
     /// </remarks>
-    [Theory]
-    [MemberData(nameof(GenericProblemTypes))]
+    [VerifyTest]
+    [RowSource(nameof(GenericProblemTypes), DeterministicReplay = true)]
     public void AGenericProblemAgreesWithItsNonGenericFormOnKind(Type openGeneric)
     {
         var plain = openGeneric.Assembly.GetType(
@@ -154,8 +154,8 @@ public class GenericResponseTests
         }
     }
 
-    [Theory]
-    [MemberData(nameof(GenericProblemTypes))]
+    [VerifyTest]
+    [RowSource(nameof(GenericProblemTypes), DeterministicReplay = true)]
     public void TheAttributeAgreesWithTheStatusProperty(Type openGeneric)
     {
         var declared = openGeneric.GetCustomAttribute<HttpStatusAttribute>()!.StatusCode;
@@ -163,8 +163,8 @@ public class GenericResponseTests
         Assert.Equal(declared, ((IHttpStatusResponse)Build(openGeneric)).Status);
     }
 
-    [Theory]
-    [MemberData(nameof(GenericProblemTypes))]
+    [VerifyTest]
+    [RowSource(nameof(GenericProblemTypes), DeterministicReplay = true)]
     public void EveryGenericProblemIsSealed(Type openGeneric)
     {
         Assert.True(openGeneric.IsSealed, openGeneric.Name + " must be sealed.");
@@ -174,7 +174,7 @@ public class GenericResponseTests
 
     #region headers still come from the response
 
-    [Fact]
+    [VerifyTest]
     public void TheGenericRateLimitedStillWritesRetryAfter()
     {
         var headers = new Dictionary<string, StringValues>();
@@ -186,7 +186,7 @@ public class GenericResponseTests
         Assert.Equal("30", headers["Retry-After"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheGenericUnauthorizedStillChallenges()
     {
         var headers = new Dictionary<string, StringValues>();
@@ -196,7 +196,7 @@ public class GenericResponseTests
         Assert.Equal("Bearer", headers[AuthorizationChallenge.HeaderName]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheGenericServiceUnavailableWritesNoRetryAfterWithoutOne()
     {
         var headers = new Dictionary<string, StringValues>();
@@ -214,7 +214,7 @@ public class GenericResponseTests
     /// Two statuses sharing one payload type, which is the shape this exists for.
     /// <c>Response&lt;Todo, ApiError, ApiError&gt;</c> is CS0457; these are distinct closed types.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoStatusesCanShareOnePayloadType()
     {
         Response<string, NotFound<ApiError>, Conflict<ApiError>> notFound = new NotFound<ApiError>(
@@ -233,7 +233,7 @@ public class GenericResponseTests
     /// And it can be thrown, keeping its type - the generic exception composes with the generic
     /// response because both are ordinary types.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AGenericProblemCanBeThrownWithItsTypeIntact()
     {
         var response = new NotFound<ApiError>(new ApiError("nf", "no such todo"));

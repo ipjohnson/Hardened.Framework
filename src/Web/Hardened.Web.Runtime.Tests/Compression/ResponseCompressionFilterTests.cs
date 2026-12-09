@@ -175,7 +175,7 @@ public class ResponseCompressionFilterTests
 
     // ---------------------------------------------------------------- negotiation
 
-    [Fact]
+    [VerifyTest]
     public async Task ABrowserHeaderGetsGzip()
     {
         var context = Context(Browser);
@@ -187,7 +187,7 @@ public class ResponseCompressionFilterTests
         Assert.Equal(Json, Decode(Transport(context), KnownEncoding.GZip));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task BrotliIsChosenWhenFavouredAndAccepted()
     {
         var context = Context(Browser);
@@ -198,7 +198,7 @@ public class ResponseCompressionFilterTests
         Assert.Equal(Json, Decode(Transport(context), KnownEncoding.Br));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task GzipIsChosenWhenFavouredAheadOfAConfiguredBrotli()
     {
         var context = Context(Browser);
@@ -216,7 +216,7 @@ public class ResponseCompressionFilterTests
         Assert.Equal("gzip", Encoding_(context));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AFavouredCodingTheClientDoesNotAcceptFallsBackToTheOrder()
     {
         var context = Context("gzip");
@@ -230,7 +230,7 @@ public class ResponseCompressionFilterTests
     /// An operation reorders the codings the application offers; it cannot re-enable one the
     /// application turned off.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFavouredCodingTheConfigurationDoesNotOfferIsNotUsed()
     {
         var context = Context(Browser);
@@ -245,7 +245,7 @@ public class ResponseCompressionFilterTests
         Assert.Equal("gzip", Encoding_(context));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheConfiguredOrderDecidesWhenNothingIsFavoured()
     {
         var context = Context(Browser);
@@ -264,11 +264,11 @@ public class ResponseCompressionFilterTests
     /// it gets a different body. A shared cache that stored this answer without being told so
     /// would treat the resource as the same for every coding.
     /// </summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("identity")]
-    [InlineData("deflate, zstd")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("")]
+    [Row("identity")]
+    [Row("deflate, zstd")]
     public async Task AClientAcceptingNothingOfferedIsServedIdentity(string? acceptEncoding)
     {
         var context = Context(acceptEncoding);
@@ -284,9 +284,9 @@ public class ResponseCompressionFilterTests
     /// A response the filter would not compress for any request is the same bytes whatever the
     /// request accepts, so it does not vary.
     /// </summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData(Browser)]
+    [VerifyTest]
+    [Row(null)]
+    [Row(Browser)]
     public async Task AResponseTheFilterWouldNeverCompressDoesNotVary(string? acceptEncoding)
     {
         var context = Context(acceptEncoding);
@@ -297,7 +297,7 @@ public class ResponseCompressionFilterTests
         Assert.False(context.Response.Headers.ContainsKey(KnownHeaders.Vary));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AResponseAPredicateDeclinesDoesNotVary()
     {
         var context = Context(acceptEncoding: null);
@@ -310,7 +310,7 @@ public class ResponseCompressionFilterTests
     /// <summary>
     /// API Gateway delivers header names lowercased.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheAcceptHeaderIsReadWhateverItsCase()
     {
         var headers = new Dictionary<string, StringValues> { ["accept-encoding"] = "gzip" };
@@ -340,7 +340,7 @@ public class ResponseCompressionFilterTests
 
     // ---------------------------------------------------------------- headers
 
-    [Fact]
+    [VerifyTest]
     public async Task ACompressedResponseVariesOnAcceptEncoding()
     {
         var context = Context();
@@ -354,9 +354,9 @@ public class ResponseCompressionFilterTests
     /// The CORS filter runs first and says <c>Origin</c>. Assigning here would erase that, which
     /// is the one thing a shared cache must not be allowed to forget.
     /// </summary>
-    [Theory]
-    [InlineData(Browser)]
-    [InlineData(null)]
+    [VerifyTest]
+    [Row(Browser)]
+    [Row(null)]
     public async Task VaryIsMergedWithWhatWasAlreadyThere(string? acceptEncoding)
     {
         var context = Context(acceptEncoding);
@@ -371,7 +371,7 @@ public class ResponseCompressionFilterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnAnnouncedContentLengthIsDropped()
     {
         var context = Context();
@@ -394,9 +394,9 @@ public class ResponseCompressionFilterTests
     /// A strong validator names one exact byte sequence, and a compressed body is a different one.
     /// Weakened rather than dropped, so a conditional request can still be answered.
     /// </summary>
-    [Theory]
-    [InlineData("\"abc\"", "W/\"abc\"")]
-    [InlineData("W/\"abc\"", "W/\"abc\"")]
+    [VerifyTest]
+    [Row("\"abc\"", "W/\"abc\"")]
+    [Row("W/\"abc\"", "W/\"abc\"")]
     public async Task AStrongETagBecomesWeakOnACompressedResponse(string before, string after)
     {
         var context = Context();
@@ -415,7 +415,7 @@ public class ResponseCompressionFilterTests
         Assert.Equal(after, context.Response.Headers[KnownHeaders.ETag].ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnETagIsLeftAloneOnAnIdentityResponse()
     {
         var context = Context(acceptEncoding: null);
@@ -434,7 +434,7 @@ public class ResponseCompressionFilterTests
         Assert.Equal("\"abc\"", context.Response.Headers[KnownHeaders.ETag].ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ACompressedResponseIsMarkedBinaryForTheLambdaHttpHost()
     {
         var compressed = Context();
@@ -451,7 +451,7 @@ public class ResponseCompressionFilterTests
     /// How the OpenAPI document and a precompressed static file are left alone without knowing
     /// about the filter: they set the header before they write.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AResponseAlreadyCarryingAContentEncodingIsPassedThrough()
     {
         var context = Context();
@@ -474,10 +474,10 @@ public class ResponseCompressionFilterTests
         Assert.False(context.Response.Headers.ContainsKey(KnownHeaders.Vary));
     }
 
-    [Theory]
-    [InlineData(204)]
-    [InlineData(206)]
-    [InlineData(304)]
+    [VerifyTest]
+    [Row(204)]
+    [Row(206)]
+    [Row(304)]
     public async Task AStatusWithNoBodyOrAByteRangeIsPassedThrough(int status)
     {
         var context = Context();
@@ -489,7 +489,7 @@ public class ResponseCompressionFilterTests
         Assert.False(context.Response.Headers.ContainsKey(KnownHeaders.Vary));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnErrorResponseIsCompressedLikeAnyOther()
     {
         var context = Context();
@@ -503,7 +503,7 @@ public class ResponseCompressionFilterTests
     /// Nothing written is nothing to compress: no encoder is opened and no header written, so an
     /// empty 200 does not go out labelled as a gzip member of zero bytes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AResponseThatWritesNothingCarriesNoCoding()
     {
         var context = Context();
@@ -527,7 +527,7 @@ public class ResponseCompressionFilterTests
     /// A flush before any write decides nothing, so the write that follows still gets the
     /// decision it would have had.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFlushBeforeTheFirstWriteLeavesTheDecisionOpen()
     {
         var context = Context();
@@ -549,10 +549,10 @@ public class ResponseCompressionFilterTests
 
     // ---------------------------------------------------------------- the rule
 
-    [Theory]
-    [InlineData("application/octet-stream")]
-    [InlineData("image/png")]
-    [InlineData("text/event-stream")]
+    [VerifyTest]
+    [Row("application/octet-stream")]
+    [Row("image/png")]
+    [Row("text/event-stream")]
     public async Task AMediaTypeOutsideTheListIsPassedThrough(string contentType)
     {
         var context = Context();
@@ -563,7 +563,7 @@ public class ResponseCompressionFilterTests
         Assert.Equal(Json, Encoding.UTF8.GetString(Transport(context)));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task APredicateIsConsultedWithTheHandlersValue()
     {
         var context = Context();
@@ -581,7 +581,7 @@ public class ResponseCompressionFilterTests
     /// A predicate replaces the media-type rule for its operation, so it can opt in a type the
     /// default list leaves out.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task APredicateCanOptInATypeTheListLeavesOut()
     {
         var context = Context();
@@ -599,7 +599,7 @@ public class ResponseCompressionFilterTests
     /// A hit replayed from the cache carries no handler value, so there is nothing to show a
     /// predicate and the default rule applies instead.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task APredicateIsSkippedWhenTheResponseCarriesNoValue()
     {
         var context = Context();
@@ -617,7 +617,7 @@ public class ResponseCompressionFilterTests
     /// What the API Gateway host reads to decide whether the response has started, and what the
     /// testing response reads for the same purpose: bytes accepted, not bytes emitted.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheBodyReportsItsPositionAsBytesAccepted()
     {
         var context = Context();
@@ -641,7 +641,7 @@ public class ResponseCompressionFilterTests
     /// The synchronous members, which a view engine or a raw writer may use. They reach the same
     /// encoder as the asynchronous ones, and the wrapper is write-only.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheSynchronousWritesReachTheSameEncoder()
     {
         var context = Context();
@@ -681,7 +681,7 @@ public class ResponseCompressionFilterTests
         Assert.Equal(Json, Decode(Transport(context), KnownEncoding.GZip));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheTransportIsRestoredAfterTheChain()
     {
         var context = Context();
@@ -696,7 +696,7 @@ public class ResponseCompressionFilterTests
     /// A class-level and a method-level declaration both install a filter. The inner one finds the
     /// body already wrapped and stands down, so the bytes are compressed once.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ADoubleRegistrationWrapsOnce()
     {
         var context = Context();
@@ -759,7 +759,7 @@ public class ResponseCompressionFilterTests
     /// identity bytes and the coding header the wrapper wrote while the buffer was copied out is
     /// not part of the entry.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheStoredEntryHoldsIdentityBytesAndNoCodingHeader()
     {
         var (services, store) = Caching();
@@ -775,7 +775,7 @@ public class ResponseCompressionFilterTests
         Assert.Equal(Json, Decode(Transport(context), KnownEncoding.GZip));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AHitIsCompressedOnTheWayOut()
     {
         var (services, _) = Caching();
@@ -803,7 +803,7 @@ public class ResponseCompressionFilterTests
     /// The entry was taken before a compressed miss was encoded, so the plain hit carries the
     /// entry's strong tag. It still varies on <c>Accept-Encoding</c>, like the plain miss would.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHitToAClientAcceptingNothingIsServedPlain()
     {
         var (services, _) = Caching();
@@ -824,7 +824,7 @@ public class ResponseCompressionFilterTests
     /// The miss was decided by the predicate. The hit has no handler value, so it is decided by
     /// the media-type rule - which is the documented behaviour, not an accident.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task APredicateIsNotConsultedOnAHit()
     {
         var (services, _) = Caching();
@@ -935,8 +935,10 @@ public class ResponseCompressionFilterTests
     /// every item, a flush on the wrapper is a sync flush on the encoder, and so the stream is one
     /// gzip member whose first item a reader has before the second is produced.
     /// </summary>
-    [Fact]
-    public async Task AnNdjsonStreamIsOneMemberDeliveredItemByItem()
+    [VerifyTest]
+    public async Task AnNdjsonStreamIsOneMemberDeliveredItemByItem(
+        CancellationToken cancellationToken
+    )
     {
         var transport = new FlushRecordingStream();
         var context = StreamingContext(transport);
@@ -954,10 +956,7 @@ public class ResponseCompressionFilterTests
             Streaming()
         );
 
-        await transport.FirstFlush.Task.WaitAsync(
-            TimeSpan.FromSeconds(10),
-            TestContext.Current.CancellationToken
-        );
+        await transport.FirstFlush.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
 
         var afterFirst = transport.ToArray();
 
@@ -995,7 +994,7 @@ public class ResponseCompressionFilterTests
         return count;
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnEventStreamIsPassedThrough()
     {
         var transport = new FlushRecordingStream();

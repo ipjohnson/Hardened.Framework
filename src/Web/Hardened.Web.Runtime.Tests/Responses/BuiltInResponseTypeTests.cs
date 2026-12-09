@@ -23,7 +23,7 @@ public class BuiltInResponseTypeTests
     /// Every built-in response type, found by reflection rather than listed, so a type added later
     /// is covered by these without anyone remembering to add it.
     /// </summary>
-    public static TheoryData<Type> BuiltInResponseTypes => Carrying(typeof(IHttpStatusResponse));
+    public static IEnumerable<Type> BuiltInResponseTypes => Carrying(typeof(IHttpStatusResponse));
 
     /// <summary>
     /// Every status marker, which carries the same attribute and answers a different question.
@@ -33,15 +33,15 @@ public class BuiltInResponseTypeTests
     /// not a response and never reaches the wire, so the response invariants below do not apply to
     /// it and its own two do.
     /// </remarks>
-    public static TheoryData<Type> StatusMarkers => Carrying(typeof(IStatusCode));
+    public static IEnumerable<Type> StatusMarkers => Carrying(typeof(IStatusCode));
 
     /// <remarks>
     /// The contract is a <c>Type</c> rather than a type argument: <c>IStatusCode</c> declares a
     /// <c>static abstract</c> member, and an interface that does cannot be one (CS8920).
     /// </remarks>
-    private static TheoryData<Type> Carrying(Type contract)
+    private static IEnumerable<Type> Carrying(Type contract)
     {
-        var data = new TheoryData<Type>();
+        var data = new List<Type>();
 
         foreach (var type in typeof(NotFound).Assembly.GetExportedTypes())
         {
@@ -65,7 +65,7 @@ public class BuiltInResponseTypeTests
     /// true: a third kind of <c>[HttpStatus]</c> type would otherwise be covered by neither and
     /// silently untested.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void EveryTypeCarryingTheAttributeIsAResponseOrAMarker()
     {
         foreach (var type in typeof(NotFound).Assembly.GetExportedTypes())
@@ -85,8 +85,8 @@ public class BuiltInResponseTypeTests
 
     #region status agreement
 
-    [Theory]
-    [MemberData(nameof(BuiltInResponseTypes))]
+    [VerifyTest]
+    [RowSource(nameof(BuiltInResponseTypes), DeterministicReplay = true)]
     public void HttpStatusAttribute_AgreesWithTheStatusProperty(Type type)
     {
         var declared = type.GetCustomAttribute<HttpStatusAttribute>()!.StatusCode;
@@ -100,15 +100,15 @@ public class BuiltInResponseTypeTests
     /// arm accepts the value, so which runs depends on emit order. Sealing is what removes the
     /// question, and it only works if it is true of all of them.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(BuiltInResponseTypes))]
+    [VerifyTest]
+    [RowSource(nameof(BuiltInResponseTypes), DeterministicReplay = true)]
     public void BuiltInResponseType_IsSealed(Type type)
     {
         Assert.True(type.IsSealed, type.Name + " must be sealed.");
     }
 
-    [Theory]
-    [MemberData(nameof(BuiltInResponseTypes))]
+    [VerifyTest]
+    [RowSource(nameof(BuiltInResponseTypes), DeterministicReplay = true)]
     public void BuiltInResponseType_DeclaresItselfAsAStatusResponse(Type type)
     {
         Assert.True(
@@ -131,8 +131,8 @@ public class BuiltInResponseTypeTests
     /// agreement test above already covers it, and asserting it twice would only prove the record
     /// still says what it says.
     /// </remarks>
-    [Theory]
-    [MemberData(nameof(BuiltInResponseTypes))]
+    [VerifyTest]
+    [RowSource(nameof(BuiltInResponseTypes), DeterministicReplay = true)]
     public void BuiltInResponseType_DeclaresItsStatusOnTheType(Type type)
     {
         Assert.True(
@@ -162,8 +162,8 @@ public class BuiltInResponseTypeTests
     /// - and each one has to be reachable that way. A new one that forgot <c>IResponseExpectation</c>
     /// would compile, ship, and only be found by whoever first tried to assert on it.
     /// </remarks>
-    [Theory]
-    [MemberData(nameof(BuiltInResponseTypes))]
+    [VerifyTest]
+    [RowSource(nameof(BuiltInResponseTypes), DeterministicReplay = true)]
     public void AGenericResponseType_CanBeReadBackFromAResponse(Type type)
     {
         if (!type.IsGenericTypeDefinition)
@@ -191,7 +191,7 @@ public class BuiltInResponseTypeTests
     /// inventing those values on the way back, so naming one in a test is a compile error that
     /// points at the generic form instead.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AResponseStatingWhatTheWireDoesNotCarry_IsNotAnExpectation()
     {
         Assert.All(
@@ -219,8 +219,8 @@ public class BuiltInResponseTypeTests
     /// <c>TCode.Status</c> without reflecting. On a one-line struct the drift risk is small, and
     /// this is what makes it zero.
     /// </remarks>
-    [Theory]
-    [MemberData(nameof(StatusMarkers))]
+    [VerifyTest]
+    [RowSource(nameof(StatusMarkers), DeterministicReplay = true)]
     public void StatusMarker_AttributeAgreesWithTheStaticProperty(Type type)
     {
         var declared = type.GetCustomAttribute<HttpStatusAttribute>()!.StatusCode;
@@ -238,8 +238,8 @@ public class BuiltInResponseTypeTests
     /// A marker is a type argument and nothing else, so it is a struct - which is what makes
     /// <c>TCode.Status</c> devirtualize at compile time and keeps the escape hatch AOT-safe.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(StatusMarkers))]
+    [VerifyTest]
+    [RowSource(nameof(StatusMarkers), DeterministicReplay = true)]
     public void StatusMarker_IsAValueType(Type type)
     {
         Assert.True(type.IsValueType, type.Name + " must be a struct.");
@@ -250,14 +250,14 @@ public class BuiltInResponseTypeTests
     /// generic over a marker. Two statuses are two closed types, which is the only property CS0457
     /// cares about.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Status_TakesItsStatusFromTheMarker()
     {
         Assert.Equal(418, Read(new Status<Http.ImATeapot, string>("body")));
         Assert.Equal(423, Read(new Status<Http.Locked>()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Status_CarriesItsBodyRatherThanItself()
     {
         Assert.Equal(
@@ -266,7 +266,7 @@ public class BuiltInResponseTypeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Status_WithNoBodySerializesNothing()
     {
         Assert.False(HasBody(new Status<Http.Locked>()));
@@ -279,7 +279,7 @@ public class BuiltInResponseTypeTests
 
     #region statuses
 
-    [Fact]
+    [VerifyTest]
     public void Statuses_AreTheOnesTheTypesAreNamedFor()
     {
         Assert.Equal(401, new Unauthorized().Status);
@@ -305,7 +305,7 @@ public class BuiltInResponseTypeTests
     /// a user's own response type say nothing and still mean "has a body", which is the answer for
     /// almost all of them.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void HasBody_IsFalseOnlyForTheBodylessStatuses()
     {
         Assert.False(HasBody(new NoContent()));
@@ -326,7 +326,7 @@ public class BuiltInResponseTypeTests
     /// RFC 9457 makes <c>type</c> the identity of a problem kind, and a client matching on it is
     /// making a branch decision. Two problems sharing a URI would silently merge those branches.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ProblemTypes_AreDistinctFromEachOther()
     {
         var uris = new[]
@@ -344,7 +344,7 @@ public class BuiltInResponseTypeTests
         Assert.Equal(uris.Length, uris.Distinct().Count());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ProblemTypes_AreAllUnderTheOnePrefix()
     {
         Assert.All(

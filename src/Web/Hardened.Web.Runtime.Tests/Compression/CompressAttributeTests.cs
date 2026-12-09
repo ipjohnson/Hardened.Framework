@@ -30,7 +30,7 @@ public class CompressAttributeTests
         public bool ShouldCompress(object value, IExecutionContext context) => true;
     }
 
-    [Fact]
+    [VerifyTest]
     public void ThePlainFormInstallsOneFilterOutsideTheResponseCache()
     {
         var info = Assert.Single(new CompressAttribute().GetFilters(Handler()));
@@ -42,7 +42,7 @@ public class CompressAttributeTests
     /// <summary>
     /// One instance per handler, shared by every request, the way the cache filter is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheFilterIsBuiltOncePerHandler()
     {
         var info = Assert.Single(new CompressAttribute().GetFilters(Handler()));
@@ -50,7 +50,7 @@ public class CompressAttributeTests
         Assert.Same(info.FilterFunc(null!), info.FilterFunc(null!));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheGenericFormHandsTheArgumentsToThePredicate()
     {
         var info = Assert.Single(new CompressAttribute<OneInteger>(50).GetFilters(Handler()));
@@ -62,7 +62,7 @@ public class CompressAttributeTests
     /// The build cannot check that the arguments match what the predicate expects, so the factory
     /// does, as the chain is built, naming the handler.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APredicateRefusingItsArgumentsFailsNamingTheHandler()
     {
         var attribute = new CompressAttribute<OneInteger>("fifty");
@@ -76,7 +76,7 @@ public class CompressAttributeTests
         Assert.Contains("one integer", exception.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void FavorIsCarriedByBothForms()
     {
         Assert.Equal(
@@ -89,7 +89,7 @@ public class CompressAttributeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerDeclaresCompressionInEitherForm()
     {
         Assert.True(CompressAttribute.Declares(Handler(new CompressAttribute())));
@@ -104,7 +104,7 @@ public class CompressAttributeTests
     /// The module installs the default as a provider that yields nothing for a handler carrying
     /// its own declaration, so explicit beats convention without the registration saying so.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheModuleDefaultStandsDownForAHandlerThatDeclaresItsOwn()
     {
         var services = new ServiceCollection();
@@ -124,7 +124,7 @@ public class CompressAttributeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryInstallOfTheModuleIsTheSameInstall()
     {
         Assert.Equal(new ResponseCompression(), new ResponseCompression());

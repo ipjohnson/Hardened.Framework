@@ -17,7 +17,7 @@ namespace Hardened.Web.Runtime.Tests.Routing;
 /// </remarks>
 public class RuntimeRouteTableTests
 {
-    [Fact]
+    [VerifyTest]
     public void LiteralPathMatches()
     {
         var table = Table(("/orders", "GET"));
@@ -27,7 +27,7 @@ public class RuntimeRouteTableTests
         Assert.Null(table.Matched("/orders/1", "GET"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void RootMatches()
     {
         var table = Table(("/", "GET"));
@@ -35,7 +35,7 @@ public class RuntimeRouteTableTests
         Assert.Equal("GET /", Named(table.Matched("/", "GET")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TokenBindsByName()
     {
         var table = Table(("/orders/{id}", "GET"));
@@ -44,7 +44,7 @@ public class RuntimeRouteTableTests
         Assert.Equal("42", table.Tokens("/orders/42", "GET").Get("id").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void SeveralTokensBindInOrder()
     {
         var table = Table(("/users/{userId}/posts/{postId}", "GET"));
@@ -58,7 +58,7 @@ public class RuntimeRouteTableTests
     /// The whole reason a generated handler can be served at a path it was not compiled with: the
     /// binder reads the token called <c>id</c> rather than token 0.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TokenNamesComeFromTheRouteThatMatched()
     {
         var table = Table(("/a/{id}", "GET"), ("/b/{code}", "GET"));
@@ -68,7 +68,7 @@ public class RuntimeRouteTableTests
         Assert.Equal("2", table.Tokens("/b/2", "GET").Get("code").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void LiteralBeatsToken()
     {
         var table = Table(("/orders/latest", "GET"), ("/orders/{id}", "GET"));
@@ -82,7 +82,7 @@ public class RuntimeRouteTableTests
     /// alternative at the same position - which is what makes <c>{id:int}</c> a 404 rather than a
     /// 400.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ConstraintSelectsBetweenAlternatives()
     {
         var table = Table(("/items/{id:int}", "GET"), ("/items/{name:slug}", "GET"));
@@ -92,7 +92,7 @@ public class RuntimeRouteTableTests
         Assert.Null(table.Matched("/items/Not_A_Slug", "GET"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ConstrainedTokenIsTriedBeforeAnUnconstrainedOne()
     {
         var table = Table(("/items/{anything}", "GET"), ("/items/{id:int}", "GET"));
@@ -101,7 +101,7 @@ public class RuntimeRouteTableTests
         Assert.Equal("GET /items/{anything}", Named(table.Matched("/items/seven", "GET")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ConstraintArgumentsAreRead()
     {
         var table = Table(("/pages/{page:int:min(1)}", "GET"));
@@ -110,7 +110,7 @@ public class RuntimeRouteTableTests
         Assert.Null(table.Matched("/pages/0", "GET"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void BacktracksPastAConstraintToAnotherBranch()
     {
         var table = Table(("/{id:int}/detail", "GET"), ("/{slug}/summary", "GET"));
@@ -119,7 +119,7 @@ public class RuntimeRouteTableTests
         Assert.Equal("GET /{slug}/summary", Named(table.Matched("/7/summary", "GET")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void MethodNotAllowedCarriesTheVerbsThePathAnswers()
     {
         var table = Table(("/orders", "GET"), ("/orders", "POST"));
@@ -135,7 +135,7 @@ public class RuntimeRouteTableTests
     /// <c>WebExecutionHandlerService</c> drops the body on the way out, which is what makes the
     /// headers the same as the GET's.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void HeadReachesGet()
     {
         var table = Table(("/orders", "GET"));
@@ -143,7 +143,7 @@ public class RuntimeRouteTableTests
         Assert.Equal("GET /orders", Named(table.Matched("/orders", "HEAD")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void HeadReachesTheSameHandlerInstanceAsGet()
     {
         var table = Table(("/orders", "GET"));
@@ -154,7 +154,7 @@ public class RuntimeRouteTableTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnExplicitHeadWins()
     {
         var table = Table(("/orders", "GET"), ("/orders", "HEAD"));
@@ -162,7 +162,7 @@ public class RuntimeRouteTableTests
         Assert.Equal("HEAD /orders", Named(table.Matched("/orders", "HEAD")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void MethodsAreComparedOrdinally()
     {
         var table = Table(("/orders", "GET"));
@@ -170,7 +170,7 @@ public class RuntimeRouteTableTests
         Assert.Null(table.Matched("/orders", "get")!.Handler);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CatchAllTakesTheRestOfThePath()
     {
         var table = Table(("/assets/{*path}", "GET"));
@@ -187,7 +187,7 @@ public class RuntimeRouteTableTests
     /// the path, and <c>/assets/</c> has no rest. It used to bind the token to "" and answer 400
     /// about a URL that addresses no endpoint at all.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ATokenNamesAtLeastOneCharacter()
     {
         Assert.Null(Table(("/assets/{*path}", "GET")).Matched("/assets/", "GET"));
@@ -199,7 +199,7 @@ public class RuntimeRouteTableTests
     /// is not a match, and the walk has to say so rather than answer from a node with no route on
     /// it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ASegmentThatOnlyLeadsSomewhereIsNotAMatch()
     {
         var table = Table(("/orders/lines", "GET"));
@@ -207,13 +207,13 @@ public class RuntimeRouteTableTests
         Assert.Null(table.Matched("/orders", "GET"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ATokenDoesNotCrossASeparator()
     {
         Assert.Null(Table(("/orders/{id}", "GET")).Matched("/orders/1/lines", "GET"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ALiteralRouteBeatsACatchAll()
     {
         var table = Table(("/assets/{*path}", "GET"), ("/assets/logo.svg", "GET"));
@@ -227,7 +227,7 @@ public class RuntimeRouteTableTests
     /// is <c>TrailingSlash</c>, which <c>WebExecutionHandlerService</c> applies above every provider
     /// - so it applies to a registered route without this knowing about it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ATrailingSlashIsADifferentPath()
     {
         var table = Table(("/orders", "GET"));
@@ -235,7 +235,7 @@ public class RuntimeRouteTableTests
         Assert.Null(table.Matched("/orders/", "GET"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void CaseSensitiveByDefault()
     {
         var table = Table(("/Orders", "GET"));
@@ -244,7 +244,7 @@ public class RuntimeRouteTableTests
         Assert.Equal("GET /Orders", Named(table.Matched("/Orders", "GET")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void CaseInsensitiveWhenTheEntryPointSaysSo()
     {
         var table = Table(true, ("/Orders/{id}", "GET"));
@@ -253,13 +253,13 @@ public class RuntimeRouteTableTests
         Assert.Equal("7", table.Tokens("/ORDERS/7", "GET").Get("id").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyTableMatchesNothing()
     {
         Assert.Null(RuntimeRouteTable.Empty.Matched("/orders", "GET"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void APathThatIsNotAPathMatchesNothing()
     {
         var table = Table(("/orders", "GET"));
@@ -268,7 +268,7 @@ public class RuntimeRouteTableTests
         Assert.Null(table.Matched("", "GET"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ManyLiteralPathsShareTheOneProbe()
     {
         var routes = new (string, string)[50];
@@ -285,7 +285,7 @@ public class RuntimeRouteTableTests
         Assert.Null(table.Matched("/tenant-50/orders", "GET"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheHandlerIsBuiltOnceAndOnlyWhenTheRouteIsReached()
     {
         var built = 0;
@@ -320,7 +320,7 @@ public class RuntimeRouteTableTests
     /// <c>ExecutionRequestHandlerInfo.WithPath</c> exists for. Without it a handler registered at
     /// three paths would report one of them to every filter, every convention and every log line.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheHandlerIsToldWhatPathItIsServedAt()
     {
         var builder = new RuntimeRouteTableBuilder();
@@ -337,23 +337,23 @@ public class RuntimeRouteTableTests
 
     // ---- registration failures ----------------------------------------------
 
-    [Theory]
-    [InlineData("orders", "start with '/'")]
-    [InlineData("", "cannot be empty")]
-    [InlineData("/v{major}/orders", "shares a segment")]
-    [InlineData("/orders/{}", "no name")]
-    [InlineData("/orders/{id?}", "optional")]
-    [InlineData("/orders/{id=5}", "default")]
-    [InlineData("/orders/{id", "shares a segment")]
-    [InlineData("/{id}/orders/{id}", "more than once")]
-    [InlineData("/{*rest}/orders", "catch-all")]
-    [InlineData("/orders//lines", "empty segment")]
-    [InlineData("/orders/{id:isbn}", "nothing declares a route constraint")]
-    [InlineData("/orders/{id:int(3)}", "takes no arguments")]
-    [InlineData("/orders/{id:range(3)}", "does not take 1")]
-    [InlineData("/orders/{id:min(x)}", "whole numbers")]
-    [InlineData("/orders/{a{b}", "nested brace")]
-    [InlineData("/orders/{id:}", "empty constraint")]
+    [VerifyTest]
+    [Row("orders", "start with '/'")]
+    [Row("", "cannot be empty")]
+    [Row("/v{major}/orders", "shares a segment")]
+    [Row("/orders/{}", "no name")]
+    [Row("/orders/{id?}", "optional")]
+    [Row("/orders/{id=5}", "default")]
+    [Row("/orders/{id", "shares a segment")]
+    [Row("/{id}/orders/{id}", "more than once")]
+    [Row("/{*rest}/orders", "catch-all")]
+    [Row("/orders//lines", "empty segment")]
+    [Row("/orders/{id:isbn}", "nothing declares a route constraint")]
+    [Row("/orders/{id:int(3)}", "takes no arguments")]
+    [Row("/orders/{id:range(3)}", "does not take 1")]
+    [Row("/orders/{id:min(x)}", "whole numbers")]
+    [Row("/orders/{a{b}", "nested brace")]
+    [Row("/orders/{id:}", "empty constraint")]
     public void ATemplateThatIsNotARouteIsReported(string template, string expected)
     {
         var builder = new RuntimeRouteTableBuilder();
@@ -362,7 +362,7 @@ public class RuntimeRouteTableTests
         Assert.Contains(expected, error);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARouteWithNoVerbIsReported()
     {
         var builder = new RuntimeRouteTableBuilder();
@@ -371,7 +371,7 @@ public class RuntimeRouteTableTests
         Assert.Contains("registered with no verb", error);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoRoutesAtOnePathUnderOneVerbAreReported()
     {
         var builder = new RuntimeRouteTableBuilder();
@@ -381,7 +381,7 @@ public class RuntimeRouteTableTests
         Assert.Contains("could never be reached", error);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheSamePathUnderTwoVerbsIsNotAmbiguous()
     {
         var builder = new RuntimeRouteTableBuilder();
@@ -390,7 +390,7 @@ public class RuntimeRouteTableTests
         Assert.True(builder.TryAdd("/orders/{id}", "DELETE", Handler, out _));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADeclaredConstraintIsCalled()
     {
         var builder = new RuntimeRouteTableBuilder(

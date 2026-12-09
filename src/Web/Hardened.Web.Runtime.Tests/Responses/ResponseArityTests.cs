@@ -52,11 +52,11 @@ public class ResponseArityTests
         new Conflict("clash"),
     ];
 
-    public static TheoryData<int> Arities
+    public static IEnumerable<int> Arities
     {
         get
         {
-            var data = new TheoryData<int>();
+            var data = new List<int>();
 
             for (var arity = 2; arity <= 8; arity++)
             {
@@ -82,8 +82,8 @@ public class ResponseArityTests
     /// Each constructor puts its own argument in <c>Value</c> - not the first one, and not a
     /// default.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(Arities))]
+    [VerifyTest]
+    [RowSource(nameof(Arities), DeterministicReplay = true)]
     public void EveryConstructorHoldsTheCaseItWasGiven(int arity)
     {
         var closed = Closed(arity);
@@ -104,8 +104,8 @@ public class ResponseArityTests
     /// And each implicit conversion reaches the constructor for its own case. A conversion wired to
     /// the wrong one compiles, and only shows up as a response answering another case's status.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(Arities))]
+    [VerifyTest]
+    [RowSource(nameof(Arities), DeterministicReplay = true)]
     public void EveryConversionReachesItsOwnCase(int arity)
     {
         var closed = Closed(arity);
@@ -129,8 +129,8 @@ public class ResponseArityTests
     /// <c>ToString</c> renders the case rather than the wrapper, at every arity - so logging a
     /// response does not print a type name.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(Arities))]
+    [VerifyTest]
+    [RowSource(nameof(Arities), DeterministicReplay = true)]
     public void ToStringRendersTheCaseAtEveryArity(int arity)
     {
         var closed = Closed(arity);
@@ -150,8 +150,8 @@ public class ResponseArityTests
     /// <summary>
     /// <c>default</c> is reachable at every arity, and reads as no case rather than throwing.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(Arities))]
+    [VerifyTest]
+    [RowSource(nameof(Arities), DeterministicReplay = true)]
     public void DefaultHasNoCaseAtEveryArity(int arity)
     {
         var closed = Closed(arity);

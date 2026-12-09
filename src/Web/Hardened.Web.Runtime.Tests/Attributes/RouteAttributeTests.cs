@@ -76,12 +76,12 @@ public class RouteAttributeTests
             tenant + term;
     }
 
-    [Theory]
-    [InlineData(typeof(GetAttribute))]
-    [InlineData(typeof(PostAttribute))]
-    [InlineData(typeof(PutAttribute))]
-    [InlineData(typeof(DeleteAttribute))]
-    [InlineData(typeof(PatchAttribute))]
+    [VerifyTest]
+    [Row(typeof(GetAttribute))]
+    [Row(typeof(PostAttribute))]
+    [Row(typeof(PutAttribute))]
+    [Row(typeof(DeleteAttribute))]
+    [Row(typeof(PatchAttribute))]
     public void EveryVerbAttributeIsPublicAndDerivesFromAttribute(Type attributeType)
     {
         Assert.True(attributeType.IsPublic, $"{attributeType.Name} is not public");
@@ -91,12 +91,12 @@ public class RouteAttributeTests
         );
     }
 
-    [Theory]
-    [InlineData("Get", typeof(GetAttribute), "/get")]
-    [InlineData("Post", typeof(PostAttribute), "/post")]
-    [InlineData("Put", typeof(PutAttribute), "/put")]
-    [InlineData("Delete", typeof(DeleteAttribute), "/delete")]
-    [InlineData("Patch", typeof(PatchAttribute), "/patch")]
+    [VerifyTest]
+    [Row("Get", typeof(GetAttribute), "/get")]
+    [Row("Post", typeof(PostAttribute), "/post")]
+    [Row("Put", typeof(PutAttribute), "/put")]
+    [Row("Delete", typeof(DeleteAttribute), "/delete")]
+    [Row("Patch", typeof(PatchAttribute), "/patch")]
     public void EveryVerbAttributeCanBeAppliedAndItsPathReadBack(
         string methodName,
         Type attributeType,
@@ -118,7 +118,7 @@ public class RouteAttributeTests
     /// <c>"/"</c>; the attribute's own default is the empty string, so a consumer reading the
     /// attribute back sees that rather than the route the handler is reachable at.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AVerbAttributeAppliedWithNoArgumentCarriesAnEmptyPath()
     {
         var method = typeof(VerbController).GetMethod(
@@ -149,12 +149,12 @@ public class RouteAttributeTests
     /// has no source of truth behind it, which is what made the original four dead weight.
     /// </para>
     /// </remarks>
-    [Theory]
-    [InlineData(typeof(GetAttribute))]
-    [InlineData(typeof(PostAttribute))]
-    [InlineData(typeof(PutAttribute))]
-    [InlineData(typeof(DeleteAttribute))]
-    [InlineData(typeof(PatchAttribute))]
+    [VerifyTest]
+    [Row(typeof(GetAttribute))]
+    [Row(typeof(PostAttribute))]
+    [Row(typeof(PutAttribute))]
+    [Row(typeof(DeleteAttribute))]
+    [Row(typeof(PatchAttribute))]
     public void EveryVerbDeclaresSuccessStatusAndNoOtherStatus(Type attributeType)
     {
         var declared = attributeType
@@ -175,12 +175,12 @@ public class RouteAttributeTests
     /// ever needs telling apart. <c>NullReturnStatus = 404</c> shipping on <c>[Delete]</c> while the
     /// runtime answered 200 is what a wrong default looks like.
     /// </remarks>
-    [Theory]
-    [InlineData(typeof(GetAttribute))]
-    [InlineData(typeof(PostAttribute))]
-    [InlineData(typeof(PutAttribute))]
-    [InlineData(typeof(DeleteAttribute))]
-    [InlineData(typeof(PatchAttribute))]
+    [VerifyTest]
+    [Row(typeof(GetAttribute))]
+    [Row(typeof(PostAttribute))]
+    [Row(typeof(PutAttribute))]
+    [Row(typeof(DeleteAttribute))]
+    [Row(typeof(PatchAttribute))]
     public void SuccessStatusDefaultsToUnset(Type attributeType)
     {
         var attribute = Activator.CreateInstance(attributeType, "")!;
@@ -188,7 +188,7 @@ public class RouteAttributeTests
         Assert.Equal(0, attribute.GetType().GetProperty("SuccessStatus")!.GetValue(attribute));
     }
 
-    [Fact]
+    [VerifyTest]
     public void BasePathCanBeAppliedToAClassAndItsPathReadBack()
     {
         Assert.Equal(
@@ -201,7 +201,7 @@ public class RouteAttributeTests
     /// <c>[BasePath]</c> is declared for classes and assemblies, and the web generator reads it in
     /// both positions — on a controller and on the <c>[HardenedModule]</c> entry point.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BasePathIsDeclaredForClassesAndAssemblies()
     {
         var usage = typeof(BasePathAttribute).GetCustomAttribute<AttributeUsageAttribute>()!;
@@ -214,7 +214,7 @@ public class RouteAttributeTests
     /// <c>[CacheControl]</c>'s defaults are what a handler that names only a max age is served
     /// with, so they are part of the contract rather than an implementation detail.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CacheControlDefaultsToAPublicMaxAgeOfZero()
     {
         var attribute = new CacheControlAttribute();
@@ -223,7 +223,7 @@ public class RouteAttributeTests
         Assert.Equal(CacheControlEnum.MaxAge | CacheControlEnum.Public, attribute.Type);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CacheControlValuesSurviveBeingSet()
     {
         var attribute = new CacheControlAttribute
@@ -242,7 +242,7 @@ public class RouteAttributeTests
     /// the named form is what emitted a double-quoted string literal before the 2026-08-11
     /// generator fix — code that could not compile in any project using it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheWebBindingAttributesCarryTheNameTheyWereGiven()
     {
         var parameters = typeof(BindingController)
@@ -257,7 +257,7 @@ public class RouteAttributeTests
     /// The name is optional on both. An unnamed binding falls back to the parameter's own name,
     /// which the generator supplies — the attribute itself carries null.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnnamedWebBindingAttributeCarriesNoName()
     {
         var parameters = typeof(BindingController)
@@ -274,7 +274,7 @@ public class RouteAttributeTests
     /// <c>{code:isbn}</c> against it by string — so a consumer reading it back has to see what it
     /// wrote.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RouteConstraintCarriesTheNameARouteTemplateUses()
     {
         var method = typeof(ConstraintController).GetMethod(
@@ -289,7 +289,7 @@ public class RouteAttributeTests
     /// Declared for methods and repeatable, because one static method can serve as more than one
     /// named constraint and a class may declare several.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RouteConstraintIsDeclaredForMethodsAndRepeats()
     {
         var usage = typeof(RouteConstraintAttribute).GetCustomAttribute<AttributeUsageAttribute>()!;
@@ -303,7 +303,7 @@ public class RouteAttributeTests
     /// code, so both halves have to survive being read back — a URL with no description is the
     /// common form, and the description is what tells two servers apart.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ServerCarriesItsUrlAndOptionalDescription()
     {
         var servers = typeof(ServedApplication)
@@ -322,7 +322,7 @@ public class RouteAttributeTests
     /// Repeatable and declared for classes and assemblies, because an application served from
     /// several places names each one, and the entry point is where it goes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ServerIsDeclaredForClassesAndAssembliesAndRepeats()
     {
         var usage = typeof(ServerAttribute).GetCustomAttribute<AttributeUsageAttribute>()!;
@@ -336,7 +336,7 @@ public class RouteAttributeTests
     /// specification-first build turns back into service interfaces, so a name that did not survive
     /// the round trip would collapse the controller structure rather than merely mislabel it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TagCarriesTheGroupNameItWasGiven()
     {
         Assert.Equal(
@@ -349,7 +349,7 @@ public class RouteAttributeTests
     /// One tag per controller — the controller already is the group, so a second one would be
     /// asking the document to put the same operations in two places.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TagIsDeclaredForOneClassAtATime()
     {
         var usage = typeof(TagAttribute).GetCustomAttribute<AttributeUsageAttribute>()!;
@@ -363,7 +363,7 @@ public class RouteAttributeTests
     /// entry point is the whole signal. It is applied here from a referencing assembly for the same
     /// reason the verb attributes are: a marker nothing can apply is a marker that does nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CaseInsensitiveRoutesIsAMarkerAConsumerCanApply()
     {
         Assert.NotNull(

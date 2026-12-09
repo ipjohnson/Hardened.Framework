@@ -24,7 +24,7 @@ namespace Hardened.Web.Runtime.Tests.Routing;
 /// </remarks>
 public class RegisteredRouteProviderTests
 {
-    [Fact]
+    [VerifyTest]
     public void AnApplicationWithNoRegistrationIsReadyBeforeStartupRuns()
     {
         var provider = new RegisteredRouteProvider(Services(), expectsRegistrations: false);
@@ -33,7 +33,7 @@ public class RegisteredRouteProviderTests
         Assert.Null(provider.Match(Context("/orders")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void APublishedTableAnswers()
     {
         var services = Services();
@@ -47,7 +47,7 @@ public class RegisteredRouteProviderTests
         Assert.Equal("7", provider.Tokens(context).Get("id").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void APathTheTableDoesNotHaveFallsThrough()
     {
         var provider = new RegisteredRouteProvider(Services(), expectsRegistrations: true);
@@ -57,7 +57,7 @@ public class RegisteredRouteProviderTests
         Assert.Null(provider.Match(Context("/elsewhere")));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ARequestBeforeRegistrationClosesIsAnswered503()
     {
         var services = Services();
@@ -77,7 +77,7 @@ public class RegisteredRouteProviderTests
         Assert.False(context.Response.ShouldSerialize);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ThePendingAnswerIsBuiltOnce()
     {
         var services = Services();

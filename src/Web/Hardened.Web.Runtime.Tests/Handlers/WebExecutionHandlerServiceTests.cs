@@ -31,7 +31,7 @@ public class WebExecutionHandlerServiceTests
     /// A matched route hands the request to the handler's own chain, and neither the static content
     /// mount behind it nor the not-found path is reached.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMatchedRouteRunsTheHandlersChain()
     {
         var fixture = new Fixture();
@@ -50,7 +50,7 @@ public class WebExecutionHandlerServiceTests
     /// the handler's own metadata. A filter reading <c>HandlerInfo</c> is downstream of this, so
     /// leaving either unset makes every filter see the previous request's route.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMatchedRoutePutsItsTokensAndHandlerInfoOnTheContext()
     {
         var fixture = new Fixture();
@@ -70,7 +70,7 @@ public class WebExecutionHandlerServiceTests
     /// service and reached the host as a 500 with no body. It is recorded for the finalizer to
     /// write as the error envelope instead, and nothing else answers the request.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHandlerThatCannotBeBuiltIsRecordedRatherThanThrown()
     {
         var fixture = new Fixture();
@@ -86,7 +86,7 @@ public class WebExecutionHandlerServiceTests
     }
 
     /// <summary>The match is logged as a mapped request, which is what ties a log line to a route.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMatchedRouteIsLoggedAsMapped()
     {
         var fixture = new Fixture();
@@ -103,7 +103,7 @@ public class WebExecutionHandlerServiceTests
     /// first. That is what lets an application override a route a referenced web library declared —
     /// reverse the order and the library always wins.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheLastRegisteredProviderIsAskedFirst()
     {
         var fixture = new Fixture();
@@ -122,7 +122,7 @@ public class WebExecutionHandlerServiceTests
     }
 
     /// <summary>A provider that does not match is passed over rather than ending the search.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AProviderThatDoesNotMatchFallsThroughToTheNextOne()
     {
         var fixture = new Fixture();
@@ -144,7 +144,7 @@ public class WebExecutionHandlerServiceTests
     /// No route, but a static file at that path: the mount answers and the request never becomes a
     /// 404. The mount is consulted last, so this is what "nothing else claimed it" looks like.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARequestWithNoRouteIsAnsweredByTheStaticMount()
     {
         var fixture = new Fixture();
@@ -162,7 +162,7 @@ public class WebExecutionHandlerServiceTests
     /// property of the registration site, and stopped being controllable once the provider shipped
     /// in its own package and an application chose where its module went.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFallbackIsConsultedAfterEveryOrdinaryProvider()
     {
         var fixture = new Fixture();
@@ -182,7 +182,7 @@ public class WebExecutionHandlerServiceTests
     /// everything that hangs off a handler - authorization above all - is in that chain, and a
     /// direct call could never have any of it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AStaticFileIsDispatchedLikeAnyOtherHandler()
     {
         var fixture = new Fixture();
@@ -199,7 +199,7 @@ public class WebExecutionHandlerServiceTests
     /// No route and no static file is the only path to the not-found handler. The mount declines by
     /// having no provider answer, which is what a path with no file behind it looks like.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARequestWithNeitherARouteNorAFileReachesTheNotFoundHandler()
     {
         var fixture = new Fixture();
@@ -213,7 +213,7 @@ public class WebExecutionHandlerServiceTests
     /// An unmatched request is not logged as mapped. The mapped log line means "this request found
     /// a route", and a static file or a 404 did not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnUnmatchedRequestIsNotLoggedAsMapped()
     {
         var fixture = new Fixture();
@@ -228,7 +228,7 @@ public class WebExecutionHandlerServiceTests
     /// It used to still serve static content here, because static content was a call rather than a
     /// provider; an application with no providers now genuinely has no static content either.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnApplicationWithNoProvidersAnswersNotFound()
     {
         var fixture = new Fixture();
@@ -252,7 +252,7 @@ public class WebExecutionHandlerServiceTests
     /// made a real resource indistinguishable from a URL nobody declared - and API Gateway,
     /// CloudFront and generated clients all read the two differently.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task APathMatchedUnderAnotherVerbIs405RatherThan404()
     {
         var fixture = new Fixture();
@@ -269,7 +269,7 @@ public class WebExecutionHandlerServiceTests
     /// A later provider that does answer the verb wins. Providers are consulted in turn, so a 405
     /// from the first that merely recognised the path would shadow a table that had the route.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AProviderThatAnswersTheVerbBeatsOneThatOnlyMatchedThePath()
     {
         var fixture = new Fixture();
@@ -288,7 +288,7 @@ public class WebExecutionHandlerServiceTests
     /// Two tables declaring the same path under different verbs report both. Reporting one would
     /// tell a client the other verb is unavailable when it is not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AllowedVerbsFromEveryTableAreReported()
     {
         var fixture = new Fixture();
@@ -310,7 +310,7 @@ public class WebExecutionHandlerServiceTests
     /// Static content still wins. A file at that path is a resource that answers the verb, and
     /// a 405 ahead of it would hide it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task StaticContentIsTriedBeforeThe405()
     {
         var fixture = new Fixture();
@@ -331,7 +331,7 @@ public class WebExecutionHandlerServiceTests
     /// Strict is the default and what every existing application already behaves as: /orders and
     /// /orders/ are unrelated routes, which is also what an OpenAPI document says.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task StrictLeavesTheOtherSpellingUnmatched()
     {
         var fixture = new Fixture();
@@ -348,7 +348,7 @@ public class WebExecutionHandlerServiceTests
     /// Normalise reaches the route, and the client sees no difference - which is what most
     /// applications want from a link somebody typed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task NormaliseReachesTheRouteWithoutTheSlash()
     {
         var fixture = new Fixture();
@@ -365,7 +365,7 @@ public class WebExecutionHandlerServiceTests
     }
 
     /// <summary>And in the other direction, for a route declared with the slash.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task NormaliseAlsoAddsAMissingSlash()
     {
         var fixture = new Fixture();
@@ -384,7 +384,7 @@ public class WebExecutionHandlerServiceTests
     /// Redirect answers 308 rather than 301: a redirect must not change the method, and most
     /// clients rewrite a 301 on a POST to GET, which silently drops the body.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task RedirectAnswers308AtTheDeclaredPath()
     {
         var fixture = new Fixture();
@@ -403,7 +403,7 @@ public class WebExecutionHandlerServiceTests
     /// And nothing is redirected to where nothing answers. A path no spelling matches is still a
     /// 404, not a redirect to another 404.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task RedirectDoesNothingWhenNeitherSpellingMatches()
     {
         var fixture = new Fixture();
@@ -420,7 +420,7 @@ public class WebExecutionHandlerServiceTests
     /// The root has no other spelling, so it is left alone rather than redirected to the empty
     /// path.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheRootIsNotRewritten()
     {
         var fixture = new Fixture();
@@ -439,7 +439,7 @@ public class WebExecutionHandlerServiceTests
     /// contribution merged in as though it were a verb would produce a header with a stray comma,
     /// which a client parses as a verb whose name is the empty string.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ATableThatNamesNoVerbsAddsNothingToTheAllowHeader()
     {
         var fixture = new Fixture();
@@ -459,7 +459,7 @@ public class WebExecutionHandlerServiceTests
     /// GET would have carried. What differs is that the bytes are counted and dropped: the real
     /// body is put back untouched, and Content-Length reports what was measured.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHeadRequestRunsTheHandlerAndReportsTheLengthOfTheBodyItDiscards()
     {
         var fixture = new Fixture();
@@ -492,7 +492,7 @@ public class WebExecutionHandlerServiceTests
     /// filter writes between items all end at <c>Response.Body</c>. A single overload left
     /// uncounted is a Content-Length that is quietly short.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheDiscardingStreamCountsEveryWriteOverloadAndRefusesToBeRead()
     {
         var fixture = new Fixture();
@@ -545,7 +545,7 @@ public class WebExecutionHandlerServiceTests
     /// Kestrel. The length is dropped rather than the request, because a HEAD that 500s is worse
     /// than one that answers without a Content-Length.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHeadRequestLeavesContentLengthAloneOnceTheResponseHasStarted()
     {
         var fixture = new Fixture();
@@ -575,7 +575,7 @@ public class WebExecutionHandlerServiceTests
     /// discarded, not of the body a 200 would have carried, and RFC 9110 §8.6 lets a 304 carry
     /// <c>Content-Length</c> only when it is that one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHeadRequestAnswered304ReportsNoLength()
     {
         var fixture = new Fixture();
@@ -597,7 +597,7 @@ public class WebExecutionHandlerServiceTests
     /// The body is restored in a <c>finally</c>, so a handler that throws does not leave the
     /// counting stream in place for whatever writes the error response.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHeadRequestPutsTheBodyBackWhenTheHandlerThrows()
     {
         var fixture = new Fixture();
@@ -624,7 +624,7 @@ public class WebExecutionHandlerServiceTests
     /// guaranteed to arrive uppercased and a lowercase <c>head</c> that fell through would send a
     /// body.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHeadRequestIsRecognisedWhateverCaseItArrivesIn()
     {
         var fixture = new Fixture();
@@ -651,7 +651,7 @@ public class WebExecutionHandlerServiceTests
     /// <summary>
     /// A GET is left alone: its bytes go to the real body and no length is invented for it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AGetRequestWritesToTheRealBody()
     {
         var fixture = new Fixture();

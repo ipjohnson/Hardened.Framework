@@ -240,7 +240,7 @@ VerificationGlue ones, so pass them with `--project` to an xUnit project. Every 
 references the coverage extension for the same reason.
 
 ```bash
-dotnet test --project src/Web/Hardened.Web.Runtime.Tests --filter "FullyQualifiedName~Routing"
+dotnet test --project src/Requests/Hardened.Requests.Runtime.Tests --filter "FullyQualifiedName~Filters"
 ```
 
 `--filter` filters now, in xUnit and NUnit, but a project the filter leaves empty exits 8 and fails

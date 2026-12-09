@@ -24,11 +24,11 @@ public class ResponseStructTests
     /// Every arity, found by reflection rather than listed, so a ninth added later is covered
     /// without anyone remembering to add it.
     /// </summary>
-    public static TheoryData<Type> Arities
+    public static IEnumerable<Type> Arities
     {
         get
         {
-            var data = new TheoryData<Type>();
+            var data = new List<Type>();
 
             foreach (var type in typeof(Response<,>).Assembly.GetExportedTypes())
             {
@@ -47,7 +47,7 @@ public class ResponseStructTests
 
     #region the structural contract
 
-    [Fact]
+    [VerifyTest]
     public void EveryArityFromTwoToEight_Exists()
     {
         var arities = typeof(Response<,>)
@@ -68,8 +68,8 @@ public class ResponseStructTests
     /// work - a derived type has no conversion to its base's operators and fails CS0266. Readonly
     /// because a response set is a value that has already been decided.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(Arities))]
+    [VerifyTest]
+    [RowSource(nameof(Arities), DeterministicReplay = true)]
     public void EveryArity_IsAReadonlyStruct(Type type)
     {
         Assert.True(type.IsValueType, type.Name + " must be a struct.");
@@ -84,8 +84,8 @@ public class ResponseStructTests
     /// Public, and typed <c>object?</c> rather than a generic - it is what the structural rule
     /// names, and what the generated dispatch switches on.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(Arities))]
+    [VerifyTest]
+    [RowSource(nameof(Arities), DeterministicReplay = true)]
     public void EveryArity_ExposesAPublicObjectValue(Type type)
     {
         var value = type.GetProperty("Value", BindingFlags.Public | BindingFlags.Instance);
@@ -100,8 +100,8 @@ public class ResponseStructTests
     /// One per case and nothing else. An extra constructor - a convenience taking two values, a
     /// copy constructor - would be read by the structural matcher as another case.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(Arities))]
+    [VerifyTest]
+    [RowSource(nameof(Arities), DeterministicReplay = true)]
     public void EveryArity_HasExactlyOneSingleParameterConstructorPerCase(Type type)
     {
         var arity = type.GetGenericArguments().Length;
@@ -118,8 +118,8 @@ public class ResponseStructTests
         Assert.Equal(arity, taken.Distinct().Count());
     }
 
-    [Theory]
-    [MemberData(nameof(Arities))]
+    [VerifyTest]
+    [RowSource(nameof(Arities), DeterministicReplay = true)]
     public void EveryArity_HasOneImplicitConversionPerCase(Type type)
     {
         var arity = type.GetGenericArguments().Length;
@@ -136,8 +136,8 @@ public class ResponseStructTests
     /// Nothing but <c>Value</c>. A second field would be state the structural matcher cannot see
     /// and the generated dispatch would never read.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(Arities))]
+    [VerifyTest]
+    [RowSource(nameof(Arities), DeterministicReplay = true)]
     public void EveryArity_CarriesOneFieldOnly(Type type)
     {
         var fields = type.GetFields(
@@ -155,7 +155,7 @@ public class ResponseStructTests
     /// The reason a handler can return the bare value rather than wrapping it, which is what makes
     /// the signature readable at the call site.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ImplicitConversion_AcceptsEachCase()
     {
         Response<string, NotFound> fromFirst = "todo";
@@ -169,7 +169,7 @@ public class ResponseStructTests
     /// Eight is the cap, so it is the arity most likely to be wrong and least likely to be used
     /// while it is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ImplicitConversion_WorksAtTheHighestArity()
     {
         Response<string, int, bool, Guid, TimeSpan, Uri, NotFound, Conflict> last = new Conflict(
@@ -179,7 +179,7 @@ public class ResponseStructTests
         Assert.IsType<Conflict>(last.Value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Constructor_HoldsTheCaseItWasGiven()
     {
         var response = new Response<string, NotFound>(new NotFound("todo"));
@@ -192,7 +192,7 @@ public class ResponseStructTests
     /// from user code rather than merely theoretical. The generated dispatch has to answer it, and
     /// this is the test that says it can occur.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Default_HasNoCase()
     {
         Response<string, NotFound> uninitialised = default;
@@ -204,9 +204,9 @@ public class ResponseStructTests
     /// A target-typed switch over the arms is how a handler picks a case, so it has to bind through
     /// the conversion rather than needing an explicit construction at each arm.
     /// </summary>
-    [Theory]
-    [InlineData(true, "found")]
-    [InlineData(false, null)]
+    [VerifyTest]
+    [Row(true, "found")]
+    [Row(false, null)]
     public void TargetTypedSwitch_BindsThroughTheConversion(bool hit, string? expected)
     {
         Response<string, NotFound> result = hit ? "found" : new NotFound("todo");
@@ -214,7 +214,7 @@ public class ResponseStructTests
         Assert.Equal(expected, result.Value as string);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ToString_RendersTheCaseRatherThanTheWrapper()
     {
         Response<string, NotFound> response = "todo";
@@ -222,7 +222,7 @@ public class ResponseStructTests
         Assert.Equal("todo", response.ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ToString_IsEmptyForADefault()
     {
         Response<string, NotFound> uninitialised = default;

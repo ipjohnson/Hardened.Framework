@@ -134,7 +134,7 @@ public class OpenApiDocumentProviderTests
         return Encoding.UTF8.GetString(inflated.ToArray());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task Handle_ServesGZipToAClientThatAcceptsIt()
     {
         var context = await Serve(new OpenApiDocumentProvider(Services(), Document), Context());
@@ -148,7 +148,7 @@ public class OpenApiDocumentProviderTests
         Assert.Equal(Document, Inflate(BodyBytes(context)));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task Handle_InflatesForAClientThatDoesNotAcceptGZip()
     {
         var context = await Serve(
@@ -160,7 +160,7 @@ public class OpenApiDocumentProviderTests
         Assert.Equal(Document, Encoding.UTF8.GetString(BodyBytes(context)));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task Handle_InflatesWhenNoAcceptEncodingIsSentAtAll()
     {
         var context = await Serve(
@@ -175,13 +175,13 @@ public class OpenApiDocumentProviderTests
     /// The header a browser actually sends lists several codings in one value, so matching it means
     /// searching within the value rather than comparing against it.
     /// </summary>
-    [Theory]
-    [InlineData("gzip")]
-    [InlineData("gzip, deflate, br")]
-    [InlineData("deflate, gzip")]
-    [InlineData("br, zstd, gzip, deflate")]
-    [InlineData("GZIP")]
-    [InlineData("gzip;q=1.0, identity;q=0.5")]
+    [VerifyTest]
+    [Row("gzip")]
+    [Row("gzip, deflate, br")]
+    [Row("deflate, gzip")]
+    [Row("br, zstd, gzip, deflate")]
+    [Row("GZIP")]
+    [Row("gzip;q=1.0, identity;q=0.5")]
     public async Task Handle_RecognisesGZipAnywhereInTheAcceptEncodingValue(string accepted)
     {
         var context = await Serve(
@@ -199,12 +199,12 @@ public class OpenApiDocumentProviderTests
     /// And only as a whole coding name. A coding that merely contains the letters is a different
     /// coding, and answering it with gzip would be answering something the client did not ask for.
     /// </summary>
-    [Theory]
-    [InlineData("deflate")]
-    [InlineData("x-gzip")]
-    [InlineData("gzip2")]
-    [InlineData("identity")]
-    [InlineData("")]
+    [VerifyTest]
+    [Row("deflate")]
+    [Row("x-gzip")]
+    [Row("gzip2")]
+    [Row("identity")]
+    [Row("")]
     public async Task Handle_DoesNotTreatAPartialTokenAsGZip(string accepted)
     {
         var context = await Serve(
@@ -216,7 +216,7 @@ public class OpenApiDocumentProviderTests
         Assert.Equal(Document, Encoding.UTF8.GetString(BodyBytes(context)));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task Handle_SetsContentLengthToWhatWasWritten()
     {
         var context = await Serve(new OpenApiDocumentProvider(Services(), Document), Context());
@@ -227,7 +227,7 @@ public class OpenApiDocumentProviderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task Handle_SendsNoCacheSoAStaleDocumentIsNotServedAfterADeploy()
     {
         var context = await Serve(new OpenApiDocumentProvider(Services(), Document), Context());
@@ -239,10 +239,10 @@ public class OpenApiDocumentProviderTests
     /// Both answers depend on <c>Accept-Encoding</c>. A shared cache that stored either one without
     /// being told so could hand the gzip bytes to a client that cannot inflate them.
     /// </summary>
-    [Theory]
-    [InlineData("gzip")]
-    [InlineData("identity")]
-    [InlineData(null)]
+    [VerifyTest]
+    [Row("gzip")]
+    [Row("identity")]
+    [Row(null)]
     public async Task Handle_VariesOnAcceptEncodingWhicheverItAnswers(string? acceptEncoding)
     {
         var context = await Serve(
@@ -260,7 +260,7 @@ public class OpenApiDocumentProviderTests
     /// Serialization off, because the document already is JSON: through a serializer it would come
     /// back as a JSON-encoded string of a document.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Handle_DoesNotSerializeTheDocument()
     {
         var context = await Serve(new OpenApiDocumentProvider(Services(), Document), Context());
@@ -273,7 +273,7 @@ public class OpenApiDocumentProviderTests
     /// provider. Dropping the body is <c>WebExecutionHandlerService</c>'s job; being matched at all
     /// is this one's.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GetExecutionRequestHandler_MatchesHead()
     {
         var provider = new OpenApiDocumentProvider(Services(), Document);
@@ -286,10 +286,10 @@ public class OpenApiDocumentProviderTests
     /// Another verb at this path is a 405 rather than a 404 - the resource exists, and a client and
     /// a CDN both read the difference.
     /// </summary>
-    [Theory]
-    [InlineData("POST")]
-    [InlineData("PUT")]
-    [InlineData("DELETE")]
+    [VerifyTest]
+    [Row("POST")]
+    [Row("PUT")]
+    [Row("DELETE")]
     public void GetExecutionRequestHandler_ReportsWhatIsAllowedForEveryOtherVerb(string method)
     {
         var provider = new OpenApiDocumentProvider(Services(), Document);
@@ -301,7 +301,7 @@ public class OpenApiDocumentProviderTests
         Assert.Equal("GET, HEAD", match.Allow);
     }
 
-    [Fact]
+    [VerifyTest]
     public void GetExecutionRequestHandler_IgnoresAnotherPath()
     {
         var provider = new OpenApiDocumentProvider(Services(), Document);
@@ -314,7 +314,7 @@ public class OpenApiDocumentProviderTests
     /// A specification-first document keeps the type it is written in. Serving YAML as
     /// <c>application/json</c> is serving something a client cannot read.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Handle_KeepsTheContentTypeItWasGiven()
     {
         var provider = new OpenApiDocumentProvider(
@@ -333,7 +333,7 @@ public class OpenApiDocumentProviderTests
     /// The generator's overload takes the document already compressed, which is the whole point of
     /// it - nothing inflates or recompresses on the way through.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Handle_ServesAPreCompressedDocumentByteForByte()
     {
         var compressed = Deflate(Document);
@@ -393,7 +393,7 @@ public class OpenApiDocumentProviderTests
     /// the document is the inversion this closes.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AConventionReachesTheDocument()
     {
         var services = Services(collection =>
@@ -410,7 +410,7 @@ public class OpenApiDocumentProviderTests
     /// A deployment that keeps its contract public under default-deny says so on the configuration,
     /// and the document then carries <c>[AllowAnonymous]</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AllowAnonymousOpensTheDocument()
     {
         var services = Services(collection =>
@@ -422,7 +422,7 @@ public class OpenApiDocumentProviderTests
         Assert.Contains(handlerInfo.Metadata, item => item is AllowAnonymousAttribute);
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithoutTheSettingTheDocumentKeepsThePosture()
     {
         var services = Services();
@@ -437,7 +437,7 @@ public class OpenApiDocumentProviderTests
     /// <c>IExecutionRequestHandlerInfo</c> documents as the supported way for a handler registered
     /// by hand to say what it needs.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredRequirementReachesTheDocument()
     {
         var services = Services();
@@ -458,7 +458,7 @@ public class OpenApiDocumentProviderTests
     /// And the two conjoin rather than one replacing the other, so a convention can narrow a
     /// document that already declared something and can never open one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredRequirementAndAConventionBothApply()
     {
         var services = Services(collection =>
@@ -484,7 +484,7 @@ public class OpenApiDocumentProviderTests
     /// Nothing configured leaves the document as it was: no requirement of its own, inheriting the
     /// application's posture rather than overriding it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NothingConfiguredLeavesTheDocumentUnguarded()
     {
         var services = Services();

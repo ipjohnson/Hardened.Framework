@@ -15,7 +15,7 @@ namespace Hardened.Web.Runtime.Tests.Routing;
 /// </remarks>
 public class RouteRegistryTests
 {
-    [Fact]
+    [VerifyTest]
     public void ARegisteredRouteAnswersAtTheComputedPath()
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -25,7 +25,7 @@ public class RouteRegistryTests
         Assert.NotNull(registry.Close().Matched("/acme/orders/7", "GET"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheBasePathIsComposedOnAsItIsForAnAttributeRoute()
     {
         var registry = new RouteRegistry(Provider, Catalog(basePath: "/catalog"));
@@ -38,7 +38,7 @@ public class RouteRegistryTests
         Assert.Null(table.Matched("/acme/orders/7", "GET"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheEntryPointsCaseRuleApplies()
     {
         var registry = new RouteRegistry(Provider, Catalog(caseInsensitive: true));
@@ -48,7 +48,7 @@ public class RouteRegistryTests
         Assert.NotNull(registry.Close().Matched("/acme/orders/7", "GET"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADeclaredConstraintIsReachable()
     {
         var registry = new RouteRegistry(
@@ -71,7 +71,7 @@ public class RouteRegistryTests
     /// <c>id</c>; registered under a template that spells it <c>orderId</c> it would bind nothing
     /// and answer 400 to every request.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ATemplateThatRenamesTheTokenIsReported()
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -81,7 +81,7 @@ public class RouteRegistryTests
         Assert.Contains("does not declare the token '{id}'", Assert.Single(registry.Failures));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ATemplateWithNoTokenAtAllIsReported()
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -91,11 +91,11 @@ public class RouteRegistryTests
         Assert.Contains("does not declare the token '{id}'", Assert.Single(registry.Failures));
     }
 
-    [Theory]
-    [InlineData("PUT")]
-    [InlineData("PATCH")]
-    [InlineData("DELETE")]
-    [InlineData("POST")]
+    [VerifyTest]
+    [Row("PUT")]
+    [Row("PATCH")]
+    [Row("DELETE")]
+    [Row("POST")]
     public void EveryVerbReachesTheSameRegistration(string verb)
     {
         var registry = new RouteRegistry(Provider, Catalog(verb));
@@ -123,7 +123,7 @@ public class RouteRegistryTests
     /// <remarks>
     /// A base path of "/" is the root, and composing it would double the separator.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ARootBasePathComposesToNothing()
     {
         var registry = new RouteRegistry(Provider, Catalog(basePath: "/"));
@@ -137,7 +137,7 @@ public class RouteRegistryTests
     /// Unreachable short of a generator defect, since the declared path came from an attribute the
     /// generator already accepted. Reported rather than assumed away.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AHandlerDeclaredWithSomethingThatIsNotARouteIsReported()
     {
         var registry = new RouteRegistry(Provider, Catalog(declaredPath: "orders/{id:int}"));
@@ -151,7 +151,7 @@ public class RouteRegistryTests
     /// The builder finds this rather than the registry, and the registry has to carry the message
     /// out with the rest of them rather than throwing where it is found.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheSameRouteRegisteredTwiceIsReported()
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -166,7 +166,7 @@ public class RouteRegistryTests
     /// A path is a public argument, so a null one is a reported failure rather than a
     /// <c>NullReferenceException</c> out of a registration callback.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ANullPathIsReported()
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -176,7 +176,7 @@ public class RouteRegistryTests
         Assert.Contains("cannot be empty", Assert.Single(registry.Failures));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerNobodyGeneratedIsReported()
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -186,7 +186,7 @@ public class RouteRegistryTests
         Assert.Contains("which is not a handler", Assert.Single(registry.Failures));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerRegisteredUnderAnotherVerbIsReported()
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -196,7 +196,7 @@ public class RouteRegistryTests
         Assert.Contains("it is declared GET", Assert.Single(registry.Failures));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnApplicationWithNoCatalogIsToldWhy()
     {
         var registry = new RouteRegistry(Provider, null);
@@ -210,7 +210,7 @@ public class RouteRegistryTests
     /// All of them, and that is the point. Throwing on the first would make a fifty-route
     /// registration a fifty-restart debugging session.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void EveryFailureIsThrownAtOnce()
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -225,7 +225,7 @@ public class RouteRegistryTests
         Assert.Contains("3 routes could not be registered", thrown.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void OneFailureReadsAsOne()
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -237,7 +237,7 @@ public class RouteRegistryTests
         Assert.Contains("A route could not be registered:", thrown.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegisteringAfterStartupThrows()
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -257,12 +257,12 @@ public class RouteRegistryTests
     /// The generator rewrites every call it sees, so reaching the declared method means it saw
     /// none - and a route that binds nothing is worse than a startup failure that says so.
     /// </remarks>
-    [Theory]
-    [InlineData("GET")]
-    [InlineData("POST")]
-    [InlineData("PUT")]
-    [InlineData("PATCH")]
-    [InlineData("DELETE")]
+    [VerifyTest]
+    [Row("GET")]
+    [Row("POST")]
+    [Row("PUT")]
+    [Row("PATCH")]
+    [Row("DELETE")]
     public void ALambdaTheBuildDidNotReadThrows(string verb)
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -276,7 +276,7 @@ public class RouteRegistryTests
         Assert.Contains("/acme/orders/{id:int}", thrown.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGeneratedHandlerAnswersAtTheComputedPath()
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -298,7 +298,7 @@ public class RouteRegistryTests
     /// The builder refuses the second, and the registry carries its message out with the rest, the
     /// same as for a declared handler registered twice.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AGeneratedHandlerRegisteredTwiceAtOnePathIsReported()
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -319,7 +319,7 @@ public class RouteRegistryTests
     /// A handler constructed by hand can carry anything, and an operation with no brace is published
     /// as it was written rather than with an id spliced into it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnOperationWithNoObjectInItIsPublishedAsWritten()
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -337,7 +337,7 @@ public class RouteRegistryTests
         Assert.Equal(("/acme/orders", "\"get\""), Assert.Single(registry.Operations));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGeneratedHandlerIsComposedOntoTheBasePath()
     {
         var registry = new RouteRegistry(Provider, Catalog(basePath: "/catalog"));
@@ -358,7 +358,7 @@ public class RouteRegistryTests
     /// The binder reads the token called <c>id</c>. Registered under a template that spells it
     /// something else it binds nothing, which is the check §8 calls the one most likely to bite.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ATemplateMissingABoundTokenIsReported()
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -393,7 +393,7 @@ public class RouteRegistryTests
     /// registrations, and a startup failure naming the token is the one a route author can act on.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ATemplateLeavingABoundTokenUnconstrainedIsReported()
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -415,10 +415,10 @@ public class RouteRegistryTests
     }
 
     /// <summary>Any of the named constraints will do, and any term of the chain names it.</summary>
-    [Theory]
-    [InlineData("/acme/orders/{id:int}")]
-    [InlineData("/acme/orders/{id:range(1,10)}")]
-    [InlineData("/acme/orders/{id:min(1):int}")]
+    [VerifyTest]
+    [Row("/acme/orders/{id:int}")]
+    [Row("/acme/orders/{id:range(1,10)}")]
+    [Row("/acme/orders/{id:min(1):int}")]
     public void AConstraintTheHandlerNamedSatisfiesIt(string path)
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -440,9 +440,9 @@ public class RouteRegistryTests
     /// test the converter makes. <c>{id:slug}</c> admits <c>north-yard</c>, which an <c>int</c>
     /// parameter still cannot read.
     /// </summary>
-    [Theory]
-    [InlineData("/acme/orders/{id:slug}")]
-    [InlineData("/acme/orders/{id:maxlength(4)}")]
+    [VerifyTest]
+    [Row("/acme/orders/{id:slug}")]
+    [Row("/acme/orders/{id:maxlength(4)}")]
     public void AConstraintThatGuaranteesSomethingElseIsReported(string path)
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -463,7 +463,7 @@ public class RouteRegistryTests
     /// A token with one constraint to offer names that one and stops, rather than trailing an
     /// empty alternatives clause.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATokenWithOneSatisfyingConstraintNamesOnlyIt()
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -487,7 +487,7 @@ public class RouteRegistryTests
     /// A token the handler reads as a string is held to nothing. A string binds as itself, so the
     /// converter cannot refuse it and there is no 400 for a constraint to remove.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStringTokenNeedsNoConstraint()
     {
         var registry = new RouteRegistry(Provider, Catalog());
@@ -504,7 +504,7 @@ public class RouteRegistryTests
         Assert.Empty(registry.Failures);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGeneratedHandlerCannotBeRegisteredAfterStartup()
     {
         var registry = new RouteRegistry(Provider, Catalog());
