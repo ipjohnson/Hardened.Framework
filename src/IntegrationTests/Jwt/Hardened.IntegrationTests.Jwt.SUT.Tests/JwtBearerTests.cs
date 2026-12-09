@@ -15,7 +15,7 @@ public class JwtBearerTests
     private static Action<TestWebRequest> Bearer(string token) =>
         request => request.Headers[KnownHeaders.Authorization] = "Bearer " + token;
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AValidTokenIsTheCaller(ITestWebApp app, TestJwtIssuer issuer)
     {
         var token = issuer.Token(jwt =>
@@ -39,7 +39,7 @@ public class JwtBearerTests
     /// No token at all: the challenge carries no <c>error</c>, because there is no token to have
     /// been wrong about.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ARequestWithNoTokenIsToldToAuthenticate(ITestWebApp app)
     {
         var response = await app.Get("/me");
@@ -48,7 +48,7 @@ public class JwtBearerTests
         Assert.Equal("Bearer", response.Headers[Challenge].ToString());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnExpiredTokenIsToldItIsInvalid(ITestWebApp app, TestJwtIssuer issuer)
     {
         var expires = DateTime.UtcNow.AddMinutes(-10);
@@ -62,7 +62,7 @@ public class JwtBearerTests
         );
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ATokenForAnotherAudienceIsToldItIsInvalid(
         ITestWebApp app,
         TestJwtIssuer issuer
@@ -80,7 +80,7 @@ public class JwtBearerTests
         );
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ATokenSignedByAnUntrustedKeyIsToldItIsInvalid(
         ITestWebApp app,
         TestJwtIssuer issuer
@@ -99,7 +99,7 @@ public class JwtBearerTests
     /// A route that requires no caller serves a request whose token was refused, as if it had sent
     /// none.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task APublicRouteServesARequestWhoseTokenWasRefused(
         ITestWebApp app,
         TestJwtIssuer issuer
@@ -115,7 +115,7 @@ public class JwtBearerTests
         Assert.Equal("up", response.Deserialize<string>());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AGrantFromTheScopeClaimSatisfiesARequirement(
         ITestWebApp app,
         TestJwtIssuer issuer
@@ -127,10 +127,10 @@ public class JwtBearerTests
             Bearer(issuer.Token(jwt => jwt.Grants = ["notes:write"]))
         );
 
-        response.Assert.Ok();
+        Assert.InRange(response.StatusCode, 200, 299);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AValidTokenWithoutTheGrantIsForbidden(ITestWebApp app, TestJwtIssuer issuer)
     {
         var response = await app.Post(

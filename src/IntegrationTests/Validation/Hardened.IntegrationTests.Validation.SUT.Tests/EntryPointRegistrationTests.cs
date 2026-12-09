@@ -25,13 +25,13 @@ namespace Hardened.IntegrationTests.Validation.SUT.Tests;
 /// </remarks>
 public class EntryPointRegistrationTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public void AModelWithConstraintsGetsARegisteredValidator(IValidatorFor<Order> validator)
     {
         Assert.NotNull(validator);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public void ItReportsTheConstraintsThatFailed(IValidatorFor<Order> validator)
     {
         var result = validator.Validate(new Order { Reference = "ab", Quantity = 900 });
@@ -41,13 +41,13 @@ public class EntryPointRegistrationTests
         Assert.Contains(result.Errors, e => e.Field == "quantity" && e.Code == "range");
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public void ItPassesWhatSatisfiesThem(IValidatorFor<Order> validator)
     {
         Assert.True(validator.Validate(new Order { Reference = "abc", Quantity = 5 }).IsValid);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public void DataAnnotationsAloneProduceARegisteredValidator(IValidatorFor<Delivery> validator)
     {
         var result = validator.Validate(new Delivery { Address = "ab" });
@@ -59,7 +59,7 @@ public class EntryPointRegistrationTests
     /// <summary>
     /// A model with no constraint attributes, whose rules come from a rules class.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public void ARulesClassProducesARegisteredValidator(IValidatorFor<Shipment> validator)
     {
         var result = validator.Validate(new Shipment { Carrier = null, Weight = 500 });
@@ -72,7 +72,7 @@ public class EntryPointRegistrationTests
     /// <summary>
     /// The runner, so the registration is the whole extension rather than the validators alone.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public void TheValidationRunnerIsRegisteredToo(ValidationRunner<Order> runner)
     {
         Assert.True(runner.Validate(new Order { Reference = "abc", Quantity = 5 }).IsValid);

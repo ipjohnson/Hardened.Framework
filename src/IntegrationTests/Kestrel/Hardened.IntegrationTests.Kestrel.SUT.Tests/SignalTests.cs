@@ -23,15 +23,16 @@ namespace Hardened.IntegrationTests.Kestrel.SUT.Tests;
 /// </remarks>
 public sealed class SignalTests
 {
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private static CancellationToken Token =>
+        VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 
-    [Fact]
+    [VerifyTest]
     public async Task SigtermLetsAnInFlightRequestFinish()
     {
         await AnInFlightRequestFinishesAfter("TERM");
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task SigintLetsAnInFlightRequestFinish()
     {
         await AnInFlightRequestFinishesAfter("INT");
@@ -48,7 +49,7 @@ public sealed class SignalTests
     /// </remarks>
     private static async Task AnInFlightRequestFinishesAfter(string signal)
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no POSIX signals to send.");
+        Skip.When(OperatingSystem.IsWindows(), "Windows has no POSIX signals to send.");
 
         await using var application = await Application.Start();
 

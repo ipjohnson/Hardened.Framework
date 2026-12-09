@@ -2,6 +2,7 @@
 
     <PropertyGroup>
         <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
+        <HardenedTestRunner>VerificationGlue</HardenedTestRunner>
     </PropertyGroup>
 
     <!--
@@ -17,11 +18,6 @@
     <ItemGroup>
       <ProjectReference Include="..\..\..\Web\Hardened.Web.Testing\Hardened.Web.Testing.csproj" />
       <ProjectReference Include="..\Hardened.IntegrationTests.StaticContent.Manifest.SUT\Hardened.IntegrationTests.StaticContent.Manifest.SUT.csproj" />
-          <!-- [ModuleTest] and the running-test seam, for xunit.v3 4.x. -->
-      <ProjectReference Include="$(DependencyModulesRoot)\src\DependencyModules.xUnit4\DependencyModules.xUnit4.csproj"
-                        Condition="'$(UseLocalDependencyModules)' == 'true'"/>
-      <PackageReference Include="DependencyModules.xUnit4"
-                        Condition="'$(UseLocalDependencyModules)' != 'true'"/>
     </ItemGroup>
 
 </Project>

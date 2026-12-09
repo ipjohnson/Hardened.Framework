@@ -10,23 +10,23 @@ namespace Hardened.IntegrationTests.Authorization.SUT.Tests;
 /// </summary>
 public class PublicProbeTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task UnderDefaultDenyAProbeRefusesAnAnonymousCaller(ITestWebApp testWebApp)
     {
-        (await testWebApp.Get("/health/live")).Assert.Unauthorized();
+        Assert.Equal(401, (await testWebApp.Get("/health/live")).StatusCode);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     [OpenProbes]
     public async Task AllowAnonymousOpensBothProbes(ITestWebApp testWebApp)
     {
-        (await testWebApp.Get("/health/live")).Assert.Ok();
-        (await testWebApp.Get("/health/ready")).Assert.Ok();
+        Assert.InRange((await testWebApp.Get("/health/live")).StatusCode, 200, 299);
+        Assert.InRange((await testWebApp.Get("/health/ready")).StatusCode, 200, 299);
     }
 
     /// <summary>The registration an application writes to open its probes.</summary>
     [AttributeUsage(AttributeTargets.Method)]
-    private sealed class OpenProbesAttribute : Attribute, ITestServiceSetupAttribute
+    internal sealed class OpenProbesAttribute : Attribute, ITestServiceSetupAttribute
     {
         public void SetupServiceCollection(
             ITestMethodContext testMethod,

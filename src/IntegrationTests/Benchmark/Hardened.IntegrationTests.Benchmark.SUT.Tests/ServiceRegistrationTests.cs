@@ -44,7 +44,7 @@ public class ServiceRegistrationTests
     /// <summary>
     /// The set has more than one member, which is the property <c>Try</c> silently destroys.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ResponseSerializersResolveAsASetRatherThanASingleWinner()
     {
         var serializers = RegistrationsFor(typeof(IResponseSerializer));

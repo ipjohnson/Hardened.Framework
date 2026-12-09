@@ -25,7 +25,7 @@ public class BoundCancellationTokenTests
     /// The operation carries a <c>[Timeout]</c>, so the token bound to it is the budget's rather
     /// than <c>CancellationToken.None</c> - which compiles just as well and never fires.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ABoundedHandlerIsHandedATokenThatCanFire(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/labels/abc");
@@ -43,7 +43,7 @@ public class BoundCancellationTokenTests
     /// from a singleton registration so the handler's own lifetime does not decide whether it can
     /// ask.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ABoundedHandlerCanReadItsDeadline(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/labels/abc");
@@ -59,7 +59,7 @@ public class BoundCancellationTokenTests
     /// generated dispatch and the accessor is published by the filter, and both are meant to be the
     /// token the budget cancels.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheAccessorCarriesTheSameTokenThatWasBound(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/labels/abc");
