@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using DependencyModules.xUnit.Attributes;
 
-namespace Hardened.Web.Testing.Tests;
+namespace Hardened.Web.Testing.Conformance.Tests;
 
 /// <summary>
 /// Installs the xUnit running-test seam for this assembly's tests. DependencyModules.xUnit

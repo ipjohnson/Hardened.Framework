@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using Hardened.Requests.Abstract.Execution;
 using Hardened.Requests.Abstract.Middleware;
 using Hardened.Shared.Runtime.Application;
@@ -26,7 +27,7 @@ namespace Hardened.Web.Kestrel.Runtime.Tests;
 /// </summary>
 public class KestrelHostingTests
 {
-    [Fact]
+    [VerifyTest]
     public void Constructor_ResolvesTheApplicationThroughItsInterface()
     {
         var harness = new Harness();
@@ -39,13 +40,15 @@ public class KestrelHostingTests
         Assert.False(runner.IsStarted);
     }
 
-    [Fact]
-    public async Task StartAsync_RunsTheRegisteredStartupServices()
+    [VerifyTest]
+    public async Task StartAsync_RunsTheRegisteredStartupServices(
+        CancellationToken cancellationToken
+    )
     {
         var harness = new Harness();
         await using var runner = harness.CreateRunner();
 
-        await runner.StartAsync(TestContext.Current.CancellationToken);
+        await runner.StartAsync(cancellationToken);
 
         await harness.StartupService.Received(1).Startup(Arg.Any<IServiceProvider>());
     }
@@ -54,28 +57,32 @@ public class KestrelHostingTests
     /// The equivalent of what <c>UseHardened</c> does for the ASP.NET pipeline. Without it the
     /// chain has no routing filter and every request falls through to nothing.
     /// </summary>
-    [Fact]
-    public async Task StartAsync_AttachesTheRoutingFilterToTheMiddlewareChain()
+    [VerifyTest]
+    public async Task StartAsync_AttachesTheRoutingFilterToTheMiddlewareChain(
+        CancellationToken cancellationToken
+    )
     {
         var harness = new Harness();
         await using var runner = harness.CreateRunner();
 
-        await runner.StartAsync(TestContext.Current.CancellationToken);
+        await runner.StartAsync(cancellationToken);
 
         harness
             .MiddlewareService.Received(1)
             .Use(Arg.Any<Func<IExecutionContext, IExecutionFilter>>());
     }
 
-    [Fact]
-    public async Task StartAsync_BindsAndReportsTheAddressItIsListeningOn()
+    [VerifyTest]
+    public async Task StartAsync_BindsAndReportsTheAddressItIsListeningOn(
+        CancellationToken cancellationToken
+    )
     {
         var harness = new Harness();
         await using var runner = harness.CreateRunner();
 
         Assert.Empty(runner.Addresses);
 
-        await runner.StartAsync(TestContext.Current.CancellationToken);
+        await runner.StartAsync(cancellationToken);
 
         Assert.True(runner.IsStarted);
         Assert.NotEmpty(runner.Addresses);
@@ -86,45 +93,56 @@ public class KestrelHostingTests
     /// append the routing filter a second time and run the whole chain twice per request — a
     /// response that still looks correct while doing double the work.
     /// </summary>
-    [Fact]
-    public async Task StartAsync_RefusesToStartTwice()
+    [VerifyTest]
+    public async Task StartAsync_RefusesToStartTwice(CancellationToken cancellationToken)
     {
         var harness = new Harness();
         await using var runner = harness.CreateRunner();
 
-        await runner.StartAsync(TestContext.Current.CancellationToken);
+        await runner.StartAsync(cancellationToken);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            runner.StartAsync(TestContext.Current.CancellationToken)
+            runner.StartAsync(cancellationToken)
         );
     }
 
-    [Fact]
-    public async Task StopAsync_DoesNothingWhenTheServerNeverStarted()
+    [VerifyTest]
+    public async Task StopAsync_DoesNothingWhenTheServerNeverStarted(
+        CancellationToken cancellationToken
+    )
     {
         var harness = new Harness();
         await using var runner = harness.CreateRunner();
 
-        await runner.StopAsync(TestContext.Current.CancellationToken);
+        await runner.StopAsync(cancellationToken);
 
         await harness.StartupService.DidNotReceive().Startup(Arg.Any<IServiceProvider>());
     }
 
-    [Fact]
-    public async Task StopAsync_StopsAStartedServer()
+    [VerifyTest]
+    public async Task StopAsync_StopsAStartedServer(CancellationToken cancellationToken)
     {
         var harness = new Harness();
         await using var runner = harness.CreateRunner();
 
-        await runner.StartAsync(TestContext.Current.CancellationToken);
-        await runner.StopAsync(TestContext.Current.CancellationToken);
+        await runner.StartAsync(cancellationToken);
+
+        var bound = new Uri(Assert.Single(runner.Addresses));
+
+        await runner.StopAsync(cancellationToken);
 
         // Stopping twice is a no-op rather than an error, so a host that stops on shutdown and
         // again on dispose does not throw on the way out.
-        await runner.StopAsync(TestContext.Current.CancellationToken);
+        await runner.StopAsync(cancellationToken);
+
+        using var client = new TcpClient();
+
+        await Assert.ThrowsAsync<SocketException>(async () =>
+            await client.ConnectAsync(bound.Host, bound.Port, cancellationToken)
+        );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddHardenedKestrel_RegistersTheServerAsAHostedService()
     {
         var services = new ServiceCollection();
@@ -135,7 +153,7 @@ public class KestrelHostingTests
         Assert.Single(services, d => d.ServiceType == typeof(HardenedKestrelOptions));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddHardenedKestrel_CarriesTheConfigurationThrough()
     {
         var services = new ServiceCollection();
@@ -151,8 +169,10 @@ public class KestrelHostingTests
         Assert.NotNull(options.ConfigureTransport);
     }
 
-    [Fact]
-    public async Task Application_StartsStopsAndReportsItsAddress()
+    [VerifyTest]
+    public async Task Application_StartsStopsAndReportsItsAddress(
+        CancellationToken cancellationToken
+    )
     {
         var harness = new Harness();
         await using var app = HardenedKestrelApplication.Create(
@@ -162,13 +182,13 @@ public class KestrelHostingTests
 
         Assert.False(app.IsStarted);
 
-        await app.StartAsync(TestContext.Current.CancellationToken);
+        await app.StartAsync(cancellationToken);
 
         Assert.True(app.IsStarted);
         Assert.NotEmpty(app.Addresses);
         Assert.NotNull(app.Services.GetService<IMiddlewareService>());
 
-        await app.StopAsync(TestContext.Current.CancellationToken);
+        await app.StopAsync(cancellationToken);
     }
 
     /// <summary>
@@ -176,8 +196,10 @@ public class KestrelHostingTests
     /// something in between — reading the bound address, most often — can start first and then
     /// hand over.
     /// </summary>
-    [Fact]
-    public async Task Application_RunAsyncReturnsWhenItsTokenIsCancelledAndDoesNotRestart()
+    [VerifyTest]
+    public async Task Application_RunAsyncReturnsWhenItsTokenIsCancelledAndDoesNotRestart(
+        CancellationToken cancellationToken
+    )
     {
         var harness = new Harness();
         await using var app = HardenedKestrelApplication.Create(
@@ -185,7 +207,7 @@ public class KestrelHostingTests
             kestrel => kestrel.Listen(IPAddress.Loopback, 0)
         );
 
-        await app.StartAsync(TestContext.Current.CancellationToken);
+        await app.StartAsync(cancellationToken);
 
         using var shutdown = new CancellationTokenSource();
         await shutdown.CancelAsync();
@@ -196,8 +218,8 @@ public class KestrelHostingTests
         await harness.StartupService.Received(1).Startup(Arg.Any<IServiceProvider>());
     }
 
-    [Fact]
-    public async Task HostedService_StartsAndStopsTheServer()
+    [VerifyTest]
+    public async Task HostedService_StartsAndStopsTheServer(CancellationToken cancellationToken)
     {
         var harness = new Harness();
         await using var hosted = new HardenedKestrelHostedService(
@@ -208,11 +230,11 @@ public class KestrelHostingTests
             }
         );
 
-        await hosted.StartAsync(TestContext.Current.CancellationToken);
+        await hosted.StartAsync(cancellationToken);
 
         Assert.NotEmpty(hosted.Addresses);
 
-        await hosted.StopAsync(TestContext.Current.CancellationToken);
+        await hosted.StopAsync(cancellationToken);
     }
 
     private class Harness

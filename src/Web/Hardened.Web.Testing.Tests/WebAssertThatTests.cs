@@ -13,83 +13,83 @@ public class WebAssertThatTests
     private static IWebAssertThat AssertFor(int status) =>
         new TestWebResponse(new FakeExecutionResponse(status)).Assert;
 
-    [Theory]
-    [InlineData(200)]
-    [InlineData(201)]
-    [InlineData(204)]
-    [InlineData(299)]
+    [VerifyTest]
+    [Row(200)]
+    [Row(201)]
+    [Row(204)]
+    [Row(299)]
     public void OkAcceptsSuccessRange(int status)
     {
         AssertFor(status).Ok();
     }
 
-    [Theory]
-    [InlineData(199)]
-    [InlineData(300)]
-    [InlineData(400)]
-    [InlineData(404)]
-    [InlineData(500)]
+    [VerifyTest]
+    [Row(199)]
+    [Row(300)]
+    [Row(400)]
+    [Row(404)]
+    [Row(500)]
     public void OkRejectsOutsideSuccessRange(int status)
     {
         Assert.Throws<WebAssertionException>(() => AssertFor(status).Ok());
     }
 
-    [Fact]
+    [VerifyTest]
     public void NotFoundAccepts404()
     {
         AssertFor(404).NotFound();
     }
 
-    [Theory]
-    [InlineData(200)]
-    [InlineData(400)]
-    [InlineData(403)]
-    [InlineData(500)]
+    [VerifyTest]
+    [Row(200)]
+    [Row(400)]
+    [Row(403)]
+    [Row(500)]
     public void NotFoundRejectsOtherStatuses(int status)
     {
         Assert.Throws<WebAssertionException>(() => AssertFor(status).NotFound());
     }
 
-    [Fact]
+    [VerifyTest]
     public void BadRequestAccepts400()
     {
         AssertFor(400).BadRequest();
     }
 
-    [Theory]
-    [InlineData(200)]
-    [InlineData(401)]
-    [InlineData(404)]
+    [VerifyTest]
+    [Row(200)]
+    [Row(401)]
+    [Row(404)]
     public void BadRequestRejectsOtherStatuses(int status)
     {
         Assert.Throws<WebAssertionException>(() => AssertFor(status).BadRequest());
     }
 
-    [Fact]
+    [VerifyTest]
     public void UnauthorizedAccepts401()
     {
         AssertFor(401).Unauthorized();
     }
 
-    [Theory]
-    [InlineData(200)]
-    [InlineData(400)]
-    [InlineData(403)]
+    [VerifyTest]
+    [Row(200)]
+    [Row(400)]
+    [Row(403)]
     public void UnauthorizedRejectsOtherStatuses(int status)
     {
         Assert.Throws<WebAssertionException>(() => AssertFor(status).Unauthorized());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ForbiddenAccepts403()
     {
         AssertFor(403).Forbidden();
     }
 
-    [Theory]
-    [InlineData(200)]
-    [InlineData(401)]
-    [InlineData(404)]
+    [VerifyTest]
+    [Row(200)]
+    [Row(401)]
+    [Row(404)]
     public void ForbiddenRejectsOtherStatuses(int status)
     {
         Assert.Throws<WebAssertionException>(() => AssertFor(status).Forbidden());
@@ -99,7 +99,7 @@ public class WebAssertThatTests
     /// Unauthorized (401) and Forbidden (403) are easy to transpose. If they were swapped
     /// the individual assertions above would still pass, so pin the pairing explicitly.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UnauthorizedAndForbiddenAreNotInterchangeable()
     {
         Assert.Throws<WebAssertionException>(() => AssertFor(401).Forbidden());

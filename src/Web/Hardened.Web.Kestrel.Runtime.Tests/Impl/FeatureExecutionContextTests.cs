@@ -34,7 +34,7 @@ public class FeatureExecutionContextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Constructor_ReadsTheRequestAndResponseFromTheFeatures()
     {
         var features = new ServerFeatures("PUT", "/things/7");
@@ -48,7 +48,7 @@ public class FeatureExecutionContextTests
     }
 
     /// <summary>A null argument keeps the current value — that is what makes a partial fork work.</summary>
-    [Fact]
+    [VerifyTest]
     public void Clone_KeepsEverythingWhenNothingIsReplaced()
     {
         var context = Context(new ServerFeatures(), out _);
@@ -67,7 +67,7 @@ public class FeatureExecutionContextTests
         Assert.Same(context.HandlerInfo, clone.HandlerInfo);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Clone_ReplacesOnlyWhatItIsGiven()
     {
         var context = Context(new ServerFeatures(), out _);
@@ -86,7 +86,7 @@ public class FeatureExecutionContextTests
     /// response still completes the real one. Otherwise a request finished through a fork leaves
     /// the connection waiting.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Clone_StillCompletesTheServerResponse()
     {
         var features = new ServerFeatures();
@@ -100,7 +100,7 @@ public class FeatureExecutionContextTests
         Assert.Equal(1, features.ResponseBody.CompleteCount);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Constructor_ThrowsWhenTheServerOmitsARequiredFeature()
     {
         var features = new ServerFeatures();
@@ -128,9 +128,9 @@ public class FeatureExecutionContextTests
     /// one of them passes while the other two are unguarded, which is how a server supplying two of
     /// the three would have reached a null reference somewhere further in instead of the message.
     /// </remarks>
-    [Theory]
-    [InlineData("request")]
-    [InlineData("responseBody")]
+    [VerifyTest]
+    [Row("request")]
+    [Row("responseBody")]
     public void Constructor_NamesWhicheverRequiredFeatureIsMissing(string missing)
     {
         var features = new ServerFeatures();
@@ -170,7 +170,7 @@ public class FeatureExecutionContextTests
     /// observe, and <c>CancellationToken.None</c> is what says so - a token that can never be
     /// cancelled, rather than one that is already cancelled and would abort every request.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void NoLifetimeFeatureLeavesATokenThatCannotCancel()
     {
         var features = new ServerFeatures();
@@ -185,7 +185,7 @@ public class FeatureExecutionContextTests
     }
 
     /// <summary>And with the feature, the token is the one the server will cancel.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheLifetimeFeatureSuppliesTheToken()
     {
         var features = new ServerFeatures();

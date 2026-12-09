@@ -46,13 +46,13 @@ public class ResponseCacheOverASocketTests
     /// <c>Transfer-Encoding: chunked</c>, so the hit re-declared chunked framing and then wrote the
     /// stored bytes with no chunk header and no terminator.
     /// </summary>
-    [Fact]
-    public async Task AHitCarriesTheWholeBodyTheMissCarried()
+    [VerifyTest]
+    public async Task AHitCarriesTheWholeBodyTheMissCarried(CancellationToken cancellationToken)
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        var miss = await harness.Get(TestContext.Current.CancellationToken);
-        var hit = await harness.Get(TestContext.Current.CancellationToken);
+        var miss = await harness.Get(cancellationToken);
+        var hit = await harness.Get(cancellationToken);
 
         Assert.Equal(Answer, miss);
         Assert.Equal(Answer, hit);
@@ -61,13 +61,13 @@ public class ResponseCacheOverASocketTests
     /// <summary>
     /// And the handler ran once, so the second answer really was the store's.
     /// </summary>
-    [Fact]
-    public async Task AHitDoesNotRunTheHandler()
+    [VerifyTest]
+    public async Task AHitDoesNotRunTheHandler(CancellationToken cancellationToken)
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        await harness.Get(TestContext.Current.CancellationToken);
-        await harness.Get(TestContext.Current.CancellationToken);
+        await harness.Get(cancellationToken);
+        await harness.Get(cancellationToken);
 
         Assert.Equal(1, harness.Answered);
     }
@@ -83,13 +83,13 @@ public class ResponseCacheOverASocketTests
     /// id onto everyone else's response for the whole duration, which is a caller quoting somebody
     /// else's request in a support ticket.
     /// </remarks>
-    [Fact]
-    public async Task AHitCarriesTheCallersOwnCorrelationId()
+    [VerifyTest]
+    public async Task AHitCarriesTheCallersOwnCorrelationId(CancellationToken cancellationToken)
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        var miss = await harness.Response(TestContext.Current.CancellationToken);
-        var hit = await harness.Response(TestContext.Current.CancellationToken);
+        var miss = await harness.Response(cancellationToken);
+        var hit = await harness.Response(cancellationToken);
 
         var first = miss.Headers.GetValues(CorrelationHeaderFilter.HeaderName).Single();
         var second = hit.Headers.GetValues(CorrelationHeaderFilter.HeaderName).Single();
@@ -100,12 +100,12 @@ public class ResponseCacheOverASocketTests
     /// <summary>
     /// A hop-by-hop header is the host's to decide on the hit, as it was on the miss.
     /// </summary>
-    [Fact]
-    public async Task AHitIsFramedByTheHostRatherThanByTheStore()
+    [VerifyTest]
+    public async Task AHitIsFramedByTheHostRatherThanByTheStore(CancellationToken cancellationToken)
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        await harness.Get(TestContext.Current.CancellationToken);
+        await harness.Get(cancellationToken);
 
         var entry = Assert.Single(harness.Stored);
 
@@ -135,43 +135,38 @@ public class ResponseCacheOverASocketTests
     /// against the bug half the time.
     /// </para>
     /// </remarks>
-    [Theory]
-    [InlineData("application/json", "application/x-msgpack")]
-    [InlineData("application/x-msgpack", "application/json")]
-    public async Task ACallerGetsTheRepresentationItAskedFor(string first, string second)
+    [VerifyTest]
+    [Row("application/json", "application/x-msgpack")]
+    [Row("application/x-msgpack", "application/json")]
+    public async Task ACallerGetsTheRepresentationItAskedFor(
+        string first,
+        string second,
+        CancellationToken cancellationToken
+    )
     {
-        await using var harness = await Harness.Start(
-            TestContext.Current.CancellationToken,
-            declared: Negotiated
-        );
+        await using var harness = await Harness.Start(cancellationToken, declared: Negotiated);
 
-        var filled = await harness.Response(TestContext.Current.CancellationToken, first);
-        var next = await harness.Response(TestContext.Current.CancellationToken, second);
+        var filled = await harness.Response(cancellationToken, first);
+        var next = await harness.Response(cancellationToken, second);
 
         Assert.Equal(first, filled.Content.Headers.ContentType?.MediaType);
         Assert.Equal(second, next.Content.Headers.ContentType?.MediaType);
 
-        Assert.Equal(
-            "body for " + second,
-            await next.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Equal("body for " + second, await next.Content.ReadAsStringAsync(cancellationToken));
     }
 
     /// <summary>
     /// And each representation is still cached: asking for one twice runs the handler once.
     /// </summary>
-    [Fact]
-    public async Task EachRepresentationIsStillCached()
+    [VerifyTest]
+    public async Task EachRepresentationIsStillCached(CancellationToken cancellationToken)
     {
-        await using var harness = await Harness.Start(
-            TestContext.Current.CancellationToken,
-            declared: Negotiated
-        );
+        await using var harness = await Harness.Start(cancellationToken, declared: Negotiated);
 
-        await harness.Get(TestContext.Current.CancellationToken, "application/json");
-        await harness.Get(TestContext.Current.CancellationToken, "application/x-msgpack");
-        await harness.Get(TestContext.Current.CancellationToken, "application/json");
-        await harness.Get(TestContext.Current.CancellationToken, "application/x-msgpack");
+        await harness.Get(cancellationToken, "application/json");
+        await harness.Get(cancellationToken, "application/x-msgpack");
+        await harness.Get(cancellationToken, "application/json");
+        await harness.Get(cancellationToken, "application/x-msgpack");
 
         Assert.Equal(2, harness.Answered);
     }
@@ -185,20 +180,14 @@ public class ResponseCacheOverASocketTests
     /// on serving one representation to every client. On the hit as well, because it is a fact
     /// about the operation rather than about the response that filled the entry.
     /// </remarks>
-    [Fact]
-    public async Task ANegotiatedResponseSaysItVariesOnAccept()
+    [VerifyTest]
+    public async Task ANegotiatedResponseSaysItVariesOnAccept(CancellationToken cancellationToken)
     {
-        await using var harness = await Harness.Start(
-            TestContext.Current.CancellationToken,
-            declared: Negotiated
-        );
+        await using var harness = await Harness.Start(cancellationToken, declared: Negotiated);
 
-        var miss = await harness.Response(
-            TestContext.Current.CancellationToken,
-            "application/json"
-        );
+        var miss = await harness.Response(cancellationToken, "application/json");
 
-        var hit = await harness.Response(TestContext.Current.CancellationToken, "application/json");
+        var hit = await harness.Response(cancellationToken, "application/json");
 
         Assert.Equal("Accept", Assert.Single(miss.Headers.GetValues(KnownHeaders.Vary)));
         Assert.Equal("Accept", Assert.Single(hit.Headers.GetValues(KnownHeaders.Vary)));
@@ -208,12 +197,14 @@ public class ResponseCacheOverASocketTests
     /// An operation with one representation says nothing about Vary, because nothing varies and
     /// Vary is what a shared cache fragments on.
     /// </summary>
-    [Fact]
-    public async Task AnOperationWithOneRepresentationDoesNotVary()
+    [VerifyTest]
+    public async Task AnOperationWithOneRepresentationDoesNotVary(
+        CancellationToken cancellationToken
+    )
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        var response = await harness.Response(TestContext.Current.CancellationToken);
+        var response = await harness.Response(cancellationToken);
 
         Assert.False(response.Headers.Contains(KnownHeaders.Vary));
     }
@@ -230,16 +221,15 @@ public class ResponseCacheOverASocketTests
     /// gets from every other server fault. The message that names the handler and the package to
     /// reference stays in the log, where an unexpected 500's detail belongs.
     /// </remarks>
-    [Fact]
-    public async Task NoRegisteredStoreAnswersAnEnvelopeRatherThanAnEmptyFiveHundred()
+    [VerifyTest]
+    public async Task NoRegisteredStoreAnswersAnEnvelopeRatherThanAnEmptyFiveHundred(
+        CancellationToken cancellationToken
+    )
     {
-        await using var harness = await Harness.Start(
-            TestContext.Current.CancellationToken,
-            withStore: false
-        );
+        await using var harness = await Harness.Start(cancellationToken, withStore: false);
 
-        var response = await harness.Raw(TestContext.Current.CancellationToken);
-        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var response = await harness.Raw(cancellationToken);
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
 
         Assert.Equal(500, (int)response.StatusCode);
         Assert.Contains("urn:hardened:problem:internal-server-error", body);

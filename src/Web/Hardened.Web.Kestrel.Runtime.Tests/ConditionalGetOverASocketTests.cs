@@ -39,13 +39,13 @@ public class ConditionalGetOverASocketTests
     /// <summary>
     /// The miss tags the entry with a strong validator, and a plain client is handed it as such.
     /// </summary>
-    [Fact]
-    public async Task AMissCarriesAStrongTagAndAHitTheSameOne()
+    [VerifyTest]
+    public async Task AMissCarriesAStrongTagAndAHitTheSameOne(CancellationToken cancellationToken)
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        var miss = await harness.Get(cancellationToken: TestContext.Current.CancellationToken);
-        var hit = await harness.Get(cancellationToken: TestContext.Current.CancellationToken);
+        var miss = await harness.Get(cancellationToken: cancellationToken);
+        var hit = await harness.Get(cancellationToken: cancellationToken);
 
         var tag = Assert.IsType<System.Net.Http.Headers.EntityTagHeaderValue>(miss.Headers.ETag);
 
@@ -53,24 +53,21 @@ public class ConditionalGetOverASocketTests
         Assert.Equal(tag, hit.Headers.ETag);
     }
 
-    [Fact]
-    public async Task AClientHoldingTheTagIsAnswered304WithNoBody()
+    [VerifyTest]
+    public async Task AClientHoldingTheTagIsAnswered304WithNoBody(
+        CancellationToken cancellationToken
+    )
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        var miss = await harness.Get(cancellationToken: TestContext.Current.CancellationToken);
+        var miss = await harness.Get(cancellationToken: cancellationToken);
         var tag = miss.Headers.ETag!.ToString();
 
-        using var revalidated = await harness.Revalidate(
-            tag,
-            cancellationToken: TestContext.Current.CancellationToken
-        );
+        using var revalidated = await harness.Revalidate(tag, cancellationToken: cancellationToken);
 
         Assert.Equal(HttpStatusCode.NotModified, revalidated.StatusCode);
         AssertNoContentHeaders(revalidated);
-        Assert.Empty(
-            await revalidated.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Empty(await revalidated.Content.ReadAsByteArrayAsync(cancellationToken));
         Assert.Equal(tag, revalidated.Headers.ETag!.ToString());
         Assert.Equal(1, harness.Answered);
     }
@@ -80,31 +77,25 @@ public class ConditionalGetOverASocketTests
     /// the stored bytes through leaves the next request on it reading the wrong thing - and a
     /// client that gets the whole answer afterwards saw a 304 the host framed itself.
     /// </summary>
-    [Fact]
-    public async Task TheConnectionIsReusableAfterA304()
+    [VerifyTest]
+    public async Task TheConnectionIsReusableAfterA304(CancellationToken cancellationToken)
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        var miss = await harness.Get(cancellationToken: TestContext.Current.CancellationToken);
+        var miss = await harness.Get(cancellationToken: cancellationToken);
         var tag = miss.Headers.ETag!.ToString();
 
         using (
-            var revalidated = await harness.Revalidate(
-                tag,
-                cancellationToken: TestContext.Current.CancellationToken
-            )
+            var revalidated = await harness.Revalidate(tag, cancellationToken: cancellationToken)
         )
         {
             Assert.Equal(HttpStatusCode.NotModified, revalidated.StatusCode);
         }
 
-        var hit = await harness.Get(cancellationToken: TestContext.Current.CancellationToken);
+        var hit = await harness.Get(cancellationToken: cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, hit.StatusCode);
-        Assert.Equal(
-            Answer,
-            await hit.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Equal(Answer, await hit.Content.ReadAsStringAsync(cancellationToken));
     }
 
     /// <summary>
@@ -112,34 +103,30 @@ public class ConditionalGetOverASocketTests
     /// revalidation, and it is the one that fills the store again. A caller holding nothing is
     /// handed the body from that entry, not the 304 the revalidation was sent.
     /// </summary>
-    [Fact]
-    public async Task ARevalidationThatFillsTheStoreLeavesTheBodyForTheNextCaller()
+    [VerifyTest]
+    public async Task ARevalidationThatFillsTheStoreLeavesTheBodyForTheNextCaller(
+        CancellationToken cancellationToken
+    )
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        var miss = await harness.Get(cancellationToken: TestContext.Current.CancellationToken);
+        var miss = await harness.Get(cancellationToken: cancellationToken);
         var tag = miss.Headers.ETag!.ToString();
 
         harness.Expire();
 
         using (
-            var revalidated = await harness.Revalidate(
-                tag,
-                cancellationToken: TestContext.Current.CancellationToken
-            )
+            var revalidated = await harness.Revalidate(tag, cancellationToken: cancellationToken)
         )
         {
             Assert.Equal(HttpStatusCode.NotModified, revalidated.StatusCode);
         }
 
-        var plain = await harness.Get(cancellationToken: TestContext.Current.CancellationToken);
+        var plain = await harness.Get(cancellationToken: cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, plain.StatusCode);
         Assert.Equal("application/json", plain.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(
-            Answer,
-            await plain.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Equal(Answer, await plain.Content.ReadAsStringAsync(cancellationToken));
         Assert.Equal(2, harness.Answered);
     }
 
@@ -148,15 +135,14 @@ public class ConditionalGetOverASocketTests
     /// and weakened the tag when the 304 was decided. The coding comes off, because there is no
     /// content for it to describe; the weak tag stays, because it is what the 200 carried.
     /// </summary>
-    [Fact]
-    public async Task A304ToAGzipClientCarriesNoCodingAndTheWeakTag()
+    [VerifyTest]
+    public async Task A304ToAGzipClientCarriesNoCodingAndTheWeakTag(
+        CancellationToken cancellationToken
+    )
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        var miss = await harness.Get(
-            acceptEncoding: "gzip",
-            cancellationToken: TestContext.Current.CancellationToken
-        );
+        var miss = await harness.Get(acceptEncoding: "gzip", cancellationToken: cancellationToken);
         var tag = miss.Headers.ETag!;
 
         Assert.True(tag.IsWeak);
@@ -165,30 +151,28 @@ public class ConditionalGetOverASocketTests
         using var revalidated = await harness.Revalidate(
             tag.ToString(),
             acceptEncoding: "gzip",
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         Assert.Equal(HttpStatusCode.NotModified, revalidated.StatusCode);
         AssertNoContentHeaders(revalidated);
-        Assert.Empty(
-            await revalidated.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Empty(await revalidated.Content.ReadAsByteArrayAsync(cancellationToken));
         Assert.Equal(tag, revalidated.Headers.ETag);
         Assert.Contains("Accept-Encoding", revalidated.Headers.Vary);
     }
 
-    [Fact]
-    public async Task AHeadHoldingTheTagIs304WithoutALength()
+    [VerifyTest]
+    public async Task AHeadHoldingTheTagIs304WithoutALength(CancellationToken cancellationToken)
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        var miss = await harness.Get(cancellationToken: TestContext.Current.CancellationToken);
+        var miss = await harness.Get(cancellationToken: cancellationToken);
         var tag = miss.Headers.ETag!.ToString();
 
         using var head = await harness.Revalidate(
             tag,
             HttpMethod.Head,
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         Assert.Equal(HttpStatusCode.NotModified, head.StatusCode);

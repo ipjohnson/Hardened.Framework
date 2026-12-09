@@ -32,18 +32,15 @@ public class CompressionOverASocketTests
         )
         + "]}";
 
-    [Fact]
-    public async Task AClientAcceptingGzipGetsOneMemberThatDecodesToTheAnswer()
+    [VerifyTest]
+    public async Task AClientAcceptingGzipGetsOneMemberThatDecodesToTheAnswer(
+        CancellationToken cancellationToken
+    )
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        var response = await harness.Get(
-            "gzip, deflate, br",
-            TestContext.Current.CancellationToken
-        );
-        var bytes = await response.Content.ReadAsByteArrayAsync(
-            TestContext.Current.CancellationToken
-        );
+        var response = await harness.Get("gzip, deflate, br", cancellationToken);
+        var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
 
         Assert.Equal("gzip", Assert.Single(response.Content.Headers.ContentEncoding));
         Assert.True(bytes.Length > 2 && bytes[0] == 0x1f && bytes[1] == 0x8b);
@@ -51,18 +48,15 @@ public class CompressionOverASocketTests
         Assert.Equal(Answer, Decode(bytes));
     }
 
-    [Fact]
-    public async Task AClientAcceptingNothingGetsThePlainBody()
+    [VerifyTest]
+    public async Task AClientAcceptingNothingGetsThePlainBody(CancellationToken cancellationToken)
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        var response = await harness.Get(null, TestContext.Current.CancellationToken);
+        var response = await harness.Get(null, cancellationToken);
 
         Assert.Empty(response.Content.Headers.ContentEncoding);
-        Assert.Equal(
-            Answer,
-            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Equal(Answer, await response.Content.ReadAsStringAsync(cancellationToken));
     }
 
     /// <summary>
@@ -70,15 +64,15 @@ public class CompressionOverASocketTests
     /// sends is one it measured itself, on the compressed bytes. Kestrel writes one for a body it
     /// held whole before the response started, which is this one.
     /// </summary>
-    [Fact]
-    public async Task ACompressedResponseIsFramedByTheHostAndVariesOnAcceptEncoding()
+    [VerifyTest]
+    public async Task ACompressedResponseIsFramedByTheHostAndVariesOnAcceptEncoding(
+        CancellationToken cancellationToken
+    )
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        var response = await harness.Get("gzip", TestContext.Current.CancellationToken);
-        var bytes = await response.Content.ReadAsByteArrayAsync(
-            TestContext.Current.CancellationToken
-        );
+        var response = await harness.Get("gzip", cancellationToken);
+        var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
 
         Assert.NotEqual(Answer.Length, bytes.Length);
         Assert.Equal(bytes.Length, response.Content.Headers.ContentLength ?? bytes.Length);

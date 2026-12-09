@@ -4,7 +4,6 @@ using Hardened.Web.Runtime.Responses;
 using Hardened.Web.Testing;
 using Hardened.Web.Testing.Tests.Transport;
 using Xunit;
-using Xunit.Sdk;
 
 [assembly: TestClientRoute(typeof(ReadingRoute))]
 
@@ -48,10 +47,16 @@ public sealed record Pair<TA, TB>(TA A, TB B) : IResponseExpectation<Pair<TA, TB
 /// </summary>
 public sealed class ReadingRoute : ITestClientRoute, ITestClientReader
 {
-    private static readonly ConditionalWeakTable<ITest, StrongBox<Type?>> BodyTypes = new();
+    private static readonly ConditionalWeakTable<
+        VerificationGlue.Tests.TestContext,
+        StrongBox<Type?>
+    > BodyTypes = new();
+
+    private static VerificationGlue.Tests.TestContext Running =>
+        VerificationGlue.Tests.TestContext.Current!;
 
     public static Type? BodyTypeHanded =>
-        BodyTypes.TryGetValue(TestContext.Current.Test!, out var box) ? box.Value : null;
+        BodyTypes.TryGetValue(Running, out var box) ? box.Value : null;
 
     public bool CanBuild(Type clientType) => false;
 
@@ -60,7 +65,7 @@ public sealed class ReadingRoute : ITestClientRoute, ITestClientReader
 
     public Task<ClientAnswer?> Read(object? result, Exception? thrown, Type? bodyType)
     {
-        BodyTypes.AddOrUpdate(TestContext.Current.Test!, new StrongBox<Type?>(bodyType));
+        BodyTypes.AddOrUpdate(Running, new StrongBox<Type?>(bodyType));
 
         return Task.FromResult<ClientAnswer?>(
             thrown switch
@@ -97,7 +102,7 @@ public sealed class ReadingRoute : ITestClientRoute, ITestClientReader
 /// </remarks>
 public class ClientAssertionsTests
 {
-    [Fact]
+    [VerifyTest]
     public async Task AReturnedAnswerIsReadAsTheExpectation()
     {
         var reply = new Reply(
@@ -112,7 +117,7 @@ public class ClientAssertionsTests
         Assert.Equal("/todos/1", created.Location);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AThrownAnswerIsReadAsTheExpectation()
     {
         var missing = await Task.FromException<string>(new Refusal(404, "nope"))
@@ -121,14 +126,15 @@ public class ClientAssertionsTests
         Assert.Equal("nope", missing.Body);
     }
 
-    [Fact]
+    [VerifyTest]
+    [AllowNoChecks]
     public async Task ReturnsStatusReadsTheSameAnswers()
     {
         await Task.FromException<string>(new Refusal(404, null)).ReturnsStatus<NotFound>();
         await Task.FromResult(new Reply(204, null, Headers())).ReturnsStatus<NoContent>();
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnotherStatusFailsNamingBoth()
     {
         var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -140,7 +146,7 @@ public class ClientAssertionsTests
     }
 
     /// <summary>The route's caveat is added to a failure about its answer, and only to a failure.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheCaveatIsAddedToAFailure()
     {
         var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -159,7 +165,7 @@ public class ClientAssertionsTests
     /// A validation refusal where a success was expected names each field that failed, read from the
     /// text where the route kept it, because a Refit route reads that text as the expectation's type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFailureNamesTheFieldErrorsTheTextCarried()
     {
         const string content = """
@@ -182,7 +188,7 @@ public class ClientAssertionsTests
     }
 
     /// <summary>Where there is no text, the field errors are read off the model the client produced.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFailureNamesTheFieldErrorsTheModelCarried()
     {
         var model = new ValidationModel([new FieldModel("quantity", "range")]);
@@ -198,7 +204,7 @@ public class ClientAssertionsTests
     }
 
     /// <summary>Text that is not a validation body adds nothing.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task TextWithNoFieldErrorsAddsNothing()
     {
         var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -210,7 +216,7 @@ public class ClientAssertionsTests
     }
 
     /// <summary>A failure no route recognises is not a refusal, and reaches the test as it was.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnExceptionNoRouteRecognisesIsRethrown()
     {
         await Assert.ThrowsAsync<TimeoutException>(() =>
@@ -218,7 +224,7 @@ public class ClientAssertionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AResultNoRouteRecognisesFailsNamingWhatEachRouteReads()
     {
         var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -232,7 +238,7 @@ public class ClientAssertionsTests
         Assert.Contains("The reading route reads a Reply or a Refusal.", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ACallReturningNothingSaysSo()
     {
         var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -246,7 +252,7 @@ public class ClientAssertionsTests
     /// The body type handed to a reader is the expectation's type argument that is not a status
     /// marker, and nothing for an expectation that declares none or for a status alone.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheBodyTypeIsTheExpectationsTypeArgument()
     {
         await Task.FromResult(new Reply(200, 5, Headers())).Returns<Ok<int>>();
@@ -267,7 +273,7 @@ public class ClientAssertionsTests
     }
 
     /// <summary>An expectation with two candidates for the body is refused before the call is read.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnExpectationWithTwoBodyCandidatesIsRefused()
     {
         var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -278,11 +284,11 @@ public class ClientAssertionsTests
     }
 
     /// <summary>A task that is not a Task&lt;T&gt; at all - Task.Delay's - carries no value either.</summary>
-    [Fact]
-    public async Task ATaskWithNoResultTypeReturnsNoValue()
+    [VerifyTest]
+    public async Task ATaskWithNoResultTypeReturnsNoValue(CancellationToken cancellationToken)
     {
         var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            Task.Delay(1, Xunit.TestContext.Current.CancellationToken).ReturnsStatus<NoContent>()
+            Task.Delay(1, cancellationToken).ReturnsStatus<NoContent>()
         );
 
         Assert.Contains("which returned no value", failure.Message);
@@ -292,8 +298,8 @@ public class ClientAssertionsTests
     /// The readers come from the running test's assembly, so outside a test there is nothing to
     /// read through, and the failure says so rather than reading through nothing.
     /// </summary>
-    [Fact]
-    public async Task OutsideARunningTestItSaysSo()
+    [VerifyTest]
+    public async Task OutsideARunningTestItSaysSo(CancellationToken cancellationToken)
     {
         Task<Exception?> probe;
 
@@ -303,7 +309,7 @@ public class ClientAssertionsTests
             probe = Task.Run(
                 async () =>
                     await Record.ExceptionAsync(() => Task.FromResult("x").Returns<Ok<string>>()),
-                Xunit.TestContext.Current.CancellationToken
+                cancellationToken
             );
         }
 
@@ -313,7 +319,7 @@ public class ClientAssertionsTests
     }
 
     /// <summary>An assembly that names no reader is told which attribute to declare.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnAssemblyNamingNoReaderIsToldWhatToDeclare()
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>

@@ -17,7 +17,8 @@ namespace Hardened.Web.Kestrel.Testing.Tests;
 /// </summary>
 public class KestrelTestHostTests
 {
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private static CancellationToken Token =>
+        VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 
     private static Task Answer(
         IExecutionChain chain,
@@ -42,7 +43,7 @@ public class KestrelTestHostTests
             .AsTask();
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task StartAsync_BindsALoopbackPortTheKernelPicked()
     {
         await using var harness = await HostHarness.Start(
@@ -58,7 +59,7 @@ public class KestrelTestHostTests
         Assert.True(harness.Host.IsTerminal);
     }
 
-    [Fact]
+    [VerifyTest]
     public void BeforeStartThereIsNoAddress()
     {
         var host = new KestrelTestingAttribute().CreateHost(
@@ -72,7 +73,7 @@ public class KestrelTestHostTests
     }
 
     /// <summary>The attribute an application names its host with is the one a test names it with.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheProviderAnswersForTheKestrelRuntimeAttribute()
     {
         Assert.Equal(
@@ -86,7 +87,7 @@ public class KestrelTestHostTests
     /// query, its headers and its body, and the answer comes back with its status, every header
     /// Kestrel wrote, and the body as bytes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task SendAsync_CarriesTheRequestInAndTheAnswerOut()
     {
         await using var harness = await HostHarness.Start(
@@ -120,7 +121,7 @@ public class KestrelTestHostTests
     }
 
     /// <summary>The body reaches the chain as the bytes the test wrote, never re-serialised.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task SendAsync_CarriesTheBodyBytesAsWritten()
     {
         string? seen = null;
@@ -157,7 +158,7 @@ public class KestrelTestHostTests
     }
 
     /// <summary>A path the chain passes on reaches the real not-found handler behind it.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnUnmatchedPathIs404()
     {
         await using var harness = await HostHarness.Start(chain => chain.Next(), Token);
@@ -180,7 +181,7 @@ public class KestrelTestHostTests
     /// The credential is on the wire as the two test headers, put there for a request that
     /// carries neither and left alone for one that set its own.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task CreateHandler_AppliesTheCredentialWhereTheRequestCarriesNone()
     {
         await using var harness = await HostHarness.Start(
@@ -215,7 +216,7 @@ public class KestrelTestHostTests
     /// What came back over the wire is what <c>LastResponse</c> reports, through a client's own
     /// chain as much as through the harness.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AClientBuiltOverTheHostRecordsWhatItReceived()
     {
         await using var harness = await HostHarness.Start(
@@ -240,7 +241,7 @@ public class KestrelTestHostTests
     /// An event stream never ends, so it is not read to the end for the record: the client gets
     /// the stream as it arrives and <c>LastResponse</c> carries the status and the headers alone.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnEventStreamIsHandedOnWithoutBeingBuffered()
     {
         await using var harness = await HostHarness.Start(
@@ -295,7 +296,7 @@ public class KestrelTestHostTests
     /// The server waits for the test between the two lines. A host that read the body to the end
     /// before handing it on never returns the response, and the bound fails the test.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AStreamedBodyArrivesAsTheServerWritesIt()
     {
         var next = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -349,7 +350,7 @@ public class KestrelTestHostTests
     /// <summary>
     /// Disposing the container disposes the host, and the port is closed by the time it returns.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task DisposingTheContainerClosesThePort()
     {
         var harness = await HostHarness.Start(chain => Answer(chain, 200, "\"ok\""), Token);
@@ -368,7 +369,7 @@ public class KestrelTestHostTests
     /// A handler that never completes cannot hold the stop for ever: the client's connection is
     /// closed first, then the server is stopped within the bound, and what is left is aborted.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task DisposeStopsWithinTheBoundDespiteAHungHandler()
     {
         var bound = SocketHost.StopBound;

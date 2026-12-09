@@ -10,15 +10,15 @@ public class BadHttpRequestStatusReaderTests
 {
     private static readonly BadHttpRequestStatusReader Reader = new();
 
-    [Theory]
-    [InlineData(413)]
-    [InlineData(400)]
+    [VerifyTest]
+    [Row(413)]
+    [Row(400)]
     public void TheServersRefusalCarriesItsStatus(int status)
     {
         Assert.Equal(status, Reader.StatusOf(new BadHttpRequestException("refused", status)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnyOtherExceptionIsNotRead()
     {
         Assert.Null(Reader.StatusOf(new InvalidOperationException("broken")));

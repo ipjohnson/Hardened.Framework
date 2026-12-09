@@ -42,7 +42,7 @@ public class TestWebResponseTests
         return output;
     }
 
-    [Fact]
+    [VerifyTest]
     public void StatusCodeDefaultsTo200WhenUnset()
     {
         var response = new TestWebResponse(new FakeExecutionResponse(status: null));
@@ -50,7 +50,7 @@ public class TestWebResponseTests
         Assert.Equal(200, response.StatusCode);
     }
 
-    [Fact]
+    [VerifyTest]
     public void StatusCodeReflectsUnderlyingResponse()
     {
         var response = new TestWebResponse(new FakeExecutionResponse(503));
@@ -58,7 +58,7 @@ public class TestWebResponseTests
         Assert.Equal(503, response.StatusCode);
     }
 
-    [Fact]
+    [VerifyTest]
     public void HeadersAndBodyPassThroughToUnderlyingResponse()
     {
         var body = new MemoryStream();
@@ -71,7 +71,7 @@ public class TestWebResponseTests
         Assert.Equal("value", response.Headers["X-Custom"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AssertPropertyIsCachedBetweenCalls()
     {
         var response = new TestWebResponse(new FakeExecutionResponse(200));
@@ -79,7 +79,7 @@ public class TestWebResponseTests
         Assert.Same(response.Assert, response.Assert);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DeserializeReadsPlainJsonBody()
     {
         var response = new TestWebResponse(
@@ -92,7 +92,7 @@ public class TestWebResponseTests
         Assert.Equal(42, result.Value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DeserializeDecompressesGZipBody()
     {
         var underlying = new FakeExecutionResponse(
@@ -107,7 +107,7 @@ public class TestWebResponseTests
         Assert.Equal(1, result.Value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DeserializeDecompressesBrotliBody()
     {
         var underlying = new FakeExecutionResponse(
@@ -122,7 +122,7 @@ public class TestWebResponseTests
         Assert.Equal(2, result.Value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DeserializeThrowsForUnsupportedContentEncoding()
     {
         var underlying = new FakeExecutionResponse(200, JsonStream(new Payload("x", 0)));
@@ -136,7 +136,7 @@ public class TestWebResponseTests
         Assert.Contains("deflate", exception.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task DeserializeAsyncEnumerableReadsNdJsonLines()
     {
         var ndjson = """
@@ -161,7 +161,7 @@ public class TestWebResponseTests
         Assert.Equal("third", results[2].Name);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task DeserializeAsyncEnumerableSkipsBlankLines()
     {
         var ndjson = "{\"name\":\"first\",\"value\":1}\n\n   \n{\"name\":\"second\",\"value\":2}\n";
@@ -184,7 +184,7 @@ public class TestWebResponseTests
     /// DeserializeAsyncEnumerable rewinds the body before reading, so a caller that has
     /// already consumed the stream still gets the full sequence.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task DeserializeAsyncEnumerableRewindsBody()
     {
         var body = new MemoryStream(Encoding.UTF8.GetBytes("{\"name\":\"only\",\"value\":9}"));

@@ -10,7 +10,8 @@ namespace Hardened.Web.Testing.Tests.Hosts;
 /// </summary>
 public class RecordedContentTests
 {
-    private static CancellationToken Token => Xunit.TestContext.Current.CancellationToken;
+    private static CancellationToken Token =>
+        VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 
     private static ByteArrayContent Inner()
     {
@@ -21,7 +22,7 @@ public class RecordedContentTests
         return inner;
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ABufferedReadRecordsTheBody()
     {
         byte[]? recorded = null;
@@ -34,7 +35,7 @@ public class RecordedContentTests
         Assert.Equal(read, recorded);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AStreamedReadRecordsNothing()
     {
         byte[]? recorded = null;
@@ -49,7 +50,7 @@ public class RecordedContentTests
     /// <summary>
     /// The inner content's headers come along, and a length it never stated is not invented.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheHeadersAreTheInnerContents()
     {
         using var content = new RecordedContent(Inner(), _ => { });

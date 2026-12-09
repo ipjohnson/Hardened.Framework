@@ -34,21 +34,20 @@ namespace Hardened.Web.Kestrel.Runtime.Tests;
 /// </remarks>
 public class StreamingOverASocketTests
 {
-    [Fact]
-    public async Task AnEventStreamReachesTheClientWithItsFraming()
+    [VerifyTest]
+    public async Task AnEventStreamReachesTheClientWithItsFraming(
+        CancellationToken cancellationToken
+    )
     {
-        await using var harness = await Harness.Start(
-            SseFraming.Instance,
-            TestContext.Current.CancellationToken
-        );
+        await using var harness = await Harness.Start(SseFraming.Instance, cancellationToken);
 
-        using var response = await harness.Get(TestContext.Current.CancellationToken);
+        using var response = await harness.Get(cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/event-stream", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal(
             "id: 1\ndata: alpha\n\ndata: beta\n\n",
-            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
+            await response.Content.ReadAsStringAsync(cancellationToken)
         );
     }
 
@@ -57,59 +56,50 @@ public class StreamingOverASocketTests
     /// and Kestrel's body does not say: the comment went unwritten and the request logged a fault
     /// after answering 200.
     /// </summary>
-    [Fact]
-    public async Task AnEmptyEventStreamEndsWithItsCommentAndNoFault()
+    [VerifyTest]
+    public async Task AnEmptyEventStreamEndsWithItsCommentAndNoFault(
+        CancellationToken cancellationToken
+    )
     {
         await using var harness = await Harness.Start(
             SseFraming.Instance,
-            TestContext.Current.CancellationToken,
+            cancellationToken,
             empty: true
         );
 
-        using var response = await harness.Get(TestContext.Current.CancellationToken);
+        using var response = await harness.Get(cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(
-            ":\n\n",
-            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Equal(":\n\n", await response.Content.ReadAsStringAsync(cancellationToken));
         Assert.Empty(harness.Failures);
     }
 
     /// <summary>And a stream that produced events does not get the comment, nor a fault.</summary>
-    [Fact]
-    public async Task AnEventStreamThatProducedEventsLogsNoFault()
+    [VerifyTest]
+    public async Task AnEventStreamThatProducedEventsLogsNoFault(
+        CancellationToken cancellationToken
+    )
     {
-        await using var harness = await Harness.Start(
-            SseFraming.Instance,
-            TestContext.Current.CancellationToken
-        );
+        await using var harness = await Harness.Start(SseFraming.Instance, cancellationToken);
 
-        using var response = await harness.Get(TestContext.Current.CancellationToken);
+        using var response = await harness.Get(cancellationToken);
 
-        Assert.DoesNotContain(
-            ":\n\n",
-            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.DoesNotContain(":\n\n", await response.Content.ReadAsStringAsync(cancellationToken));
         Assert.Empty(harness.Failures);
     }
 
-    [Fact]
-    public async Task ANewlineDelimitedStreamReachesTheClientWhole()
+    [VerifyTest]
+    public async Task ANewlineDelimitedStreamReachesTheClientWhole(
+        CancellationToken cancellationToken
+    )
     {
-        await using var harness = await Harness.Start(
-            NdjsonFraming.Instance,
-            TestContext.Current.CancellationToken
-        );
+        await using var harness = await Harness.Start(NdjsonFraming.Instance, cancellationToken);
 
-        using var response = await harness.Get(TestContext.Current.CancellationToken);
+        using var response = await harness.Get(cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/x-ndjson", response.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(
-            "alpha\nbeta\n",
-            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Equal("alpha\nbeta\n", await response.Content.ReadAsStringAsync(cancellationToken));
     }
 
     /// <summary>

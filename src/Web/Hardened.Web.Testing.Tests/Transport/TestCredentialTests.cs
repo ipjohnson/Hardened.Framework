@@ -50,7 +50,7 @@ public class TestCredentialTests
     private static ParameterInfo Parameter(string method, int index) =>
         typeof(Fixture).GetMethod(method)!.GetParameters()[index];
 
-    [Fact]
+    [VerifyTest]
     public void TheClassAppliesWhenTheMethodSaysNothing()
     {
         var credential = TestCredential.Resolve(new Context("Bare"));
@@ -59,7 +59,7 @@ public class TestCredentialTests
         Assert.Equal("class-subject", credential.Subject);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheClassBeatsTheAssembly()
     {
         var credential = TestCredential.Resolve(
@@ -69,7 +69,7 @@ public class TestCredentialTests
         Assert.Equal(new[] { "class:grant" }, credential.Grants);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheAssemblyAppliesWhenNothingNarrowerSpeaks()
     {
         var credential = TestCredential.Resolve(new[] { new GrantsAttribute("assembly:grant") });
@@ -78,7 +78,7 @@ public class TestCredentialTests
         Assert.Null(credential.Subject);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheMethodBeatsTheClassAndKeepsItsSubject()
     {
         var credential = TestCredential.Resolve(new Context("OnMethod"));
@@ -87,7 +87,7 @@ public class TestCredentialTests
         Assert.Equal("class-subject", credential.Subject);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheParameterBeatsTheMethod()
     {
         var credential = TestCredential.Resolve(new Context("OnMethod"), Parameter("OnMethod", 1));
@@ -95,7 +95,7 @@ public class TestCredentialTests
         Assert.Equal(new[] { "parameter:grant" }, credential.Grants);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABareParameterTakesTheMethods()
     {
         var credential = TestCredential.Resolve(new Context("OnMethod"), Parameter("OnMethod", 0));
@@ -103,7 +103,7 @@ public class TestCredentialTests
         Assert.Equal(new[] { "method:grant" }, credential.Grants);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnonymousOnTheMethodCancelsTheClass()
     {
         var credential = TestCredential.Resolve(new Context("Cancelled"));
@@ -112,7 +112,7 @@ public class TestCredentialTests
         Assert.Null(credential.Subject);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AParameterGrantAppliesOverAnAnonymousMethod()
     {
         var credential = TestCredential.Resolve(
@@ -123,7 +123,7 @@ public class TestCredentialTests
         Assert.Equal(new[] { "parameter:grant" }, credential.Grants);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnonymousOnAParameterCancelsEverything()
     {
         var credential = TestCredential.Resolve(
@@ -135,7 +135,7 @@ public class TestCredentialTests
     }
 
     /// <summary>A subject with no grants is still a known caller, which the source spells "-".</summary>
-    [Fact]
+    [VerifyTest]
     public void ASubjectAloneIsAnAuthenticatedCallerHoldingNothing()
     {
         var credential = new TestCredential(null, "pia");
@@ -147,7 +147,7 @@ public class TestCredentialTests
         Assert.Equal("pia", headers["X-Test-Subject"].ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAnonymousCredentialSetsNoHeaders()
     {
         var headers = new Dictionary<string, StringValues>();
@@ -157,7 +157,7 @@ public class TestCredentialTests
         Assert.Empty(headers);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ACallerWhoSetEitherHeaderKeepsBoth()
     {
         var credential = new TestCredential(new[] { "a" }, "pia");
@@ -173,7 +173,7 @@ public class TestCredentialTests
     /// On a socket host the credential rides in a handler, applied to each request that carries
     /// neither header: both headers for a subject with grants, the grants alone otherwise.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASocketRequestCarryingNeitherHeaderGetsBoth()
     {
         var request = new HttpRequestMessage(HttpMethod.Get, "/pets");
@@ -194,7 +194,7 @@ public class TestCredentialTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASocketRequestWithNoSubjectGetsTheGrantsAlone()
     {
         var request = new HttpRequestMessage(HttpMethod.Get, "/pets");
@@ -209,7 +209,7 @@ public class TestCredentialTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASocketRequestThatSetItsOwnSubjectKeepsIt()
     {
         var request = new HttpRequestMessage(HttpMethod.Get, "/pets");
@@ -231,7 +231,7 @@ public class TestCredentialTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAnonymousCredentialLeavesASocketRequestAlone()
     {
         var request = new HttpRequestMessage(HttpMethod.Get, "/pets");
@@ -241,7 +241,7 @@ public class TestCredentialTests
         Assert.Empty(request.Headers);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheHeadersBecomeTheClientsDefaults()
     {
         using var client = new HttpClient();
@@ -275,7 +275,7 @@ public class TestCredentialTests
     /// Claims gather across the levels, and a narrower level's value replaces a wider one's for the
     /// same name. A grant beside them leaves them alone.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANarrowerClaimReplacesTheSameNameAndKeepsTheOthers()
     {
         var credential = ResolveClaims(nameof(ClaimsFixture.OnMethod));
@@ -285,7 +285,7 @@ public class TestCredentialTests
         Assert.Equal("eu", credential.Claims["region"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnonymousClearsTheClaims()
     {
         Assert.True(ResolveClaims(nameof(ClaimsFixture.Cancelled)).IsAnonymous);
@@ -295,7 +295,7 @@ public class TestCredentialTests
     /// A claim alone is an authenticated caller holding no grants, and a value holding the header's
     /// own separators reaches the principal whole.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AClaimReachesThePrincipalWhole()
     {
         var credential = TestCredential.Resolve(
@@ -324,7 +324,7 @@ public class TestCredentialTests
         Assert.Equal("", empty);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheClaimsBecomeTheClientsDefaults()
     {
         using var client = new HttpClient();

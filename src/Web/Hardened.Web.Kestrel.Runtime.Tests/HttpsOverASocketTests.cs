@@ -30,20 +30,20 @@ namespace Hardened.Web.Kestrel.Runtime.Tests;
 /// </remarks>
 public class HttpsOverASocketTests
 {
-    [Fact]
-    public async Task UseHttpsWithACertificateAnswersOverTls()
+    [VerifyTest]
+    public async Task UseHttpsWithACertificateAnswersOverTls(CancellationToken cancellationToken)
     {
         using var certificate = SelfSigned();
 
         await using var app = Build(listen => listen.UseHttps(certificate));
 
-        await app.StartAsync(TestContext.Current.CancellationToken);
+        await app.StartAsync(cancellationToken);
 
         Assert.Equal("https", await Get(app, certificate));
     }
 
-    [Fact]
-    public async Task UseHttpsWithOptionsAnswersOverTls()
+    [VerifyTest]
+    public async Task UseHttpsWithOptionsAnswersOverTls(CancellationToken cancellationToken)
     {
         using var certificate = SelfSigned();
 
@@ -51,7 +51,7 @@ public class HttpsOverASocketTests
             listen.UseHttps(new HttpsConnectionAdapterOptions { ServerCertificate = certificate })
         );
 
-        await app.StartAsync(TestContext.Current.CancellationToken);
+        await app.StartAsync(cancellationToken);
 
         Assert.Equal("https", await Get(app, certificate));
     }
@@ -60,7 +60,7 @@ public class HttpsOverASocketTests
     /// A generic host registers its own environment before the application's modules, and that one
     /// is the one Kestrel reads a relative certificate path against.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHostEnvironmentAlreadyRegisteredIsKept()
     {
         var hosts = new HostingEnvironment
@@ -82,7 +82,7 @@ public class HttpsOverASocketTests
         Assert.Same(hosts, provider.GetRequiredService<IHostEnvironment>());
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithoutAHostTheEnvironmentIsTheApplications()
     {
         var services = Services();
@@ -101,7 +101,7 @@ public class HttpsOverASocketTests
     /// <c>UseKestrelCore</c> also registers a server, which would replace the one a test host or an
     /// ASP.NET Core host put there.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheModuleRegistersNoServer()
     {
         var services = Services();
@@ -127,11 +127,16 @@ public class HttpsOverASocketTests
 
         var address = new UriBuilder(app.Addresses.First()) { Scheme = "https" }.Uri;
 
-        using var response = await client.GetAsync(address, TestContext.Current.CancellationToken);
+        using var response = await client.GetAsync(
+            address,
+            VerificationGlue.Tests.TestContext.Current!.CancellationToken
+        );
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        return await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        return await response.Content.ReadAsStringAsync(
+            VerificationGlue.Tests.TestContext.Current!.CancellationToken
+        );
     }
 
     private static HardenedKestrelApplication Build(Action<ListenOptions> https)

@@ -51,12 +51,12 @@ public class FeatureTransportInfoTests
     /// The request line's target with its query string removed and nothing decoded, which is what
     /// tells <c>a%2Fb</c> from <c>a%252Fb</c> when <c>Path</c> holds <c>a%2Fb</c> for both.
     /// </summary>
-    [Theory]
-    [InlineData("/x/a%2Fb", "/x/a%2Fb")]
-    [InlineData("/x/a%252Fb?page=2", "/x/a%252Fb")]
-    [InlineData("/x/?", "/x/")]
-    [InlineData("*", "*")]
-    [InlineData("http://example.test/x/a%2Fb?y", "http://example.test/x/a%2Fb")]
+    [VerifyTest]
+    [Row("/x/a%2Fb", "/x/a%2Fb")]
+    [Row("/x/a%252Fb?page=2", "/x/a%252Fb")]
+    [Row("/x/?", "/x/")]
+    [Row("*", "*")]
+    [Row("http://example.test/x/a%2Fb?y", "http://example.test/x/a%2Fb")]
     public void TheRequestTargetPathIsTheTargetWithoutItsQuery(string rawTarget, string expected)
     {
         Assert.Equal(
@@ -65,13 +65,13 @@ public class FeatureTransportInfoTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyRequestTargetIsNull()
     {
         Assert.Null(Info(rawTarget: "").Get(KnownTransportKeys.RequestTargetPath));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheClientAddressIsTheSocketPeer()
     {
         var info = Info(remote: IPAddress.Parse("203.0.113.7"), remotePort: 51234);
@@ -88,7 +88,7 @@ public class FeatureTransportInfoTests
     /// reached. The pair exists so that a forwarded-headers filter can replace the client without
     /// destroying the observed fact, which is the only one the transport can vouch for.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ThePeerIsPublishedSeparatelyFromTheClient()
     {
         var info = Info(remote: IPAddress.Parse("203.0.113.7"), remotePort: 51234);
@@ -97,7 +97,7 @@ public class FeatureTransportInfoTests
         Assert.Equal("51234", info.Get(KnownTransportKeys.NetworkPeerPort));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheServerAddressComesFromTheLocalEndpoint()
     {
         var info = Info(local: IPAddress.Parse("10.0.0.4"), localPort: 443);
@@ -113,10 +113,10 @@ public class FeatureTransportInfoTests
     /// Kestrel reports <c>HTTP/1.1</c>; the semantic convention is <c>1.1</c>. Publishing the token
     /// would mean every consumer strips the prefix, and half of them would forget.
     /// </remarks>
-    [Theory]
-    [InlineData("HTTP/1.1", "1.1")]
-    [InlineData("HTTP/2", "2")]
-    [InlineData("HTTP/3", "3")]
+    [VerifyTest]
+    [Row("HTTP/1.1", "1.1")]
+    [Row("HTTP/2", "2")]
+    [Row("HTTP/3", "3")]
     public void TheProtocolVersionDropsTheScheme(string protocol, string expected)
     {
         Assert.Equal(
@@ -126,13 +126,13 @@ public class FeatureTransportInfoTests
     }
 
     /// <summary>A protocol with no slash is reported as it stands rather than dropped.</summary>
-    [Fact]
+    [VerifyTest]
     public void AProtocolWithNoSlashSurvives()
     {
         Assert.Equal("2", Info(protocol: "2").Get(KnownTransportKeys.NetworkProtocolVersion));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheSchemeIsSurfaced()
     {
         Assert.Equal("https", Info(scheme: "https").Get(KnownTransportKeys.UrlScheme));
@@ -145,7 +145,7 @@ public class FeatureTransportInfoTests
     /// Kestrel reports 0 for a connection that has no port - a Unix domain socket, a named pipe -
     /// and publishing "0" would put a number on the wire that no client ever connected from.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AZeroPortIsNull()
     {
         var info = Info(remote: IPAddress.Loopback, remotePort: 0, local: IPAddress.Loopback);
@@ -162,7 +162,7 @@ public class FeatureTransportInfoTests
     /// An in-process harness is one, and so is a test constructing an adapter from a bare request
     /// feature - which several of the conformance tests do.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void NoConnectionFeatureAnswersNull()
     {
         var info = new FeatureTransportInfo(null, new HttpRequestFeature { Protocol = "HTTP/1.1" });
@@ -175,7 +175,7 @@ public class FeatureTransportInfoTests
         Assert.Equal("1.1", info.Get(KnownTransportKeys.NetworkProtocolVersion));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnknownKeyIsNull()
     {
         Assert.Null(Info().Get("something.else"));
@@ -190,7 +190,7 @@ public class FeatureTransportInfoTests
     /// being absent. Both have to reach the same answer, or a socket-hosted application publishes
     /// an address attribute holding nothing.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AConnectionWithNoAddressIsNull()
     {
         var info = Info(remote: null, remotePort: 51234, local: null, localPort: 443);
@@ -205,7 +205,7 @@ public class FeatureTransportInfoTests
     }
 
     /// <summary>The ports answer null too when there is no connection feature at all.</summary>
-    [Fact]
+    [VerifyTest]
     public void NoConnectionFeatureAnswersNullForPorts()
     {
         var info = new FeatureTransportInfo(null, new HttpRequestFeature { Protocol = "HTTP/1.1" });
@@ -222,9 +222,9 @@ public class FeatureTransportInfoTests
     /// <c>IHttpRequestFeature.Protocol</c> is settable and a server that never set it leaves the
     /// empty string. Publishing that would put an attribute with no value on every span.
     /// </remarks>
-    [Theory]
-    [InlineData("")]
-    [InlineData(null)]
+    [VerifyTest]
+    [Row("")]
+    [Row(null)]
     public void AMissingProtocolIsNull(string? protocol)
     {
         var info = new FeatureTransportInfo(null, new HttpRequestFeature { Protocol = protocol! });
@@ -233,7 +233,7 @@ public class FeatureTransportInfoTests
     }
 
     /// <summary>Every key it publishes is one it understands.</summary>
-    [Fact]
+    [VerifyTest]
     public void EveryPublishedKeyIsAnswerable()
     {
         var info = Info(

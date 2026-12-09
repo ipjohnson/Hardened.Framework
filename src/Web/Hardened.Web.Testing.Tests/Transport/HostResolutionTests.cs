@@ -72,20 +72,20 @@ public class HostResolutionTests
     private static ITestHost Resolve(params Attribute[] widestFirst) =>
         WebTestingAttribute.ResolveHost(new Context(widestFirst), new ServiceCollection());
 
-    [Fact]
+    [VerifyTest]
     public void WithNothingInScopeThePipelineServes()
     {
         Assert.IsType<PipelineHost>(Resolve());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARuntimeAttributeAProviderAnswersForIsThatHost()
     {
         Assert.IsType<SomeHost>(Resolve(new SomeTestingAttribute(), new SomeRuntimeAttribute()));
     }
 
     /// <summary>The module still loads, as the runner always did; the host is the pipeline.</summary>
-    [Fact]
+    [VerifyTest]
     public void ARuntimeAttributeNoProviderAnswersForStaysOnThePipeline()
     {
         Assert.IsType<PipelineHost>(
@@ -94,7 +94,7 @@ public class HostResolutionTests
     }
 
     /// <summary>Widest first in the list, so the method's attribute is last and wins.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheNarrowestDeclarationWinsAcrossBothKinds()
     {
         Assert.IsType<PipelineHost>(
@@ -113,7 +113,7 @@ public class HostResolutionTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnExplicitHostAttributeIsItsHost()
     {
         Assert.IsType<PipelineHost>(
@@ -125,7 +125,7 @@ public class HostResolutionTests
     /// The policy travels with the declaration that won, so an assembly that declared a reused
     /// pipeline reuses and a plain <c>[PipelineHost]</c> on the method rebuilds again.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePipelinesContainerPolicyIsTheOneTheNarrowestDeclarationGives()
     {
         var reused = new PipelineHostAttribute { ContainerPolicy = TestContainerPolicy.Reused };

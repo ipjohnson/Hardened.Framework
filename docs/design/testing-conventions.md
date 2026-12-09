@@ -203,11 +203,13 @@ DependencyModules' `CurrentTest`, which the runner package installs when it load
 references `DependencyModules.NUnit` instead, and its `[ModuleTest]` has the same name, in
 `DependencyModules.NUnit.Attributes`. A test project that drives the harness directly and declares
 no `[ModuleTest]` installs the xUnit provider itself; `RunnerSeam.cs` in
-`Hardened.Web.Testing.Tests` shows how. VerificationGlue installs its provider only in an assembly
-where a test has a module container, so a VerificationGlue project with none installs one itself;
-`RunnerSeam.cs` in `Hardened.Kiota.Testing.Tests` shows how. `Hardened.Shared.Testing.NUnit.Tests` and
-`Hardened.IntegrationTests.WebApp.SUT.NUnitTests` are the two NUnit projects in this repository,
-and the only ones: they exist to hold the harness to reading the same under both runners, not as a
+`Hardened.Web.Testing.Conformance.Tests` shows how. VerificationGlue installs its provider only in
+an assembly where a test has a module container, so a VerificationGlue project with none installs
+one itself. `Hardened.Web.Testing.Tests` and the Kestrel and ASP.NET Core testing suites link
+`src/Shared/VerificationGlueRunnerSeam.cs` for it, and `Hardened.Kiota.Testing.Tests` and
+`Hardened.Refit.Testing.Tests` compile the same code from `RunnerSeam.cs` in the Kiota project.
+`Hardened.Shared.Testing.NUnit.Tests` and `Hardened.IntegrationTests.WebApp.SUT.NUnitTests` are
+the two NUnit projects in this repository, and the only ones: they exist to hold the harness to reading the same under both runners, not as a
 second place to put tests. `Hardened.Requests.Testing` still carries xunit for its conformance
 suites, which are xUnit test classes by design, so an NUnit project referencing the web harness
 sees xunit assemblies it never uses.

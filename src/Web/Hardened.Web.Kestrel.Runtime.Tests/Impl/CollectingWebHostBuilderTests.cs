@@ -12,7 +12,7 @@ namespace Hardened.Web.Kestrel.Runtime.Tests.Impl;
 /// </summary>
 public class CollectingWebHostBuilderTests
 {
-    [Fact]
+    [VerifyTest]
     public void ConfigureServicesRegistersIntoTheCollectionAtOnce()
     {
         var services = new ServiceCollection();
@@ -28,7 +28,7 @@ public class CollectingWebHostBuilderTests
         Assert.Contains(services, descriptor => descriptor.ServiceType == typeof(Version));
     }
 
-    [Fact]
+    [VerifyTest]
     public void SettingsAndConfigurationAreNotKept()
     {
         var configured = false;
@@ -40,7 +40,7 @@ public class CollectingWebHostBuilderTests
         Assert.False(configured);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ThereIsNoHostToBuild()
     {
         Assert.Throws<NotSupportedException>(() =>

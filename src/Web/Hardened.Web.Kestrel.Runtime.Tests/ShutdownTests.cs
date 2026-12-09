@@ -26,20 +26,20 @@ namespace Hardened.Web.Kestrel.Runtime.Tests;
 /// </remarks>
 public class ShutdownTests
 {
-    [Theory]
-    [InlineData(null, 8080)]
-    [InlineData("", 8080)]
-    [InlineData("9090", 9090)]
-    [InlineData("not a port", 8080)]
-    [InlineData("0", 8080)]
-    [InlineData("70000", 8080)]
-    [InlineData(" 9090", 8080)]
+    [VerifyTest]
+    [Row(null, 8080)]
+    [Row("", 8080)]
+    [Row("9090", 9090)]
+    [Row("not a port", 8080)]
+    [Row("0", 8080)]
+    [Row("70000", 8080)]
+    [Row(" 9090", 8080)]
     public void PortIsTheVariableWhenItNamesOne(string? configured, int expected)
     {
         Assert.Equal(expected, KestrelListen.Port(configured));
     }
 
-    [Fact]
+    [VerifyTest]
     public void PortHonoursTheDefaultItIsGiven()
     {
         Assert.Equal(5000, KestrelListen.Port(null, 5000));
@@ -49,8 +49,10 @@ public class ShutdownTests
     /// The variable is process-wide, so the port is one the kernel just handed back and the
     /// variable is put back afterwards; no other test reads it.
     /// </summary>
-    [Fact]
-    public async Task FromEnvironmentListensOnThePortTheVariableNames()
+    [VerifyTest]
+    public async Task FromEnvironmentListensOnThePortTheVariableNames(
+        CancellationToken cancellationToken
+    )
     {
         var port = FreePort();
         var previous = Environment.GetEnvironmentVariable(KestrelListen.PortVariable);
@@ -64,14 +66,14 @@ public class ShutdownTests
                 kestrel => KestrelListen.FromEnvironment(kestrel)
             );
 
-            await app.StartAsync(TestContext.Current.CancellationToken);
+            await app.StartAsync(cancellationToken);
 
             Assert.Contains(
                 app.Addresses,
                 address => address.EndsWith(":" + port, StringComparison.Ordinal)
             );
 
-            await app.StopAsync(TestContext.Current.CancellationToken);
+            await app.StopAsync(cancellationToken);
         }
         finally
         {
@@ -83,7 +85,7 @@ public class ShutdownTests
     /// Returns on the token as the plain overload does, starts if it has not been started, and the
     /// server has stopped by the time it returns: the address it bound refuses a connection.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task RunAsyncWithSignalsReturnsOnTheTokenAndStopsTheServer()
     {
         var harness = new Harness();
@@ -119,7 +121,7 @@ public class ShutdownTests
                 return new Uri(app.Addresses.First());
             }
 
-            await Task.Delay(50, TestContext.Current.CancellationToken);
+            await Task.Delay(50, VerificationGlue.Tests.TestContext.Current!.CancellationToken);
         }
 
         throw new TimeoutException("RunAsync did not start the server.");
@@ -134,7 +136,7 @@ public class ShutdownTests
             await client.ConnectAsync(
                 address.Host,
                 address.Port,
-                TestContext.Current.CancellationToken
+                VerificationGlue.Tests.TestContext.Current!.CancellationToken
             );
 
             return false;

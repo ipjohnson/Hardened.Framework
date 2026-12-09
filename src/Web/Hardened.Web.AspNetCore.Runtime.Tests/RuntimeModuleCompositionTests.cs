@@ -26,7 +26,7 @@ namespace Hardened.Web.AspNetCore.Runtime.Tests;
 /// </remarks>
 public class RuntimeModuleCompositionTests
 {
-    [Fact]
+    [VerifyTest]
     public void AspNetCoreRuntime_RegistersTheWebPipelineOnItsOwn()
     {
         var services = new ServiceCollection();
@@ -48,7 +48,7 @@ public class RuntimeModuleCompositionTests
     /// Declaring the web module as well is the shape both existing samples use, and it must stay
     /// harmless — modules deduplicate by equality, so the import is idempotent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AspNetCoreRuntime_ToleratesTheWebModuleBeingDeclaredTwice()
     {
         var services = new ServiceCollection();
