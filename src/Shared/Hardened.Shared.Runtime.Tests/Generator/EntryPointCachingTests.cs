@@ -34,7 +34,7 @@ public class EntryPointCachingTests
         public partial class TestModule { }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void AnEditElsewhereLeavesTheModulesSourceCached()
     {
         var result = GeneratorTestHarness.RunIncremental(

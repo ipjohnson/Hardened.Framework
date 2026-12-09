@@ -40,13 +40,13 @@ public class ApplicationLogicTests
     private static IStartupService Returning(bool result) =>
         new GatedStartupService(_ => Task.FromResult(result));
 
-    [Fact]
+    [VerifyTest]
     public async Task StartWithNothingToDoSucceeds()
     {
         Assert.Equal(0, await ApplicationLogic.Start(Provider(), null));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task StartSucceedsWhenEveryStartupServiceSucceeds()
     {
         Assert.Equal(
@@ -60,7 +60,7 @@ public class ApplicationLogicTests
     /// traffic", so this is the difference between a broken process exiting and a broken process
     /// answering requests.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task StartFailsWhenAnyStartupServiceReturnsFalse()
     {
         Assert.Equal(
@@ -69,7 +69,7 @@ public class ApplicationLogicTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task StartFailsWhenEveryStartupServiceReturnsFalse()
     {
         Assert.Equal(
@@ -83,7 +83,7 @@ public class ApplicationLogicTests
     /// startup. The distinction matters: a false result is a decision, an exception is a defect, and
     /// flattening one into the other loses the stack trace.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AStartupServiceThatThrowsSurfacesItsException()
     {
         var provider = Provider(
@@ -104,7 +104,7 @@ public class ApplicationLogicTests
     /// A service that throws before it returns a task aborts the sequence, since there is no task to
     /// collect. Worth pinning: it is the one case where the remaining services never start.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AStartupServiceThatThrowsSynchronouslySurfacesItsException()
     {
         var laterServiceStarted = false;
@@ -130,7 +130,7 @@ public class ApplicationLogicTests
     /// instead of queueing. A sequential implementation would leave the second service unstarted
     /// while the first is still pending.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EveryStartupServiceIsStartedBeforeAnyIsAwaited()
     {
         var gate = new TaskCompletionSource<bool>(
@@ -162,7 +162,7 @@ public class ApplicationLogicTests
         Assert.Equal(0, await startup);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheStartupTaskArgumentRunsAlongsideTheStartupServices()
     {
         var taskRan = false;
@@ -180,7 +180,7 @@ public class ApplicationLogicTests
         Assert.True(taskRan);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AFailingStartupTaskArgumentFailsStartup()
     {
         Assert.Equal(
@@ -190,7 +190,7 @@ public class ApplicationLogicTests
     }
 
     /// <summary>The startup task is given the root provider, not a scope of it.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheStartupTaskArgumentReceivesTheRootProvider()
     {
         var provider = Provider();
@@ -208,7 +208,7 @@ public class ApplicationLogicTests
         Assert.Same(provider, received);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task EachStartupServiceReceivesTheRootProvider()
     {
         var provider = Provider();
@@ -235,7 +235,7 @@ public class ApplicationLogicTests
     /// filter registry - so the set runs once per provider however many callers ask for it. Both
     /// the host and the application reach this method on ASP.NET Core.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheRegisteredStartupServicesRunOncePerProvider()
     {
         var runs = 0;
@@ -253,7 +253,7 @@ public class ApplicationLogicTests
         Assert.Equal(1, runs);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnotherProviderRunsItsOwnStartupServices()
     {
         var runs = 0;
@@ -275,7 +275,7 @@ public class ApplicationLogicTests
     /// The gate covers the registered services alone. The startup task argument is work the caller
     /// passed in deliberately, so dropping it silently would be worse than running it again.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheStartupTaskArgumentStillRunsOnASecondCall()
     {
         var provider = Provider(Returning(true));
@@ -294,7 +294,7 @@ public class ApplicationLogicTests
         Assert.Equal(0, result);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ASecondCallReportsOnTheStartupTaskItRan()
     {
         var provider = Provider(Returning(true));
@@ -306,7 +306,7 @@ public class ApplicationLogicTests
 
     #endregion
 
-    [Fact]
+    [VerifyTest]
     public void StartWithWaitRunsStartupToCompletionWhenItFinishesInTime()
     {
         var completed = false;
@@ -331,7 +331,7 @@ public class ApplicationLogicTests
     /// carries on with an incomplete startup, which is the behaviour — not an opinion about whether
     /// it is the right one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void StartWithWaitGivesUpOnStartupThatOverrunsItsTimeout()
     {
         var gate = new TaskCompletionSource<bool>(
@@ -358,7 +358,7 @@ public class ApplicationLogicTests
     /// A startup failure is not swallowed by the wait. <c>Task.Wait</c> wraps it, which is what a
     /// host sees.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void StartWithWaitSurfacesAStartupException()
     {
         var provider = Provider(
@@ -398,7 +398,7 @@ public class ApplicationLogicTests
         return collection.BuildServiceProvider();
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task RunApplicationReturnsWhatTheApplicationDelegateReturns()
     {
         var provider = ProviderWithDelegate(() => Task.FromResult(7), shouldStartApp: true);
@@ -409,7 +409,7 @@ public class ApplicationLogicTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task RunApplicationRunsStartupBeforeTheApplicationDelegate()
     {
         var order = new List<string>();
@@ -437,7 +437,7 @@ public class ApplicationLogicTests
     /// A delegate that says it does not need the application started skips startup entirely. This is
     /// how a command that only prints help avoids paying for the whole application.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task RunApplicationSkipsStartupWhenTheDelegateDoesNotWantIt()
     {
         var startupRan = false;
@@ -462,7 +462,7 @@ public class ApplicationLogicTests
     /// process exits with. Running the delegate anyway is how a half-initialised process ends up
     /// serving traffic.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task RunApplicationDoesNotRunTheDelegateWhenStartupFails()
     {
         var delegateRan = false;
@@ -487,7 +487,7 @@ public class ApplicationLogicTests
         Assert.False(delegateRan);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task RunApplicationPassesTheEnvironmentToTheDelegateProvider()
     {
         var environment = new EnvironmentImpl("staging");
@@ -510,7 +510,7 @@ public class ApplicationLogicTests
     /// Without an <see cref="IApplicationDelegateProvider"/> there is no application to run, and the
     /// resolution failure says so rather than the host starting and doing nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task RunApplicationWithNoDelegateProviderThrows()
     {
         await Assert.ThrowsAsync<InvalidOperationException>(() =>

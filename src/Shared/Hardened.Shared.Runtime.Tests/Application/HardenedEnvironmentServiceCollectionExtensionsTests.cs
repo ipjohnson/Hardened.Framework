@@ -18,7 +18,7 @@ namespace Hardened.Shared.Runtime.Tests.Application;
 /// </remarks>
 public class HardenedEnvironmentServiceCollectionExtensionsTests
 {
-    [Fact]
+    [VerifyTest]
     public void TheEnvironmentIsRegisteredUnderBothServiceTypes()
     {
         var environment = new EnvironmentImpl("staging");
@@ -34,7 +34,7 @@ public class HardenedEnvironmentServiceCollectionExtensionsTests
     /// <summary>
     /// Both service types must resolve the same object, not two that happen to agree today.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BothServiceTypesResolveTheOneInstance()
     {
         var provider = new ServiceCollection()
@@ -52,7 +52,7 @@ public class HardenedEnvironmentServiceCollectionExtensionsTests
     /// built, before any provider exists - so an instance is required and a factory would be
     /// invisible to it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRegistrationCarriesAnInstanceRatherThanAFactory()
     {
         var services = new ServiceCollection().AddHardenedEnvironment(new EnvironmentImpl("test"));
@@ -71,7 +71,7 @@ public class HardenedEnvironmentServiceCollectionExtensionsTests
     /// <summary>
     /// The name the module system sees is the Hardened one, which is the point of the pairing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheModuleSystemSeesTheHardenedEnvironmentName()
     {
         var provider = new ServiceCollection()
@@ -81,7 +81,7 @@ public class HardenedEnvironmentServiceCollectionExtensionsTests
         Assert.Equal("staging", provider.GetRequiredService<IModuleEnvironment>().EnvironmentName);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheArgumentsOverloadCarriesThemThrough()
     {
         var provider = new ServiceCollection()

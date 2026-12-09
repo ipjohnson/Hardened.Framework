@@ -10,7 +10,7 @@ namespace Hardened.Requests.Abstract.Tests.Errors;
 /// </summary>
 public class ErrorModelTests
 {
-    [Fact]
+    [VerifyTest]
     public void ForFillsEveryMemberFromTheStatus()
     {
         var model = ErrorModel.For(415, "This route does not read text/plain.");
@@ -21,13 +21,13 @@ public class ErrorModelTests
         Assert.Equal("This route does not read text/plain.", model.Detail);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADetailIsOptional()
     {
         Assert.Null(ErrorModel.For(404).Detail);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ItIsAProblemDocument()
     {
         IProblemDetails problem = ErrorModel.For(403);
@@ -36,12 +36,12 @@ public class ErrorModelTests
         Assert.True(problem.HasBody);
     }
 
-    [Theory]
-    [InlineData(400, "urn:hardened:problem:bad-request")]
-    [InlineData(405, "urn:hardened:problem:method-not-allowed")]
-    [InlineData(413, "urn:hardened:problem:content-too-large")]
-    [InlineData(500, "urn:hardened:problem:internal-server-error")]
-    [InlineData(505, "urn:hardened:problem:http-version-not-supported")]
+    [VerifyTest]
+    [Row(400, "urn:hardened:problem:bad-request")]
+    [Row(405, "urn:hardened:problem:method-not-allowed")]
+    [Row(413, "urn:hardened:problem:content-too-large")]
+    [Row(500, "urn:hardened:problem:internal-server-error")]
+    [Row(505, "urn:hardened:problem:http-version-not-supported")]
     public void TheTypeIsTheReasonPhraseInLowerCaseWithHyphens(int status, string type)
     {
         Assert.Equal(type, ErrorModel.TypeFor(status));
@@ -50,7 +50,7 @@ public class ErrorModelTests
     /// <summary>
     /// The name of the record a handler returns for 429, rather than its reason phrase.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TooManyRequestsIsRateLimited()
     {
         Assert.Equal("urn:hardened:problem:rate-limited", ErrorModel.TypeFor(429));
@@ -61,17 +61,17 @@ public class ErrorModelTests
     /// A status below 400 is not a problem, and one without a reason phrase has no name to take.
     /// RFC 9457 gives <c>about:blank</c> for both.
     /// </summary>
-    [Theory]
-    [InlineData(200)]
-    [InlineData(304)]
-    [InlineData(418)]
-    [InlineData(499)]
+    [VerifyTest]
+    [Row(200)]
+    [Row(304)]
+    [Row(418)]
+    [Row(499)]
     public void AStatusWithNoProblemNameIsAboutBlank(int status)
     {
         Assert.Equal("about:blank", ErrorModel.TypeFor(status));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AStatusWithoutAReasonPhraseIsTitledWithItsNumber()
     {
         var model = ErrorModel.For(499);
@@ -80,7 +80,7 @@ public class ErrorModelTests
         Assert.Equal("499", model.Title);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANewInstanceIsAboutBlank()
     {
         var model = new ErrorModel();
@@ -91,7 +91,7 @@ public class ErrorModelTests
         Assert.Null(model.Detail);
     }
 
-    [Fact]
+    [VerifyTest]
     public void A406NamesWhatTheOperationProduces()
     {
         var exception = new NotAcceptableException(["application/json", "text/plain"]);

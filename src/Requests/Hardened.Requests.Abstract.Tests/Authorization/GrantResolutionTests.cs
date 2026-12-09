@@ -16,14 +16,14 @@ public class GrantResolutionTests
 {
     #region building one
 
-    [Fact]
+    [VerifyTest]
     public void Abstained_FindsNothingAndSaysNothing()
     {
         Assert.Empty(GrantResolution.Abstained.Granted);
         Assert.Equal(AuthorizationDecision.Abstain, GrantResolution.Abstained.Decision);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Granting_CarriesTheGrantsAndNoVerdict()
     {
         var resolution = GrantResolution.Granting("pets:read", "pets:write");
@@ -33,13 +33,13 @@ public class GrantResolutionTests
         Assert.Equal(AuthorizationDecision.Abstain, resolution.Decision);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Granting_NothingIsTheSameAsAbstaining()
     {
         Assert.Same(GrantResolution.Abstained, GrantResolution.Granting());
     }
 
-    [Fact]
+    [VerifyTest]
     public void Refusing_CarriesTheVerdictAndNoGrants()
     {
         var resolution = GrantResolution.Refusing(AuthorizationDecision.Deny);
@@ -52,7 +52,7 @@ public class GrantResolutionTests
     /// Ordinal, for the same reason a grant is matched ordinally everywhere else: it is a value an
     /// authorization server issued, not prose.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Granted_MatchesOrdinally()
     {
         var resolution = GrantResolution.Granting("pets:read");
@@ -69,7 +69,7 @@ public class GrantResolutionTests
     /// The grants union, because each contributor knows about a different source and none of them
     /// sees the whole picture.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Combine_UnionsWhatEachContributorFound()
     {
         var combined = GrantResolution.Combine(
@@ -80,7 +80,7 @@ public class GrantResolutionTests
         Assert.Equal(["a", "b", "c"], combined.Granted.Order());
     }
 
-    [Fact]
+    [VerifyTest]
     public void Combine_WithAnAbstentionKeepsWhatWasFound()
     {
         var found = GrantResolution.Granting("a");
@@ -93,7 +93,7 @@ public class GrantResolutionTests
     /// A refusal outranks grants another contributor vouched for. One contributor saying no is
     /// enough, and it being a different one from the one that said yes does not change that.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Combine_LetsARefusalOutrankGrantsFoundElsewhere()
     {
         var combined = GrantResolution.Combine(
@@ -108,7 +108,7 @@ public class GrantResolutionTests
         Assert.Contains("a", combined.Granted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Combine_ComposesVerdictsByTheUsualRule()
     {
         var combined = GrantResolution.Combine(
@@ -123,7 +123,7 @@ public class GrantResolutionTests
     /// Order-independent, so the answer does not depend on which contributor a module happened to
     /// register first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Combine_DoesNotDependOnOrder()
     {
         var left = GrantResolution.Granting("a");

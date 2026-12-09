@@ -14,7 +14,7 @@ namespace Hardened.Shared.Runtime.Tests.Utilities;
 /// </remarks>
 public class ArrayFromTests
 {
-    [Fact]
+    [VerifyTest]
     public void ObjectValuesReturnsTheValuesInOrder()
     {
         var values = ArrayFrom.ObjectValues("first", 2, true);
@@ -22,13 +22,13 @@ public class ArrayFromTests
         Assert.Equal(["first", 2, true], values);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ObjectValuesOfNothingIsEmptyRatherThanNull()
     {
         Assert.Empty(ArrayFrom.ObjectValues());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ObjectValuesHandsBackTheParamsArrayItself()
     {
         var source = new object[] { "first", 2 };
@@ -36,7 +36,7 @@ public class ArrayFromTests
         Assert.Same(source, ArrayFrom.ObjectValues(source));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValuesKeepsTheElementType()
     {
         var values = ArrayFrom.Values("first", "second");
@@ -45,7 +45,7 @@ public class ArrayFromTests
         Assert.Equal(["first", "second"], values);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValuesOfNothingIsEmptyRatherThanNull()
     {
         Assert.Empty(ArrayFrom.Values<string>());

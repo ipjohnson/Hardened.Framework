@@ -21,7 +21,7 @@ public class AuthorizationChallengeTests
     /// <c>error</c>. Sending <c>invalid_token</c> here tells a client its token was rejected when it
     /// never sent one, which sends it to refresh rather than to obtain.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AuthenticationRequired_CarriesNoErrorParameter()
     {
         var challenge = AuthorizationChallenge.AuthenticationRequired();
@@ -31,7 +31,7 @@ public class AuthorizationChallengeTests
         Assert.Equal("Bearer", challenge.HeaderValue);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AuthenticationRequired_NamesTheRealmWhenThereIsOne()
     {
         var challenge = AuthorizationChallenge.AuthenticationRequired("pets");
@@ -43,7 +43,7 @@ public class AuthorizationChallengeTests
 
     #region invalid credential
 
-    [Fact]
+    [VerifyTest]
     public void InvalidToken_IsA401NamingTheError()
     {
         var challenge = AuthorizationChallenge.InvalidToken();
@@ -52,7 +52,7 @@ public class AuthorizationChallengeTests
         Assert.Equal("Bearer error=\"invalid_token\"", challenge.HeaderValue);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InvalidToken_PutsRealmBeforeError()
     {
         var challenge = AuthorizationChallenge.InvalidToken("pets", "the token expired");
@@ -71,7 +71,7 @@ public class AuthorizationChallengeTests
     /// The one refusal of an authenticated caller that is a 401. The error code is RFC 9470's, and
     /// it is what the enum member is named after so the wire and the source use one term.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void InsufficientAuthentication_IsA401WithRfc9470sErrorCode()
     {
         var challenge = AuthorizationChallenge.InsufficientAuthentication();
@@ -89,7 +89,7 @@ public class AuthorizationChallengeTests
     /// exactly which grants it wanted, so this costs nothing and turns "no" into something the
     /// client can act on.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void InsufficientScope_IsA403NamingTheGrantsThatWouldHaveWorked()
     {
         var challenge = AuthorizationChallenge.InsufficientScope(["pets:read", "pets:write"]);
@@ -104,7 +104,7 @@ public class AuthorizationChallengeTests
     /// <summary>
     /// Space-delimited, which is how OAuth writes a scope list everywhere else.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void InsufficientScope_JoinsGrantsWithSpaces()
     {
         var challenge = AuthorizationChallenge.InsufficientScope(["a", "b", "c"]);
@@ -112,7 +112,7 @@ public class AuthorizationChallengeTests
         Assert.Contains("scope=\"a b c\"", challenge.HeaderValue);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InsufficientScope_WithNoGrantsOmitsTheScopeParameter()
     {
         var challenge = AuthorizationChallenge.InsufficientScope([]);
@@ -131,10 +131,10 @@ public class AuthorizationChallengeTests
     /// grants come from a specification, realms from configuration - but a header built by
     /// concatenation is exactly the thing that stops being true without anyone noticing.
     /// </summary>
-    [Theory]
-    [InlineData("a\"b", "a\\\"b")]
-    [InlineData("a\\b", "a\\\\b")]
-    [InlineData("plain", "plain")]
+    [VerifyTest]
+    [Row("a\"b", "a\\\"b")]
+    [Row("a\\b", "a\\\\b")]
+    [Row("plain", "plain")]
     public void ParameterValuesAreEscapedForAQuotedString(string realm, string expected)
     {
         var challenge = AuthorizationChallenge.AuthenticationRequired(realm);
@@ -142,7 +142,7 @@ public class AuthorizationChallengeTests
         Assert.Equal($"Bearer realm=\"{expected}\"", challenge.HeaderValue);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Apply_WritesTheHeaderOntoTheResponse()
     {
         var headers = new Dictionary<string, StringValues>();
@@ -156,7 +156,7 @@ public class AuthorizationChallengeTests
     /// Assigned rather than appended, so a forked or retried chain refusing the same request twice
     /// sends one challenge rather than two.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Apply_TwiceLeavesOneValue()
     {
         var headers = new Dictionary<string, StringValues>();
@@ -175,7 +175,7 @@ public class AuthorizationChallengeTests
 
     #region carried on an exception
 
-    [Fact]
+    [VerifyTest]
     public void TheExceptionTakesItsStatusFromTheChallenge()
     {
         Assert.Equal(
@@ -189,7 +189,7 @@ public class AuthorizationChallengeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheExceptionAppliesTheChallengesHeader()
     {
         var headers = new Dictionary<string, StringValues>();
@@ -209,7 +209,7 @@ public class AuthorizationChallengeTests
     /// was refused and nothing about which check failed. What the caller legitimately needs travels
     /// in the challenge, where it is machine-readable.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheExceptionMessageSaysNothingAboutWhyTheCheckFailed()
     {
         var forbidden = new AuthorizationException(
@@ -237,8 +237,8 @@ public class AuthorizationChallengeTests
     /// written in one place and read in another and the only thing that matters is that they are
     /// the same format. A parameter added to <c>Format</c> and not to the parser fails here.
     /// </remarks>
-    public static TheoryData<AuthorizationChallenge> EveryChallenge =>
-        new()
+    public static IEnumerable<AuthorizationChallenge> EveryChallenge =>
+        new List<AuthorizationChallenge>()
         {
             AuthorizationChallenge.AuthenticationRequired(),
             AuthorizationChallenge.AuthenticationRequired("api"),
@@ -248,8 +248,8 @@ public class AuthorizationChallengeTests
             AuthorizationChallenge.InsufficientScope(["todos:read", "todos:write"], "api"),
         };
 
-    [Theory]
-    [MemberData(nameof(EveryChallenge))]
+    [VerifyTest]
+    [RowSource(nameof(EveryChallenge), DeterministicReplay = true)]
     public void AChallenge_ReadsBackAsTheHeaderItWrote(AuthorizationChallenge challenge)
     {
         var parsed = AuthorizationChallenge.Parse(challenge.HeaderValue, challenge.StatusCode);
@@ -267,7 +267,7 @@ public class AuthorizationChallengeTests
     /// A quoted value holds both characters that would otherwise end a parameter, and a realm is
     /// the one an application chooses, so both reach the parser in practice.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AQuotedValue_MayHoldACommaAndAQuote()
     {
         var parsed = AuthorizationChallenge.Parse(
@@ -278,7 +278,7 @@ public class AuthorizationChallengeTests
         Assert.Equal("invalid_token", parsed.Error);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AChallengeThatIsOnlyAScheme_ReadsBackAsThatScheme()
     {
         var parsed = AuthorizationChallenge.Parse("Bearer");
@@ -292,7 +292,7 @@ public class AuthorizationChallengeTests
     /// The parameters another server sends. RFC 6750 is a floor rather than a list, so one this
     /// type does not model is skipped rather than refused.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterThisTypeDoesNotModel_IsIgnored()
     {
         var parsed = AuthorizationChallenge.Parse(
@@ -307,7 +307,7 @@ public class AuthorizationChallengeTests
     /// 403 is the one challenge that is not a 401, and the header does not say which it was, so
     /// the caller does.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheStatusIsTheCallersToState()
     {
         Assert.Equal(
@@ -322,7 +322,7 @@ public class AuthorizationChallengeTests
     /// A parameter with no value ends the header rather than being read as an empty one, because a
     /// challenge this malformed says nothing about what the client should do next.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterWithNoValue_EndsTheHeader()
     {
         var parsed = AuthorizationChallenge.Parse("Bearer realm=\"api\", error");
@@ -331,7 +331,7 @@ public class AuthorizationChallengeTests
         Assert.Null(parsed.Error);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyHeader_IsRefused()
     {
         Assert.Throws<ArgumentException>(() => AuthorizationChallenge.Parse("  "));

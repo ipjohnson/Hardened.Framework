@@ -39,7 +39,7 @@ public class CancellationScopeTests
         return context;
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheScopedTokenIsWhatTheContextReturnsInside()
     {
         using var transport = new CancellationTokenSource();
@@ -53,7 +53,7 @@ public class CancellationScopeTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheTransportTokenIsBackAfterANormalReturn()
     {
         using var transport = new CancellationTokenSource();
@@ -66,7 +66,7 @@ public class CancellationScopeTests
         Assert.Equal(transport.Token, context.CancellationToken);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheTransportTokenIsBackAfterAThrow()
     {
         using var transport = new CancellationTokenSource();
@@ -91,7 +91,7 @@ public class CancellationScopeTests
     /// Nested scopes unwind one at a time, so an operation carrying its own deadline inside an
     /// application-wide one leaves the application-wide one in place rather than the transport's.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NestedScopesRestoreOneLevelEach()
     {
         using var transport = new CancellationTokenSource();
@@ -117,7 +117,7 @@ public class CancellationScopeTests
     /// The setter stays public and the scope is built on it, so a test can drive a request that
     /// starts out cancelled.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePreviousTokenIsWhateverWasThereRatherThanNone()
     {
         using var already = new CancellationTokenSource();

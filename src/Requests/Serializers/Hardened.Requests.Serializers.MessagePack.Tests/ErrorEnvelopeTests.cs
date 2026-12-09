@@ -46,11 +46,11 @@ public class ErrorEnvelopeTests
         return MessagePackSerializer.Deserialize<T>(
             Pipeline.BodyOf(context),
             ClientOptions,
-            TestContext.Current.CancellationToken
+            VerificationGlue.Tests.TestContext.Current!.CancellationToken
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnErrorModelRoundTrips()
     {
         var read = await RoundTrip(ErrorModel.For(409, "Nope."));
@@ -62,7 +62,7 @@ public class ErrorEnvelopeTests
         Assert.Equal("Nope.", read.Detail);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AValidationErrorRoundTripsWithItsFields()
     {
         var read = await RoundTrip(
@@ -100,7 +100,7 @@ public class ErrorEnvelopeTests
     /// <summary>
     /// An envelope with no field errors, which is every refusal that is not a validation failure.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AValidationErrorWithNoFieldsRoundTrips()
     {
         var read = await RoundTrip(new RequestValidationError { Detail = "No." });
@@ -113,17 +113,17 @@ public class ErrorEnvelopeTests
     /// Map style with the keys the JSON representation uses, so a caller switching on
     /// <c>type</c> reads the same problem document either way.
     /// </summary>
-    [Fact]
-    public void TheKeysAreTheJsonPropertyNames()
+    [VerifyTest]
+    public void TheKeysAreTheJsonPropertyNames(CancellationToken cancellationToken)
     {
         var json = MessagePackSerializer.ConvertToJson(
             MessagePackSerializer.Serialize(
                 ErrorModel.For(409, "Nope."),
                 ClientOptions,
-                TestContext.Current.CancellationToken
+                cancellationToken
             ),
             ClientOptions,
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         Assert.Equal(
@@ -136,19 +136,19 @@ public class ErrorEnvelopeTests
     /// A member a newer framework added is skipped rather than refused. An envelope is not worth a
     /// break between a client and a server one version apart.
     /// </summary>
-    [Fact]
-    public void AnUnknownMemberIsSkipped()
+    [VerifyTest]
+    public void AnUnknownMemberIsSkipped(CancellationToken cancellationToken)
     {
         var bytes = MessagePackSerializer.ConvertFromJson(
             "{\"type\":\"about:blank\",\"detail\":\"d\",\"instance\":\"/x\"}",
             ClientOptions,
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         var read = MessagePackSerializer.Deserialize<ErrorModel>(
             bytes,
             ClientOptions,
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         Assert.NotNull(read);
@@ -160,17 +160,13 @@ public class ErrorEnvelopeTests
     /// A nil reads as an empty envelope rather than throwing, which is what the JSON side does with
     /// <c>null</c>.
     /// </summary>
-    [Fact]
-    public void ANilReadsAsAnEmptyEnvelope()
+    [VerifyTest]
+    public void ANilReadsAsAnEmptyEnvelope(CancellationToken cancellationToken)
     {
         var read = MessagePackSerializer.Deserialize<ErrorModel>(
-            MessagePackSerializer.ConvertFromJson(
-                "null",
-                ClientOptions,
-                TestContext.Current.CancellationToken
-            ),
+            MessagePackSerializer.ConvertFromJson("null", ClientOptions, cancellationToken),
             ClientOptions,
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         Assert.NotNull(read);

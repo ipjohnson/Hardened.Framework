@@ -24,7 +24,7 @@ namespace Hardened.Requests.Serializers.Newtonsoft.Tests;
 /// </remarks>
 public class NewtonsoftDeserializerTests
 {
-    [Fact]
+    [VerifyTest]
     public async Task AJsonBodyIsRead()
     {
         var payload = await Pipeline
@@ -38,7 +38,7 @@ public class NewtonsoftDeserializerTests
         Assert.Equal(2, payload.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ABodyLargerThanThePoolsInitialBufferIsReadWhole()
     {
         var name = new string('a', 8192);
@@ -53,7 +53,7 @@ public class NewtonsoftDeserializerTests
         Assert.Equal(name, payload.Name);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnEmptyBodyIsNull()
     {
         Assert.Null(
@@ -63,7 +63,7 @@ public class NewtonsoftDeserializerTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AJsonNullBodyIsNull()
     {
         Assert.Null(
@@ -73,7 +73,7 @@ public class NewtonsoftDeserializerTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AMalformedBodyThrows()
     {
         await Assert.ThrowsAsync<JsonReaderException>(() =>
@@ -87,7 +87,7 @@ public class NewtonsoftDeserializerTests
     /// <summary>
     /// The configured serializer is the one that runs, which is the whole reason the package exists.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheConfiguredNamingStrategyIsHonoured()
     {
         var serializer = JsonSerializer.CreateDefault(
@@ -116,7 +116,7 @@ public class NewtonsoftDeserializerTests
     /// stream — so this counts instead. The original took three per request and returned one, which
     /// is a <c>MemoryStream</c> leaked per request per two of them, growing with traffic.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task OneReservationIsTakenPerRequestAndReturned()
     {
         var pool = new Pipeline.CountingPool();
@@ -135,7 +135,7 @@ public class NewtonsoftDeserializerTests
     /// A body that failed to parse still gives its reservation back — the <c>using</c> has to hold
     /// on the throwing path, or a malformed-request flood drains the pool.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AReservationIsReturnedEvenWhenParsingThrows()
     {
         var pool = new Pipeline.CountingPool();
@@ -155,7 +155,7 @@ public class NewtonsoftDeserializerTests
     /// The returned stream is reset on its way back, so a borrower never sees the last request's
     /// bytes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AReturnedStreamCarriesNothingFromTheLastRequest()
     {
         var pool = Pipeline.Pool();
@@ -175,7 +175,7 @@ public class NewtonsoftDeserializerTests
     /// Two calls on one instance must not interfere — the deserializer is registered transient but
     /// nothing stops a scope resolving it once and using it twice.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TwoCallsOnOneInstanceEachReadTheirOwnBody()
     {
         var deserializer = Pipeline.Deserializer(Pipeline.Pool());
@@ -195,7 +195,7 @@ public class NewtonsoftDeserializerTests
     /// The request body belongs to the transport. Closing it here would break a host that reads
     /// anything after binding — and a retry, which rewinds and reads it again.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheRequestBodyIsLeftOpen()
     {
         var context = Pipeline.Context("""{"Name":"first","Count":2}""");
@@ -209,9 +209,9 @@ public class NewtonsoftDeserializerTests
 
     #region content type
 
-    [Theory]
-    [InlineData("application/json")]
-    [InlineData("application/json; charset=utf-8")]
+    [VerifyTest]
+    [Row("application/json")]
+    [Row("application/json; charset=utf-8")]
     public void AJsonContentTypeIsClaimed(string contentType)
     {
         Assert.True(
@@ -221,10 +221,10 @@ public class NewtonsoftDeserializerTests
         );
     }
 
-    [Theory]
-    [InlineData("text/plain")]
-    [InlineData("application/xml")]
-    [InlineData("application/octet-stream")]
+    [VerifyTest]
+    [Row("text/plain")]
+    [Row("application/xml")]
+    [Row("application/octet-stream")]
     public void AnotherContentTypeIsNotClaimed(string contentType)
     {
         Assert.False(
@@ -234,7 +234,7 @@ public class NewtonsoftDeserializerTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMissingContentTypeIsNotClaimed()
     {
         Assert.False(
@@ -244,7 +244,7 @@ public class NewtonsoftDeserializerTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ItOffersItselfAsTheDefault()
     {
         Assert.True(Pipeline.Deserializer(Pipeline.Pool()).IsDefaultSerializer);

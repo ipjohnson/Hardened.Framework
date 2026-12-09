@@ -17,7 +17,7 @@ public class RequestFilterInfoTests
     /// The registration every existing provider makes. Nothing about it changes, and the name is
     /// left for the log to derive.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARegistrationThatGivesNoNameHasNone()
     {
         var info = new RequestFilterInfo(_ => new Noop(), 5);
@@ -27,7 +27,7 @@ public class RequestFilterInfoTests
         Assert.IsType<Noop>(info.FilterFunc(null!));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANamedRegistrationKeepsItsNameAndItsOrder()
     {
         var info = new RequestFilterInfo(_ => new Noop(), 5, "Noop");

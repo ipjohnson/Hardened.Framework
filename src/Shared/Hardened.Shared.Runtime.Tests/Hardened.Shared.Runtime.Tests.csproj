@@ -2,12 +2,11 @@
 
     <PropertyGroup>
         <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
+        <HardenedTestRunner>VerificationGlue</HardenedTestRunner>
     </PropertyGroup>
 
     <ItemGroup>
         <PackageReference Include="NSubstitute"/>
-        <PackageReference Include="SimpleFixture.NSubstitute"/>
-        <PackageReference Include="SimpleFixture.xUnit"/>
     </ItemGroup>
 
     <ItemGroup>

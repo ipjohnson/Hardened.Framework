@@ -15,19 +15,19 @@ namespace Hardened.Requests.Abstract.Tests.PathTokens;
 /// </remarks>
 public class PathTokenCollectionTests
 {
-    [Fact]
+    [VerifyTest]
     public void EmptyHasNoTokens()
     {
         Assert.Equal(0, PathTokenCollection.Empty.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CountIsTheNumberOfNamesTheRouteDeclared()
     {
         Assert.Equal(3, new PathTokenCollection(["a", "b", "c"]).Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AValueSetPositionallyReadsBackUnderTheRoutesName()
     {
         var tokens = new PathTokenCollection(["id", "postId"]);
@@ -43,14 +43,14 @@ public class PathTokenCollectionTests
     /// <summary>
     /// The last value is filled in by the constructor because the match unwinds from the leaf.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheLastValueMayBeSuppliedAtConstruction()
     {
         Assert.Equal("42", new PathTokenCollection(["id", "postId"], "42").Get(1).TokenValue);
         Assert.Equal("7", new PathTokenCollection(["id"], "7").Get(0).TokenValue);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ALastValueOnAnEmptyCollectionIsIgnoredRatherThanThrowing()
     {
         Assert.Equal(0, new PathTokenCollection([], "42").Count);
@@ -60,7 +60,7 @@ public class PathTokenCollectionTests
     /// One token is held in the field and more than one in an array, so the two paths are asserted
     /// to read back identically.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SeveralTokensReadBackTheSameAsOne()
     {
         var one = new PathTokenCollection(["a"]);
@@ -77,7 +77,7 @@ public class PathTokenCollectionTests
         Assert.Equal("3", several.Get("c").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void LookupByAnUnknownNameIsEmptyRatherThanThrowing()
     {
         var tokens = new PathTokenCollection(["id"]);
@@ -92,22 +92,22 @@ public class PathTokenCollectionTests
     /// A token position that matched nothing reads as empty, not null - the callers treat the
     /// result as a string.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnsetValueReadsAsAnEmptyStringByIndex()
     {
         Assert.Equal("", new PathTokenCollection(["id"]).Get(0).TokenValue);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnsetValueReadsAsEmptyByName()
     {
         Assert.Equal(StringValues.Empty, new PathTokenCollection(["id"]).Get("id"));
     }
 
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(2)]
-    [InlineData(int.MaxValue)]
+    [VerifyTest]
+    [Row(-1)]
+    [Row(2)]
+    [Row(int.MaxValue)]
     public void SetValueOutsideTheRangeThrows(int index)
     {
         var tokens = new PathTokenCollection(["id", "postId"]);
@@ -115,9 +115,9 @@ public class PathTokenCollectionTests
         Assert.Throws<IndexOutOfRangeException>(() => tokens.SetValue(index, "value"));
     }
 
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(2)]
+    [VerifyTest]
+    [Row(-1)]
+    [Row(2)]
     public void GetOutsideTheRangeThrows(int index)
     {
         var tokens = new PathTokenCollection(["id", "postId"]);
@@ -125,7 +125,7 @@ public class PathTokenCollectionTests
         Assert.Throws<IndexOutOfRangeException>(() => tokens.Get(index));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnyIndexIntoAnEmptyCollectionThrows()
     {
         Assert.Throws<IndexOutOfRangeException>(() => PathTokenCollection.Empty.Get(0));
@@ -135,7 +135,7 @@ public class PathTokenCollectionTests
     /// The routing table writes through a <c>ref</c> parameter, so every node up the unwind is
     /// writing into one collection rather than into copies of one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void WritingThroughARefParameterIsSeenByTheOwner()
     {
         var tokens = new PathTokenCollection(["id", "postId"], "42");

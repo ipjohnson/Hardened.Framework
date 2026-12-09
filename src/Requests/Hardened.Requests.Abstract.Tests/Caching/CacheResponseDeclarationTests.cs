@@ -22,19 +22,19 @@ public class CacheResponseDeclarationTests
     /// </summary>
     private static readonly ICacheResponseDeclaration Minimal = new MinimalDeclaration();
 
-    [Fact]
+    [VerifyTest]
     public void ADeclarationThatSaysNothingAboutItsAudienceIsUnstated()
     {
         Assert.Equal(CacheScope.Unstated, Minimal.Scope);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADeclarationThatNamesNoTagsHasNone()
     {
         Assert.Empty(Minimal.Tags);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADeclarationThatSaysNothingAboutMissesDoesNotCoalesceThem()
     {
         Assert.False(Minimal.CoalesceMisses);

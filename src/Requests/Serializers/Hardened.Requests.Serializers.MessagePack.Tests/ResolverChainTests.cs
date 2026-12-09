@@ -35,7 +35,7 @@ public class ResolverChainTests
     /// registered context must not serialize on a developer's machine, because the developer's
     /// build is then the one configuration where the mistake is invisible.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AModelWithNoMessagePackObjectThrows()
     {
         var context = Pipeline.Context();
@@ -52,8 +52,10 @@ public class ResolverChainTests
     /// answers for something the generator wrote no formatter for. The JSON side does the same with
     /// <c>IJsonTypeInfoResolver</c>.
     /// </summary>
-    [Fact]
-    public async Task ARegisteredResolverAnswersForATypeTheGeneratorDidNotWrite()
+    [VerifyTest]
+    public async Task ARegisteredResolverAnswersForATypeTheGeneratorDidNotWrite(
+        CancellationToken cancellationToken
+    )
     {
         var context = Pipeline.Context();
 
@@ -67,7 +69,7 @@ public class ResolverChainTests
             MessagePackSerializer.Serialize(
                 "first",
                 MessagePackSerializerOptions.Standard,
-                TestContext.Current.CancellationToken
+                cancellationToken
             ),
             Pipeline.BodyOf(context)
         );

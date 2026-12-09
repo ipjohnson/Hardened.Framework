@@ -14,7 +14,7 @@ namespace Hardened.Requests.Serializers.Newtonsoft.Tests;
 /// </remarks>
 public class NewtonsoftSerializerConfigurationTests
 {
-    [Fact]
+    [VerifyTest]
     public void TheDefaultProviderBuildsASerializer()
     {
         var configuration = new NewtonsoftSerializerConfiguration();
@@ -26,7 +26,7 @@ public class NewtonsoftSerializerConfigurationTests
     /// A fresh serializer per call rather than a shared one. <c>SharedSerializer</c> is what makes
     /// it a singleton, and it calls this exactly once.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDefaultProviderBuildsAFreshSerializerEachCall()
     {
         var configuration = new NewtonsoftSerializerConfiguration();
@@ -37,7 +37,7 @@ public class NewtonsoftSerializerConfigurationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheProviderCanBeReplaced()
     {
         var expected = JsonSerializer.CreateDefault();
@@ -49,7 +49,7 @@ public class NewtonsoftSerializerConfigurationTests
         Assert.Same(expected, configuration.SerializerProvider(null!));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheConfigurationImplementsItsGeneratedInterface()
     {
         Assert.IsAssignableFrom<INewtonsoftSerializerConfiguration>(

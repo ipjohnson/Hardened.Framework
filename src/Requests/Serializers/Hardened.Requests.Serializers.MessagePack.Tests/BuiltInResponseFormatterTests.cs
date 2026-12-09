@@ -44,40 +44,37 @@ public class BuiltInResponseFormatterTests
     /// never arrives at a formatter. So are the ones with <c>HasBody =&gt; false</c>, which write
     /// nothing at all. If that ever changes, this list is where the new arrival belongs.
     /// </remarks>
-    public static IEnumerable<object[]> Bodies() =>
-        new[]
+    public static IEnumerable<object> Bodies() =>
+        new object[]
         {
-            new object[] { new BadRequest("bad") },
-            new object[]
-            {
-                new Unauthorized("who", AuthorizationChallenge.InvalidToken("realm", "expired")),
-            },
-            new object[] { new PaymentRequired("pay") },
-            new object[] { new Forbidden("no") },
-            new object[] { new NotFound("todo", "No todo has id 9.") },
-            new object[] { new Conflict("taken") },
-            new object[] { new Gone("gone") },
-            new object[] { new PreconditionFailed("stale") },
-            new object[] { new PreconditionRequired("need one") },
-            new object[] { new ContentTooLarge("big") },
-            new object[] { new UnsupportedMediaType("nope") },
-            new object[] { new UnprocessableContent("cannot") },
-            new object[] { new RequestTimeout("slow") },
-            new object[] { new RateLimited(TimeSpan.FromSeconds(30), "slow down") },
-            new object[] { new InternalServerError("boom") },
-            new object[] { new NotImplemented("later") },
-            new object[] { new BadGateway("upstream") },
-            new object[] { new ServiceUnavailable(TimeSpan.FromMinutes(2), "draining") },
-            new object[] { new GatewayTimeout("upstream slow") },
+            new BadRequest("bad"),
+            new Unauthorized("who", AuthorizationChallenge.InvalidToken("realm", "expired")),
+            new PaymentRequired("pay"),
+            new Forbidden("no"),
+            new NotFound("todo", "No todo has id 9."),
+            new Conflict("taken"),
+            new Gone("gone"),
+            new PreconditionFailed("stale"),
+            new PreconditionRequired("need one"),
+            new ContentTooLarge("big"),
+            new UnsupportedMediaType("nope"),
+            new UnprocessableContent("cannot"),
+            new RequestTimeout("slow"),
+            new RateLimited(TimeSpan.FromSeconds(30), "slow down"),
+            new InternalServerError("boom"),
+            new NotImplemented("later"),
+            new BadGateway("upstream"),
+            new ServiceUnavailable(TimeSpan.FromMinutes(2), "draining"),
+            new GatewayTimeout("upstream slow"),
         };
 
     /// <summary>
     /// The one assertion worth making across all of them: the MessagePack body carries exactly the
     /// members the JSON body does, under exactly the same names.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(Bodies))]
-    public void TheMembersAreTheOnesJsonWrites(object body)
+    [VerifyTest]
+    [RowSource(nameof(Bodies), DeterministicReplay = true)]
+    public void TheMembersAreTheOnesJsonWrites(object body, CancellationToken cancellationToken)
     {
         var asJson = JsonSerializer.SerializeToElement(body, body.GetType(), Web);
 
@@ -88,10 +85,10 @@ public class BuiltInResponseFormatterTests
                         body.GetType(),
                         body,
                         Options,
-                        TestContext.Current.CancellationToken
+                        cancellationToken
                     ),
                     Options,
-                    TestContext.Current.CancellationToken
+                    cancellationToken
                 )
             )
             .RootElement;
@@ -109,9 +106,9 @@ public class BuiltInResponseFormatterTests
     /// And the values agree for the three members every one of them decides for itself, which is
     /// what a caller switches on.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(Bodies))]
-    public void TheProblemIdentityAgreesWithJson(object body)
+    [VerifyTest]
+    [RowSource(nameof(Bodies), DeterministicReplay = true)]
+    public void TheProblemIdentityAgreesWithJson(object body, CancellationToken cancellationToken)
     {
         var asJson = JsonSerializer.SerializeToElement(body, body.GetType(), Web);
 
@@ -122,10 +119,10 @@ public class BuiltInResponseFormatterTests
                         body.GetType(),
                         body,
                         Options,
-                        TestContext.Current.CancellationToken
+                        cancellationToken
                     ),
                     Options,
-                    TestContext.Current.CancellationToken
+                    cancellationToken
                 )
             )
             .RootElement;
@@ -141,12 +138,16 @@ public class BuiltInResponseFormatterTests
 
     private static T RoundTrip<T>(T value) =>
         MessagePackSerializer.Deserialize<T>(
-            MessagePackSerializer.Serialize(value, Options, TestContext.Current.CancellationToken),
+            MessagePackSerializer.Serialize(
+                value,
+                Options,
+                VerificationGlue.Tests.TestContext.Current!.CancellationToken
+            ),
             Options,
-            TestContext.Current.CancellationToken
+            VerificationGlue.Tests.TestContext.Current!.CancellationToken
         );
 
-    [Fact]
+    [VerifyTest]
     public void ANotFoundRoundTrips()
     {
         var read = RoundTrip(new NotFound("todo", "No todo has id 9."));
@@ -156,7 +157,7 @@ public class BuiltInResponseFormatterTests
         Assert.Equal(404, read.Status);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADetailOnlyBodyRoundTrips()
     {
         var read = RoundTrip(new Conflict("A todo titled 'x' already exists."));
@@ -165,24 +166,24 @@ public class BuiltInResponseFormatterTests
         Assert.Equal(409, read.Status);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANullDetailStaysNull() => Assert.Null(RoundTrip(new Conflict()).Detail);
 
     /// <summary>
     /// A duration goes out as the string System.Text.Json writes, not as a count of seconds - the
     /// schema says string, and a body carrying a number would not match it.
     /// </summary>
-    [Fact]
-    public void ADurationIsWrittenTheWayJsonWritesOne()
+    [VerifyTest]
+    public void ADurationIsWrittenTheWayJsonWritesOne(CancellationToken cancellationToken)
     {
         var json = MessagePackSerializer.ConvertToJson(
             MessagePackSerializer.Serialize(
                 new RateLimited(TimeSpan.FromSeconds(30)),
                 Options,
-                TestContext.Current.CancellationToken
+                cancellationToken
             ),
             Options,
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         Assert.Contains("\"00:00:30\"", json);
@@ -192,7 +193,7 @@ public class BuiltInResponseFormatterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAbsentDurationRoundTripsAsAbsent() =>
         Assert.Null(RoundTrip(new ServiceUnavailable(Detail: "draining")).After);
 
@@ -201,7 +202,7 @@ public class BuiltInResponseFormatterTests
     /// so the header value is what is trusted on the way in, and the members derived from it are
     /// written for a reader rather than read back.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AChallengeRoundTripsThroughItsHeaderValue()
     {
         var challenge = AuthorizationChallenge.InvalidToken("realm", "expired");
@@ -213,7 +214,7 @@ public class BuiltInResponseFormatterTests
         Assert.Equal(challenge.Error, read.Challenge.Error);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnauthorizedWithNoChallengeRoundTrips() =>
         Assert.Null(RoundTrip(new Unauthorized("who")).Challenge);
 
@@ -221,20 +222,16 @@ public class BuiltInResponseFormatterTests
     /// A member a later version adds is skipped rather than refused, so a client one version behind
     /// still reads the body.
     /// </summary>
-    [Fact]
-    public void AnUnknownMemberIsSkipped()
+    [VerifyTest]
+    public void AnUnknownMemberIsSkipped(CancellationToken cancellationToken)
     {
         var bytes = MessagePackSerializer.ConvertFromJson(
             "{\"resource\":\"todo\",\"detail\":\"d\",\"type\":\"t\",\"title\":\"T\",\"status\":404,\"instance\":\"/x\"}",
             Options,
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
-        var read = MessagePackSerializer.Deserialize<NotFound>(
-            bytes,
-            Options,
-            TestContext.Current.CancellationToken
-        );
+        var read = MessagePackSerializer.Deserialize<NotFound>(bytes, Options, cancellationToken);
 
         Assert.Equal("todo", read.Resource);
         Assert.Equal("d", read.Detail);
