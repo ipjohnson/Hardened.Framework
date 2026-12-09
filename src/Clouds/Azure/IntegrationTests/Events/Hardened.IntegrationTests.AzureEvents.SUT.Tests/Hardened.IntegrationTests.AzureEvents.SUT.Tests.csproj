@@ -8,7 +8,6 @@
     -->
     <PropertyGroup>
         <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
-        <HardenedTestRunner>VerificationGlue</HardenedTestRunner>
     </PropertyGroup>
 
     <ItemGroup>

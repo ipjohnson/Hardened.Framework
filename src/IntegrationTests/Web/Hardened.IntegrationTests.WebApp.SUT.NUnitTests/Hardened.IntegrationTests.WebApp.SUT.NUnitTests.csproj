@@ -7,8 +7,8 @@
     </PropertyGroup>
 
     <!--
-        The web harness under NUnit. The xUnit project next door holds the application to its
-        behaviour; this holds the harness to reading the same under the other runner - a
+        The web harness under NUnit. The VerificationGlue project next door holds the application
+        to its behaviour; this holds the harness to reading the same under the other runner - a
         [ModuleTest] with ITestWebApp, a mock behind a route, a generated client as a parameter,
         Returns<T>(), LastResponse and the credential attributes - and nothing else. A test of the
         application goes next door.

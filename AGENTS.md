@@ -25,9 +25,9 @@ are found by walking up from each project, so they sit beside the projects they 
 each named on the command line by the workflow or gate script that reads it.
 
 **What a project gets without asking.** `src/Directory.Build.props` sets `ImplicitUsings`,
-`Nullable` and `IsPackable=false` for every project, and gives each project named `.Tests` the xUnit
-references; a test project on NUnit sets `HardenedTestRunner` to `NUnit`, and one on
-VerificationGlue sets it to `VerificationGlue`. Every project named
+`Nullable` and `IsPackable=false` for every project, and gives each project named `.Tests`
+VerificationGlue; a test project on NUnit sets `HardenedTestRunner` to `NUnit`, and one on xUnit
+sets it to `xUnit`. Every project named
 `.Tests` or `.NUnitTests` is made an executable test project with the code coverage extension. A project names
 `$(HardenedTargetFramework)` rather than a framework, and a project that only hosts tests names
 `$(HardenedTestTargetFramework)`. A generator imports
@@ -145,7 +145,7 @@ fixture and benchmark names, because that is what a consumer is promised.
 `HardenedTestTargetFramework` is `net10.0` and is what every project that only hosts tests names:
 the `.Tests` and `.NUnitTests` projects, the projects in `Hardened.Simulators.slnx`, and the two
 unpacked `Testing.Containers` libraries only they reference. The tests moved when
-VerificationGlue, which is to replace xUnit here, targeted `net10.0` alone. It targets `net8.0` as
+VerificationGlue, which replaced xUnit here, targeted `net10.0` alone. It targets `net8.0` as
 well from 1.0.0-preview.1. The Union suite is the
 exception to both: its SUT and its tests are `net11.0` for the keyword.
 
@@ -178,20 +178,26 @@ executable, and this mode is what lets it run beside the xUnit and NUnit project
 `dotnet test` run from outside the repository falls back to VSTest, which refuses these projects.
 
 **One VSTest project fails the whole run.** `dotnet test` refuses to start and names the project.
-A project named `.Tests` gets `xunit.v3.mtp-v2` from `src/Directory.Build.props`, and an NUnit
-project references `NUnit3TestAdapter` 6.x and sets `EnableNUnitRunner`. `Microsoft.NET.Test.Sdk`,
-`xunit.runner.visualstudio` and `xunit.v3.mtp-off` are the VSTest packages and have no place in a
-test project here. Without `Microsoft.NET.Test.Sdk`, `src/Directory.Build.props` sets `OutputType`
-and `IsTestProject` itself.
+`Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio` and `xunit.v3.mtp-off` are the VSTest
+packages and have no place in a test project here. Without `Microsoft.NET.Test.Sdk`,
+`src/Directory.Build.props` sets `OutputType` and `IsTestProject` itself.
 
-**VerificationGlue is an opt-in, one project at a time.** A project that sets `HardenedTestRunner`
-to `VerificationGlue` gets `VerificationGlue.Tests` and its usings instead of `xunit.v3.mtp-v2`,
-and references `DependencyModules.Testing` rather than `DependencyModules.xUnit4` and a mock
-support package. `Hardened.Shared.Testing.Tests` is the first. `VerificationGlue.Tests`
-1.0.0-preview.1 runs on Microsoft.Testing.Platform 2.5.3 from nuget.org. A check is a fluent
-`Should()` from `VerificationGlue.Fluent`, which `src/Directory.Build.props` adds as a global
-using. A failed check throws and ends the test; `using var scope = VerifyScope.Begin();` collects
-every failure of a test instead. Four things catch a migration out:
+**A project named `.Tests` is on VerificationGlue unless it names another runner.**
+`src/Directory.Build.props` gives it `VerificationGlue.Tests` and its usings, and
+`xunit.v3.assert` for the projects that still open the `Xunit` namespace. Two kinds of project
+set `HardenedTestRunner`. The six `.Conformance.Tests` projects set it to `xUnit` and get
+`xunit.v3.mtp-v2` and `src/xunit.runner.json`. `Hardened.Shared.Testing.NUnit.Tests` sets it to
+`NUnit`, references `NUnit3TestAdapter` 6.x and sets `EnableNUnitRunner`.
+`Hardened.IntegrationTests.WebApp.SUT.NUnitTests` does the same without the property, because no
+runner group matches a `.NUnitTests` name. A new test project names no runner.
+
+A VerificationGlue project references `DependencyModules.Testing` rather than
+`DependencyModules.xUnit4` and a mock support package. `VerificationGlue.Tests` 1.0.0-preview.1
+runs on Microsoft.Testing.Platform 2.5.3 from nuget.org. A check is a fluent `Should()` from
+`VerificationGlue.Fluent`, which `src/Directory.Build.props` adds as a global using. A failed check
+throws and ends the test; `using var scope = VerifyScope.Begin();` collects every failure of a test
+instead. VGT0021 is a test that makes no check: give it a check, and give it `[AllowNoChecks]` only
+when what it tests is that the code does not throw. Four things catch a test out:
 
 - VerificationGlue.Tests adds a global alias that binds a bare `[Mock]` to its own attribute. A
   parameter that DependencyModules' `TestParameterResolver` reads, rather than a `[VerifyTest]`,
@@ -213,30 +219,8 @@ every failure of a test instead. Four things catch a migration out:
   `RunnerSeam.cs` in `Hardened.Kiota.Testing.Tests` does. Without it those calls fail with "there
   is none" at run time, and the build is green.
 
-**`scripts/test-migration` moves an xUnit project.** It is a console project outside `src`, so no
-`Directory.Build.props` or `Directory.Packages.props` reaches it, and it is not in `Hardened.slnx`.
-It rewrites the test attributes, data, collections, `IAsyncLifetime`, the xUnit cancellation token
-and `[Mock]` files, edits the project file, and writes `TestScheduling.cs` with
-`[assembly: RunClassTestsOneAtATime]`, which keeps xUnit's one-test-per-class-at-a-time order.
-`Assert` keeps compiling, because `src/Directory.Build.props` gives a VerificationGlue project
-`xunit.v3.assert`. The tool reads the project file itself rather than through MSBuild, so it
-ignores conditions and does not see an item a `.props` or `.targets` file adds. Move one project
-at a time:
-
-1. `dotnet run --project scripts/test-migration -- src/Web/Hardened.Web.Runtime.Tests` rewrites
-   the project, and the `.cs` files it links from outside its folder through `<Compile Include>`.
-   It prints a `file:line` list of what it left and exits 1 when the list is not empty. A second
-   run changes nothing, so run it again after a fix to see the list shrink.
-2. `dotnet csharpier format src/Web/Hardened.Web.Runtime.Tests`, and each linked folder outside
-   it. The tool writes syntax, not layout.
-3. `dotnet build src/Web/Hardened.Web.Runtime.Tests -p:ContinuousIntegrationBuild=true`.
-4. Fix what the tool and the build name. A file the tool says another project compiles too moves
-   with that project in the same change, or that project stops building. VGT0021 is a test that
-   makes no check: give it a check, and give it `[AllowNoChecks]` only when what it tests is that
-   the code does not throw.
-5. Run `dotnet test --project` on the project here and on `main`, and compare the `total:`
-   figures in the run summaries. A lower count is a test lost with the build green. A class the
-   tool reported as inheriting tests from another assembly is the first place to look.
+The projects moved from xUnit carry `TestScheduling.cs` with `[assembly: RunClassTestsOneAtATime]`,
+which keeps xUnit's one-test-per-class-at-a-time order. A new project does not need it.
 
 **An option one runner does not know fails the run.** An MTP application refuses an option no
 extension of its own registered, and exits 5. `--xunit-diagnostics`, `--filter-trait`,
@@ -275,7 +259,10 @@ nothing. Delete `bin`, or move each `.orig` back over its DLL.
 unique ID repeats another and says so only as a diagnostic message, and `dotnet test` on MTP prints
 none of those. `src/xunit.runner.json` turns diagnostic messages on, `--diagnostic` writes each
 application's log, and the duplicate-ID step reads those logs. It first fails on an xUnit log
-without diagnostics, because that log would pass by saying nothing. The skipped-test step reads the
+without diagnostics, because that log would pass by saying nothing. It also fails when there is no
+xUnit log at all, and the six `.Conformance.Tests` projects are the only xUnit projects left. A
+change that moves the last of them off xUnit removes this step in the same commit. The skipped-test
+step reads the
 run summary's `skipped:` line. A planted duplicate ran green with 26 of 27 tests run, and a planted
 `Skip` ran green, so these two steps are the only thing that catches either. A VerificationGlue
 project needs neither: a repeated test ID is `VGT0001`, a build error, two identical `[Row]`s both

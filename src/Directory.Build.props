@@ -64,8 +64,8 @@
       test and benchmark names it, because net8.0 is what a consumer of the packages is promised.
       HardenedTestTargetFramework is net10.0, and every project that only hosts tests names it: the
       .Tests and .NUnitTests projects, the simulator projects, and the unpacked Testing.Containers
-      libraries that only they reference. Tests moved to net10.0 when VerificationGlue, which is
-      to replace xUnit here, targeted net10.0 alone; it targets net8.0 as well from
+      libraries that only they reference. Tests moved to net10.0 when VerificationGlue, which
+      replaced xUnit here, targeted net10.0 alone; it targets net8.0 as well from
       1.0.0-preview.1. A net10.0 test referencing a net8.0 project is
       the ordinary direction, so the applications under test do not move with them. The Union
       suite is the exception to both: its SUT is net11.0 for the C# 15 keyword, and its tests are
@@ -99,44 +99,42 @@
 
     <!--
       The test runner, for every project named .Tests. An item condition is evaluated after every
-      property, the project's own included, so a test project on NUnit sets HardenedTestRunner to
-      NUnit and brings its own references, and one on VerificationGlue sets it to VerificationGlue.
+      property, the project's own included, so a project names its runner in its own file. A project
+      that names none is on VerificationGlue. A test project on NUnit sets HardenedTestRunner to
+      NUnit and brings its own references. A .Conformance.Tests project sets it to xUnit, because
+      VerificationGlue does not run a test a class inherits from another assembly.
 
-      xunit.v3.mtp-v2 rather than xunit.v3, which is the same package under a name that does not
-      say which platform it brings. xunit.runner.json turns on diagnostic messages, which is what
-      writes a test case rejected for a duplicate unique ID into the diagnostic log CI reads.
-    -->
-    <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests')) And '$(HardenedTestRunner)' != 'NUnit' And '$(HardenedTestRunner)' != 'VerificationGlue'">
-        <PackageReference Include="xunit.v3.mtp-v2"/>
-        <Content Include="$(MSBuildThisFileDirectory)xunit.runner.json"
-                 Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" Visible="false" />
-    </ItemGroup>
-
-    <!--
-      VerificationGlue.Tests, for a project that sets HardenedTestRunner to VerificationGlue. The
-      projects move to it one at a time, so it is an opt-in rather than the default.
-
-      It brings VerificationGlue and VerificationGlue.Mocks, and its build props make the project an
-      MTP application, so the xUnit group above leaves such a project out. Such a project takes DependencyModules.Testing
-      for [Mock] and the module attributes, and no DependencyModules.xUnit4 or mock support package:
+      VerificationGlue.Tests brings VerificationGlue and VerificationGlue.Mocks, and its build props
+      make the project an MTP application. Such a project takes DependencyModules.Testing for [Mock]
+      and the module attributes, and no DependencyModules.xUnit4 or mock support package:
       VerificationGlue builds each test's container through ModuleTestComposition and makes every
-      [Mock] parameter a VerificationGlue mock.
+      [Mock] parameter a VerificationGlue mock. A repeated test ID is VGT0001, a build error, rather
+      than a test dropped at discovery, so there is no xunit.runner.json to carry.
 
-      There is no xunit.runner.json to carry. A repeated test ID is VGT0001, a build error, rather
-      than a test dropped at discovery.
-
-      xunit.v3.assert keeps Assert compiling in a project scripts/test-migration moved, so a
-      migration changes the runner and not every check. It is the assertion library alone, with no
-      runner or discovery. It is at the version the xUnit test projects run, not the 3.2.2 floor
-      the shipped testing packages declare: xunit.v3.mtp-v2 pins it exactly, so a project that
-      sees an xUnit test project in its graph is NU1605 at any other version.
+      xunit.v3.assert is the assertion library alone, with no runner or discovery. The projects
+      moved from xUnit still open the Xunit namespace. It is at the version the xUnit test projects
+      run, not the 3.2.2 floor the shipped testing packages declare: xunit.v3.mtp-v2 pins it
+      exactly, so a project that sees an xUnit test project in its graph is NU1605 at any other
+      version.
     -->
-    <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests')) And '$(HardenedTestRunner)' == 'VerificationGlue'">
+    <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests')) And '$(HardenedTestRunner)' != 'NUnit' And '$(HardenedTestRunner)' != 'xUnit'">
         <PackageReference Include="VerificationGlue.Tests"/>
         <PackageReference Include="xunit.v3.assert" VersionOverride="$(HardenedXunitTestVersion)"/>
         <Using Include="VerificationGlue.Tests"/>
         <Using Include="VerificationGlue.Fluent"/>
         <Using Include="VerificationGlue.VerifySyntax" Static="true"/>
+    </ItemGroup>
+
+    <!--
+      xUnit, for a project that sets HardenedTestRunner to xUnit. xunit.v3.mtp-v2 rather than
+      xunit.v3, which is the same package under a name that does not say which platform it brings.
+      xunit.runner.json turns on diagnostic messages, which is what writes a test case rejected for
+      a duplicate unique ID into the diagnostic log CI reads.
+    -->
+    <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests')) And '$(HardenedTestRunner)' == 'xUnit'">
+        <PackageReference Include="xunit.v3.mtp-v2"/>
+        <Content Include="$(MSBuildThisFileDirectory)xunit.runner.json"
+                 Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
 
     <!--

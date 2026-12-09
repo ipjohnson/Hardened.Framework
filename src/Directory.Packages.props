@@ -232,8 +232,8 @@
       NUnit is the range DependencyModules.NUnit declares. It resolves to 4.2.2 for the two NUnit
       test projects.
 
-      VerificationGlue.Tests is the runner of a project that sets HardenedTestRunner to
-      VerificationGlue. It runs on Microsoft.Testing.Platform 2.5.3 from nuget.org. It brings
+      VerificationGlue.Tests is the runner of every .Tests project that does not set
+      HardenedTestRunner. It runs on Microsoft.Testing.Platform 2.5.3 from nuget.org. It brings
       VerificationGlue and VerificationGlue.Mocks at its own version.
 
       Testcontainers.DynamoDb is pinned, was "4.*". Same reproducibility argument as AWSSDK.
