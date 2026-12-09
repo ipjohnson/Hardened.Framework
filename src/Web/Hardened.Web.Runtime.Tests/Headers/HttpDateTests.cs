@@ -20,7 +20,7 @@ public class HttpDateTests
 
     #region formatting
 
-    [Fact]
+    [VerifyTest]
     public void FormatsTheFixedForm()
     {
         Assert.Equal("Tue, 18 Aug 2026 12:00:00 GMT", HttpDate.Format(Noon));
@@ -30,7 +30,7 @@ public class HttpDateTests
     /// The format writes <c>GMT</c> whatever offset the value carries and does not shift the time
     /// to match, so the value has to be converted first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void FormatConvertsToUtcFirst()
     {
         var local = new DateTimeOffset(2026, 8, 18, 14, 0, 0, TimeSpan.FromHours(2));
@@ -38,7 +38,7 @@ public class HttpDateTests
         Assert.Equal("Tue, 18 Aug 2026 12:00:00 GMT", HttpDate.Format(local));
     }
 
-    [Fact]
+    [VerifyTest]
     public void FormatDropsAnythingBelowASecond()
     {
         Assert.Equal("Tue, 18 Aug 2026 12:00:00 GMT", HttpDate.Format(Noon.AddMilliseconds(750)));
@@ -48,14 +48,14 @@ public class HttpDateTests
 
     #region truncating
 
-    [Fact]
+    [VerifyTest]
     public void TruncateDropsAnythingBelowASecond()
     {
         Assert.Equal(Noon, HttpDate.Truncate(Noon.AddMilliseconds(999)));
         Assert.Equal(Noon, HttpDate.Truncate(Noon.AddTicks(1)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TruncateConvertsToUtc()
     {
         var local = new DateTimeOffset(2026, 8, 18, 14, 0, 0, 500, TimeSpan.FromHours(2));
@@ -70,7 +70,7 @@ public class HttpDateTests
 
     #region parsing
 
-    [Fact]
+    [VerifyTest]
     public void ParsesTheFixedForm()
     {
         Assert.True(
@@ -84,10 +84,10 @@ public class HttpDateTests
     /// The obsolete forms RFC 9110 §5.6.7 says a recipient must still accept. asctime pads a
     /// single-digit day with a space rather than a zero.
     /// </summary>
-    [Theory]
-    [InlineData("Tuesday, 18-Aug-26 12:00:00 GMT", 18)]
-    [InlineData("Tue Aug 18 12:00:00 2026", 18)]
-    [InlineData("Sat Aug  8 12:00:00 2026", 8)]
+    [VerifyTest]
+    [Row("Tuesday, 18-Aug-26 12:00:00 GMT", 18)]
+    [Row("Tue Aug 18 12:00:00 2026", 18)]
+    [Row("Sat Aug  8 12:00:00 2026", 8)]
     public void ParsesTheObsoleteForms(string header, int day)
     {
         Assert.True(HttpDate.TryParse(new StringValues(header), out var parsed));
@@ -98,7 +98,7 @@ public class HttpDateTests
     /// What the static content writer accepted before the parser moved here, kept so a date it
     /// read then is still read now.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ParsesWhatTheInvariantCultureParses()
     {
         Assert.True(HttpDate.TryParse(new StringValues("2026-08-18T12:00:00Z"), out var parsed));
@@ -109,7 +109,7 @@ public class HttpDateTests
     /// What a value written by <see cref="HttpDate.Format"/> reads back as, which is the
     /// round trip every conditional request makes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFormattedDateReadsBackAsItself()
     {
         Assert.True(HttpDate.TryParse(new StringValues(HttpDate.Format(Noon)), out var parsed));
@@ -120,7 +120,7 @@ public class HttpDateTests
     /// A conditional header that arrived twice is ignored rather than picked from, per RFC 9110
     /// §13.1.3.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MoreThanOneMemberIsNotADate()
     {
         var two = new StringValues([
@@ -131,12 +131,12 @@ public class HttpDateTests
         Assert.False(HttpDate.TryParse(two, out _));
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    [InlineData("not a date")]
-    [InlineData("\"OybX3FuqNfSKoSm+h1FJqQ==\"")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("")]
+    [Row("   ")]
+    [Row("not a date")]
+    [Row("\"OybX3FuqNfSKoSm+h1FJqQ==\"")]
     public void AnythingElseIsNotADate(string? header)
     {
         Assert.False(

@@ -24,13 +24,13 @@ public class PreconditionTests
 
     #region If-None-Match
 
-    [Fact]
+    [VerifyTest]
     public void AMatchingTagIsNotModified()
     {
         Assert.True(Precondition.NotModified(new StringValues(Tag), StringValues.Empty, Tag, null));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADifferentTagIsModified()
     {
         Assert.False(
@@ -42,9 +42,9 @@ public class PreconditionTests
     /// A response with no validator is never a 304, whatever the caller claims to hold - the
     /// wildcard included, since nothing was ever given to hold.
     /// </summary>
-    [Theory]
-    [InlineData("\"abc\"")]
-    [InlineData("*")]
+    [VerifyTest]
+    [Row("\"abc\"")]
+    [Row("*")]
     public void IfNoneMatchAgainstAResponseWithNoTagIsModified(string header)
     {
         Assert.False(
@@ -56,7 +56,7 @@ public class PreconditionTests
     /// The validator wins outright when it is present, including when it does not match. A client
     /// that sent both meant the validator, and the date is not consulted at all.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMismatchedTagIsModifiedWhateverTheDateSays()
     {
         Assert.False(Precondition.NotModified(new StringValues("\"xyz\""), Date(Noon), Tag, Noon));
@@ -70,13 +70,13 @@ public class PreconditionTests
     /// Equality counts as unchanged: the header has one-second precision, so "the same second" is
     /// as close to "the same" as it can express.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void IfModifiedSinceAtLastModifiedIsNotModified()
     {
         Assert.True(Precondition.NotModified(StringValues.Empty, Date(Noon), null, Noon));
     }
 
-    [Fact]
+    [VerifyTest]
     public void IfModifiedSinceAfterLastModifiedIsNotModified()
     {
         Assert.True(
@@ -84,7 +84,7 @@ public class PreconditionTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void IfModifiedSinceBeforeLastModifiedIsModified()
     {
         Assert.False(
@@ -97,7 +97,7 @@ public class PreconditionTests
     /// the client was given. Without this the sub-second remainder makes every conditional request
     /// against the resource miss, forever.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASubSecondLastModifiedIsComparedToTheSecond()
     {
         Assert.True(
@@ -114,13 +114,13 @@ public class PreconditionTests
     /// The date is meaningless without a modification time to compare it to, and RFC 9110 §13.1.3
     /// says to ignore it then.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void IfModifiedSinceAgainstAResponseWithNoLastModifiedIsModified()
     {
         Assert.False(Precondition.NotModified(StringValues.Empty, Date(Noon), Tag, null));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnparseableIfModifiedSinceIsModified()
     {
         Assert.False(
@@ -130,7 +130,7 @@ public class PreconditionTests
 
     #endregion
 
-    [Fact]
+    [VerifyTest]
     public void NoConditionalIsModified()
     {
         Assert.False(Precondition.NotModified(StringValues.Empty, StringValues.Empty, Tag, Noon));

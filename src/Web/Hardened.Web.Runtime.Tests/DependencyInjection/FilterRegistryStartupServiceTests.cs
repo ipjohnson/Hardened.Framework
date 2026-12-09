@@ -19,7 +19,7 @@ namespace Hardened.Web.Runtime.Tests.DependencyInjection;
 /// </summary>
 public class FilterRegistryStartupServiceTests
 {
-    [Fact]
+    [VerifyTest]
     public async Task TheRegistrationActionRunsAgainstTheResolvedRegistry()
     {
         var registry = Substitute.For<IGlobalFilterRegistry>();
@@ -38,7 +38,7 @@ public class FilterRegistryStartupServiceTests
     /// The action is not run when the service is constructed — only when startup reaches it. An
     /// action that ran at construction would see a registry that does not exist yet.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRegistrationActionDoesNotRunAtConstruction()
     {
         var calls = 0;
@@ -49,7 +49,7 @@ public class FilterRegistryStartupServiceTests
     }
 
     /// <summary>Startup reports success, which is what lets the rest of the sequence continue.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task StartupReportsSuccess()
     {
         var provider = new ServiceCollection()
@@ -64,7 +64,7 @@ public class FilterRegistryStartupServiceTests
     /// composition dropped the registry finds out at startup rather than on the first request that
     /// silently ran without its global filters.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMissingRegistryFailsStartupRatherThanSkippingTheFilters()
     {
         var provider = new ServiceCollection().BuildServiceProvider();
@@ -78,7 +78,7 @@ public class FilterRegistryStartupServiceTests
     /// The action is free to register more than one filter, and each reaches the registry with its
     /// own order.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EveryFilterTheActionRegistersReachesTheRegistry()
     {
         var registry = Substitute.For<IGlobalFilterRegistry>();

@@ -14,24 +14,24 @@ namespace Hardened.Web.Runtime.Tests.Routing;
 /// </remarks>
 public class RouteConstraintChainTests
 {
-    [Theory]
-    [InlineData("int", "7", "seven")]
-    [InlineData("long", "7", "seven")]
-    [InlineData("guid", "3f2504e0-4f89-11d3-9a0c-0305e82c3301", "nope")]
-    [InlineData("bool", "true", "yes")]
-    [InlineData("decimal", "4.5", "four")]
-    [InlineData("date", "2026-09-13", "13/09/2026")]
-    [InlineData("datetime", "2026-09-13T10:00:00Z", "yesterday")]
-    [InlineData("alpha", "abc", "ab1")]
-    [InlineData("slug", "blue-hat", "Blue-Hat")]
-    [InlineData("hex", "deadbeef", "ghijkl")]
-    [InlineData("length(3)", "abc", "abcd")]
-    [InlineData("length(2,4)", "abc", "abcde")]
-    [InlineData("minlength(3)", "abcd", "ab")]
-    [InlineData("maxlength(3)", "ab", "abcd")]
-    [InlineData("min(5)", "6", "4")]
-    [InlineData("max(5)", "4", "6")]
-    [InlineData("range(1,9)", "5", "11")]
+    [VerifyTest]
+    [Row("int", "7", "seven")]
+    [Row("long", "7", "seven")]
+    [Row("guid", "3f2504e0-4f89-11d3-9a0c-0305e82c3301", "nope")]
+    [Row("bool", "true", "yes")]
+    [Row("decimal", "4.5", "four")]
+    [Row("date", "2026-09-13", "13/09/2026")]
+    [Row("datetime", "2026-09-13T10:00:00Z", "yesterday")]
+    [Row("alpha", "abc", "ab1")]
+    [Row("slug", "blue-hat", "Blue-Hat")]
+    [Row("hex", "deadbeef", "ghijkl")]
+    [Row("length(3)", "abc", "abcd")]
+    [Row("length(2,4)", "abc", "abcde")]
+    [Row("minlength(3)", "abcd", "ab")]
+    [Row("maxlength(3)", "ab", "abcd")]
+    [Row("min(5)", "6", "4")]
+    [Row("max(5)", "4", "6")]
+    [Row("range(1,9)", "5", "11")]
     public void EveryBuiltInNameResolvesToItsTest(string chain, string passes, string fails)
     {
         Assert.True(
@@ -46,28 +46,28 @@ public class RouteConstraintChainTests
     /// Lower is narrower and is tried first. The numbers are declared rather than inferred, and
     /// this is the whole specification of them.
     /// </remarks>
-    [Theory]
-    [InlineData("guid", 10)]
-    [InlineData("date", 15)]
-    [InlineData("datetime", 15)]
-    [InlineData("bool", 20)]
-    [InlineData("int", 30)]
-    [InlineData("min", 32)]
-    [InlineData("max", 32)]
-    [InlineData("range", 32)]
-    [InlineData("long", 35)]
-    [InlineData("decimal", 40)]
-    [InlineData("hex", 50)]
-    [InlineData("alpha", 60)]
-    [InlineData("slug", 70)]
-    [InlineData("length", 80)]
-    [InlineData("minlength", 80)]
-    [InlineData("maxlength", 80)]
-    [InlineData("isbn", RouteConstraintChain.CustomPrecedence)]
+    [VerifyTest]
+    [Row("guid", 10)]
+    [Row("date", 15)]
+    [Row("datetime", 15)]
+    [Row("bool", 20)]
+    [Row("int", 30)]
+    [Row("min", 32)]
+    [Row("max", 32)]
+    [Row("range", 32)]
+    [Row("long", 35)]
+    [Row("decimal", 40)]
+    [Row("hex", 50)]
+    [Row("alpha", 60)]
+    [Row("slug", 70)]
+    [Row("length", 80)]
+    [Row("minlength", 80)]
+    [Row("maxlength", 80)]
+    [Row("isbn", RouteConstraintChain.CustomPrecedence)]
     public void EveryNameHasItsPublishedPrecedence(string name, int rank) =>
         Assert.Equal(rank, RouteConstraintChain.Rank(name));
 
-    [Fact]
+    [VerifyTest]
     public void NoChainConstrainsNothing()
     {
         Assert.True(
@@ -81,14 +81,14 @@ public class RouteConstraintChainTests
     /// The narrowest term in the chain decides where the token sorts, because passing the chain
     /// means passing all of it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AChainSortsByItsNarrowestTerm()
     {
         Assert.True(RouteConstraintChain.TryResolve("slug:int", null, out _, out var rank, out _));
         Assert.Equal(30, rank);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryTermInAChainHasToPass()
     {
         Assert.True(
@@ -103,7 +103,7 @@ public class RouteConstraintChainTests
     /// A declared constraint is a <c>bool(ReadOnlySpan&lt;char&gt;)</c> and takes nothing, so a
     /// template calling one with arguments is told that rather than told the name is unknown.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredConstraintCalledWithArgumentsIsReported()
     {
         var declared = new Dictionary<string, RouteConstraintTest>
@@ -120,7 +120,7 @@ public class RouteConstraintChainTests
         Assert.Contains("nothing declares a route constraint", error);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADeclaredConstraintSortsAfterEveryBuiltIn()
     {
         var declared = new Dictionary<string, RouteConstraintTest>
@@ -135,23 +135,23 @@ public class RouteConstraintChainTests
         Assert.True(RouteConstraintChain.Passes(tests, "9780306406157"));
     }
 
-    [Theory]
-    [InlineData("", "empty term")]
-    [InlineData("int:", "empty term")]
-    [InlineData("isbn", "nothing declares a route constraint")]
-    [InlineData("length)", "')' with no '('")]
-    [InlineData("(3)", "not a name followed by its arguments")]
-    [InlineData("length(3", "not a name followed by its arguments")]
-    [InlineData("length()", "no arguments between its brackets")]
-    [InlineData("length(x)", "takes whole numbers")]
-    [InlineData("int(3)", "takes no arguments")]
-    [InlineData("length(1,2,3)", "does not take 3")]
-    [InlineData("minlength(1,2)", "does not take 2")]
-    [InlineData("maxlength(1,2)", "does not take 2")]
-    [InlineData("min(1,2)", "does not take 2")]
-    [InlineData("max(1,2)", "does not take 2")]
-    [InlineData("range(1)", "does not take 1")]
-    [InlineData("isbn(3)", "nothing declares a route constraint")]
+    [VerifyTest]
+    [Row("", "empty term")]
+    [Row("int:", "empty term")]
+    [Row("isbn", "nothing declares a route constraint")]
+    [Row("length)", "')' with no '('")]
+    [Row("(3)", "not a name followed by its arguments")]
+    [Row("length(3", "not a name followed by its arguments")]
+    [Row("length()", "no arguments between its brackets")]
+    [Row("length(x)", "takes whole numbers")]
+    [Row("int(3)", "takes no arguments")]
+    [Row("length(1,2,3)", "does not take 3")]
+    [Row("minlength(1,2)", "does not take 2")]
+    [Row("maxlength(1,2)", "does not take 2")]
+    [Row("min(1,2)", "does not take 2")]
+    [Row("max(1,2)", "does not take 2")]
+    [Row("range(1)", "does not take 1")]
+    [Row("isbn(3)", "nothing declares a route constraint")]
     public void AChainThatIsNotOneIsReported(string chain, string expected)
     {
         Assert.False(

@@ -16,9 +16,9 @@ namespace Hardened.Web.Runtime.Tests.Responses;
 /// </remarks>
 public class ErrorModelAgreementTests
 {
-    public static TheoryData<Type> ProblemRecords()
+    public static IEnumerable<Type> ProblemRecords()
     {
-        var data = new TheoryData<Type>();
+        var data = new List<Type>();
 
         foreach (
             var type in typeof(NotFound)
@@ -38,8 +38,8 @@ public class ErrorModelAgreementTests
         return data;
     }
 
-    [Theory]
-    [MemberData(nameof(ProblemRecords))]
+    [VerifyTest]
+    [RowSource(nameof(ProblemRecords), DeterministicReplay = true)]
     public void TheFrameworksRefusalReadsLikeTheRecord(Type record)
     {
         var instance = (IProblemDetails)
@@ -52,21 +52,21 @@ public class ErrorModelAgreementTests
         Assert.Equal(instance.Status, model.Status);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RateLimitedHasNoDefaultAndStillAgrees()
     {
         Assert.Equal(ProblemTypes.RateLimited, ErrorModel.TypeFor(429));
         Assert.Equal("Too Many Requests", ErrorModel.For(429).Title);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheRefusalsWithNoRecordHaveTypesOfTheirOwn()
     {
         Assert.Equal(ProblemTypes.MethodNotAllowed, ErrorModel.TypeFor(405));
         Assert.Equal(ProblemTypes.NotAcceptable, ErrorModel.TypeFor(406));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AStatusWithoutAReasonPhraseIsAboutBlank()
     {
         Assert.Equal("about:blank", ErrorModel.TypeFor(499));

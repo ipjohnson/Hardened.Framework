@@ -40,14 +40,14 @@ public class WidenedResponseSetTests
     /// response that tells the caller what to do instead. Required in the constructor for that
     /// reason, so this is the whole of the behaviour.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MethodNotAllowed_SendsTheMethodsThatAreAllowed()
     {
         Assert.Equal("GET, HEAD", Applied(new MethodNotAllowed("GET, HEAD"))[KnownHeaders.Allow]);
     }
 
     /// <summary>And the generic form sends it too, which is the copy that could have been missed.</summary>
-    [Fact]
+    [VerifyTest]
     public void AGenericMethodNotAllowedSendsItToo()
     {
         Assert.Equal(
@@ -59,7 +59,7 @@ public class WidenedResponseSetTests
     /// <summary>
     /// A 304 answered from <c>If-None-Match</c> repeats the validator the client sent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NotModified_SendsTheETagItWasGiven()
     {
         Assert.Equal("\"v1\"", Applied(new NotModified("\"v1\""))[KnownHeaders.ETag]);
@@ -69,7 +69,7 @@ public class WidenedResponseSetTests
     /// And one answered from <c>If-Modified-Since</c> may have no entity tag to repeat. Inventing
     /// one would tell the client it can revalidate against a value the store does not know.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NotModified_WithNoETagSendsNoHeader()
     {
         Assert.Empty(Applied(new NotModified()));
@@ -85,7 +85,7 @@ public class WidenedResponseSetTests
     /// the header, 406 because anything written would be in a media type the client has just said
     /// it cannot read.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheBodylessAdditionsSerializeNothing()
     {
         Assert.False(HasBody(new NotModified()));
@@ -97,7 +97,7 @@ public class WidenedResponseSetTests
     /// And the rest carry the problem document their bare form describes, which is what makes them
     /// worth having over the <c>ErrorModel</c> a bodyless status used to answer with.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheProblemAdditionsCarryABody()
     {
         Assert.True(HasBody(new UnprocessableContent()));
@@ -110,7 +110,7 @@ public class WidenedResponseSetTests
     /// The generic forms send the payload rather than themselves. Wrapping it would put the
     /// caller's document under a <c>Body</c> member and ship the wrapper's own fields beside it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AGenericAdditionCarriesItsBodyRatherThanItself()
     {
         Assert.Equal(

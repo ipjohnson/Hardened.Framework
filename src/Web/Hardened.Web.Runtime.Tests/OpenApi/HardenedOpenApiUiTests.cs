@@ -48,7 +48,7 @@ public class HardenedOpenApiUiTests
     /// <c>[HardenedOpenApiUi]</c> written with no arguments - so the annotations are load-bearing,
     /// and this is what says so.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ConfigureServices_UsesTheDefaultsWhenNothingIsSet()
     {
         var configuration = Configure(new HardenedOpenApiUi());
@@ -60,7 +60,7 @@ public class HardenedOpenApiUiTests
         Assert.Equal(HardenedOpenApiUi.DefaultScriptIntegrity, configuration.ScriptIntegrity);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ConfigureServices_CarriesWhatWasSet()
     {
         var configuration = Configure(
@@ -81,7 +81,7 @@ public class HardenedOpenApiUiTests
         Assert.Equal("", configuration.ScriptIntegrity);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ConfigureServices_FallsBackWhenAPropertyIsNulled()
     {
         var configuration = Configure(
@@ -104,7 +104,7 @@ public class HardenedOpenApiUiTests
     /// A request path always begins with a slash, so a page configured without one would match
     /// nothing and say nothing about why.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ConfigureServices_GivesAPathWithoutALeadingSlashOne()
     {
         Assert.Equal(
@@ -121,7 +121,7 @@ public class HardenedOpenApiUiTests
     /// DependencyModules loads a module once per distinct value of its equality, so this is the whole
     /// mechanism behind installing a page per published specification.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Equals_TellsTwoPathsApart()
     {
         Assert.NotEqual(
@@ -135,7 +135,7 @@ public class HardenedOpenApiUiTests
     /// a path already taken could not be reached in any case - providers are consulted in reverse
     /// registration order, so it would only shadow the first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Equals_TreatsOnePathAsOnePageWhateverElseDiffers()
     {
         Assert.Equal(
@@ -154,14 +154,14 @@ public class HardenedOpenApiUiTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Equals_HoldsForTheDefaultPathHoweverItIsSpelled()
     {
         Assert.Equal(new HardenedOpenApiUi(), new HardenedOpenApiUi { Path = "docs" });
         Assert.Equal(new HardenedOpenApiUi(), new HardenedOpenApiUi { Path = null });
     }
 
-    [Fact]
+    [VerifyTest]
     public void GetHashCode_AgreesWithEquals()
     {
         Assert.Equal(
@@ -187,7 +187,7 @@ public class HardenedOpenApiUiTests
     /// a single registered <c>IOpenApiUiConfiguration</c> would be whichever module ran last and
     /// every page would render it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ConfigureServices_RegistersNoSharedConfiguration()
     {
         var registered = Register(
@@ -211,7 +211,7 @@ public class HardenedOpenApiUiTests
     /// <summary>
     /// The controller is shared, and registered once however many pages install.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ConfigureServices_RegistersTheControllerOnce()
     {
         var registered = Register(
@@ -226,7 +226,7 @@ public class HardenedOpenApiUiTests
     /// The pinned URL and the hash have to move together: a hash is of exact bytes, so a URL bumped
     /// without its hash produces a page whose script never runs.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DefaultScriptUrl_IsVersionPinnedSoItsIntegrityHashCanBe()
     {
         Assert.Contains("@scalar/api-reference@", HardenedOpenApiUi.DefaultScriptUrl);
@@ -244,12 +244,12 @@ public class HardenedOpenApiUiTests
     /// is that the page is not built at all - no handler, no configuration, and nothing carrying
     /// the CDN script URL into a deployed application.
     /// </remarks>
-    [Theory]
-    [InlineData("development", "development", true)]
-    [InlineData("development,test", "test", true)]
-    [InlineData("development, test", "TEST", true)]
-    [InlineData("development", "production", false)]
-    [InlineData("development,test", "staging", false)]
+    [VerifyTest]
+    [Row("development", "development", true)]
+    [Row("development,test", "test", true)]
+    [Row("development, test", "TEST", true)]
+    [Row("development", "production", false)]
+    [Row("development,test", "staging", false)]
     public void EnvironmentsDecidesWhetherThePageIsInstalled(
         string environments,
         string running,
@@ -276,10 +276,10 @@ public class HardenedOpenApiUiTests
     /// The default is every environment, which is what every application installing this module
     /// before Environments existed already had.
     /// </summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("")]
+    [Row("   ")]
     public void WithoutEnvironmentsThePageIsInstalledEverywhere(string? environments)
     {
         var services = new ServiceCollection();
@@ -300,11 +300,11 @@ public class HardenedOpenApiUiTests
     /// <c>servers</c> name a fixed port and <c>PORT</c> moves the host off it. Elsewhere the panel
     /// follows the document.
     /// </summary>
-    [Theory]
-    [InlineData("development", HardenedOpenApiUi.ServedOrigin)]
-    [InlineData("Development", HardenedOpenApiUi.ServedOrigin)]
-    [InlineData("test", null)]
-    [InlineData("production", null)]
+    [VerifyTest]
+    [Row("development", HardenedOpenApiUi.ServedOrigin)]
+    [Row("Development", HardenedOpenApiUi.ServedOrigin)]
+    [Row("test", null)]
+    [Row("production", null)]
     public void InDevelopmentThePanelSendsToTheServedOrigin(string running, string? expected)
     {
         var services = new ServiceCollection();

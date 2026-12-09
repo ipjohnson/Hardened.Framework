@@ -37,7 +37,7 @@ public class LinkContextTests
     /// The common host serves at the root, and a link is then the route unchanged rather than the
     /// route with an empty prefix concatenated onto it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NoBasePathLeavesTheRouteAlone()
     {
         Assert.Equal("/orders/7", Context().Resolve("/orders/7"));
@@ -47,7 +47,7 @@ public class LinkContextTests
     /// A base path is prefixed. This is the API Gateway stage: without it every link the
     /// application generates is missing the segment the host stripped.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABasePathIsPrefixedToTheRoute()
     {
         Assert.Equal("/prod/orders/7", Context("/prod").Resolve("/orders/7"));
@@ -58,9 +58,9 @@ public class LinkContextTests
     /// path that keeps its own would compose into a double slash — which is a different URL, and on
     /// some proxies a redirect.
     /// </summary>
-    [Theory]
-    [InlineData("/prod")]
-    [InlineData("/prod/")]
+    [VerifyTest]
+    [Row("/prod")]
+    [Row("/prod/")]
     public void ATrailingSlashOnTheBasePathIsTrimmed(string basePath)
     {
         Assert.Equal("/prod/orders", Context(basePath).Resolve("/orders"));
@@ -71,7 +71,7 @@ public class LinkContextTests
     /// path included, because an absolute link is a resolved one with a prefix rather than a
     /// separate construction.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAbsoluteLinkUsesTheSchemeHostAndBasePath()
     {
         Assert.Equal(
@@ -85,19 +85,19 @@ public class LinkContextTests
     /// to the relative link rather than producing <c>https:///orders</c> or <c>://host/orders</c> —
     /// strings that look like links and resolve nowhere.
     /// </summary>
-    [Theory]
-    [InlineData("https", null)]
-    [InlineData(null, "api.example.com")]
-    [InlineData("https", "")]
-    [InlineData("", "api.example.com")]
-    [InlineData(null, null)]
+    [VerifyTest]
+    [Row("https", null)]
+    [Row(null, "api.example.com")]
+    [Row("https", "")]
+    [Row("", "api.example.com")]
+    [Row(null, null)]
     public void HalfAnOriginFallsBackToTheRelativeLink(string? scheme, string? host)
     {
         Assert.Equal("/prod/orders", Context("/prod", scheme, host).Absolute("/orders"));
     }
 
     /// <summary>The configured values are readable, which is what a host replacing this reads.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheConfiguredOriginIsReadBack()
     {
         var context = Context("/prod/", "https", "api.example.com");
@@ -111,7 +111,7 @@ public class LinkContextTests
     /// The default configuration serves at the root with no origin, which is right for Kestrel and
     /// ASP.NET Core.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDefaultConfigurationServesAtTheRoot()
     {
         var configuration = new LinkConfiguration();

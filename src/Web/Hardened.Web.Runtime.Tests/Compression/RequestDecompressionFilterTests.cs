@@ -104,7 +104,7 @@ public class RequestDecompressionFilterTests
         return (body, headers);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnUncompressedBodyIsLeftAlone()
     {
         var (body, headers) = await ReadInside(Context(Encoding.UTF8.GetBytes(Json)));
@@ -113,7 +113,7 @@ public class RequestDecompressionFilterTests
         Assert.True(headers.ContainsKey(KnownHeaders.ContentLength));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AGzippedBodyIsDecodedBeforeAnythingReadsIt()
     {
         var (body, _) = await ReadInside(Context(GZipped(Json), KnownEncoding.GZip));
@@ -121,7 +121,7 @@ public class RequestDecompressionFilterTests
         Assert.Equal(Json, body);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ABrotliBodyIsDecodedBeforeAnythingReadsIt()
     {
         var (body, _) = await ReadInside(Context(Brotlied(Json), KnownEncoding.Br));
@@ -129,23 +129,28 @@ public class RequestDecompressionFilterTests
         Assert.Equal(Json, body);
     }
 
+    public static IEnumerable<string[]> CodingsBesideIdentity =>
+        [
+            ["identity", KnownEncoding.GZip],
+            ["identity, gzip"],
+        ];
+
     /// <summary>
     /// <c>Content-Encoding</c> may carry several values; the coding is recognised beside
     /// <c>identity</c>, which is the absence of one, whether the two arrive as two values or one.
     /// </summary>
-    [Theory]
-    [InlineData("identity", KnownEncoding.GZip)]
-    [InlineData("identity, gzip")]
-    public async Task ACodingIsRecognisedBesideIdentity(params string[] values)
+    [VerifyTest]
+    [RowSource(nameof(CodingsBesideIdentity), DeterministicReplay = true)]
+    public async Task ACodingIsRecognisedBesideIdentity(string[] values)
     {
         var (body, _) = await ReadInside(Context(GZipped(Json), new StringValues(values)));
 
         Assert.Equal(Json, body);
     }
 
-    [Theory]
-    [InlineData("identity")]
-    [InlineData("")]
+    [VerifyTest]
+    [Row("identity")]
+    [Row("")]
     public async Task IdentityMeansNoCoding(string value)
     {
         var context = Context(Encoding.UTF8.GetBytes(Json), value);
@@ -161,7 +166,7 @@ public class RequestDecompressionFilterTests
     /// and so is <c>Content-Length</c>, which measured the bytes on the wire and no longer
     /// describes the body anything will read.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheCodingHeadersAreRemovedForEverythingDownstream()
     {
         var (_, headers) = await ReadInside(Context(GZipped(Json), KnownEncoding.GZip));
@@ -174,7 +179,7 @@ public class RequestDecompressionFilterTests
     /// The decoder is put back after the chain, so a retry or a logger reading the request
     /// afterwards sees the stream the transport supplied rather than a disposed decoder.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheTransportBodyIsRestoredAfterTheChain()
     {
         var context = Context(GZipped(Json), KnownEncoding.GZip);
@@ -191,10 +196,10 @@ public class RequestDecompressionFilterTests
     /// than thrown, because everything ahead of serialization refuses that way so the filter that
     /// writes the response is still reached.
     /// </summary>
-    [Theory]
-    [InlineData("deflate")]
-    [InlineData("compress")]
-    [InlineData("zstd")]
+    [VerifyTest]
+    [Row("deflate")]
+    [Row("compress")]
+    [Row("zstd")]
     public async Task AnUnsupportedCodingIsA415NamingWhatWasSent(string encoding)
     {
         var context = Context(Encoding.UTF8.GetBytes(Json), encoding);
@@ -223,7 +228,7 @@ public class RequestDecompressionFilterTests
     /// <summary>
     /// A 415 for a content coding is not well-formed without saying what is supported.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void The415CarriesTheCodingsTheFilterDecodes()
     {
         var headers = new Dictionary<string, StringValues>();
@@ -238,7 +243,7 @@ public class RequestDecompressionFilterTests
     /// <see cref="BadRequestException"/>, and reached 400 before that only by having "Bad" in its
     /// name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnsupportedCodingIsAStatusByType()
     {
         var exception = new BadContentEncodingException("deflate");
@@ -251,7 +256,7 @@ public class RequestDecompressionFilterTests
     /// Two codings is a body compressed twice, which the filter does not unwrap, and the refusal
     /// names the whole value so the caller can see which part was the problem.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ABodyCodedTwiceIsRefusedUnderTheWholeValue()
     {
         var context = Context(GZipped(Json), "gzip, br");
@@ -269,7 +274,7 @@ public class RequestDecompressionFilterTests
     /// A body that claims gzip and is not gzip fails as a malformed stream rather than being read
     /// as text.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ABodyThatLiesAboutItsCodingFailsToRead()
     {
         await Assert.ThrowsAnyAsync<Exception>(async () =>
@@ -282,7 +287,7 @@ public class RequestDecompressionFilterTests
     /// controls: a gzip member of a few hundred bytes decodes to gigabytes. Past it the read
     /// throws a 413, which the bind's caller records like any other failure to read the body.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ABodyDecodingPastTheCapIsA413()
     {
         var large = new string('x', 1000);
@@ -296,7 +301,7 @@ public class RequestDecompressionFilterTests
         Assert.Contains("100", exception.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ABodyDecodingToExactlyTheCapIsRead()
     {
         var exact = new string('x', 100);
@@ -313,7 +318,7 @@ public class RequestDecompressionFilterTests
     /// The filter runs ahead of the cache, so <c>ByPayload</c> hashes identity bytes and a gzip
     /// body shares an entry with its plain twin rather than filling a second one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AGzipBodyAndItsPlainTwinShareAByPayloadKey()
     {
         var plain = await KeyInside(Context(Encoding.UTF8.GetBytes(Json)));
@@ -326,7 +331,7 @@ public class RequestDecompressionFilterTests
     /// <summary>
     /// API Gateway delivers header names lowercased.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheCodingHeaderIsReadWhateverItsCase()
     {
         var context = Pipeline.Context(method: "POST", body: GZipped(Json));
@@ -339,7 +344,7 @@ public class RequestDecompressionFilterTests
         Assert.False(headers.ContainsKey("content-encoding"));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ABlankValueBesideTheCodingIsIgnored()
     {
         var (body, _) = await ReadInside(
@@ -353,8 +358,10 @@ public class RequestDecompressionFilterTests
     /// What the bind sees in place of the transport's body: a stream that reads, counts, and does
     /// nothing else. Every reader the framework has goes through one of these members.
     /// </summary>
-    [Fact]
-    public async Task TheDecodedBodyReadsAndCountsAndDoesNothingElse()
+    [VerifyTest]
+    public async Task TheDecodedBodyReadsAndCountsAndDoesNothingElse(
+        CancellationToken cancellationToken
+    )
     {
         var context = Context(GZipped(Json), KnownEncoding.GZip);
 
@@ -374,15 +381,10 @@ public class RequestDecompressionFilterTests
                     var buffer = new byte[4];
                     var read = body.Read(buffer, 0, 2);
                     read += body.Read(buffer.AsSpan(2, 2));
-                    read += await body.ReadAsync(
-                        buffer,
-                        0,
-                        0,
-                        TestContext.Current.CancellationToken
-                    );
+                    read += await body.ReadAsync(buffer, 0, 0, cancellationToken);
 
                     body.Flush();
-                    await body.FlushAsync(TestContext.Current.CancellationToken);
+                    await body.FlushAsync(cancellationToken);
 
                     Assert.Equal('{', (char)first);
                     Assert.Equal(4, read);

@@ -18,7 +18,7 @@ namespace Hardened.Web.Runtime.Tests.Responses;
 /// </summary>
 public class ResponseExceptionTests
 {
-    [Fact]
+    [VerifyTest]
     public void StatusCode_ComesFromTheResponse()
     {
         Assert.Equal(404, new ResponseException(new NotFound("todo")).StatusCode);
@@ -31,7 +31,7 @@ public class ResponseExceptionTests
     /// off this property specifically, so getting it wrong produces the right status with the
     /// response silently discarded - which is the failure that looks like it works.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Value_IsTheResponseItself()
     {
         var response = new NotFound("todo", "No todo with id 7.");
@@ -46,7 +46,7 @@ public class ResponseExceptionTests
     /// specification-first throws mode was the case: its 404 declared a Problem and shipped a
     /// wrapper around one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Value_IsTheCarriedBodyForAResponseThatCarriesOne()
     {
         var problem = new { Detail = "No todo with id 7." };
@@ -59,14 +59,14 @@ public class ResponseExceptionTests
     /// A 204 or a 202 must not carry <c>{}</c>. The converter falls back to its own error model when
     /// Value is null, so a bodyless response has to be null here rather than merely empty.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Value_IsNullForABodylessResponse()
     {
         Assert.Null(new ResponseException(new NoContent()).Value);
         Assert.Null(new ResponseException(new Accepted("/jobs/7")).Value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Response_IsAvailableWithoutUnwrappingValue()
     {
         var response = new Gone();
@@ -79,20 +79,20 @@ public class ResponseExceptionTests
     /// classification. Failing to satisfy it would land these in the "not a client error, so 500"
     /// branch.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ResponseException_IsAStatusCodeException()
     {
         Assert.IsAssignableFrom<IStatusCodeException>(new ResponseException(new Forbidden()));
         Assert.IsAssignableFrom<StatusCodeException>(new ResponseException(new Forbidden()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Message_NamesTheStatusWhenNoneWasGiven()
     {
         Assert.Contains("410", new ResponseException(new Gone()).Message, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Message_IsTheOneGivenWhenThereIsOne()
     {
         var exception = new ResponseException(new Gone(), "The board was deleted in March.");
@@ -100,7 +100,7 @@ public class ResponseExceptionTests
         Assert.Equal("The board was deleted in March.", exception.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Constructor_RejectsANullResponse()
     {
         Assert.Throws<ArgumentNullException>(() => new ResponseException(null!));

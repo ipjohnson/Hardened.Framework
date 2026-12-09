@@ -25,28 +25,28 @@ public class AcceptEncodingHeaderTests
     /// codings, and reading it as a collection of codings - which is what
     /// <c>StringValues.Contains</c> does - answers false for every one of them.
     /// </summary>
-    [Theory]
-    [InlineData("gzip, deflate, br, zstd")]
-    [InlineData("gzip, deflate, br")]
-    [InlineData("gzip, deflate")]
-    [InlineData("gzip")]
-    [InlineData("deflate, gzip")]
+    [VerifyTest]
+    [Row("gzip, deflate, br, zstd")]
+    [Row("gzip, deflate, br")]
+    [Row("gzip, deflate")]
+    [Row("gzip")]
+    [Row("deflate, gzip")]
     public void AListContainingGZipAcceptsGZip(string header)
     {
         Assert.True(AcceptEncodingHeader.Accepts(new StringValues(header), KnownEncoding.GZip));
     }
 
-    [Theory]
-    [InlineData("gzip, deflate, br, zstd")]
-    [InlineData("br")]
-    [InlineData("deflate, br")]
+    [VerifyTest]
+    [Row("gzip, deflate, br, zstd")]
+    [Row("br")]
+    [Row("deflate, br")]
     public void AListContainingBrotliAcceptsBrotli(string header)
     {
         Assert.True(AcceptEncodingHeader.Accepts(new StringValues(header), KnownEncoding.Br));
     }
 
     /// <summary>Two header lines rather than one, which is equally legal.</summary>
-    [Fact]
+    [VerifyTest]
     public void ACodingInEitherOfTwoValuesIsFound()
     {
         var header = new StringValues(new[] { "deflate", "gzip, br" });
@@ -59,16 +59,16 @@ public class AcceptEncodingHeaderTests
 
     #region what is not a match
 
-    [Theory]
-    [InlineData("deflate, br, zstd")]
-    [InlineData("identity")]
-    [InlineData("")]
+    [VerifyTest]
+    [Row("deflate, br, zstd")]
+    [Row("identity")]
+    [Row("")]
     public void AListWithoutGZipDoesNotAcceptIt(string header)
     {
         Assert.False(AcceptEncodingHeader.Accepts(new StringValues(header), KnownEncoding.GZip));
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoHeaderAtAllDoesNotAccept()
     {
         Assert.False(AcceptEncodingHeader.Accepts(StringValues.Empty, KnownEncoding.GZip));
@@ -78,11 +78,11 @@ public class AcceptEncodingHeaderTests
     /// A coding whose name merely contains the one being looked for is a different coding. This is
     /// the case a substring search gets wrong, and it is why the search is bounded on both sides.
     /// </summary>
-    [Theory]
-    [InlineData("x-gzip")]
-    [InlineData("gzip2")]
-    [InlineData("notgzip")]
-    [InlineData("x-gzip, deflate")]
+    [VerifyTest]
+    [Row("x-gzip")]
+    [Row("gzip2")]
+    [Row("notgzip")]
+    [Row("x-gzip, deflate")]
     public void ANeighbouringCodingIsNotAMatch(string header)
     {
         Assert.False(AcceptEncodingHeader.Accepts(new StringValues(header), KnownEncoding.GZip));
@@ -92,9 +92,9 @@ public class AcceptEncodingHeaderTests
     /// <c>br</c> is two characters and appears inside several ordinary coding names, so it is the
     /// coding most exposed to an unbounded search.
     /// </summary>
-    [Theory]
-    [InlineData("brotli")]
-    [InlineData("x-br")]
+    [VerifyTest]
+    [Row("brotli")]
+    [Row("x-br")]
     public void ATwoCharacterCodingIsStillBounded(string header)
     {
         Assert.False(AcceptEncodingHeader.Accepts(new StringValues(header), KnownEncoding.Br));
@@ -105,9 +105,9 @@ public class AcceptEncodingHeaderTests
     #region shape
 
     /// <summary>Case is not significant in a coding name.</summary>
-    [Theory]
-    [InlineData("GZIP")]
-    [InlineData("GZip, Deflate")]
+    [VerifyTest]
+    [Row("GZIP")]
+    [Row("GZip, Deflate")]
     public void MatchingIsCaseInsensitive(string header)
     {
         Assert.True(AcceptEncodingHeader.Accepts(new StringValues(header), KnownEncoding.GZip));
@@ -119,13 +119,13 @@ public class AcceptEncodingHeaderTests
     /// client that would rather have had it plain, and the parser that would avoid it is larger
     /// than the problem.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AQualityValueIsIgnored()
     {
         Assert.True(AcceptEncodingHeader.Accepts(new StringValues("gzip;q=0"), KnownEncoding.GZip));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyCodingNeverMatches()
     {
         Assert.False(AcceptEncodingHeader.Accepts(new StringValues("gzip, deflate"), ""));

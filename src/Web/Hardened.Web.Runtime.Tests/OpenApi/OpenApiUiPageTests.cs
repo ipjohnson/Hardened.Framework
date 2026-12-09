@@ -51,7 +51,7 @@ public class OpenApiUiPageTests
         return (Encoding.UTF8.GetString(body.ToArray()), context);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task WriteOutput_WritesTheDocumentUrlAndScript()
     {
         var (page, _) = await Render(Model);
@@ -63,7 +63,7 @@ public class OpenApiUiPageTests
         Assert.Contains("<title>API Reference</title>", page);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task WriteOutput_AnnouncesHtml()
     {
         var (page, context) = await Render(Model);
@@ -79,7 +79,7 @@ public class OpenApiUiPageTests
     /// No byte order mark. It would land ahead of the doctype, where a browser reports it as
     /// stray content.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WriteOutput_WritesNoByteOrderMark()
     {
         var (page, _) = await Render(Model);
@@ -92,9 +92,9 @@ public class OpenApiUiPageTests
     /// <c>integrity=""</c> instead would be a hash nothing matches, and the script would not run at
     /// all.
     /// </summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("")]
     public async Task WriteOutput_OmitsIntegrityWhenThereIsNoneToState(string? integrity)
     {
         var (page, _) = await Render(Model with { ScriptIntegrity = integrity });
@@ -108,7 +108,7 @@ public class OpenApiUiPageTests
     /// Every substituted value is an attribute value or element text, so a quote in one must not be
     /// able to end the attribute it sits in.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WriteOutput_EncodesValuesSoTheyCannotBreakOutOfTheirAttribute()
     {
         var (page, _) = await Render(
@@ -135,13 +135,13 @@ public class OpenApiUiPageTests
     /// reference page got a <c>406</c> - and, on an application's own view routes, that every call
     /// from a generated client was refused.
     /// </remarks>
-    [Theory]
-    [InlineData("text/html")]
-    [InlineData("text/html,application/xhtml+xml")]
-    [InlineData("*/*")]
-    [InlineData(null)]
-    [InlineData("application/json")]
-    [InlineData("text/plain")]
+    [VerifyTest]
+    [Row("text/html")]
+    [Row("text/html,application/xhtml+xml")]
+    [Row("*/*")]
+    [Row(null)]
+    [Row("application/json")]
+    [Row("text/plain")]
     public async Task ThePageIsWrittenWhateverWasAskedFor(string? accept)
     {
         var request = new TestExecutionRequest(
@@ -175,7 +175,7 @@ public class OpenApiUiPageTests
     /// A handler returning something else is a wiring mistake, and it should say so rather than
     /// surfacing as a cast exception from inside the writer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WriteOutput_NamesTheModelItNeededWhenGivenSomethingElse()
     {
         var request = new TestExecutionRequest(
@@ -214,7 +214,7 @@ public class OpenApiUiPageTests
     /// A page installing no plugin is the page it has always been: the attribute form, and no
     /// inline script anywhere on it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WriteOutput_WithoutThePluginThereIsNoInlineScript()
     {
         var (page, _) = await Render(Model);
@@ -228,7 +228,7 @@ public class OpenApiUiPageTests
     /// A plugin is a function, so it cannot travel in a <c>data-</c> attribute. Installing one moves
     /// the page to <c>createApiReference</c>, which is the form that takes one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WriteOutput_ThePluginFormInitialisesInScript()
     {
         var (page, _) = await Render(WithPlugin);
@@ -239,7 +239,7 @@ public class OpenApiUiPageTests
     }
 
     /// <summary>The decoder, from wherever it was configured.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task WriteOutput_ThePluginFormLoadsTheDecoder()
     {
         var (page, _) = await Render(WithPlugin);
@@ -251,7 +251,7 @@ public class OpenApiUiPageTests
     /// The two spellings in the wild, and nothing else - which is what lets a page installing this
     /// keep Scalar's own rendering for every other media type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WriteOutput_ThePluginClaimsTheMessagePackMediaTypesOnly()
     {
         var (page, _) = await Render(WithPlugin);
@@ -264,7 +264,7 @@ public class OpenApiUiPageTests
     /// The reference UI keeps its own script tag and its hash. The plugin changes how the page
     /// initialises, not what it initialises from.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WriteOutput_ThePluginFormKeepsTheIntegrityHash()
     {
         var (page, _) = await Render(WithPlugin);
@@ -279,10 +279,10 @@ public class OpenApiUiPageTests
     /// it is escaped as one. Asserted by parsing it back, which is the only check that says the
     /// value survived rather than that some escape sequence appeared.
     /// </summary>
-    [Theory]
-    [InlineData("/openapi.json")]
-    [InlineData("/a\";globalThis.pwned=1;//")]
-    [InlineData("/a\\b</script>")]
+    [VerifyTest]
+    [Row("/openapi.json")]
+    [Row("/a\";globalThis.pwned=1;//")]
+    [Row("/a\\b</script>")]
     public async Task WriteOutput_TheDocumentUrlCannotCloseTheScript(string documentPath)
     {
         var (page, _) = await Render(WithPlugin with { DocumentPath = documentPath });
@@ -301,7 +301,7 @@ public class OpenApiUiPageTests
     /// The standalone bundle reads <c>data-configuration</c> as JSON, so the attribute is decoded
     /// the way a browser would and parsed back.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WriteOutput_ConfiguresTheServerInTheAttributeForm()
     {
         var (page, _) = await Render(Model with { ServerUrl = "/" });
@@ -319,7 +319,7 @@ public class OpenApiUiPageTests
         Assert.DoesNotContain("createApiReference", page);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task WriteOutput_ConfiguresTheServerInThePluginForm()
     {
         var (page, _) = await Render(WithPlugin with { ServerUrl = "/" });
@@ -328,7 +328,7 @@ public class OpenApiUiPageTests
     }
 
     /// <summary>Without one the panel follows the document's <c>servers</c>.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task WriteOutput_WithoutAServerTheDocumentDecides()
     {
         var (attributeForm, _) = await Render(Model);

@@ -42,11 +42,11 @@ public class NullValueResponseStatusTests
     /// The verb matrix. GET and PUT are the two verbs whose null result means the resource is not
     /// there; everything else means the request did its job and had nothing to say.
     /// </summary>
-    [Theory]
-    [InlineData("GET", 404)]
-    [InlineData("PUT", 404)]
-    [InlineData("POST", 200)]
-    [InlineData("DELETE", 200)]
+    [VerifyTest]
+    [Row("GET", 404)]
+    [Row("PUT", 404)]
+    [Row("POST", 200)]
+    [Row("DELETE", 200)]
     public void TheStatusForANullResultDependsOnTheVerb(string method, int expectedStatus)
     {
         var context = Context(method);
@@ -61,12 +61,12 @@ public class NullValueResponseStatusTests
     /// a routable verb with no case of its own, so a PATCH returning null succeeds rather than
     /// 404ing. Anything a transport can deliver lands here too.
     /// </summary>
-    [Theory]
-    [InlineData("PATCH")]
-    [InlineData("HEAD")]
-    [InlineData("OPTIONS")]
-    [InlineData("get")]
-    [InlineData("")]
+    [VerifyTest]
+    [Row("PATCH")]
+    [Row("HEAD")]
+    [Row("OPTIONS")]
+    [Row("get")]
+    [Row("")]
     public void AnUnnamedVerbFallsThroughTo200(string method)
     {
         var context = Context(method);
@@ -81,12 +81,12 @@ public class NullValueResponseStatusTests
     /// the only one of the three status overrides on <c>IExecutionRequestHandlerInfo</c> that
     /// anything reads.
     /// </summary>
-    [Theory]
-    [InlineData("GET")]
-    [InlineData("POST")]
-    [InlineData("PUT")]
-    [InlineData("DELETE")]
-    [InlineData("PATCH")]
+    [VerifyTest]
+    [Row("GET")]
+    [Row("POST")]
+    [Row("PUT")]
+    [Row("DELETE")]
+    [Row("PATCH")]
     public void AHandlerDeclaredNullStatusWinsOverTheVerbMatrix(string method)
     {
         var context = Context(method, nullResponseStatus: 204);
@@ -100,7 +100,7 @@ public class NullValueResponseStatusTests
     /// A handler present but declaring no null status leaves the verb matrix in charge. The
     /// distinction is <c>HasValue</c>, not the handler being there.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithNoDeclaredNullStatusLeavesTheVerbMatrixInCharge()
     {
         var context = Context("GET", nullResponseStatus: null, withHandlerInfo: true);
@@ -114,7 +114,7 @@ public class NullValueResponseStatusTests
     /// A request that never reached a handler still gets a status. Middleware runs before routing,
     /// so a null response can be serialized with <c>HandlerInfo</c> still unset.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequestWithNoHandlerInfoStillGetsTheVerbStatus()
     {
         var context = Context("GET", withHandlerInfo: false);
@@ -129,7 +129,7 @@ public class NullValueResponseStatusTests
     /// route that can be found, so a 200 that logs it is noise and a 404 that does not is a support
     /// ticket.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OnlyA404IsLogged()
     {
         var notFound = new RecordingLogger();
@@ -146,7 +146,7 @@ public class NullValueResponseStatusTests
     /// The log line names the verb and path, which is the whole reason it is there — a bare
     /// "resource not found" tells nobody which route to go and look at.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheNotFoundLogNamesTheVerbAndPath()
     {
         var logger = new RecordingLogger();
@@ -164,7 +164,7 @@ public class NullValueResponseStatusTests
     /// A handler override of 404 is logged too — the log follows the status that was set, not the
     /// verb that would otherwise have produced it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerOverrideOf404IsLoggedAsWell()
     {
         var logger = new RecordingLogger();
@@ -178,7 +178,7 @@ public class NullValueResponseStatusTests
     /// The mirror of the above: a handler that overrides a GET's 404 down to a success status stops
     /// the request being logged as not found.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerOverrideAwayFrom404IsNotLogged()
     {
         var logger = new RecordingLogger();

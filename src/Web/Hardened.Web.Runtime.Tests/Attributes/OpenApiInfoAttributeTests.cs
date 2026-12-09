@@ -5,7 +5,7 @@ namespace Hardened.Web.Runtime.Tests.Attributes;
 
 public class OpenApiInfoAttributeTests
 {
-    [Fact]
+    [VerifyTest]
     public void CarriesWhatWasDeclared()
     {
         var attribute = new OpenApiInfoAttribute("Consignments API", "1.2.0", "The consignments.");
@@ -16,7 +16,7 @@ public class OpenApiInfoAttributeTests
     }
 
     /// <summary>The defaults an entry point declaring only a title gets.</summary>
-    [Fact]
+    [VerifyTest]
     public void VersionDefaultsAndDescriptionIsAbsent()
     {
         var attribute = new OpenApiInfoAttribute("Consignments API");

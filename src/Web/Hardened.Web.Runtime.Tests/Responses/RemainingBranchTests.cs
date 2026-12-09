@@ -26,7 +26,7 @@ public class RemainingBranchTests
     /// written out twice, which is exactly the shape where covering one and not the other looks
     /// like coverage.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AGenericServiceUnavailableWithoutARetryHintSetsNoHeader()
     {
         var headers = new Dictionary<string, StringValues>();
@@ -37,7 +37,7 @@ public class RemainingBranchTests
     }
 
     /// <summary>And with one, it does - the side that was already covered, kept beside it.</summary>
-    [Fact]
+    [VerifyTest]
     public void AGenericServiceUnavailableWithARetryHintSetsIt()
     {
         var headers = new Dictionary<string, StringValues>();
@@ -57,7 +57,7 @@ public class RemainingBranchTests
     /// What a denied-authorization log line shows for a requirement whose author did not name it,
     /// which is the common case and the one nobody asserts.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnUndescribedPredicateRendersAsPredicate()
     {
         var requirement = Requirement.Predicate((_, _) => true);
@@ -65,7 +65,7 @@ public class RemainingBranchTests
         Assert.Equal("predicate", requirement.ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADescribedPredicateRendersItsDescription()
     {
         var requirement = Requirement.Predicate((_, _) => true, "owns the record");
@@ -81,7 +81,7 @@ public class RemainingBranchTests
     /// an any-of would misreport every denial it appears in. Both sides asserted together, because
     /// the bug is the two disagreeing rather than either alone being wrong.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnAllOfRendersWithAmpersand()
     {
         var requirement = Requirement.AllOf(Requirement.Grant("read"), Requirement.Grant("write"));
@@ -89,7 +89,7 @@ public class RemainingBranchTests
         Assert.Equal("(read & write)", requirement.ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAnyOfRendersWithPipe()
     {
         var requirement = Requirement.AnyOf(Requirement.Grant("read"), Requirement.Grant("write"));

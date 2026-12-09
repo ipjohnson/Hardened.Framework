@@ -230,7 +230,7 @@ public class RouteCorsTests
     /// Not marked here, not even with <c>Vary</c>, because the route's own filter decides it. A
     /// route that declares nothing is therefore answered with no CORS headers at all.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnActualRequestIsLeftToItsRoute()
     {
         var filter = await Installed(new Routes().Get("/plain"));
@@ -241,7 +241,7 @@ public class RouteCorsTests
         Assert.False(context.Response.Headers.ContainsKey(KnownHeaders.Vary));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task APreflightForARouteThatDeclaresCorsIsAnswered()
     {
         var filter = await Installed(new Routes().Get("/declared", new CorsAttribute()));
@@ -260,7 +260,7 @@ public class RouteCorsTests
     /// Refused as every preflight is: a 204 that lacks the headers, which tells the browser not to
     /// send the real request.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task APreflightForARouteThatDeclaresNoneIsRefused()
     {
         var filter = await Installed(
@@ -278,7 +278,7 @@ public class RouteCorsTests
     /// configured verbs, because static content looks like that. Once routes declare CORS, no
     /// route means no declaration.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task APreflightForAPathNoRouteHasIsRefused()
     {
         var filter = await Installed(new Routes().Get("/declared", new CorsAttribute()));
@@ -288,7 +288,7 @@ public class RouteCorsTests
         Assert.Null(AllowOrigin(context));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task APreflightIsAnsweredWithTheModulesDeclaration()
     {
         var filter = await Installed(
@@ -302,7 +302,7 @@ public class RouteCorsTests
         Assert.Equal(Allowed, AllowOrigin(context));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task APreflightIsAnsweredWithTheRoutesNamedPolicy()
     {
         var routes = new Routes().Get("/partners", new CorsAttribute<Partners>());
@@ -322,7 +322,7 @@ public class RouteCorsTests
     /// The nearest declaration is the method's, which comes first in the handler's metadata, and it
     /// beats the module's.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheRoutesOwnDeclarationBeatsTheModules()
     {
         var filter = await Installed(
@@ -340,7 +340,7 @@ public class RouteCorsTests
     /// An application whose build registered no manifest keeps CORS on every request, which is
     /// what it had before routes could declare it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WithoutTheManifestEveryRouteIsCovered()
     {
         var filter = await Installed(new Routes().Get("/plain"), routesDeclare: false);

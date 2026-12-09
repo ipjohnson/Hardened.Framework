@@ -29,11 +29,11 @@ public class RangeHeaderTests
 
     #region ranges that resolve
 
-    [Theory]
-    [InlineData("bytes=0-499", 0, 499)]
-    [InlineData("bytes=500-999", 500, 999)]
-    [InlineData("bytes=0-0", 0, 0)]
-    [InlineData("bytes=999-999", 999, 999)]
+    [VerifyTest]
+    [Row("bytes=0-499", 0, 499)]
+    [Row("bytes=500-999", 500, 999)]
+    [Row("bytes=0-0", 0, 0)]
+    [Row("bytes=999-999", 999, 999)]
     public void AClosedRangeResolvesToItself(string header, long from, long to)
     {
         Assert.Equal(RangeResult.Satisfiable, Resolve(header, out var range));
@@ -42,7 +42,7 @@ public class RangeHeaderTests
     }
 
     /// <summary>An open end means "to the end", which is what a media element sends first.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnOpenEndedRangeRunsToTheEnd()
     {
         Assert.Equal(RangeResult.Satisfiable, Resolve("bytes=500-", out var range));
@@ -54,9 +54,9 @@ public class RangeHeaderTests
     /// A suffix range is the last N bytes, not a range starting at minus N. It is the shape a client
     /// uses when it knows how much tail it wants and not how long the whole is.
     /// </summary>
-    [Theory]
-    [InlineData("bytes=-500", 500, 999)]
-    [InlineData("bytes=-1", 999, 999)]
+    [VerifyTest]
+    [Row("bytes=-500", 500, 999)]
+    [Row("bytes=-1", 999, 999)]
     public void ASuffixRangeIsTheEndOfTheResource(string header, long from, long to)
     {
         Assert.Equal(RangeResult.Satisfiable, Resolve(header, out var range));
@@ -65,7 +65,7 @@ public class RangeHeaderTests
     }
 
     /// <summary>A suffix longer than the resource is the whole resource, not an error.</summary>
-    [Fact]
+    [VerifyTest]
     public void ASuffixLongerThanTheResourceIsTheWholeResource()
     {
         Assert.Equal(RangeResult.Satisfiable, Resolve("bytes=-5000", out var range));
@@ -74,7 +74,7 @@ public class RangeHeaderTests
     }
 
     /// <summary>An end past the last byte is clamped rather than refused - the start was valid.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnEndPastTheResourceIsClamped()
     {
         Assert.Equal(RangeResult.Satisfiable, Resolve("bytes=900-5000", out var range));
@@ -82,10 +82,10 @@ public class RangeHeaderTests
         Assert.Equal(999, range.To);
     }
 
-    [Theory]
-    [InlineData("bytes = 0-499")]
-    [InlineData("BYTES=0-499")]
-    [InlineData("  bytes=0-499  ")]
+    [VerifyTest]
+    [Row("bytes = 0-499")]
+    [Row("BYTES=0-499")]
+    [Row("  bytes=0-499  ")]
     public void WhitespaceAndCaseDoNotMatter(string header)
     {
         Assert.Equal(RangeResult.Satisfiable, Resolve(header, out _));
@@ -100,10 +100,10 @@ public class RangeHeaderTests
     /// asked for bytes that do not exist, and telling it the length is more useful than sending the
     /// whole entity it did not ask for.
     /// </summary>
-    [Theory]
-    [InlineData("bytes=1000-")]
-    [InlineData("bytes=1000-1500")]
-    [InlineData("bytes=5000-6000")]
+    [VerifyTest]
+    [Row("bytes=1000-")]
+    [Row("bytes=1000-1500")]
+    [Row("bytes=5000-6000")]
     public void AStartPastTheEndIsUnsatisfiable(string header)
     {
         Assert.Equal(RangeResult.Unsatisfiable, Resolve(header, out _));
@@ -113,9 +113,9 @@ public class RangeHeaderTests
     /// A zero-length resource can satisfy no range at all, including the one that reads as
     /// "everything".
     /// </summary>
-    [Theory]
-    [InlineData("bytes=0-")]
-    [InlineData("bytes=-100")]
+    [VerifyTest]
+    [Row("bytes=0-")]
+    [Row("bytes=-100")]
     public void NoRangeOverAnEmptyResourceIsSatisfiable(string header)
     {
         Assert.Equal(
@@ -125,7 +125,7 @@ public class RangeHeaderTests
     }
 
     /// <summary>The length a 416 names, which is how a client that guessed wrong learns what to ask.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnsatisfiedRangeNamesTheLength()
     {
         Assert.Equal("bytes */1000", ByteRange.Unsatisfied(Length));
@@ -135,7 +135,7 @@ public class RangeHeaderTests
 
     #region ranges that are ignored
 
-    [Fact]
+    [VerifyTest]
     public void NoHeaderIsNoRange()
     {
         Assert.Equal(RangeResult.None, Resolve(null, out _));
@@ -145,9 +145,9 @@ public class RangeHeaderTests
     /// Multiple ranges are legal and answered with the whole entity. Serving the first as if it
     /// were the only one asked for would be a 206 the client did not request.
     /// </summary>
-    [Theory]
-    [InlineData("bytes=0-99,200-299")]
-    [InlineData("bytes=0-99, 200-299, 400-499")]
+    [VerifyTest]
+    [Row("bytes=0-99,200-299")]
+    [Row("bytes=0-99, 200-299, 400-499")]
     public void AMultipleRangeRequestIsIgnored(string header)
     {
         Assert.Equal(RangeResult.None, Resolve(header, out _));
@@ -157,19 +157,19 @@ public class RangeHeaderTests
     /// Anything unparseable is ignored rather than refused, per §14.2. A 416 would tell the client
     /// its range was impossible when what happened is that it was not understood.
     /// </summary>
-    [Theory]
-    [InlineData("items=0-499")]
-    [InlineData("bytes")]
-    [InlineData("bytes=")]
-    [InlineData("bytes=abc-def")]
-    [InlineData("bytes=0")]
-    [InlineData("bytes=-")]
-    [InlineData("bytes=-0")]
-    [InlineData("bytes=499-0")]
-    [InlineData("")]
-    [InlineData("   ")]
-    [InlineData("bytes=-1.5")]
-    [InlineData("bytes=1e3-")]
+    [VerifyTest]
+    [Row("items=0-499")]
+    [Row("bytes")]
+    [Row("bytes=")]
+    [Row("bytes=abc-def")]
+    [Row("bytes=0")]
+    [Row("bytes=-")]
+    [Row("bytes=-0")]
+    [Row("bytes=499-0")]
+    [Row("")]
+    [Row("   ")]
+    [Row("bytes=-1.5")]
+    [Row("bytes=1e3-")]
     public void AnUnparseableRangeIsIgnored(string header)
     {
         Assert.Equal(RangeResult.None, Resolve(header, out _));
@@ -179,16 +179,16 @@ public class RangeHeaderTests
 
     #region what a 206 says
 
-    [Fact]
+    [VerifyTest]
     public void AContentRangeNamesTheSliceAndTheWhole()
     {
         Assert.Equal("bytes 500-999/1000", new ByteRange(500, 999).ContentRange(Length));
     }
 
-    [Theory]
-    [InlineData(0, 0, 1)]
-    [InlineData(0, 499, 500)]
-    [InlineData(500, 999, 500)]
+    [VerifyTest]
+    [Row(0, 0, 1)]
+    [Row(0, 499, 500)]
+    [Row(500, 999, 500)]
     public void ARangeKnowsHowLongItIs(long from, long to, long expected)
     {
         Assert.Equal(expected, new ByteRange(from, to).Length);

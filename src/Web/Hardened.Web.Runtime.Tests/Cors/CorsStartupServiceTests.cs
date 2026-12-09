@@ -57,7 +57,7 @@ public class CorsStartupServiceTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheWebModuleRegistersAStartupServiceForCors()
     {
         var services = new ServiceCollection();
@@ -79,7 +79,7 @@ public class CorsStartupServiceTests
     /// when it carries <c>Access-Control-Request-Method</c>.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task NoAllowedOriginStillInstallsTheMiddleware()
     {
         var (provider, middleware) = Application(new CorsConfiguration());
@@ -89,7 +89,7 @@ public class CorsStartupServiceTests
         middleware.Received(1).Use(Arg.Any<Func<IExecutionContext, IExecutionFilter>>());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnAllowedOriginInstallsTheMiddleware()
     {
         var configuration = new CorsConfiguration();
@@ -107,7 +107,7 @@ public class CorsStartupServiceTests
     /// What was installed is the CORS filter, resolved from the container rather than constructed
     /// on the spot — so it carries the same configuration the decision was made from.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheInstalledMiddlewareIsTheContainersCorsFilter()
     {
         var configuration = new CorsConfiguration();
@@ -133,7 +133,7 @@ public class CorsStartupServiceTests
     /// The module's own CORS configuration is built from the process environment, which is the
     /// only way an operator can allow an origin without a code change.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheModulesCorsConfigurationIsLoadedFromTheEnvironment()
     {
         var previous = Environment.GetEnvironmentVariable(
@@ -171,9 +171,9 @@ public class CorsStartupServiceTests
     /// A library module's ran first on the host and was replaced, while the tests, whose entry
     /// point is the library, ran it last and passed.
     /// </summary>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [VerifyTest]
+    [Row(true)]
+    [Row(false)]
     public void AnApplicationsOwnConfigurationStandsInEitherOrder(bool registeredFirst)
     {
         var own = new CorsConfiguration();
@@ -198,7 +198,7 @@ public class CorsStartupServiceTests
     /// The filter is a singleton, so the instance the middleware installs is the one every request
     /// runs through rather than a new one per resolve.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheCorsFilterIsASingleton()
     {
         var (provider, _) = Application(new CorsConfiguration());
@@ -220,7 +220,7 @@ public class CorsStartupServiceTests
     /// in the middleware chain, so every request ran the filter twice - which is the half worth
     /// fixing, and which a duplicated log line was the only sign of.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheModuleAppliedTwiceRegistersOneStartupService()
     {
         var services = new ServiceCollection();
@@ -239,7 +239,7 @@ public class CorsStartupServiceTests
     }
 
     /// <summary>And so the filter goes into the chain once.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheModuleAppliedTwiceInstallsOneFilter()
     {
         var services = new ServiceCollection();

@@ -33,11 +33,11 @@ public class ResponseExpectationTests
     /// <summary>
     /// Every response type that can be read back, closed over a body type where it takes one.
     /// </summary>
-    public static TheoryData<Type> Expectations
+    public static IEnumerable<Type> Expectations
     {
         get
         {
-            var data = new TheoryData<Type>();
+            var data = new List<Type>();
 
             foreach (var type in typeof(NotFound).Assembly.GetExportedTypes())
             {
@@ -83,8 +83,8 @@ public class ResponseExpectationTests
     /// What this covers is the part no per-type test would notice going wrong on a type added
     /// later - that the two halves agree on the header names at all.
     /// </remarks>
-    [Theory]
-    [MemberData(nameof(Expectations))]
+    [VerifyTest]
+    [RowSource(nameof(Expectations), DeterministicReplay = true)]
     public void AnExpectation_ReadsBackWhatItWrote(Type type)
     {
         var response = (IHttpStatusResponse)Instantiate(type);
@@ -118,7 +118,7 @@ public class ResponseExpectationTests
     /// Every header the call carried is on the result, not only the ones the type reads, and a
     /// result read back still equals the one a handler built.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnExpectationCarriesEveryHeaderItArrivedWith()
     {
         var headers = new Dictionary<string, string>
@@ -138,7 +138,7 @@ public class ResponseExpectationTests
     /// The lookup is case-insensitive whatever the caller's dictionary is, because header names on
     /// the wire are and a client reporting <c>location</c> is not reporting a different header.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHeaderIsFoundWhateverCaseTheClientReportedIt()
     {
         var created = Created<string>.FromResponse(
@@ -153,7 +153,7 @@ public class ResponseExpectationTests
 
     #region the members each type reads
 
-    [Fact]
+    [VerifyTest]
     public void Created_ReadsItsLocation()
     {
         Assert.Equal(
@@ -162,7 +162,7 @@ public class ResponseExpectationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void RateLimited_ReadsItsDelay()
     {
         Assert.Equal(
@@ -176,7 +176,7 @@ public class ResponseExpectationTests
     /// round trip as it was given - and a caller reading it back gets what the client was told to
     /// wait, which is the number that matters.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RateLimited_ReadsTheDelayThatWasSentRatherThanTheOneGiven()
     {
         Assert.Equal(
@@ -185,7 +185,7 @@ public class ResponseExpectationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ServiceUnavailable_ReadsItsDelayAndItsAbsence()
     {
         Assert.Equal(
@@ -196,7 +196,7 @@ public class ResponseExpectationTests
         Assert.Null(RoundTrip(new ServiceUnavailable<string>("body")).After);
     }
 
-    [Fact]
+    [VerifyTest]
     public void MethodNotAllowed_ReadsItsAllowHeader()
     {
         Assert.Equal(
@@ -206,14 +206,14 @@ public class ResponseExpectationTests
         Assert.Equal("GET, HEAD", RoundTrip(new MethodNotAllowed("GET, HEAD")).Allow);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Accepted_ReadsItsLocationAndItsAbsence()
     {
         Assert.Equal("/jobs/1", RoundTrip(new Accepted("/jobs/1")).Location);
         Assert.Null(RoundTrip(new Accepted()).Location);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NotModified_ReadsItsETagAndItsAbsence()
     {
         Assert.Equal("\"abc\"", RoundTrip(new NotModified("\"abc\"")).ETag);
@@ -224,7 +224,7 @@ public class ResponseExpectationTests
     /// The challenge is written as a header and read back as a challenge, so a test asserts on the
     /// scope that was required rather than on the string it was formatted into.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Unauthorized_ReadsItsChallenge()
     {
         var rebuilt = RoundTrip(
@@ -244,7 +244,7 @@ public class ResponseExpectationTests
     /// A 401 constructed with no challenge still sends one, so it reads back with the default
     /// rather than with the null it was built from.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Unauthorized_ReadsBackTheChallengeItSentRatherThanNone()
     {
         var rebuilt = RoundTrip(new Unauthorized<Problem>(new Problem("no token")));
@@ -258,7 +258,7 @@ public class ResponseExpectationTests
     /// takes the header as optional, so a 401 without it reads back with no challenge rather than
     /// failing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Unauthorized_ReadFromAResponseWithNoChallengeCarriesNone()
     {
         var read = Unauthorized<Problem>.FromResponse(
@@ -274,7 +274,7 @@ public class ResponseExpectationTests
     /// Every response header, not only the ones the handler passed. The read side cannot tell them
     /// apart, and a test asking for one wants it either way.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Ok_ReadsEveryHeaderTheResponseCarried()
     {
         var rebuilt = Ok<string>.FromResponse(
@@ -295,7 +295,7 @@ public class ResponseExpectationTests
 
     #region what it says when the response is not what was expected
 
-    [Fact]
+    [VerifyTest]
     public void ABodyThatDidNotArrive_SaysWhatWasDeclared()
     {
         var thrown = Assert.Throws<InvalidOperationException>(() =>
@@ -310,7 +310,7 @@ public class ResponseExpectationTests
     /// The case a test author cannot debug from the client's own error: the status matched, the
     /// body arrived, and it deserialised into a different model than the expectation names.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABodyOfAnotherType_NamesBothTypes()
     {
         var thrown = Assert.Throws<InvalidOperationException>(() =>
@@ -321,7 +321,7 @@ public class ResponseExpectationTests
         Assert.Contains("String", thrown.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMissingRequiredHeader_ListsTheOnesThatWereThere()
     {
         var thrown = Assert.Throws<InvalidOperationException>(() =>
@@ -335,7 +335,7 @@ public class ResponseExpectationTests
         Assert.Contains("ETag", thrown.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMissingRequiredHeaderOnAResponseWithNone_SaysSo()
     {
         var thrown = Assert.Throws<InvalidOperationException>(() =>
@@ -350,7 +350,7 @@ public class ResponseExpectationTests
     /// two runs of the same assertion would disagree - so it is refused by name rather than read
     /// as zero.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARetryAfterThatIsADate_IsRefusedRatherThanRead()
     {
         var thrown = Assert.Throws<InvalidOperationException>(() =>

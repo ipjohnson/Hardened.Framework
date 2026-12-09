@@ -12,7 +12,7 @@ namespace Hardened.Web.Runtime.Tests.CacheControl;
 /// </remarks>
 public class CacheControlHeaderTests
 {
-    [Fact]
+    [VerifyTest]
     public void TheDefaultCombinationIsAPublicMaxAge()
     {
         Assert.Equal(
@@ -21,7 +21,7 @@ public class CacheControlHeaderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void MaxAgeCarriesItsValue()
     {
         Assert.Equal(
@@ -34,13 +34,13 @@ public class CacheControlHeaderTests
     /// The flag decides whether <c>max-age</c> appears, not the number. Without that,
     /// <c>no-store</c> on its own would still emit a <c>max-age=0</c> nobody asked for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MaxAgeIsOmittedWhenItsFlagIsNotSet()
     {
         Assert.Equal("no-store", CacheControlHeader.Format(CacheControlEnum.NoStore, 3600));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryDirectiveHasARendering()
     {
         Assert.Equal("no-cache", CacheControlHeader.Format(CacheControlEnum.NoCache, 0));
@@ -54,7 +54,7 @@ public class CacheControlHeaderTests
     /// <c>public</c> and <c>private</c> contradict each other, and the enum is a flags type that
     /// cannot stop both being set. The more restrictive one is the safer reading.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void PrivateWinsOverPublicWhenBothAreSet()
     {
         Assert.Equal(
@@ -67,7 +67,7 @@ public class CacheControlHeaderTests
     /// A contradictory pair is still rendered as written. The framework's job is to say what the
     /// author declared, not to decide which half was meant.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ContradictoryDirectivesAreBothRendered()
     {
         Assert.Equal(
@@ -76,7 +76,7 @@ public class CacheControlHeaderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ImmutableIsAppended()
     {
         Assert.Equal(
@@ -92,7 +92,7 @@ public class CacheControlHeaderTests
     /// <summary>
     /// No directive means no header, rather than an empty one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NoDirectivesRendersNothing()
     {
         Assert.Null(CacheControlHeader.Format(default, 0));
@@ -102,7 +102,7 @@ public class CacheControlHeaderTests
     /// The order is fixed so a response's header does not depend on the order the flags happen to
     /// be combined in.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DirectiveOrderDoesNotDependOnFlagOrder()
     {
         var one = CacheControlHeader.Format(

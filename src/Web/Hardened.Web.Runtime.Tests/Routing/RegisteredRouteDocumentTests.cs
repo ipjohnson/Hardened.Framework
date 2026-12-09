@@ -18,7 +18,7 @@ public class RegisteredRouteDocumentTests
 
     private const string Suffix = "},\"components\":{}}";
 
-    [Fact]
+    [VerifyTest]
     public void APathIsWrittenIntoAnEmptyDocument()
     {
         var document = RegisteredRouteDocument.Splice(
@@ -37,7 +37,7 @@ public class RegisteredRouteDocumentTests
     /// The prefix ends on the close of the last declared path item, so the first registered one
     /// needs a separator in front of it and the first one into an empty <c>paths</c> does not.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void APathIsSeparatedFromTheDeclaredOnes()
     {
         var document = RegisteredRouteDocument.Splice(
@@ -53,7 +53,7 @@ public class RegisteredRouteDocumentTests
     /// Two verbs at one path are one path item with two operations, which is what a document keys
     /// on and a router does not.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TwoVerbsAtOnePathAreOnePathItem()
     {
         var document = RegisteredRouteDocument.Splice(
@@ -69,7 +69,7 @@ public class RegisteredRouteDocumentTests
     /// Ordered, so the document a process serves does not depend on the order a registration loop
     /// happened to run in.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void PathsAreOrdered()
     {
         var document = RegisteredRouteDocument.Splice(
@@ -81,19 +81,19 @@ public class RegisteredRouteDocumentTests
         Assert.Contains("\"/a\":{\"get\":{}},\"/b\":{\"get\":{}}", document);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnApplicationServingNoDocumentSplicesNothing()
     {
         Assert.Null(RegisteredRouteDocument.Splice("", "", [("/acme", "\"get\":{}")]));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARouteThatPublishesNothingIsLeftOut()
     {
         Assert.Null(RegisteredRouteDocument.Splice(Empty, Suffix, [("/acme", "")]));
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoRegistrationSplicesNothing()
     {
         Assert.Null(RegisteredRouteDocument.Splice(Empty, Suffix, []));
@@ -103,7 +103,7 @@ public class RegisteredRouteDocumentTests
     /// A registered path is a value the application computed, and a document that is not JSON is
     /// worse than a path that reads oddly.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void APathIsEscaped()
     {
         var document = RegisteredRouteDocument.Splice(Empty, Suffix, [("/a\"b", "\"get\":{}")]);
@@ -111,12 +111,12 @@ public class RegisteredRouteDocumentTests
         Assert.Contains("\"/a\\\"b\"", document);
     }
 
-    [Theory]
-    [InlineData("/orders/{id:int}", "/orders/{id}")]
-    [InlineData("/files/{*path}", "/files/{path}")]
-    [InlineData("/orders/{id:int:min(1)}", "/orders/{id}")]
-    [InlineData("/orders", "/orders")]
-    [InlineData("/", "/")]
+    [VerifyTest]
+    [Row("/orders/{id:int}", "/orders/{id}")]
+    [Row("/files/{*path}", "/files/{path}")]
+    [Row("/orders/{id:int:min(1)}", "/orders/{id}")]
+    [Row("/orders", "/orders")]
+    [Row("/", "/")]
     public void APathKeyCarriesNoRoutingSyntax(string template, string expected) =>
         Assert.Equal(expected, RouteTemplateParser.NamesOnly(template));
 }

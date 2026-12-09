@@ -27,10 +27,10 @@ public class ConditionalGetAttributeTests
     /// A HEAD reaches the GET handler through the routing table, so a handler declared for GET is
     /// the one a HEAD is revalidated at.
     /// </summary>
-    [Theory]
-    [InlineData("GET")]
-    [InlineData("get")]
-    [InlineData("HEAD")]
+    [VerifyTest]
+    [Row("GET")]
+    [Row("get")]
+    [Row("HEAD")]
     public void TheAttributeInstallsOneFilterAtTheConditionalStageOfAReadHandler(string method)
     {
         var info = Assert.Single(new ConditionalGetAttribute().GetFilters(Handler(method)));
@@ -43,18 +43,18 @@ public class ConditionalGetAttributeTests
     /// The conditionals mean a 412 on a write, which is not what this filter answers, so a
     /// class-level declaration on a controller that also writes installs nothing on the writes.
     /// </summary>
-    [Theory]
-    [InlineData("POST")]
-    [InlineData("PUT")]
-    [InlineData("PATCH")]
-    [InlineData("DELETE")]
+    [VerifyTest]
+    [Row("POST")]
+    [Row("PUT")]
+    [Row("PATCH")]
+    [Row("DELETE")]
     public void AWriteHandlerGetsNoFilter(string method)
     {
         Assert.Empty(new ConditionalGetAttribute().GetFilters(Handler(method)));
     }
 
     /// <summary>One instance per declaration, shared by every request, the way the cache filter is.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheFilterIsBuiltOncePerDeclaration()
     {
         var attribute = new ConditionalGetAttribute();
@@ -65,7 +65,7 @@ public class ConditionalGetAttributeTests
         Assert.Same(first, second);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerDeclaresConditionalGetOnTheMethodOrTheClass()
     {
         Assert.True(
@@ -85,7 +85,7 @@ public class ConditionalGetAttributeTests
     /// its own declaration, so explicit beats convention without the registration saying so, and
     /// nothing for a write.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheModuleDefaultCoversEveryReadHandlerThatDoesNotDeclareItsOwn()
     {
         var services = new ServiceCollection();
@@ -107,7 +107,7 @@ public class ConditionalGetAttributeTests
     /// after the last event, with an ETag on it. So the default stands down for a handler that
     /// streams, and so does a declaration reaching one from its class.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStreamingHandlerGetsNothingFromTheModuleDefault()
     {
         var services = new ServiceCollection();
@@ -122,14 +122,14 @@ public class ConditionalGetAttributeTests
         Assert.Single(provider.GetFilters(Handler("GET")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AStreamingHandlerGetsNothingFromTheAttribute()
     {
         Assert.Empty(new ConditionalGetAttribute().GetFilters(Streaming("GET")));
         Assert.Empty(new ConditionalGetAttribute().GetFilters(Streaming("HEAD")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryInstallOfTheModuleIsTheSameInstall()
     {
         Assert.Equal(new ConditionalGet(), new ConditionalGet());
@@ -147,7 +147,7 @@ public class ConditionalGetAttributeTests
     /// this asserts is that conditional GET still installs nothing, which is the claim, rather than
     /// that the module installs nothing at all.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheWebModuleInstallsNothingWithoutADeclaration()
     {
         var services = new ServiceCollection();

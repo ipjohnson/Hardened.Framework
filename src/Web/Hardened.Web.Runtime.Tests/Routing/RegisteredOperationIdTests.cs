@@ -15,15 +15,15 @@ namespace Hardened.Web.Runtime.Tests.Routing;
 /// </remarks>
 public class RegisteredOperationIdTests
 {
-    [Theory]
-    [InlineData("GET", "/summary", "summaryGet")]
-    [InlineData("POST", "/orders", "ordersPost")]
-    [InlineData("DELETE", "/orders/{id}", "ordersByIdDelete")]
-    [InlineData("GET", "/api/north-yard/readings/{id}", "apiNorthYardReadingsByIdGet")]
-    [InlineData("GET", "/files/{*path}", "filesByPathGet")]
-    [InlineData("PATCH", "/", "patch")]
-    [InlineData("GET", "/a/b", "aBGet")]
-    [InlineData("GET", "/files/{*path:slug}", "filesByPathGet")]
+    [VerifyTest]
+    [Row("GET", "/summary", "summaryGet")]
+    [Row("POST", "/orders", "ordersPost")]
+    [Row("DELETE", "/orders/{id}", "ordersByIdDelete")]
+    [Row("GET", "/api/north-yard/readings/{id}", "apiNorthYardReadingsByIdGet")]
+    [Row("GET", "/files/{*path}", "filesByPathGet")]
+    [Row("PATCH", "/", "patch")]
+    [Row("GET", "/a/b", "aBGet")]
+    [Row("GET", "/files/{*path:slug}", "filesByPathGet")]
     public void ThePathAndTheVerbNameTheOperation(string method, string path, string expected) =>
         Assert.Equal(expected, RegisteredOperationId.For(method, path));
 
@@ -32,7 +32,7 @@ public class RegisteredOperationIdTests
     /// name either. The registry writes the id from the template it already stripped, and this
     /// says the same thing again for a path handed over unstripped.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstraintOnATokenIsNotPartOfTheName() =>
         Assert.Equal(
             RegisteredOperationId.For("GET", "/orders/{id}"),
@@ -43,7 +43,7 @@ public class RegisteredOperationIdTests
     /// Only the first letter of a word moves. A segment written in camel case keeps the casing its
     /// author gave it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASegmentKeepsTheCasingItWasWrittenWith() =>
         Assert.Equal("apiNorthYardGet", RegisteredOperationId.For("GET", "/api/northYard"));
 
@@ -51,7 +51,7 @@ public class RegisteredOperationIdTests
     /// The property the whole scheme rests on: two routes cannot register the same verb at the
     /// same path, so verb and path together are unique and no counter is needed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RoutesDifferingOnlyByVerbOrPathGetDifferentNames()
     {
         var names = new[]

@@ -50,11 +50,11 @@ public class DefaultResponseTests
                     .ToArray()
             );
 
-    public static TheoryData<int> Arities
+    public static IEnumerable<int> Arities
     {
         get
         {
-            var data = new TheoryData<int>();
+            var data = new List<int>();
 
             for (var arity = 2; arity <= 8; arity++)
             {
@@ -69,8 +69,8 @@ public class DefaultResponseTests
     /// A response set holding nothing renders as the empty string rather than throwing or reading
     /// "null" - at every arity, because the expression is written out once per arity.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(Arities))]
+    [VerifyTest]
+    [RowSource(nameof(Arities), DeterministicReplay = true)]
     public void ADefaultResponseRendersEmptyAtEveryArity(int arity)
     {
         var closed = Closed(arity);
@@ -81,8 +81,8 @@ public class DefaultResponseTests
     }
 
     /// <summary>And it holds no case, which is what makes the render above the right answer.</summary>
-    [Theory]
-    [MemberData(nameof(Arities))]
+    [VerifyTest]
+    [RowSource(nameof(Arities), DeterministicReplay = true)]
     public void ADefaultResponseHoldsNoCase(int arity)
     {
         var closed = Closed(arity);
@@ -101,7 +101,7 @@ public class DefaultResponseTests
     /// other response type; this is the side that decides whether a 204 answers with the four
     /// characters "null".
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ABodylessResponseGivesTheExceptionNoValue()
     {
         var exception = new NoContent().AsException();
@@ -118,7 +118,7 @@ public class DefaultResponseTests
     /// covered by Unauthorized and the two Retry-After types; the negative side is every other
     /// response, and it has to be a no-op rather than a throw.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AResponseProvidingNoHeadersAppliesNone()
     {
         var headers = new Dictionary<string, StringValues>();
@@ -135,13 +135,13 @@ public class DefaultResponseTests
     /// Both sides of the same null-coalesce. The default is what a log shows for a response thrown
     /// without explanation, which is the common case and the one nobody writes a test for.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheDefaultMessageNamesTheStatus()
     {
         Assert.Contains("404", new NotFound("todo").AsException().Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnExplicitMessageReplacesTheDefault()
     {
         var exception = new NotFound("todo").AsException("nothing by that id");
