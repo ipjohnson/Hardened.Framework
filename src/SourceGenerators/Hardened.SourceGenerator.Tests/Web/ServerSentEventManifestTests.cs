@@ -9,7 +9,7 @@ namespace Hardened.SourceGenerator.Tests.Web;
 /// </summary>
 public class ServerSentEventManifestTests
 {
-    [Fact]
+    [VerifyTest]
     public void AHandlerUnderTheEntryPointsBasePathIsListedWithIt()
     {
         var routing = RequestGeneratorHarness

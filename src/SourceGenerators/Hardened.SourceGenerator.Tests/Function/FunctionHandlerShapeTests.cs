@@ -15,7 +15,7 @@ namespace Hardened.SourceGenerator.Tests.Function;
 /// </summary>
 public class FunctionHandlerShapeTests
 {
-    [Fact]
+    [VerifyTest]
     public void AVoidHandlerAssignsNoResponseValue()
     {
         var result = FunctionGeneratorHarness
@@ -42,7 +42,7 @@ public class FunctionHandlerShapeTests
     /// Covered here as well as in StaticHandlerTests because the registration it skips is the
     /// function generator's own, written in a different file from the routing table's.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AStaticHandlerIsCalledOnItsDeclaringTypeAndNotRegistered()
     {
         var result = FunctionGeneratorHarness
@@ -67,7 +67,7 @@ public class FunctionHandlerShapeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AValueReturningHandlerAssignsTheResponseValue()
     {
         var result = FunctionGeneratorHarness
@@ -92,7 +92,7 @@ public class FunctionHandlerShapeTests
     /// the return type to <c>void</c> while still marking the handler async, so it must await
     /// without assigning a response value.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATaskReturningHandlerIsAwaitedAndAssignsNoResponseValue()
     {
         var result = FunctionGeneratorHarness
@@ -112,7 +112,7 @@ public class FunctionHandlerShapeTests
         Assert.DoesNotContain("ResponseValue", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ATaskOfTReturningHandlerIsAwaitedIntoTheResponseValue()
     {
         var result = FunctionGeneratorHarness
@@ -132,7 +132,7 @@ public class FunctionHandlerShapeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AValueTaskOfTReturningHandlerIsAwaitedIntoTheResponseValue()
     {
         var result = FunctionGeneratorHarness
@@ -156,7 +156,7 @@ public class FunctionHandlerShapeTests
     /// The exact signature SqsTest declares: <c>async Task</c> taking one payload model. If any
     /// single test here stands for "the shipped consumer still builds", it is this one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAsyncTaskHandlerTakingAModelCompiles()
     {
         var result = FunctionGeneratorHarness
@@ -179,7 +179,7 @@ public class FunctionHandlerShapeTests
         Assert.Contains("AsyncStandardFilterWithParameters", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AZeroParameterHandlerUsesTheEmptyParameterConstructor()
     {
         var result = FunctionGeneratorHarness
@@ -204,7 +204,7 @@ public class FunctionHandlerShapeTests
     /// Anything referring to either would not compile — that is how the metadata-slot defect
     /// surfaced on the web side.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AZeroParameterHandlerEmitsNoParametersClass()
     {
         var source = FunctionGeneratorHarness
@@ -223,7 +223,7 @@ public class FunctionHandlerShapeTests
         Assert.DoesNotContain("_parameterInfo", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAsyncHandlerWithNoParametersUsesTheAsyncEmptyParameterConstructor()
     {
         var source = FunctionGeneratorHarness
@@ -249,7 +249,7 @@ public class FunctionHandlerShapeTests
     /// Several parameters at once. The invoke call has to list them in declaration order — a
     /// reordering compiles whenever two parameters share a type and fails silently at run time.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SeveralParametersAreInvokedInDeclarationOrder()
     {
         var source = FunctionGeneratorHarness
@@ -288,7 +288,7 @@ public class FunctionHandlerShapeTests
     /// rewrite arguments by position. One case per parameter, or a filter silently reads the wrong
     /// one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EachParameterGetsItsOwnIndexerCase()
     {
         var source = FunctionGeneratorHarness
@@ -311,7 +311,7 @@ public class FunctionHandlerShapeTests
     }
 
     /// <summary>A record payload, the shape most function models actually have.</summary>
-    [Fact]
+    [VerifyTest]
     public void ARecordPayloadCompiles()
     {
         FunctionGeneratorHarness
@@ -331,7 +331,7 @@ public class FunctionHandlerShapeTests
     /// Every shape on one handler class. Each gets its own invoker, so a name collision or a shared
     /// static surfaces here and nowhere else.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryHandlerShapeCoexistsOnOneClass()
     {
         var result = FunctionGeneratorHarness
@@ -367,7 +367,7 @@ public class FunctionHandlerShapeTests
     /// Two overloads of one method name, told apart by an explicit function name. The invoker type
     /// name carries a hash of the parameter identifiers precisely so these do not collide.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OverloadsWithDistinctFunctionNamesGetDistinctInvokerTypes()
     {
         var result = FunctionGeneratorHarness

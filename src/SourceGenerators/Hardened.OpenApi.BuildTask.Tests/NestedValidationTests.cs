@@ -114,7 +114,7 @@ public class NestedValidationTests
     /// <summary>
     /// An array whose items carry constraints is descended into. The exact D2 repro.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnArrayOfConstrainedObjectsIsDescendedInto()
     {
         var result = EmitterHarness.Schema(OrderWith(ArrayOfLines()), [ConstrainedLine()]);
@@ -125,7 +125,7 @@ public class NestedValidationTests
     /// <summary>
     /// A nested object carrying constraints is descended into, the same as an array's items.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANestedConstrainedObjectIsDescendedInto()
     {
         var property = new PropertyModel
@@ -145,7 +145,7 @@ public class NestedValidationTests
     /// A dictionary of constrained objects too - ValidateNested validates each value, pathed as
     /// <c>map[key]</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADictionaryOfConstrainedObjectsIsDescendedInto()
     {
         var property = new PropertyModel
@@ -170,7 +170,7 @@ public class NestedValidationTests
     /// declined to emit is <c>CS0234</c> in a generated file - a build failure in code the author
     /// cannot open, from a specification that is not wrong.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnArrayOfUnconstrainedObjectsIsNotDescendedInto()
     {
         var result = EmitterHarness.Schema(OrderWith(ArrayOfLines()), [UnconstrainedLine()]);
@@ -182,7 +182,7 @@ public class NestedValidationTests
     /// Not marked when the element type could not be named. It degrades to <c>JsonElement</c>,
     /// which has no validator and no members to check.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnArrayOfPrimitivesIsNotDescendedInto()
     {
         var property = new PropertyModel
@@ -203,7 +203,7 @@ public class NestedValidationTests
     /// Not marked when the ref resolves to nothing. A misspelled <c>$ref</c> is already reported
     /// elsewhere; what it must not do is name a validator that was never emitted.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnresolvableRefIsNotDescendedInto()
     {
         var unrelated = UnconstrainedLine();
@@ -220,7 +220,7 @@ public class NestedValidationTests
     /// carries no constraints at all - <c>required</c> on one means "always present in a response",
     /// and validation runs on request binding.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AReadOnlyNestedObjectIsNotDescendedInto()
     {
         var property = new PropertyModel
@@ -240,7 +240,7 @@ public class NestedValidationTests
     /// A nested model's own nested members are marked when that schema is emitted, by the same
     /// rule.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DescentComposesOneLevelAtATime()
     {
         var line = ConstrainedLine();
@@ -273,7 +273,7 @@ public class NestedValidationTests
     /// descended into. The #494 repro: <c>Outer.middle</c> went unmarked, so <c>OuterValidator</c>
     /// never reached <c>Middle.receipt.payload</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMemberWhoseModelOnlyNestsConstraintsIsDescendedInto()
     {
         var receipt = Receipt();
@@ -289,7 +289,7 @@ public class NestedValidationTests
     /// <summary>
     /// The walk stops at the model with nothing to check, however deep it is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMemberWhoseModelsNestNothingToCheckIsNotDescendedInto()
     {
         var middle = Holding("Middle", "line", "OrderLine");
@@ -305,7 +305,7 @@ public class NestedValidationTests
     /// Two schemas that refer to each other are marked when a constraint is reachable, and the walk
     /// ends. Each side's answer depends on the other's, so a walk without a guard never returns.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SchemasReferringToEachOtherAreMarkedWhenAConstraintIsReachable()
     {
         var a = Holding("A", "b", "B");
@@ -329,7 +329,7 @@ public class NestedValidationTests
     /// <summary>
     /// A cycle with nothing to check anywhere on it is not marked. Neither side gets a validator.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SchemasReferringToEachOtherWithNothingToCheckAreNotMarked()
     {
         var a = Holding("A", "b", "B");
@@ -341,7 +341,7 @@ public class NestedValidationTests
         Assert.DoesNotContain("ValidateNested", EmitterHarness.Schema(b, all));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASelfReferencingSchemaWithNothingToCheckIsNotMarked()
     {
         var node = Holding("Node", "next", "Node");
@@ -353,7 +353,7 @@ public class NestedValidationTests
     /// A self-referencing schema with a constraint of its own is marked, and the build does not
     /// hang.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASelfReferencingSchemaIsMarked()
     {
         var node = new SchemaModel

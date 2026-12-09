@@ -80,7 +80,7 @@ public class HandlerMetadataOrderTests
         return match.Groups[1].Value;
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMethodsOwnAttributesComeBeforeItsClasses()
     {
         var metadata = MetadataArray();
@@ -100,7 +100,7 @@ public class HandlerMetadataOrderTests
     /// The class-level declaration is carried at all, which is the other half of the rung: a
     /// controller bounds every method that says nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AClassLevelDeclarationReachesTheHandler()
     {
         Assert.Contains("TimeoutAttribute", MetadataArray());

@@ -33,13 +33,13 @@ public class DeprecationTests
             Deprecation.Apply(definition);
         });
 
-    [Fact]
+    [VerifyTest]
     public void TheTypeIsMarkedObsolete()
     {
         Assert.Contains("Obsolete", Emit());
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheMessageSaysWhereTheDeprecationCameFrom()
     {
         Assert.Contains("Declared deprecated by the specification.", Emit());
@@ -48,7 +48,7 @@ public class DeprecationTests
     /// <summary>
     /// A warning, not an error. Deprecation is notice that something will go, not that it has gone.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheObsoleteAttributeIsAWarningRatherThanAnError()
     {
         Assert.Contains("false", Emit());
@@ -58,7 +58,7 @@ public class DeprecationTests
     /// <summary>
     /// Without this, one deprecated operation breaks the build of every project implementing it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDeclarationIsWrappedInAPragmaSuppressing618()
     {
         var output = Emit();
@@ -67,7 +67,7 @@ public class DeprecationTests
         Assert.Contains("#pragma warning restore 618", output);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ThePragmaSurroundsTheDeclaration()
     {
         var output = Emit();
@@ -85,7 +85,7 @@ public class DeprecationTests
         Assert.InRange(declaration, disable, restore);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUndeprecatedTypeCarriesNeither()
     {
         var output = EmitterHarness.Write(ns =>

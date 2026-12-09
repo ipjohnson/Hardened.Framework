@@ -36,7 +36,7 @@ public class RouteTreeConflictTests
     /// disambiguating counter in <c>GetRouteMethodName</c> the second pair overwrites the first
     /// and both requests reach one handler.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RoutesThatReduceToTheSameGeneratedMethodNameReachTheirOwnHandlers()
     {
         var routing = Routing(
@@ -60,13 +60,13 @@ public class RouteTreeConflictTests
     /// cannot appear in one. The name used to carry them through, and the routing table did not
     /// compile.
     /// </summary>
-    [Theory]
-    [InlineData("/notices/menu du jour", "Menu")]
-    [InlineData("/notices/crème", "Creme")]
-    [InlineData("/notices/o'clock", "Clock")]
-    [InlineData("/notices/~home", "Home")]
-    [InlineData("/notices/menu_du_jour", "Underscored")]
-    [InlineData("/notices/other", "Token")]
+    [VerifyTest]
+    [Row("/notices/menu du jour", "Menu")]
+    [Row("/notices/crème", "Creme")]
+    [Row("/notices/o'clock", "Clock")]
+    [Row("/notices/~home", "Home")]
+    [Row("/notices/menu_du_jour", "Underscored")]
+    [Row("/notices/other", "Token")]
     public void ALiteralWithCharactersNoIdentifierHoldsIsRouted(string path, string handler)
     {
         var routing = Routing(
@@ -117,11 +117,11 @@ public class RouteTreeConflictTests
     /// wildcard branch is only consulted once every literal branch has returned null, so the order
     /// holds however many levels of literal there are.
     /// </summary>
-    [Theory]
-    [InlineData("/r/fixed", "Fixed")]
-    [InlineData("/r/other", "Token")]
-    [InlineData("/r/fixed/sub", "FixedSub")]
-    [InlineData("/r/other/sub", "TokenSub")]
+    [VerifyTest]
+    [Row("/r/fixed", "Fixed")]
+    [Row("/r/other", "Token")]
+    [Row("/r/fixed/sub", "FixedSub")]
+    [Row("/r/other/sub", "TokenSub")]
     public void ALiteralBeatsATokenAtEveryDepth(string path, string expectedHandler)
     {
         Assert.Equal(
@@ -134,7 +134,7 @@ public class RouteTreeConflictTests
     /// The value bound for the token is the segment that was actually there, including when it is
     /// the prefix of a literal the tree also knows about.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATokenBindsTheSegmentItMatchedEvenWhenALiteralSharesItsPrefix()
     {
         var routing = Routing(LiteralAgainstToken);
@@ -158,9 +158,9 @@ public class RouteTreeConflictTests
     /// distinct following character and tries them in turn, so a route is only reachable if the
     /// scan-forward loop stops at the right place for each.
     /// </summary>
-    [Theory]
-    [InlineData("/f/7.json", "Json")]
-    [InlineData("/f/7/edit", "Edit")]
+    [VerifyTest]
+    [Row("/f/7.json", "Json")]
+    [Row("/f/7/edit", "Edit")]
     public void OneTokenWithTwoDifferentSuffixesReachesBothRoutes(
         string path,
         string expectedHandler
@@ -177,7 +177,7 @@ public class RouteTreeConflictTests
     /// it. A token that took the whole remainder would still route correctly and hand the handler
     /// <c>7.json</c> as its id.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATokenStopsBeforeTheSuffixThatDistinguishesTheRoutes()
     {
         var routing = Routing(SharedTokenDifferentSuffixes);
@@ -190,7 +190,7 @@ public class RouteTreeConflictTests
     /// A suffix neither route declares matches nothing, rather than falling into whichever
     /// wildcard branch was emitted first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASuffixNeitherRouteDeclaresMatchesNothing()
     {
         Assert.Null(Routing(SharedTokenDifferentSuffixes).Route("GET", "/f/7.xml"));
@@ -200,7 +200,7 @@ public class RouteTreeConflictTests
     /// The token names belong to the route that won, not to the position. Two verbs on one path
     /// naming their token differently is the smallest case where a positional mistake is visible.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSamePathUnderTwoVerbsBindsEachVerbsOwnTokenName()
     {
         var routing = Routing(
@@ -229,7 +229,7 @@ public class RouteTreeConflictTests
     /// A verb with no route on a path that only exists behind a token. The wildcard leaf has its
     /// own switch over the request method with its own default, separate from the literal one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AVerbWithNoRouteBehindATokenReachesNoHandler()
     {
         var routing = Routing(
@@ -250,7 +250,7 @@ public class RouteTreeConflictTests
     /// Three routes sharing one token position, each with a different name and a different depth
     /// below it. Each binds its own names and nothing else's.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThreeRoutesSharingATokenPositionEachBindOnlyTheirOwnNames()
     {
         var routing = Routing(
@@ -284,7 +284,7 @@ public class RouteTreeConflictTests
     }
 
     /// <summary>Two tokens with nothing but the leading slash in front of them.</summary>
-    [Fact]
+    [VerifyTest]
     public void TwoTokensAtTheRootOfTheTreeEachBindTheirOwnSegment()
     {
         var routing = Routing(
@@ -307,12 +307,12 @@ public class RouteTreeConflictTests
     /// route test compares a span length against an index before it compares any character, so an
     /// off-by-one there matches every longer path.
     /// </summary>
-    [Theory]
-    [InlineData("/short", true)]
-    [InlineData("/shorter", false)]
-    [InlineData("/shor", false)]
-    [InlineData("/", false)]
-    [InlineData("", false)]
+    [VerifyTest]
+    [Row("/short", true)]
+    [Row("/shorter", false)]
+    [Row("/shor", false)]
+    [Row("/", false)]
+    [Row("", false)]
     public void ARequestMustBeExactlyAsLongAsTheRouteItMatches(string path, bool matches)
     {
         var routing = Routing(
@@ -332,7 +332,7 @@ public class RouteTreeConflictTests
     /// route table, so <c>/a//b</c> and <c>/a/b</c> are two different paths and a route declared
     /// as one is unreachable as the other.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptySegmentInTheMiddleOfARouteIsMatchedLiterally()
     {
         var routing = Routing(
@@ -352,9 +352,9 @@ public class RouteTreeConflictTests
     /// A route with a token is matched as written, tokens included - the token scan and the
     /// literal comparison either side of it have to agree about that.
     /// </summary>
-    [Theory]
-    [InlineData("/ORDERS/7/LINES")]
-    [InlineData("/Orders/7/Lines")]
+    [VerifyTest]
+    [Row("/ORDERS/7/LINES")]
+    [Row("/Orders/7/Lines")]
     public void ARouteWithATokenIsMatchedAsWritten(string path)
     {
         var routing = Routing(
@@ -375,10 +375,10 @@ public class RouteTreeConflictTests
     /// bound - the scan that finds where a token ends runs between the two literal comparisons, so
     /// all three have to agree about case.
     /// </summary>
-    [Theory]
-    [InlineData("/orders/7/lines")]
-    [InlineData("/ORDERS/7/LINES")]
-    [InlineData("/Orders/7/Lines")]
+    [VerifyTest]
+    [Row("/orders/7/lines")]
+    [Row("/ORDERS/7/LINES")]
+    [Row("/Orders/7/Lines")]
     public void CaseInsensitiveRoutesMatchesATokenRouteInAnyCase(string path)
     {
         var routing = GeneratedRoutingTable.For(
@@ -408,7 +408,7 @@ public class RouteTreeConflictTests
     /// carries a token in the same position. The character switch, the literal comparison and the
     /// wildcard scan all decide this one request.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APrefixALongerLiteralAndATokenAtOnePositionAreAllReachable()
     {
         var routing = Routing(
@@ -436,7 +436,7 @@ public class RouteTreeConflictTests
     /// The same route declared on two controllers under two base paths, where the tails are
     /// identical. Both are reachable, and neither answers at the other's prefix.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void IdenticalTailsUnderDifferentBasePathsDoNotCollide()
     {
         var routing = Routing(

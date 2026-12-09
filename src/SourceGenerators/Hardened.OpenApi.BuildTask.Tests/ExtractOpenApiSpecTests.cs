@@ -20,7 +20,7 @@ namespace Hardened.OpenApi.BuildTask.Tests;
 /// </remarks>
 public class ExtractOpenApiSpecTests
 {
-    [Fact]
+    [VerifyTest]
     public void Execute_WritesAModelBesideEachSpec()
     {
         using var harness = new TaskHarness();
@@ -33,7 +33,7 @@ public class ExtractOpenApiSpecTests
         Assert.Equal(new[] { harness.ModelPathFor("petstore.yaml") }, result.ModelFiles);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Execute_WritesAModelTheGeneratorCanRead()
     {
         using var harness = new TaskHarness();
@@ -48,7 +48,7 @@ public class ExtractOpenApiSpecTests
         Assert.Contains(model.Schemas, schema => schema.Name == "Pet");
     }
 
-    [Fact]
+    [VerifyTest]
     public void Execute_HandlesSeveralSpecsInOneCall()
     {
         using var harness = new TaskHarness();
@@ -62,13 +62,13 @@ public class ExtractOpenApiSpecTests
         Assert.Equal(2, result.ModelFiles.Count);
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("   \n  \n")]
-    [InlineData("this is not an openapi document")]
-    [InlineData("[1, 2, 3]")]
-    [InlineData(Specs.NotOpenApiYaml)]
-    [InlineData(Specs.NotOpenApiJson)]
+    [VerifyTest]
+    [Row("")]
+    [Row("   \n  \n")]
+    [Row("this is not an openapi document")]
+    [Row("[1, 2, 3]")]
+    [Row(Specs.NotOpenApiYaml)]
+    [Row(Specs.NotOpenApiJson)]
     public void Execute_FailsOnASpecItCannotParse(string content)
     {
         using var harness = new TaskHarness();
@@ -83,7 +83,7 @@ public class ExtractOpenApiSpecTests
     /// The error names the spec, not the target that ran the task. The author edits the yaml, and a
     /// build error pointing at an MSBuild file instead is noise.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Execute_ReportsTheSpecPathRatherThanTheTask()
     {
         using var harness = new TaskHarness();
@@ -94,7 +94,7 @@ public class ExtractOpenApiSpecTests
         Assert.Contains(result.Errors, error => error.File == spec);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Execute_FailsWhenASpecIsMissing()
     {
         using var harness = new TaskHarness();
@@ -109,7 +109,7 @@ public class ExtractOpenApiSpecTests
     /// One bad specification stops the build, but every other spec is still read first, so a single
     /// run reports all of them rather than one per build.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Execute_ReportsEveryBadSpecInOneRun()
     {
         using var harness = new TaskHarness();
@@ -128,7 +128,7 @@ public class ExtractOpenApiSpecTests
     /// to an AdditionalFile as a reason to re-run - so an untouched spec would invalidate the whole
     /// generator on every build.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Execute_LeavesAnUnchangedModelUntouched()
     {
         using var harness = new TaskHarness();
@@ -146,7 +146,7 @@ public class ExtractOpenApiSpecTests
         Assert.Equal(backdated, File.GetLastWriteTimeUtc(modelPath));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Execute_RewritesAModelWhenTheSpecChanges()
     {
         using var harness = new TaskHarness();
@@ -165,7 +165,7 @@ public class ExtractOpenApiSpecTests
         Assert.NotEqual(first, File.ReadAllText(modelPath));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Execute_CreatesTheOutputDirectoryIfItIsAbsent()
     {
         using var harness = new TaskHarness();

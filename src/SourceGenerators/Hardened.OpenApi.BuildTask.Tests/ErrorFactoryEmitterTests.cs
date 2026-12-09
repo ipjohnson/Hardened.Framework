@@ -70,7 +70,7 @@ public class ErrorFactoryEmitterTests
     /// The same shape <c>ResponseExceptionExtensions.AsException</c> takes for the shipped records,
     /// and the same verb.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePayloadGetsAnAsExceptionExtension()
     {
         var output = Emit(
@@ -87,7 +87,7 @@ public class ErrorFactoryEmitterTests
     /// In a static class, because an extension method has nowhere else to live, and named for the
     /// file so <c>NameAllocator</c> can reserve it against a schema of the same name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheHolderIsAStaticClassNamedForTheFile()
     {
         var output = Emit(
@@ -98,7 +98,7 @@ public class ErrorFactoryEmitterTests
         Assert.Equal("BankErrors", ErrorFactoryEmitter.HolderName(SpecFileName));
     }
 
-    [Fact]
+    [VerifyTest]
     public void OnePerDeclaredErrorThatHasAPayload()
     {
         var output = Emit(
@@ -119,7 +119,7 @@ public class ErrorFactoryEmitterTests
     /// author can write that - <c>PetMissing</c> and <c>PetLocked</c> both carrying
     /// <c>ApiError</c> - and there is no single exception an <c>ApiError</c> means.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APayloadTwoErrorsShareGetsNothing()
     {
         Assert.False(
@@ -134,7 +134,7 @@ public class ErrorFactoryEmitterTests
     /// And a third over the same schema does not put it back, which a set that removed rather than
     /// marked would do.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AThirdErrorOverThatPayloadDoesNotPutItBack()
     {
         Assert.False(
@@ -149,7 +149,7 @@ public class ErrorFactoryEmitterTests
     /// <summary>
     /// The unambiguous ones in the same document still get theirs.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OnlyTheSharedPayloadIsSkipped()
     {
         var output = Emit(
@@ -166,13 +166,13 @@ public class ErrorFactoryEmitterTests
     /// A response with no declared body has no payload to hang this on, and
     /// <c>new DrainingException()</c> already names its type once.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnErrorWithNoBodyGetsNothing()
     {
         Assert.False(Emitted(Error(503, null, "DrainingException")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptySetEmitsNoHolder()
     {
         Assert.False(Emitted());
@@ -191,7 +191,7 @@ public class ErrorFactoryEmitterTests
     }
 
     /// <summary>A header declared beside the body travels as an argument, as the body does.</summary>
-    [Fact]
+    [VerifyTest]
     public void AHeaderDeclaredBesideTheBodyIsAnArgument()
     {
         var output = Emit(
@@ -205,7 +205,7 @@ public class ErrorFactoryEmitterTests
     }
 
     /// <summary>A header that is a member of the body is already in the body.</summary>
-    [Fact]
+    [VerifyTest]
     public void AHeaderOnThePayloadIsNotAnArgument()
     {
         var output = Emit(

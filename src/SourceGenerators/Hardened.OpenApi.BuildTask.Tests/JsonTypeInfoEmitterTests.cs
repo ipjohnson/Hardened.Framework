@@ -6,7 +6,7 @@ namespace Hardened.OpenApi.BuildTask.Tests;
 
 public class JsonTypeInfoEmitterTests
 {
-    [Fact]
+    [VerifyTest]
     public void Emit_SimpleRecord_GeneratesResolver()
     {
         var schemas = new List<SchemaModel>
@@ -63,7 +63,7 @@ public class JsonTypeInfoEmitterTests
     /// A member bound to a response header is listed and ignored, so its constructor parameter
     /// binds and the type can be read. Left out, the type could not be deserialized at all.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Emit_HeaderBoundMember_IsListedAndIgnored()
     {
         var schemas = new List<SchemaModel>
@@ -113,7 +113,7 @@ public class JsonTypeInfoEmitterTests
         Assert.Contains("Setter = null", block);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_SimpleRecord_GeneratesPropertyInfos()
     {
         var schemas = new List<SchemaModel>
@@ -160,7 +160,7 @@ public class JsonTypeInfoEmitterTests
         Assert.Contains("Setter = null", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_SimpleRecord_GeneratesConstructorParameters()
     {
         var schemas = new List<SchemaModel>
@@ -206,7 +206,7 @@ public class JsonTypeInfoEmitterTests
         Assert.Contains("Position = 2", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_PrimitiveTypes_MapsCorrectly()
     {
         var schemas = new List<SchemaModel>
@@ -278,7 +278,7 @@ public class JsonTypeInfoEmitterTests
         Assert.Contains("(bool)args[5]", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_StringFormats_MapsCorrectly()
     {
         var schemas = new List<SchemaModel>
@@ -339,7 +339,7 @@ public class JsonTypeInfoEmitterTests
         Assert.Contains("(global::System.Byte[])args[2]", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_ObjectRef_GeneratesCorrectTypeInfo()
     {
         var schemas = new List<SchemaModel>
@@ -388,7 +388,7 @@ public class JsonTypeInfoEmitterTests
         Assert.Contains("ParameterType = typeof(global::Test.Api.Models.Owner)", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_ArrayOfPrimitives_GeneratesList()
     {
         var schemas = new List<SchemaModel>
@@ -423,7 +423,7 @@ public class JsonTypeInfoEmitterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_ArrayOfObjects_GeneratesListOfRef()
     {
         var schemas = new List<SchemaModel>
@@ -471,7 +471,7 @@ public class JsonTypeInfoEmitterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_Dictionary_GeneratesDictionaryType()
     {
         var schemas = new List<SchemaModel>
@@ -510,7 +510,7 @@ public class JsonTypeInfoEmitterTests
     /// keeps its format here is what stops the table registering <c>Dictionary&lt;string, double&gt;</c>
     /// against a property typed <c>Dictionary&lt;string, decimal&gt;</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Emit_DecimalValuedDictionary_KeepsTheValueFormat()
     {
         var schemas = new List<SchemaModel>
@@ -546,7 +546,7 @@ public class JsonTypeInfoEmitterTests
         Assert.DoesNotContain("Dictionary<string,double>", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_DictionaryWithObjectRef_GeneratesDictionaryOfRef()
     {
         var schemas = new List<SchemaModel>
@@ -590,7 +590,7 @@ public class JsonTypeInfoEmitterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_EnumSchema_GeneratesGetEnumTypeInfo()
     {
         var schemas = new List<SchemaModel>
@@ -612,7 +612,7 @@ public class JsonTypeInfoEmitterTests
         Assert.Contains("CreateValueInfo<global::Test.Api.Models.PetStatus>(options", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_EnumRef_TreatsAsValueType()
     {
         var schemas = new List<SchemaModel>
@@ -653,7 +653,7 @@ public class JsonTypeInfoEmitterTests
         Assert.Contains("ParameterType = typeof(global::Test.Api.Models.PetStatus?)", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_NullableValueTypes_AddsNullableSuffix()
     {
         var schemas = new List<SchemaModel>
@@ -712,7 +712,7 @@ public class JsonTypeInfoEmitterTests
         Assert.Contains("(global::System.DateTimeOffset?)args[3]", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_NullableReferenceTypes_NoChangeToGenericType()
     {
         var schemas = new List<SchemaModel>
@@ -751,7 +751,7 @@ public class JsonTypeInfoEmitterTests
         Assert.Contains("(string?)args[1]", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_RequiredVsOptional_CorrectHasDefaultValue()
     {
         var schemas = new List<SchemaModel>
@@ -785,7 +785,7 @@ public class JsonTypeInfoEmitterTests
         Assert.Contains("Position = 1,", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_EmptyRecord_UsesObjectCreator()
     {
         var schemas = new List<SchemaModel>
@@ -808,7 +808,7 @@ public class JsonTypeInfoEmitterTests
         Assert.DoesNotContain("ConstructorParameterMetadataInitializer", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_NestedObjectsWithArrays_GeneratesCorrectly()
     {
         var schemas = new List<SchemaModel>
@@ -883,7 +883,7 @@ public class JsonTypeInfoEmitterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_MixedObjectsAndEnums_DispatchesCorrectly()
     {
         var schemas = new List<SchemaModel>
@@ -936,7 +936,7 @@ public class JsonTypeInfoEmitterTests
         Assert.Contains("(global::Test.Api.Models.Color)args[1]", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_PreservesOriginalJsonPropertyNames()
     {
         var schemas = new List<SchemaModel>
@@ -975,7 +975,7 @@ public class JsonTypeInfoEmitterTests
         Assert.Contains("PropertyName = \"last-name\"", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_NoSchemas_GeneratesEmptyResolver()
     {
         var schemas = new List<SchemaModel>();
@@ -987,7 +987,7 @@ public class JsonTypeInfoEmitterTests
         Assert.DoesNotContain("CreateObjectInfo", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_OnlyPrimitiveAndArraySchemas_SkipsNonObjectNonEnum()
     {
         var schemas = new List<SchemaModel>
@@ -1013,7 +1013,7 @@ public class JsonTypeInfoEmitterTests
         Assert.DoesNotContain("typeof(global::Test.Api.Models.MyString)", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_Header_IncludesRequiredUsings()
     {
         var schemas = new List<SchemaModel>
@@ -1044,7 +1044,7 @@ public class JsonTypeInfoEmitterTests
         Assert.Contains("using System.Text.Json.Serialization.Metadata;", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_OptionalObjectRef_NullableReferenceType()
     {
         var schemas = new List<SchemaModel>
@@ -1104,7 +1104,7 @@ public class JsonTypeInfoEmitterTests
     /// application registered. Emitting them again would not be wrong so much as unreachable: the
     /// runtime resolver is last in the chain, so a duplicate here only shadows it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void Emit_OmitsPrimitiveTypeEntries()
     {
         var schemas = new List<SchemaModel>
@@ -1158,7 +1158,7 @@ public class JsonTypeInfoEmitterTests
         Assert.Contains("using System.Text.Json.Serialization;", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_IncludesCollectionTypeEntries()
     {
         var schemas = new List<SchemaModel>
@@ -1254,7 +1254,7 @@ public class JsonTypeInfoEmitterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_UntypedProperty_MapsToJsonElement()
     {
         var schemas = new List<SchemaModel>
@@ -1287,7 +1287,7 @@ public class JsonTypeInfoEmitterTests
         Assert.Contains("ParameterType = typeof(global::System.Text.Json.JsonElement?)", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_UntypedDictionary_MapsToJsonElementValues()
     {
         var schemas = new List<SchemaModel>
@@ -1324,7 +1324,7 @@ public class JsonTypeInfoEmitterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_UntypedArray_MapsToJsonElementList()
     {
         var schemas = new List<SchemaModel>
@@ -1365,7 +1365,7 @@ public class JsonTypeInfoEmitterTests
     /// <c>JsonElement</c> is what an unmapped schema falls to, so it is the leaf type most likely to
     /// appear without anyone asking for it - and it moved to the runtime resolver with the rest.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Emit_OmitsJsonElementPrimitiveEntries()
     {
         var schemas = new List<SchemaModel>
@@ -1393,7 +1393,7 @@ public class JsonTypeInfoEmitterTests
         Assert.DoesNotContain("JsonElementConverter", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_RequiredValueTypes_DefaultValueIsTypeDefault()
     {
         var schemas = new List<SchemaModel>
@@ -1440,7 +1440,7 @@ public class JsonTypeInfoEmitterTests
         Assert.Equal(2, nullDefaultCount);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_OptionalDateOnly_NullableValueType()
     {
         var schemas = new List<SchemaModel>

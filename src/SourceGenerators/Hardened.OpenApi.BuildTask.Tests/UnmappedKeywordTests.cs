@@ -119,13 +119,13 @@ public class UnmappedKeywordTests
         return model!;
     }
 
-    [Fact]
+    [VerifyTest]
     public void MultipleOfIsRecordedAsUnmapped()
     {
         Assert.Contains(Parse(Dropping).UnmappedKeywords, u => u.Keyword == "multipleOf");
     }
 
-    [Fact]
+    [VerifyTest]
     public void UniqueItemsIsRecordedAsUnmapped()
     {
         Assert.Contains(Parse(Dropping).UnmappedKeywords, u => u.Keyword == "uniqueItems");
@@ -135,7 +135,7 @@ public class UnmappedKeywordTests
     /// <c>not</c> is the one of the three with no attribute anywhere that could enforce it, so it is
     /// the one most likely to be assumed unsupported-and-therefore-rejected. It is neither.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NotIsRecordedAsUnmapped()
     {
         var withNot = Dropping.Replace(
@@ -153,7 +153,7 @@ public class UnmappedKeywordTests
     /// The location names the member, because "multipleOf is not enforced" in a description with
     /// four hundred schemas is not an actionable sentence.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheLocationNamesTheDeclaringMember()
     {
         var unmapped = Parse(Dropping).UnmappedKeywords.Single(u => u.Keyword == "multipleOf");
@@ -165,7 +165,7 @@ public class UnmappedKeywordTests
     /// <c>uniqueItems: false</c> is the default restated, not a declaration, and warning about it
     /// would train people to ignore the warning.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UniqueItemsSetToFalseIsNotADeclaration()
     {
         var model = Parse(Dropping.Replace("uniqueItems: true", "uniqueItems: false"));
@@ -177,14 +177,14 @@ public class UnmappedKeywordTests
     /// A description using only keywords the parser honours produces no noise at all. Without this,
     /// the diagnostic could pass its other tests by firing on everything.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADescriptionUsingOnlyMappedKeywordsIsSilent()
     {
         Assert.Empty(Parse(Clean).UnmappedKeywords);
         Assert.DoesNotContain(SpecDiagnostics.Find(Parse(Clean), "HOAT"), p => p.Code == "HOAT024");
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheDiagnosticIsAWarningRatherThanAnError()
     {
         var problems = SpecDiagnostics
@@ -199,7 +199,7 @@ public class UnmappedKeywordTests
     /// One message per keyword rather than per site. Forty arrays with <c>uniqueItems</c> have one
     /// thing wrong with them, and forty messages would bury it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OneMessagePerKeywordRegardlessOfHowManySitesDeclareIt()
     {
         var model = Parse(TwiceDropped);
@@ -215,7 +215,7 @@ public class UnmappedKeywordTests
     /// Two sites is enough to tell "one per keyword" from "one per site"; the message says how many
     /// the rest are.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMessageCountsTheSitesItDidNotName()
     {
         var problem = SpecDiagnostics
@@ -229,7 +229,7 @@ public class UnmappedKeywordTests
     /// The message says the description and the application disagree, which is the part that costs
     /// someone a debugging session. "Not supported" alone does not say a caller has been misled.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMessageSaysThePromiseIsNotKept()
     {
         var problem = SpecDiagnostics
@@ -244,7 +244,7 @@ public class UnmappedKeywordTests
     /// The note is build-task state, not description. Serializing it would put a diagnostic in the
     /// generator's cache key, and the generator has nothing to do with it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheNoteDoesNotSurviveIntoTheModelFile()
     {
         var restored = SpecModelSerializer.Read(SpecModelSerializer.Write(Parse(Dropping)));
@@ -256,7 +256,7 @@ public class UnmappedKeywordTests
     /// Two models differing only in what was dropped generate identical C#, so they must not miss a
     /// cache hit over it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADroppedKeywordDoesNotChangeModelEquality()
     {
         var withKeyword = Parse(Dropping);
@@ -275,7 +275,7 @@ public class UnmappedKeywordTests
     /// The member generated as non-null, the service sent null through it and a generated client's
     /// <c>int</c> failed to deserialize the response, with nothing between the document and that.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void NullableUnderThreeOneIsRecordedAsUnmapped()
     {
         var model = Parse(Nullable.Replace("openapi: 3.0.0", "openapi: 3.1.0"));
@@ -291,7 +291,7 @@ public class UnmappedKeywordTests
     /// The same keyword under 3.0, where the reader folds it into the type and the member does
     /// generate nullable. Warning there would fire on every correct 3.0 document there is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NullableUnderThreeZeroIsRead()
     {
         var model = Parse(Nullable);
@@ -304,7 +304,7 @@ public class UnmappedKeywordTests
     }
 
     /// <summary>Its own code, so a bulk-converted document can silence it and keep 024.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheDroppedNullableDiagnosticIsItsOwnWarning()
     {
         var problem = SpecDiagnostics

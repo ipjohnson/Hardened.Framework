@@ -64,11 +64,11 @@ public class ContentTypeDiagnosticTests
     /// Returning <c>byte[]</c> or <c>Stream</c> is the handler saying it writes its own response,
     /// so no serializer is consulted and nothing else can name the media type.
     /// </summary>
-    [Theory]
-    [InlineData("public byte[] Report() => new byte[] { 1 };")]
-    [InlineData("public Stream Report() => Stream.Null;")]
-    [InlineData("public Task<byte[]> Report() => Task.FromResult(new byte[] { 1 });")]
-    [InlineData("public Task<Stream> Report() => Task.FromResult(Stream.Null);")]
+    [VerifyTest]
+    [Row("public byte[] Report() => new byte[] { 1 };")]
+    [Row("public Stream Report() => Stream.Null;")]
+    [Row("public Task<byte[]> Report() => Task.FromResult(new byte[] { 1 });")]
+    [Row("public Task<Stream> Report() => Task.FromResult(Stream.Null);")]
     public void BytesWithNoDeclarationIsHRDR011(string handler)
     {
         var diagnostic = Assert.Single(
@@ -93,10 +93,10 @@ public class ContentTypeDiagnosticTests
     /// needed the declaration most was the one that never got it: its bytes went out as base64
     /// under <c>application/json</c> with no diagnostic anywhere.
     /// </summary>
-    [Theory]
-    [InlineData("public Response<byte[], NotFound> Report() => new byte[] { 1 };")]
-    [InlineData("public Response<Stream, NotFound> Report() => Stream.Null;")]
-    [InlineData(
+    [VerifyTest]
+    [Row("public Response<byte[], NotFound> Report() => new byte[] { 1 };")]
+    [Row("public Response<Stream, NotFound> Report() => Stream.Null;")]
+    [Row(
         "public Task<Response<byte[], NotFound>> Report() => Task.FromResult<Response<byte[], NotFound>>(new byte[] { 1 });"
     )]
     public void ASetAnsweringWithBytesIsHRDR011(string handler)
@@ -122,7 +122,7 @@ public class ContentTypeDiagnosticTests
     /// declaration is about the success case, which is bytes. HRDR012 read the return type and saw
     /// the set, so the only correct spelling of this handler carried a warning saying it was wrong.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASetAnsweringWithBytesIsNotHRDR012()
     {
         var result = Generate(
@@ -141,7 +141,7 @@ public class ContentTypeDiagnosticTests
     /// A set whose success case is a model is unchanged. The refusal case is a model either way,
     /// and it is never what the operation declares a media type for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASetAnsweringWithAModelIsUnchanged()
     {
         Assert.Empty(
@@ -157,7 +157,7 @@ public class ContentTypeDiagnosticTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void BytesThatDeclareAMediaTypeAreFine()
     {
         Assert.Empty(
@@ -178,7 +178,7 @@ public class ContentTypeDiagnosticTests
     /// A <c>string</c> is not one of them. It has a JSON reading, which is what a handler declaring
     /// nothing answers with, so there is nothing to refuse.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStringWithNoDeclarationIsFine()
     {
         Assert.Empty(
@@ -198,7 +198,7 @@ public class ContentTypeDiagnosticTests
     /// A model called something ending in Stream is not a stream. The return type is read through
     /// the semantic model rather than by its name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AModelNamedLikeAStreamIsNotOne()
     {
         Assert.Empty(
@@ -216,7 +216,7 @@ public class ContentTypeDiagnosticTests
 
     // ── a model declared as something nothing writes ───────────────────
 
-    [Fact]
+    [VerifyTest]
     public void AModelDeclaredAsSomethingNothingWritesIsHRDR012()
     {
         var diagnostic = Assert.Single(
@@ -241,7 +241,7 @@ public class ContentTypeDiagnosticTests
     /// no way to know its host will register a CSV serializer, and a library that cannot compile
     /// without its host is not a library.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ItIsNotAnErrorSoALibraryStillCompiles()
     {
         var result = Generate(
@@ -263,9 +263,9 @@ public class ContentTypeDiagnosticTests
     /// A handler that writes its own bytes produces whatever it declares, so nothing is warned
     /// about however unusual the media type.
     /// </summary>
-    [Theory]
-    [InlineData("public string Report() => \"a,b\";")]
-    [InlineData("public byte[] Report() => new byte[] { 1 };")]
+    [VerifyTest]
+    [Row("public string Report() => \"a,b\";")]
+    [Row("public byte[] Report() => new byte[] { 1 };")]
     public void AHandlerThatWritesItsOwnBytesProducesAnythingItDeclares(string handler)
     {
         Assert.Empty(
@@ -283,7 +283,7 @@ public class ContentTypeDiagnosticTests
     }
 
     /// <summary>JSON is always producible: the framework registers a serializer for it.</summary>
-    [Fact]
+    [VerifyTest]
     public void JsonIsAlwaysProducible()
     {
         Assert.Empty(
@@ -311,7 +311,7 @@ public class ContentTypeDiagnosticTests
     /// treated as unproducible, so installing a serializer package did not silence this and an
     /// application adopting MessagePack could not build warning-free.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredMediaTypeASerializerWritesIsNotWarnedAbout()
     {
         Assert.Empty(
@@ -333,7 +333,7 @@ public class ContentTypeDiagnosticTests
     /// One type of a declared set having a writer says nothing about the others, so the set is
     /// filtered rather than passed or failed whole.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OnlyTheTypesWithNoWriterAreReported()
     {
         var diagnostic = Assert.Single(
@@ -357,7 +357,7 @@ public class ContentTypeDiagnosticTests
     /// One attribute naming several, which is how a package that writes two spellings of one format
     /// declares them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OneAttributeCanNameSeveralMediaTypes()
     {
         Assert.Empty(
@@ -380,7 +380,7 @@ public class ContentTypeDiagnosticTests
     /// is a dictionary hit on the serializer's own tag, and it is what the compile-time binding
     /// uses. Matching a wildcard here would go quiet for a spelling the locator will not find.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AWildcardDeclarationDoesNotCoverAConcreteType()
     {
         Assert.Single(
@@ -401,7 +401,7 @@ public class ContentTypeDiagnosticTests
     /// <summary>
     /// A streamed handler's media types are its framing's, and the streaming writer produces both.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStreamedHandlerIsNotWarnedAbout()
     {
         Assert.Empty(

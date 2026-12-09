@@ -79,7 +79,7 @@ public class CompressAttributeGenerationTests
         Generate(classAttributes, methodAttributes)
             .GeneratorDiagnostics.Where(reported => reported.Id == DiagnosticId);
 
-    [Fact]
+    [VerifyTest]
     public void ThePredicateFormWithAnIntegerAndAFavourCompiles()
     {
         var result = Generate("", "[Compress<ListLargerThan>(50, Favor = CompressionType.Br)]")
@@ -97,7 +97,7 @@ public class CompressAttributeGenerationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ThePlainFormOnAMethodCompiles()
     {
         var result = Generate("", "[Compress(Favor = CompressionType.GZip)]").AssertNoErrors();
@@ -111,7 +111,7 @@ public class CompressAttributeGenerationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ThePlainFormOnAClassReachesEveryHandlersMetadata()
     {
         var result = Generate("[Compress]", "").AssertNoErrors();
@@ -122,11 +122,11 @@ public class CompressAttributeGenerationTests
         );
     }
 
-    [Theory]
-    [InlineData("[Compress]", "")]
-    [InlineData("", "[Compress]")]
-    [InlineData("", "[Compress<ListLargerThan>(2)]")]
-    [InlineData("[Compress<ListLargerThan>(2)]", "")]
+    [VerifyTest]
+    [Row("[Compress]", "")]
+    [Row("", "[Compress]")]
+    [Row("", "[Compress<ListLargerThan>(2)]")]
+    [Row("[Compress<ListLargerThan>(2)]", "")]
     public void OneDeclarationIsNotReported(string classAttributes, string methodAttributes)
     {
         Generate(classAttributes, methodAttributes).AssertNoErrors();
@@ -138,11 +138,11 @@ public class CompressAttributeGenerationTests
     /// The compiler refuses two of the same form on one element and cannot see across the class
     /// and the method. At run time the method's filter would win silently.
     /// </summary>
-    [Theory]
-    [InlineData("[Compress]", "[Compress<ListLargerThan>(2)]")]
-    [InlineData("[Compress<ListLargerThan>(2)]", "[Compress]")]
-    [InlineData("[Compress]", "[Compress]")]
-    [InlineData("", "[Compress] [Compress<ListLargerThan>(2)]")]
+    [VerifyTest]
+    [Row("[Compress]", "[Compress<ListLargerThan>(2)]")]
+    [Row("[Compress<ListLargerThan>(2)]", "[Compress]")]
+    [Row("[Compress]", "[Compress]")]
+    [Row("", "[Compress] [Compress<ListLargerThan>(2)]")]
     public void ADeclarationOnBothTheClassAndTheMethodIsAnError(
         string classAttributes,
         string methodAttributes

@@ -36,7 +36,7 @@ public class RoutingTableCompilesTests
             {{controllers}}
             """;
 
-    [Fact]
+    [VerifyTest]
     public void ARoutingTableIsGeneratedForTheApplicationModule()
     {
         var result = RequestGeneratorHarness
@@ -69,7 +69,7 @@ public class RoutingTableCompilesTests
     /// The routing table registers itself as the handler provider and each controller as transient.
     /// Miss the controller registration and every route resolves and then fails to construct.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRoutingTableRegistersItselfAndEveryController()
     {
         var routing = RequestGeneratorHarness
@@ -100,7 +100,7 @@ public class RoutingTableCompilesTests
     /// One controller, two handlers. The controller is registered once — a duplicate registration
     /// is legal C# but silently doubles the service descriptors.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AControllerWithSeveralHandlersIsRegisteredOnce()
     {
         var routing = RequestGeneratorHarness
@@ -129,7 +129,7 @@ public class RoutingTableCompilesTests
     /// An application with no handlers at all. The routing table is still generated, still
     /// registered, and still has to compile — it is what a freshly scaffolded project builds.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnApplicationWithNoRoutesStillCompiles()
     {
         var result = RequestGeneratorHarness.Generate(Application("")).AssertNoErrors();
@@ -137,12 +137,12 @@ public class RoutingTableCompilesTests
         Assert.Contains("RoutingTable", result.SourceContaining("Routing"));
     }
 
-    [Theory]
-    [InlineData("Get", "GET")]
-    [InlineData("Post", "POST")]
-    [InlineData("Put", "PUT")]
-    [InlineData("Delete", "DELETE")]
-    [InlineData("Patch", "PATCH")]
+    [VerifyTest]
+    [Row("Get", "GET")]
+    [Row("Post", "POST")]
+    [Row("Put", "PUT")]
+    [Row("Delete", "DELETE")]
+    [Row("Patch", "PATCH")]
     public void EveryVerbReachesTheRoutingTableUppercased(string verb, string expected)
     {
         var routing = RequestGeneratorHarness
@@ -166,7 +166,7 @@ public class RoutingTableCompilesTests
     /// The same path under two verbs. One leaf node carries both, so the method switch is what
     /// keeps them apart.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePathIsMatchedOnceAndTheVerbSelectsTheHandler()
     {
         var routing = RequestGeneratorHarness
@@ -203,7 +203,7 @@ public class RoutingTableCompilesTests
     ///
     /// <para>Asserted here at the emit level; OverlappingRouteTokenNamesTests covers the request.</para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OverlappingRoutesEachGetTheirOwnTokenNames()
     {
         var routing = RequestGeneratorHarness
@@ -231,7 +231,7 @@ public class RoutingTableCompilesTests
     /// The token names array is per route, not per token position, so two routes whose tokens sit
     /// at the same depth under different names each keep their own.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoRoutesWithADifferentlyNamedTokenAtTheSameDepthKeepBothNames()
     {
         var routing = RequestGeneratorHarness
@@ -259,7 +259,7 @@ public class RoutingTableCompilesTests
     /// A route with no tokens never touches the token destination, and answers one record built on
     /// first use.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARouteWithNoTokensBindsNothingAndReusesItsHandlerInfo()
     {
         var routing = RequestGeneratorHarness
@@ -290,7 +290,7 @@ public class RoutingTableCompilesTests
     /// arrive together before it exists answer with one handler, and one filter chain, between
     /// them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerIsPublishedOnceForABurstOfFirstRequests()
     {
         var routing = RequestGeneratorHarness
@@ -321,7 +321,7 @@ public class RoutingTableCompilesTests
     /// are asserted - a leaf that assigns the destination but rebuilds the record allocates the 40
     /// bytes this removed.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ARouteWithATokenWritesItIntoTheDestinationAndReusesItsHandlerInfo()
     {
         var routing = RequestGeneratorHarness
@@ -352,7 +352,7 @@ public class RoutingTableCompilesTests
     /// <c>[BasePath]</c> on the controller prefixes every route it declares, and the prefix reaches
     /// the handler info as well as the tree.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABasePathOnTheControllerPrefixesItsRoutes()
     {
         var result = RequestGeneratorHarness
@@ -376,7 +376,7 @@ public class RoutingTableCompilesTests
     /// <c>[BasePath]</c> on the application module prefixes every route in the assembly, which is
     /// how a whole service is mounted under one path.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABasePathOnTheModulePrefixesEveryRoute()
     {
         var routing = RequestGeneratorHarness
@@ -407,7 +407,7 @@ public class RoutingTableCompilesTests
     /// guard did not remove. And it is ordinal, because paths are case-sensitive per RFC 3986 - the
     /// case-insensitive form is opt-in and asserted below.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void PathMatchingComparesALiteralWholeAndOrdinally()
     {
         var routing = RequestGeneratorHarness
@@ -437,7 +437,7 @@ public class RoutingTableCompilesTests
     /// is vectorised for ASCII, so the case-insensitive table stops costing double the comparisons
     /// of the case-sensitive one.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void CaseInsensitiveRoutesCompareIgnoringCase()
     {
         var routing = RequestGeneratorHarness
@@ -463,7 +463,7 @@ public class RoutingTableCompilesTests
     /// Handlers spread over several files. The routing table collects every handler in the
     /// compilation, so a controller in another file has to reach the same table.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void HandlersFromSeveralFilesReachOneRoutingTable()
     {
         var result = RequestGeneratorHarness
@@ -513,7 +513,7 @@ public class RoutingTableCompilesTests
     /// every handler. Two files emitted under one hint name would silently drop one, which
     /// AssertNoErrors also checks.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoApplicationModulesEachGetTheirOwnRoutingTable()
     {
         var result = RequestGeneratorHarness

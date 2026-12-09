@@ -30,7 +30,7 @@ public class NullabilityTests
     private static PropertyModel Property(string name) =>
         Parse().Schemas.First(s => s.Name == "Thing").Properties.First(p => p.Name == name);
 
-    [Fact]
+    [VerifyTest]
     public void RequiredAndNotNullableIsNeitherNullableNorDefaulted()
     {
         var property = Property("requiredPlain");
@@ -46,7 +46,7 @@ public class NullabilityTests
     /// The combination that had no representation: the value must be supplied, and may be null.
     /// Nullable in C#, but with no default — and no <c>[Required]</c>, which rejects null.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RequiredAndNullableIsNullableWithoutADefault()
     {
         var property = Property("requiredNullable");
@@ -58,7 +58,7 @@ public class NullabilityTests
         Assert.False(property.ConstrainedAsRequired);
     }
 
-    [Fact]
+    [VerifyTest]
     public void OptionalIsNullableAndDefaultedWhateverNullableSays()
     {
         foreach (var name in new[] { "optionalPlain", "optionalNullable" })
@@ -72,7 +72,7 @@ public class NullabilityTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParametersFollowTheSameRules()
     {
         var parameters = Parse()
@@ -93,7 +93,7 @@ public class NullabilityTests
     /// <c>string?</c>, sits in the leading group because it has no default, and carries no
     /// <c>[Required]</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheGeneratedRecordReflectsBothAxes()
     {
         var result = OpenApiGenerator.Run(Specs.RequiredAndNullable).AssertNoErrors();

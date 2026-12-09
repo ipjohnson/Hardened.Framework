@@ -95,7 +95,7 @@ public class ProblemConversionRuleTests
             TypeName = caseType,
         };
 
-    [Fact]
+    [VerifyTest]
     public void AProblemShapedBodyOnAShippedRecordConverts()
     {
         var plan = ProblemConversion.For(Error(404, "Problem"), [Problem()]);
@@ -108,14 +108,14 @@ public class ProblemConversionRuleTests
     }
 
     /// <summary>A body that is not 7807 shaped has no members the record's facts belong in.</summary>
-    [Fact]
+    [VerifyTest]
     public void APlainBodyDoesNot()
     {
         Assert.Null(ProblemConversion.For(Error(404, "ApiError"), [Plain("ApiError")]));
     }
 
     /// <summary>An error with no body already has the bare record as its case.</summary>
-    [Fact]
+    [VerifyTest]
     public void ABodylessErrorDoesNot()
     {
         Assert.Null(
@@ -124,7 +124,7 @@ public class ProblemConversionRuleTests
     }
 
     /// <summary>A declared header is a value no record carries.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnErrorDeclaringAHeaderDoesNot()
     {
         var error = Error(404, "Problem");
@@ -134,13 +134,13 @@ public class ProblemConversionRuleTests
     }
 
     /// <summary>A status the framework ships no record for has nothing to convert from.</summary>
-    [Fact]
+    [VerifyTest]
     public void AStatusWithNoShippedRecordDoesNot()
     {
         Assert.Null(ProblemConversion.For(Error(423, "Problem"), [Problem()]));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASmithyErrorShapeWithAMessageConverts()
     {
         var plan = ProblemConversion.For(
@@ -155,7 +155,7 @@ public class ProblemConversionRuleTests
     }
 
     /// <summary>A required member beside the message has no source, so the shape is not filled.</summary>
-    [Fact]
+    [VerifyTest]
     public void ASmithyErrorShapeRequiringMoreThanAMessageDoesNot()
     {
         Assert.Null(
@@ -167,7 +167,7 @@ public class ProblemConversionRuleTests
     }
 
     /// <summary>The body's arguments the holder writes, read off the record it is handed.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheArgumentsAreReadOffTheRecord()
     {
         var plan = ProblemConversion.For(Error(404, "Problem"), [Problem()])!.Value;
@@ -178,7 +178,7 @@ public class ProblemConversionRuleTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheHolderIsNamedForTheFile()
     {
         Assert.Equal("PetstoreProblems", ProblemConversion.HolderName("petstore"));

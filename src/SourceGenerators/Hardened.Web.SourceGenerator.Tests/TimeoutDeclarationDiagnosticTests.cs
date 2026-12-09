@@ -52,9 +52,9 @@ public class TimeoutDeclarationDiagnosticTests
     private static IEnumerable<Diagnostic> Reported(GeneratorResult result) =>
         result.GeneratorDiagnostics.Where(d => d.Id == TimeoutDeclarationDiagnostics.DiagnosticId);
 
-    [Theory]
-    [InlineData("[Timeout(Milliseconds = 0)]")]
-    [InlineData("[Timeout(Milliseconds = -5)]")]
+    [VerifyTest]
+    [Row("[Timeout(Milliseconds = 0)]")]
+    [Row("[Timeout(Milliseconds = -5)]")]
     public void AZeroOrNegativeBudgetOnTheOperationIsHRDW006(string attribute)
     {
         var diagnostic = Assert.Single(Reported(Generate("", attribute)));
@@ -64,13 +64,13 @@ public class TimeoutDeclarationDiagnosticTests
         Assert.Contains("greater than zero", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AZeroBudgetOnTheClassIsReportedForItsOperations()
     {
         Assert.Single(Reported(Generate("[Timeout(Milliseconds = 0)]", "")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABudgetReportsNothing()
     {
         var result = Generate("", "[Timeout(Milliseconds = 2000)]").AssertNoErrors();
@@ -78,7 +78,7 @@ public class TimeoutDeclarationDiagnosticTests
         Assert.Empty(Reported(result));
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoDeclarationReportsNothing()
     {
         var result = Generate("", "").AssertNoErrors();

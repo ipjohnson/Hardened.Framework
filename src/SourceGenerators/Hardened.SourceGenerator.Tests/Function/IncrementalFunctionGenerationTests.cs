@@ -70,7 +70,7 @@ public class IncrementalFunctionGenerationTests
     }
 
     /// <summary>The unchanged compilation. Anything less than fully cached here is a bug.</summary>
-    [Fact]
+    [VerifyTest]
     public void RerunningOverIdenticalSourceReusesEveryOutput()
     {
         var result = Rerun(Application(), Application());
@@ -83,7 +83,7 @@ public class IncrementalFunctionGenerationTests
     /// A comment. It changes the syntax tree, so both models are rebuilt and then have to compare
     /// equal to the previous ones — which is the whole reason the comparers exist.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AddingACommentReusesEveryOutput()
     {
         var result = Rerun(Application(), Application(extraMembers: "// an explanatory comment"));
@@ -96,7 +96,7 @@ public class IncrementalFunctionGenerationTests
     /// Editing the handler's own body. Only the signature reaches the model, and editing a body is
     /// most of what happens between generator runs in an editor.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingAHandlerBodyReusesEveryOutput()
     {
         var result = Rerun(
@@ -111,7 +111,7 @@ public class IncrementalFunctionGenerationTests
     /// A method on the handler class that is not itself a function. It cannot affect any generated
     /// file.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AddingANonHandlerMethodReusesEveryOutput()
     {
         var result = Rerun(
@@ -127,7 +127,7 @@ public class IncrementalFunctionGenerationTests
     /// rather than the handler model, and the combined comparer has to hold it steady — the
     /// registration does not depend on the application's members.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AddingAMemberToTheApplicationReusesTheRegistration()
     {
         var result = Rerun(
@@ -138,7 +138,7 @@ public class IncrementalFunctionGenerationTests
         Assert.True(result.AllOutputsCached);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ChangingTheFunctionNameRegeneratesTheHandler()
     {
         AssertRegenerated(
@@ -150,7 +150,7 @@ public class IncrementalFunctionGenerationTests
     /// Naming a function changes it from the provider's catch-all into a switch case, so the
     /// registration has to be rebuilt as well as the handler.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NamingAFunctionRebuildsTheRegistration()
     {
         var result = Rerun(
@@ -169,7 +169,7 @@ public class IncrementalFunctionGenerationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ChangingAParameterTypeRegeneratesTheHandler()
     {
         AssertRegenerated(
@@ -177,7 +177,7 @@ public class IncrementalFunctionGenerationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddingAParameterRegeneratesTheHandler()
     {
         AssertRegenerated(
@@ -192,7 +192,7 @@ public class IncrementalFunctionGenerationTests
     /// Sync to async. The return type changes and so does every constructor the handler is built
     /// with, so a cached result here would be a handler that never awaits.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MakingAHandlerAsyncRegeneratesTheHandler()
     {
         AssertRegenerated(
@@ -209,7 +209,7 @@ public class IncrementalFunctionGenerationTests
     /// A value-returning handler that starts returning nothing. The invoke method stops assigning a
     /// response value, so the emitted text changes as well as the model.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingAHandlerToReturnNothingRegeneratesTheHandler()
     {
         AssertRegenerated(
@@ -225,7 +225,7 @@ public class IncrementalFunctionGenerationTests
     /// keeps a large project's rebuild proportional to the edit. The registration must still be
     /// rebuilt — it is a whole-application view.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AddingAHandlerLeavesTheExistingHandlersOutputUnchanged()
     {
         var result = Rerun(
@@ -251,7 +251,7 @@ public class IncrementalFunctionGenerationTests
     }
 
     /// <summary>Removing a handler removes its file rather than leaving it behind.</summary>
-    [Fact]
+    [VerifyTest]
     public void RemovingAHandlerRemovesItsOutput()
     {
         var result = Rerun(
@@ -272,7 +272,7 @@ public class IncrementalFunctionGenerationTests
     /// Renaming the application class moves the registration to a new file, and the old one is not
     /// left behind.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RenamingTheApplicationMovesTheRegistrationFile()
     {
         var result = Rerun(

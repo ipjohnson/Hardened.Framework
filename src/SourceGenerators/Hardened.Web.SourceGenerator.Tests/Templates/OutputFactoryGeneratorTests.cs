@@ -106,7 +106,7 @@ public class OutputFactoryGeneratorTests
     /// The factory is static and closes over nothing, which is the whole reason the model is
     /// attached after construction rather than passed in.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFactoryIsEmittedForTheDeclaredView()
     {
         var source = Generate(MatchingHandler).AssertNoErrors().SourceContaining("GetFortunes");
@@ -120,7 +120,7 @@ public class OutputFactoryGeneratorTests
     /// the handler, because it lands in generated code rather than on the attribute and has to be
     /// traceable back to the declaration that caused it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACheckIsEmittedAgainstTheHandlersReturnType()
     {
         var source = Generate(MatchingHandler).AssertNoErrors().SourceContaining("GetFortunes");
@@ -134,7 +134,7 @@ public class OutputFactoryGeneratorTests
     /// one mechanism that works across a generator boundary: another generator's output cannot be
     /// inspected, but code can be emitted that the compiler binds against it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AViewOverTheWrongModelIsABuildError()
     {
         var errors = Generate(
@@ -159,7 +159,7 @@ public class OutputFactoryGeneratorTests
     /// value the handler assigns is the awaited one - so the check is against <c>T</c>. Against the
     /// task it would demand a view over a task and reject every async handler.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAsyncHandlerIsCheckedAgainstItsAwaitedType()
     {
         var source = Generate(
@@ -183,7 +183,7 @@ public class OutputFactoryGeneratorTests
     /// A type that is not an output is rejected on the attribute, by its own constraint - so the
     /// error names the template rather than landing in generated code.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATypeThatIsNotAnOutputIsRejectedOnTheAttribute()
     {
         var errors = Generate(
@@ -203,7 +203,7 @@ public class OutputFactoryGeneratorTests
     /// serialize rather than render, and paying an extra static field each would be the wrong
     /// default.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithNoOutputGetsNoFields()
     {
         var source = Generate(

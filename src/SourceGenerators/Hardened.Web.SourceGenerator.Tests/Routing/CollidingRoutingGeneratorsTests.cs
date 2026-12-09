@@ -87,7 +87,7 @@ public class CollidingRoutingGeneratorsTests
     private static Diagnostic? Reported(GeneratorResult result) =>
         result.GeneratorDiagnostics.SingleOrDefault(reported => reported.Id == DiagnosticId);
 
-    [Fact]
+    [VerifyTest]
     public void TwoRoutingGeneratorsAreAnError()
     {
         var diagnostic = Reported(
@@ -106,7 +106,7 @@ public class CollidingRoutingGeneratorsTests
     /// The fix is on a reference rather than in the code, so the message has to name the
     /// generators and the attribute that stops one travelling.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMessageNamesBothGeneratorsAndTheFix()
     {
         var message = Reported(
@@ -129,14 +129,14 @@ public class CollidingRoutingGeneratorsTests
     }
 
     /// <summary>One routing generator is the ordinary case, and says nothing.</summary>
-    [Fact]
+    [VerifyTest]
     public void OneRoutingGeneratorIsNotReported() =>
         Assert.Null(
             Reported(Generate(new LibrarySourceGenerator(), new WebLibrarySourceGenerator()))
         );
 
     /// <summary>And so is none, which is HRDR006's business rather than this one's.</summary>
-    [Fact]
+    [VerifyTest]
     public void NoRoutingGeneratorIsNotReported() =>
         Assert.Null(Reported(Generate(new LibrarySourceGenerator())));
 
@@ -150,7 +150,7 @@ public class CollidingRoutingGeneratorsTests
     /// depends on what the other declaration says: two plain declarations are CS0101, and one
     /// plain beside one partial is CS0260. Naming either lets the other through.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheMarkerItselfDoesNotCollide()
     {
         var result = Generate(
@@ -177,20 +177,20 @@ public class CollidingRoutingGeneratorsTests
     /// distinct-count of one reported nothing. That is how this diagnostic sat silent through the
     /// 0.20 trial's two-generator build.
     /// </summary>
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "/Users/someone/app/obj/Debug/net8.0/generated/Hardened.Idl.SourceGenerator/Hardened.Idl.SourceGenerator.SpecSourceGenerator/Hardened.Web.Marker.g.cs",
         "Hardened.Idl.SourceGenerator"
     )]
-    [InlineData(
+    [Row(
         "C:\\app\\obj\\Debug\\net8.0\\generated\\Hardened.Web.SourceGenerator\\Hardened.Web.SourceGenerator.WebLibrarySourceGenerator\\Hardened.Web.Marker.g.cs",
         "Hardened.Web.SourceGenerator"
     )]
-    [InlineData(
+    [Row(
         "Hardened.Web.SourceGenerator/Hardened.Web.SourceGenerator.WebLibrarySourceGenerator/Hardened.Web.Marker.g.cs",
         "Hardened.Web.SourceGenerator"
     )]
-    [InlineData("Hardened.Web.Marker.g.cs", "an unnamed generator")]
+    [Row("Hardened.Web.Marker.g.cs", "an unnamed generator")]
     public void TheGeneratorIsNamedFromTheEndOfThePath(string path, string expected) =>
         Assert.Equal(expected, CollidingRoutingGenerators.GeneratorName(path));
 }

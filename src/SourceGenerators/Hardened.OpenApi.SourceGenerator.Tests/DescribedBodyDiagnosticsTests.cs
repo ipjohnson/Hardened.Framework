@@ -39,7 +39,7 @@ public class DescribedBodyDiagnosticsTests
     private static IEnumerable<Diagnostic> Reported(GeneratorResult result) =>
         result.GeneratorDiagnostics.Where(diagnostic => diagnostic.Id == "HRDR010");
 
-    [Fact]
+    [VerifyTest]
     public void ADescribedGetWithABodyIsHRDR010()
     {
         var diagnostic = Assert.Single(Reported(OpenApiGenerator.Run(Spec("get"))));
@@ -49,7 +49,7 @@ public class DescribedBodyDiagnosticsTests
         Assert.Contains("HRDR010", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADescribedPostWithABodyReportsNothing()
     {
         Assert.Empty(Reported(OpenApiGenerator.Run(Spec("post")).AssertNoErrors()));

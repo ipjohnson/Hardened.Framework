@@ -75,7 +75,7 @@ public class EnableModuleTests
             Anchors
         );
 
-    [Fact]
+    [VerifyTest]
     public void AMarkerThatIsAModuleIsRegistered()
     {
         var routing = Generate("[Enable<EngineModule>]")
@@ -92,7 +92,7 @@ public class EnableModuleTests
     /// A marker that is not a module registers nothing. Most are not - a marker exists to name a
     /// feature, and carrying services is the exception.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMarkerThatIsNotAModuleRegistersNothing()
     {
         var routing = Generate("[Enable<PlainMarker>]")
@@ -103,7 +103,7 @@ public class EnableModuleTests
     }
 
     /// <summary>And a module with no feature attributes still registers, since that is the point.</summary>
-    [Fact]
+    [VerifyTest]
     public void ItDoesNotDependOnTheMarkerDeclaringAnyOtherFacet()
     {
         var result = Generate("[Enable<EngineModule>]").AssertNoErrors();

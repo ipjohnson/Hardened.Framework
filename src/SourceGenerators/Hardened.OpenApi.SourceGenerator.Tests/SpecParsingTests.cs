@@ -28,7 +28,7 @@ public class SpecParsingTests
     /// A <c>$ref</c> to an object schema is kept, because that object gets a generated C# type the
     /// property can be typed as.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARefToAnObjectSchemaIsKept()
     {
         var model = Parse(
@@ -61,7 +61,7 @@ public class SpecParsingTests
     /// A <c>$ref</c> to a primitive alias is inlined instead. Keeping it would make the property type
     /// a C# class that never gets generated, so the underlying type is used.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARefToAPrimitiveAliasIsInlinedToItsUnderlyingType()
     {
         var model = Parse(
@@ -91,7 +91,7 @@ public class SpecParsingTests
     /// A <c>$ref</c> to a named map becomes that map, the way a map written inline on the property
     /// is read. No type is generated for a map, so the reference has nothing to name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARefToANamedMapBecomesThatMap()
     {
         var model = Parse(
@@ -122,7 +122,7 @@ public class SpecParsingTests
     }
 
     /// <summary>And a named map of objects keeps the reference to its value type.</summary>
-    [Fact]
+    [VerifyTest]
     public void ARefToANamedMapOfObjectsKeepsItsValueType()
     {
         var model = Parse(
@@ -158,7 +158,7 @@ public class SpecParsingTests
     }
 
     /// <summary>A <c>$ref</c> to an enum is kept — an enum does get a generated C# type.</summary>
-    [Fact]
+    [VerifyTest]
     public void ARefToAnEnumIsKept()
     {
         var model = Parse(
@@ -186,7 +186,7 @@ public class SpecParsingTests
         Assert.Equal("#/components/schemas/Status", status.Ref);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnArrayOfRefsCarriesTheItemReference()
     {
         var model = Parse(
@@ -218,7 +218,7 @@ public class SpecParsingTests
         Assert.Equal("#/components/schemas/Part", parts.ArrayItemsRef);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ATopLevelArraySchemaCarriesItsItemReference()
     {
         var model = Parse(
@@ -249,7 +249,7 @@ public class SpecParsingTests
     /// An array of primitives has no reference to carry, so the item type is recorded instead and the
     /// mapper turns it into <c>List&lt;string&gt;</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnArrayOfPrimitivesCarriesItsItemType()
     {
         var model = Parse(
@@ -283,7 +283,7 @@ public class SpecParsingTests
     /// <c>allOf</c> flattens: the derived schema ends up with its base's properties and its base's
     /// required list as well as its own.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AllOfMergesTheBaseSchemasPropertiesAndRequiredList()
     {
         var model = Parse(Specs.AllOfComposition);
@@ -300,7 +300,7 @@ public class SpecParsingTests
     /// Three levels of <c>allOf</c>. Each contributes its own properties, so a merge that stops after
     /// the first entry loses the middle layer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AllOfMergesEveryBranchNotOnlyTheFirst()
     {
         var model = Parse(
@@ -358,7 +358,7 @@ public class SpecParsingTests
     /// and it is about whether the schema declares members, not about the discriminator.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnUndiscriminatedOneOfComponentBecomesAChoiceType()
     {
         var model = Parse(
@@ -413,7 +413,7 @@ public class SpecParsingTests
     /// An inline enum on a property keeps its values but gets no generated enum type — the property
     /// stays a string, because the enum has no name to declare a type under.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnInlineEnumStaysAStringWithItsValuesRecorded()
     {
         var model = Parse(
@@ -444,7 +444,7 @@ public class SpecParsingTests
     /// A named enum schema becomes an enum type of its own, and the values keep the order the
     /// document gave them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANamedEnumSchemaBecomesAnEnumKind()
     {
         var model = Parse(
@@ -470,7 +470,7 @@ public class SpecParsingTests
     /// An object nested inline inside a property is lifted into a schema of its own, named for
     /// where it sits. It used to map to <c>JsonElement</c> for want of a name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnInlineNestedObjectIsLiftedIntoASchema()
     {
         var model = Parse(
@@ -502,7 +502,7 @@ public class SpecParsingTests
     /// <c>additionalProperties</c> with no declared properties makes the schema a dictionary rather
     /// than an object with none.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AdditionalPropertiesAloneMakesTheSchemaADictionary()
     {
         var model = Parse(
@@ -533,7 +533,7 @@ public class SpecParsingTests
     /// A dictionary-valued property is recognised on the property rather than only on a schema of its
     /// own, and maps to <c>Dictionary&lt;string, T&gt;</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADictionaryValuedPropertyMapsToADictionary()
     {
         var model = Parse(
@@ -566,7 +566,7 @@ public class SpecParsingTests
     /// same schema as an array was exact: money silently stopped being exact and the published
     /// document still said <c>format: decimal</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADecimalValuedMapKeepsItsFormat()
     {
         var model = Parse(
@@ -597,7 +597,7 @@ public class SpecParsingTests
     /// The same omission on a parameter: an array parameter's item format was never read, so a
     /// list of decimals bound as a list of doubles.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnArrayParameterKeepsItsItemFormat()
     {
         var model = Parse(
@@ -635,7 +635,7 @@ public class SpecParsingTests
     /// The <c>required</c> list is what decides optionality. A property named there is required; one
     /// left out of it is optional, and the record emitter gives it a nullable type and a default.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OmissionFromTheRequiredListIsWhatMakesAPropertyOptional()
     {
         var model = Parse(
@@ -665,7 +665,7 @@ public class SpecParsingTests
     /// A schema with no <c>required</c> list at all: every property is optional, and the list is
     /// empty rather than null so the emitters do not have to guard it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASchemaWithNoRequiredListHasNoRequiredProperties()
     {
         var model = Parse(
@@ -696,11 +696,11 @@ public class SpecParsingTests
     /// how to bind a parameter from this string, so a casing change silently turns a path token into
     /// a query string read.
     /// </summary>
-    [Theory]
-    [InlineData("path", "path")]
-    [InlineData("query", "query")]
-    [InlineData("header", "header")]
-    [InlineData("cookie", "cookie")]
+    [VerifyTest]
+    [Row("path", "path")]
+    [Row("query", "query")]
+    [Row("header", "header")]
+    [Row("cookie", "cookie")]
     public void EveryParameterLocationIsRecordedLowercased(string location, string expected)
     {
         var model = Parse(
@@ -737,7 +737,7 @@ public class SpecParsingTests
     /// A parameter with no <c>required</c> flag defaults to optional, which is what makes the
     /// generated parameter nullable.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterWithoutARequiredFlagIsOptional()
     {
         var model = Parse(
@@ -770,7 +770,7 @@ public class SpecParsingTests
     /// An array-typed query parameter keeps its item type, so the generated parameter is a
     /// <c>List&lt;T&gt;</c> rather than a single value.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnArrayParameterKeepsItsItemType()
     {
         var model = Parse(
@@ -807,7 +807,7 @@ public class SpecParsingTests
     /// <c>x-codegen-exclude</c> drops a parameter before it reaches the model, so it never appears in
     /// a generated signature.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterMarkedCodegenExcludeIsDropped()
     {
         var model = Parse(Specs.CodegenExcludedParameter);
@@ -826,7 +826,7 @@ public class SpecParsingTests
     /// <c>operation.Parameters</c>, so the generated handlers had no <c>petId</c> to receive while
     /// the route still matched on its wildcard node.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void APathItemParameterReachesEveryOperationOnThatPath()
     {
         var model = Parse(Specs.PathItemLevelParameters);
@@ -851,7 +851,7 @@ public class SpecParsingTests
     /// A path-item parameter comes before the operation's own, and an operation's own is still
     /// its own. Order here is the generated method's signature order.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APathItemParameterPrecedesTheOperationsOwn()
     {
         var model = Parse(Specs.PathItemLevelParameters);
@@ -868,7 +868,7 @@ public class SpecParsingTests
     /// An operation redeclaring a path-item parameter replaces it, and does so in place rather
     /// than appending — so overriding a parameter does not reorder the signature.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationOverridesAPathItemParameterInPlace()
     {
         var model = Parse(Specs.PathItemLevelParameters);
@@ -894,7 +894,7 @@ public class SpecParsingTests
     /// question downstream of here, and it happens just the same when one operation declares both
     /// itself. Merging the two into one parameter would be the wrong answer to it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AParameterIsIdentifiedByNameAndLocationTogether()
     {
         var model = Parse(Specs.ParametersSharingANameAcrossLocations);
@@ -914,7 +914,7 @@ public class SpecParsingTests
     /// A <c>oneOf</c> carrying a <c>discriminator</c> is the base of a hierarchy, so it becomes an
     /// object rather than falling through to the untyped primitive case.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADiscriminatedOneOfBecomesAPolymorphicBase()
     {
         var model = Parse(Specs.DiscriminatedHierarchy);
@@ -927,7 +927,7 @@ public class SpecParsingTests
     }
 
     /// <summary>The mapping is read in document order, value to reference.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheDiscriminatorMappingIsRead()
     {
         var model = Parse(Specs.DiscriminatedHierarchy);
@@ -948,7 +948,7 @@ public class SpecParsingTests
     /// A schema composing a discriminated base with <c>allOf</c> records which base it derives
     /// from, and still carries the merged property set its record declares.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAllOfBranchPointingAtADiscriminatedBaseSetsTheBaseRef()
     {
         var model = Parse(Specs.DiscriminatedHierarchy);
@@ -967,7 +967,7 @@ public class SpecParsingTests
     /// An ordinary <c>allOf</c> composition, with no discriminator anywhere, is still flattened
     /// rather than turned into inheritance.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAllOfWithoutADiscriminatedBaseIsStillFlattened()
     {
         var model = Parse(Specs.AllOfComposition);
@@ -980,7 +980,7 @@ public class SpecParsingTests
     }
 
     /// <summary>Every constraint the validation emitter reads survives parsing.</summary>
-    [Fact]
+    [VerifyTest]
     public void EveryValidationConstraintOnAParameterIsParsed()
     {
         var model = Parse(Specs.EveryValidationConstraint);
@@ -1008,7 +1008,7 @@ public class SpecParsingTests
     /// Exclusive bounds are a separate flag rather than an adjusted number, because the emitted
     /// <c>RangeRule</c> takes them that way.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ExclusiveBoundsOnABodyPropertyAreParsedAsFlags()
     {
         var model = Parse(Specs.EveryValidationConstraint);
@@ -1029,7 +1029,7 @@ public class SpecParsingTests
     /// The body's <c>required</c> list reaches the operation, which is what turns into a
     /// <c>RequiredRule</c> on the property rather than only a non-nullable record parameter.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequestBodysRequiredPropertiesReachTheOperation()
     {
         var model = Parse(Specs.EveryValidationConstraint);
@@ -1047,7 +1047,7 @@ public class SpecParsingTests
     /// An operation with nothing to validate produces no filter provider at all, so a route with no
     /// constraints does not pay for a filter that would pass everything.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationWithNoConstraintsHasNoValidationToDo()
     {
         var model = Parse(
@@ -1079,7 +1079,7 @@ public class SpecParsingTests
     /// Operations are grouped by their first tag, which is what decides the service interface each
     /// one lands on.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OperationsAreGroupedByTheirFirstTag()
     {
         var model = Parse(
@@ -1103,7 +1103,7 @@ public class SpecParsingTests
     /// The success status comes from the lowest 2xx response the document declares, not from a
     /// hardcoded 200.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSuccessStatusComesFromTheLowest2xxResponse()
     {
         var model = Parse(
@@ -1129,7 +1129,7 @@ public class SpecParsingTests
     /// An operation whose only responses are errors keeps the default success status rather than
     /// picking up a 4xx.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationWithNoSuccessResponseKeepsTheDefaultStatus()
     {
         var model = Parse(
@@ -1161,7 +1161,7 @@ public class SpecParsingTests
     /// type never reaching <c>RawResponseContentType</c> and the pipeline JSON-encoding the string
     /// it returned.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ANonJsonResponseRecordsItsSchemaAndMediaType()
     {
         var model = Parse(
@@ -1200,7 +1200,7 @@ public class SpecParsingTests
     /// with the specification's value acting as a default the implementation overrode.
     /// <c>[Template&lt;T&gt;]</c> on the implementation is where that is said now.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnUnknownVendorExtensionIsIgnored()
     {
         var model = Parse(
@@ -1233,7 +1233,7 @@ public class SpecParsingTests
     /// serializes by default - taking the document's first entry instead would change what
     /// already-generated code returns for every operation that lists a non-JSON type first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationOfferingJsonAndSomethingElseRecordsJson()
     {
         var model = Parse(
@@ -1265,7 +1265,7 @@ public class SpecParsingTests
     /// <summary>
     /// The request body's media type is recorded on the same basis as the response's.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANonJsonRequestBodyRecordsItsMediaType()
     {
         var model = Parse(
@@ -1296,7 +1296,7 @@ public class SpecParsingTests
     /// An operation that declares no response content records no media type, which is what keeps
     /// it on the JSON path rather than sending it through the raw writer with a null content type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationWithNoResponseContentRecordsNoMediaType()
     {
         var model = Parse(
@@ -1317,7 +1317,7 @@ public class SpecParsingTests
     }
 
     /// <summary>An array response records the item reference rather than the array's own.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnArrayResponseRecordsItsItemReference()
     {
         var model = Parse(Specs.EverySchemaShape);
@@ -1332,7 +1332,7 @@ public class SpecParsingTests
     /// The same path under two verbs is two operations, not one — this is what lets a route table
     /// send <c>GET /pets</c> and <c>POST /pets</c> to different handlers.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OnePathUnderTwoVerbsIsTwoOperations()
     {
         var model = Parse(Specs.EveryVerb);
@@ -1348,7 +1348,7 @@ public class SpecParsingTests
 
     // ── document-level extensions ─────────────────────────────────────────────────────────────
 
-    [Fact]
+    [VerifyTest]
     public void FilterTypesAreParsedWithTheirDefaults()
     {
         var model = Parse(Specs.FilterTypes);
@@ -1370,7 +1370,7 @@ public class SpecParsingTests
     /// referenced library. The entry is still parsed, because <c>x-filters</c> needs it to resolve
     /// the type name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFilterTypeCanDeclareThatItIsDefinedElsewhere()
     {
         var model = Parse(Specs.FilterTypes);
@@ -1382,7 +1382,7 @@ public class SpecParsingTests
     /// A filter type with no namespace is dropped: without one there is nowhere to emit the
     /// attribute, and nothing to qualify the <c>x-filters</c> reference with.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFilterTypeWithNoNamespaceIsDropped()
     {
         var model = Parse(
@@ -1401,7 +1401,7 @@ public class SpecParsingTests
         Assert.Empty(model.FilterTypes);
     }
 
-    [Fact]
+    [VerifyTest]
     public void FilterInstancesCarryTheirOverriddenPropertyValues()
     {
         var model = Parse(Specs.FilterTypes);
@@ -1425,7 +1425,7 @@ public class SpecParsingTests
     /// no operations at all, and <c>DELETE /v2/droplets</c> and <c>DELETE /v2/droplets/{id}</c>
     /// both produced <c>deleteV2Droplets</c> - one interface method declared twice.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AMissingOperationIdIsDerivedFromTheVerbAndPath()
     {
         var model = Parse(

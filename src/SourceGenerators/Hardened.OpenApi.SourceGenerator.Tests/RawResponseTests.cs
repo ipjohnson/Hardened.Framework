@@ -52,7 +52,7 @@ public class RawResponseTests
     /// The default stays string, because that is what <c>type: string</c> means and what someone
     /// reading the document expects the handler to return.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATextResponseIsAStringUnlessAskedOtherwise()
     {
         var generated = OpenApiGenerator
@@ -68,7 +68,7 @@ public class RawResponseTests
     /// x-hardened-raw-bytes opts into byte[], which RawOutputHelper writes straight to the body
     /// where a string is UTF-8 encoded into a fresh array per request.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RawBytesOptsTheSignatureIntoByteArray()
     {
         var generated = OpenApiGenerator
@@ -79,7 +79,7 @@ public class RawResponseTests
         Assert.Contains("Task<byte[]> GetGreeting()", generated);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AByteArrayResponseCompilesForItsConsumer()
     {
         OpenApiGenerator

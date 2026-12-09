@@ -46,7 +46,7 @@ public class HandlerBindingDiagnosticsTests
         IReadOnlyList<HandlerInfo> handlers
     ) => HandlerBindingDiagnostics.Collect(models, handlers);
 
-    [Fact]
+    [VerifyTest]
     public void ADescribedServiceWithNoHandlerIsReported()
     {
         var diagnostics = Report([Operation("IPetService", "/pets")], []);
@@ -58,7 +58,7 @@ public class HandlerBindingDiagnosticsTests
     }
 
     /// <summary>The count is in the message, because one missing handler can kill many routes.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheReportNamesHowManyRoutesTheMissingHandlerCosts()
     {
         var diagnostics = Report(
@@ -69,7 +69,7 @@ public class HandlerBindingDiagnosticsTests
         Assert.Contains("2 route", Assert.Single(diagnostics).GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnImplementedServiceIsNotReported()
     {
         var diagnostics = Report(
@@ -83,7 +83,7 @@ public class HandlerBindingDiagnosticsTests
     /// <summary>
     /// The case the base-list fix is for: the interface is present but not first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AServiceImplementedAfterABaseClassIsNotReported()
     {
         var diagnostics = Report(
@@ -94,7 +94,7 @@ public class HandlerBindingDiagnosticsTests
         Assert.Empty(diagnostics);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerNamingNoDescribedServiceIsReported()
     {
         var diagnostics = Report(
@@ -106,7 +106,7 @@ public class HandlerBindingDiagnosticsTests
     }
 
     /// <summary>The message lists what it did find, so the mismatch is readable without a rebuild.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheStrayHandlerReportListsItsBaseTypes()
     {
         var diagnostics = Report(
@@ -127,7 +127,7 @@ public class HandlerBindingDiagnosticsTests
     /// A project with no description at all says nothing. Hand-written <c>[Handler]</c> classes
     /// belong to the other generator, and reporting them here would fire on every web application.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NothingIsReportedWhenTheProjectDescribesNoServices()
     {
         var diagnostics = Report([], [Handler("SomeImpl", "ISomething")]);
@@ -139,7 +139,7 @@ public class HandlerBindingDiagnosticsTests
     /// Both are warnings. A package shipping the generated interfaces for a client to implement is a
     /// supported target, so an error would make it unbuildable; the escape hatch is NoWarn.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BothAreWarningsRatherThanErrors()
     {
         var diagnostics = Report(
@@ -181,7 +181,7 @@ public class HandlerBindingDiagnosticsTests
     /// It compiled, read as a commitment to a content type in review, and did nothing at all - the
     /// described path takes the media type from the contract.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ADeclarationTheDescribedPathDoesNotReadIsReported()
     {
         var diagnostics = Report(
@@ -204,7 +204,7 @@ public class HandlerBindingDiagnosticsTests
     /// A warning, so a project can silence it. The described path ignoring the attribute is not a
     /// reason to refuse to build an otherwise correct application.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheInertDeclarationIsAWarning() =>
         Assert.Equal(
             Microsoft.CodeAnalysis.DiagnosticSeverity.Warning,
@@ -228,7 +228,7 @@ public class HandlerBindingDiagnosticsTests
     /// <c>AttributeModelHelper</c> puts the type arguments in the type definition rather than in
     /// <c>Name</c>.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AThrowsDeclarationIsReported()
     {
         var message = Assert
@@ -253,9 +253,9 @@ public class HandlerBindingDiagnosticsTests
     /// of these and report nothing - a diagnostic that looks configured and is not, which is the
     /// defect this rule exists to catch, one level up.
     /// </remarks>
-    [Theory]
-    [InlineData("TagAttribute", "[Tag]", "grouped by the tag")]
-    [InlineData("ServerAttribute", "[Server]", "servers block")]
+    [VerifyTest]
+    [Row("TagAttribute", "[Tag]", "grouped by the tag")]
+    [Row("ServerAttribute", "[Server]", "servers block")]
     public void AClassLevelDeclarationIsReported(string attribute, string named, string instead)
     {
         var message = Assert
@@ -274,7 +274,7 @@ public class HandlerBindingDiagnosticsTests
     }
 
     /// <summary>A class declaration the described path does read is left alone, as a method's is.</summary>
-    [Fact]
+    [VerifyTest]
     public void AClassLevelDeclarationTheDescribedPathReadsIsNotReported() =>
         Assert.Empty(
             Report(
@@ -287,7 +287,7 @@ public class HandlerBindingDiagnosticsTests
     /// A declaration the described path does read is left alone. Without this the rule could pass
     /// its other tests by firing on every attribute.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclarationTheDescribedPathReadsIsNotReported() =>
         Assert.Empty(
             Report(

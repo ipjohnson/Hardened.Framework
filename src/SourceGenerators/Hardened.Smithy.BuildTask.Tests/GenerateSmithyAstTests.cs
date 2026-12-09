@@ -144,7 +144,7 @@ public class GenerateSmithyAstTests : IDisposable
     /// Named rather than thrown, and the message says both ways out - install the CLI, or commit an
     /// AST and skip it entirely.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Execute_ReportsAMissingCli()
     {
         var (result, engine, _) = Run(Path.Combine(_root, "no-such-smithy"));
@@ -160,7 +160,7 @@ public class GenerateSmithyAstTests : IDisposable
     /// Where the pin is enforced, a different CLI stops the build: it can produce a different AST
     /// from identical sources, and that is not something to discover downstream of a publish.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Execute_RefusesACliThatIsNotThePinnedVersion()
     {
         var (result, engine, output) = Run(FakeCli("1.56.0"), expectedVersion: "1.73.0");
@@ -186,7 +186,7 @@ public class GenerateSmithyAstTests : IDisposable
     /// CI publishes is still produced by exactly one version, so nothing about reproducibility
     /// changes.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void Execute_WarnsButBuildsWhenTheVersionIsNotPinned()
     {
         var (result, engine, output) = Run(
@@ -205,7 +205,7 @@ public class GenerateSmithyAstTests : IDisposable
         Assert.Contains("1.73.0", warning);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Execute_AcceptsTheCliWhenTheVersionMatches()
     {
         var (result, engine, output) = Run(
@@ -217,7 +217,7 @@ public class GenerateSmithyAstTests : IDisposable
         Assert.Contains("\"smithy\"", File.ReadAllText(output));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Execute_AcceptsAnyVersionWhenNothingIsPinned()
     {
         var (result, engine, _) = Run(FakeCli("0.1.2", output: "{\"shapes\":{}}"));
@@ -229,7 +229,7 @@ public class GenerateSmithyAstTests : IDisposable
     /// Stderr that is not the validation report - a crash, a launcher complaint - is passed
     /// through whole rather than lost, against the first model because there is nothing better.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Execute_ReportsWhatTheCliSaidWhenItFails()
     {
         var (result, engine, output) = Run(
@@ -280,7 +280,7 @@ public class GenerateSmithyAstTests : IDisposable
     /// first model at 0,0 threw that away - a five-file model with one bad line pointed the
     /// author at the wrong file.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Execute_ReportsOneErrorPerFindingWhereTheCliPlacedIt()
     {
         var (result, engine, _) = Run(FakeCli("1.73.0", exitCode: 1, report: Report));
@@ -305,7 +305,7 @@ public class GenerateSmithyAstTests : IDisposable
     }
 
     /// <summary>The same attribution for what the CLI got away with on a run it exited cleanly from.</summary>
-    [Fact]
+    [VerifyTest]
     public void Execute_AttributesWarningsTheCliPrintedOnASuccessfulRun()
     {
         var (result, engine, _) = Run(
@@ -332,7 +332,7 @@ public class GenerateSmithyAstTests : IDisposable
     /// <summary>
     /// What the CLI said about the model is kept, where it was said, for a build that skips the task.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Execute_KeepsWhatTheCliSaidAboutTheModelForAReplay()
     {
         var warnings = Path.Combine(_root, "out", "ast.warnings.txt");
@@ -362,7 +362,7 @@ public class GenerateSmithyAstTests : IDisposable
     /// The version warning is about the CLI on this machine, so it is not kept: a replay after an
     /// upgrade would report a mismatch that no longer holds.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Execute_DoesNotKeepTheVersionWarning()
     {
         var warnings = Path.Combine(_root, "out", "ast.warnings.txt");
@@ -383,7 +383,7 @@ public class GenerateSmithyAstTests : IDisposable
     /// behind, which the next up-to-date check would accept as a model and the reader would then
     /// report as broken JSON at position zero.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Execute_LeavesNoOutputBehindWhenTheCliFails()
     {
         var (result, _, output) = Run(FakeCli("1.73.0", exitCode: 2));
@@ -398,7 +398,7 @@ public class GenerateSmithyAstTests : IDisposable
     /// rather than HSMT012, because that one means the CLI refused the model and this one's fix is
     /// not in any .smithy file.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Execute_TreatsASilentSuccessAsAFailure()
     {
         var (result, engine, output) = Run(FakeCli("1.73.0"));
@@ -415,7 +415,7 @@ public class GenerateSmithyAstTests : IDisposable
     /// Rewriting an identical AST would bump its timestamp, and the extract task and the compiler
     /// both key off that - so editing a comment in a model would rebuild the whole compilation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Execute_LeavesAnUnchangedAstUntouched()
     {
         var cli = FakeCli("1.73.0", output: "{\"smithy\":\"2.0\",\"shapes\":{}}");

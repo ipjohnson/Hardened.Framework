@@ -17,7 +17,7 @@ namespace Hardened.OpenApi.BuildTask.Tests;
 /// </remarks>
 public class SpecModelSerializerTests
 {
-    [Fact]
+    [VerifyTest]
     public void RoundTrip_PreservesEveryFieldOnAFullyPopulatedModel()
     {
         var model = FullyPopulated();
@@ -25,7 +25,7 @@ public class SpecModelSerializerTests
         DeepEquality.AssertEqual(model, SpecModelSerializer.Read(SpecModelSerializer.Write(model)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void RoundTrip_PreservesAnEmptyModel()
     {
         var model = new ServiceSpecModel { FileName = "empty" };
@@ -37,7 +37,7 @@ public class SpecModelSerializerTests
     /// The distinction the format is shaped around. A null <c>Type</c> and an empty one generate
     /// different C#, and a format that collapses them fails silently.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RoundTrip_KeepsNullDistinctFromEmptyString()
     {
         var model = new ServiceSpecModel
@@ -87,7 +87,7 @@ public class SpecModelSerializerTests
     /// A null list and an empty one are different too: "declares no enum values" is not the same as
     /// "declares an empty set", and the emitters branch on it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RoundTrip_KeepsANullListDistinctFromAnEmptyOne()
     {
         var model = new ServiceSpecModel
@@ -127,16 +127,16 @@ public class SpecModelSerializerTests
     /// Values arrive from yaml, so they carry whatever the author wrote. Tabs and newlines would
     /// otherwise split a record or a field and produce a model that reads back as a different shape.
     /// </summary>
-    [Theory]
-    [InlineData("with\ttab")]
-    [InlineData("with\nnewline")]
-    [InlineData("with\r\ncrlf")]
-    [InlineData("with\\backslash")]
-    [InlineData("with\\ttext that looks escaped")]
-    [InlineData("with=equals")]
-    [InlineData("withlist separator")]
-    [InlineData("^[A-Z]{3}\\d+$")]
-    [InlineData("")]
+    [VerifyTest]
+    [Row("with\ttab")]
+    [Row("with\nnewline")]
+    [Row("with\r\ncrlf")]
+    [Row("with\\backslash")]
+    [Row("with\\ttext that looks escaped")]
+    [Row("with=equals")]
+    [Row("withlist separator")]
+    [Row("^[A-Z]{3}\\d+$")]
+    [Row("")]
     public void RoundTrip_SurvivesAwkwardCharacters(string value)
     {
         var model = new ServiceSpecModel
@@ -173,7 +173,7 @@ public class SpecModelSerializerTests
     /// Generate defaults to true, so a false that is dropped reads back as true and starts emitting
     /// a type the spec asked us not to.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RoundTrip_PreservesGenerateFalseOnAFilterType()
     {
         var model = new ServiceSpecModel
@@ -206,7 +206,7 @@ public class SpecModelSerializerTests
     /// Written output has to be byte-identical for identical input, or the task rewrites the model
     /// on every build, the timestamp moves, and the generator re-runs against an unchanged spec.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Write_IsStableAcrossCalls()
     {
         var model = FullyPopulated();
@@ -218,7 +218,7 @@ public class SpecModelSerializerTests
     /// Filter property values live in a Dictionary, whose enumeration order is not guaranteed across
     /// runs. Unordered output would make every build look dirty to the Inputs/Outputs check.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Write_OrdersFilterPropertyValues()
     {
         var operation = new OperationModel { OperationId = "op" };
@@ -249,12 +249,12 @@ public class SpecModelSerializerTests
         );
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("no header at all")]
-    [InlineData("#hardened-openapi-model 99\nspec\tFileName=x\n")]
-    [InlineData("#hardened-openapi-model 1\nnosuchrecord\tKey=v\n")]
-    [InlineData("#hardened-openapi-model 1\nspec\tmissing-the-equals\n")]
+    [VerifyTest]
+    [Row("")]
+    [Row("no header at all")]
+    [Row("#hardened-openapi-model 99\nspec\tFileName=x\n")]
+    [Row("#hardened-openapi-model 1\nnosuchrecord\tKey=v\n")]
+    [Row("#hardened-openapi-model 1\nspec\tmissing-the-equals\n")]
     public void Read_RejectsAnythingItDoesNotUnderstand(string text)
     {
         Assert.Throws<FormatException>(() => SpecModelSerializer.Read(text));
@@ -265,8 +265,8 @@ public class SpecModelSerializerTests
     /// that quietly walks past a difference - because a type was treated as a leaf, or a collection
     /// was never enumerated - would make every assertion above vacuous.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(SingleFieldMutations))]
+    [VerifyTest]
+    [RowSource(nameof(SingleFieldMutations), DeterministicReplay = true)]
     public void DeepEquality_DetectsADifferenceAtEveryDepth(string because, int mutation)
     {
         var expected = FullyPopulated();
@@ -281,18 +281,9 @@ public class SpecModelSerializerTests
     }
 
     // Indexed rather than passed as delegates: the models are internal to the task assembly and
-    // visible here only through InternalsVisibleTo, so a public [MemberData] cannot name them.
-    public static TheoryData<string, int> SingleFieldMutations()
-    {
-        var data = new TheoryData<string, int>();
-
-        for (var i = 0; i < MutationNames.Length; i++)
-        {
-            data.Add(MutationNames[i], i);
-        }
-
-        return data;
-    }
+    // visible here only through InternalsVisibleTo, so a public [RowSource] member cannot name them.
+    public static IEnumerable<(string, int)> SingleFieldMutations() =>
+        MutationNames.Select((name, index) => (name, index));
 
     private static readonly string[] MutationNames =
     [

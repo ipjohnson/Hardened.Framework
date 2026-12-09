@@ -34,7 +34,7 @@ public class StaticHandlerTests
             {{controllers}}
             """;
 
-    [Fact]
+    [VerifyTest]
     public void AStaticHandlerIsCalledOnItsDeclaringType()
     {
         var result = RequestGeneratorHarness
@@ -63,7 +63,7 @@ public class StaticHandlerTests
     /// The case that cannot be reached any other way: a static class can be a controller, and it
     /// can be a type argument to nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStaticClassCanBeAController()
     {
         var result = RequestGeneratorHarness
@@ -85,7 +85,7 @@ public class StaticHandlerTests
         Assert.Contains("global::TestApp.OrderController.List()", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheControllerTypeArgumentBecomesObject()
     {
         var source = RequestGeneratorHarness
@@ -111,7 +111,7 @@ public class StaticHandlerTests
     /// the published document all read the handler info, and a static handler has to look like any
     /// other there.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheHandlerInfoStillNamesTheDeclaringType()
     {
         var source = RequestGeneratorHarness
@@ -131,7 +131,7 @@ public class StaticHandlerTests
         Assert.Contains("typeof(global::TestApp.OrderController)", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AStaticHandlerBindsItsParameters()
     {
         var result = RequestGeneratorHarness
@@ -152,7 +152,7 @@ public class StaticHandlerTests
         Assert.Contains("global::TestApp.OrderController.Get(parameters.id)", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAsyncStaticHandlerIsAwaited()
     {
         var result = RequestGeneratorHarness
@@ -178,7 +178,7 @@ public class StaticHandlerTests
     /// A static handler's declaring type is resolved by nobody, and where it is a static class it
     /// cannot be registered at all.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAllStaticControllerIsNotRegistered()
     {
         var routing = RequestGeneratorHarness
@@ -202,7 +202,7 @@ public class StaticHandlerTests
     /// And a controller holding both kinds keeps its registration, because its instance handler
     /// still needs one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AControllerWithBothKindsIsStillRegistered()
     {
         var routing = RequestGeneratorHarness

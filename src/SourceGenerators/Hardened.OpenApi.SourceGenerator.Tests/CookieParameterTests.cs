@@ -28,7 +28,7 @@ public class CookieParameterTests
                 '200': { description: ok }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void ACookieParameterReachesTheSignature()
     {
         var generated = OpenApiGenerator
@@ -39,7 +39,7 @@ public class CookieParameterTests
         Assert.Contains("ListThings(string session, string? theme)", generated);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ACookieParameterIsBoundFromTheCookies()
     {
         var handler = OpenApiGenerator
@@ -51,7 +51,7 @@ public class CookieParameterTests
         Assert.Contains("\"session\"", handler);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerCanReceiveACookie()
     {
         OpenApiGenerator

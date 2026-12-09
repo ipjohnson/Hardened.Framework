@@ -88,7 +88,7 @@ public class DescribedAuthorizationTests
     /// <summary>
     /// The common shape: one scheme, one scope. Becomes one grant.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AScopeBecomesAGrant()
     {
         var branch = Only(Operation("""      security: [{ oauth: ["pets:read"] }]"""));
@@ -100,7 +100,7 @@ public class DescribedAuthorizationTests
     /// <summary>
     /// Several scopes on one scheme are conjoined - the token needs all of them, not any.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SeveralScopesOnOneSchemeAreAllRequired()
     {
         var branch = Only(
@@ -119,7 +119,7 @@ public class DescribedAuthorizationTests
     /// below satisfied by everybody, so a document that reads as protective would generate a
     /// requirement weaker than declaring none at all.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnUnscopedSchemeRequiresAuthenticationRatherThanNothing()
     {
         var branch = Only(Operation("""      security: [{ key: [] }]"""));
@@ -131,7 +131,7 @@ public class DescribedAuthorizationTests
     /// <summary>
     /// The array is an OR, and a scoped alternative beside an unscoped one keeps both.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SeparateEntriesAreAlternatives()
     {
         var operation = Operation("""      security: [{ oauth: ["pets:read"] }, { key: [] }]""");
@@ -154,7 +154,7 @@ public class DescribedAuthorizationTests
     /// <summary>
     /// Two schemes inside one entry are conjoined, so the branch carries both what they require.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SchemesWithinOneEntryAreConjoined()
     {
         var branch = Only(Operation("""      security: [{ oauth: ["pets:write"], key: [] }]"""));
@@ -167,7 +167,7 @@ public class DescribedAuthorizationTests
     /// An operation that declares nothing inherits the document's default, which is how most
     /// documents express this - once at the top, overridden per operation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADocumentLevelDefaultIsInherited()
     {
         var branch = Only(Operation("", """security: [{ oauth: ["pets:read"] }]"""));
@@ -178,7 +178,7 @@ public class DescribedAuthorizationTests
     /// <summary>
     /// An operation's own security replaces the document's rather than merging with it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationsOwnSecurityReplacesTheDocumentDefault()
     {
         var branch = Only(
@@ -201,7 +201,7 @@ public class DescribedAuthorizationTests
     /// that says "public" cannot be allowed to strip an <c>[AuthorizeGrants]</c> somebody wrote on
     /// the implementation. An author who wants the route anonymous says so in code.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnEmptySecurityArrayDerivesNothing()
     {
         Assert.Empty(
@@ -215,7 +215,7 @@ public class DescribedAuthorizationTests
     /// <summary>
     /// A document declaring none anywhere derives nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NoSecurityAnywhereDerivesNothing()
     {
         Assert.Empty(Operation("").AuthorizationBranches);
@@ -229,7 +229,7 @@ public class DescribedAuthorizationTests
     /// permission it names and still answers, so the only sign is a request that should have been
     /// refused and was not.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnUndeclaredSchemeIsReported()
     {
         var diagnostics = new List<string>();
@@ -247,7 +247,7 @@ public class DescribedAuthorizationTests
     /// invent authorization out of a name that resolves to nothing. Requiring a caller rather than
     /// requiring a permission is the safe reading of a broken document.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnUndeclaredSchemeContributesAuthenticationOnly()
     {
         var branch = Only(Operation("""      security: [{ ghost: ["pets:read"] }]"""));

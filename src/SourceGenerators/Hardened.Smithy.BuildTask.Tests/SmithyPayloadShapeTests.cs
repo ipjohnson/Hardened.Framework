@@ -54,7 +54,7 @@ public class SmithyPayloadShapeTests
     /// <summary>
     /// A list of a structure is an array of that structure, not a type named after the list.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AListPayloadIsAnArrayOfItsMember()
     {
         var operation = Operation("ListPets");
@@ -72,7 +72,7 @@ public class SmithyPayloadShapeTests
     /// as an object schema with no properties, so a build produced both <c>record PetList;</c> and,
     /// from the same shape used as a structure member, <c>List&lt;Pet&gt;</c>.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AListPayloadWritesNoSchemaOfItsOwn()
     {
         Assert.DoesNotContain(
@@ -85,7 +85,7 @@ public class SmithyPayloadShapeTests
     /// A list of a prelude type names the type rather than a reference, which is what
     /// <c>List&lt;string&gt;</c> is generated from.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AListPayloadOfPrimitivesNamesTheItemType()
     {
         var operation = Operation("ListNames");
@@ -99,7 +99,7 @@ public class SmithyPayloadShapeTests
     /// A structure payload is unchanged, which is the case that always worked and the reason the
     /// defect went unnoticed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStructurePayloadIsStillAReference()
     {
         var operation = Operation("GetPet");
@@ -116,7 +116,7 @@ public class SmithyPayloadShapeTests
     /// <c>smithy.api#String</c>, so <c>BuildSchema</c> added nothing and the operation was left
     /// holding a reference to a type that was never written.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void APreludePayloadIsTheTypeItMapsTo()
     {
         var operation = Operation("GetName");
@@ -134,7 +134,7 @@ public class SmithyPayloadShapeTests
     /// model declaring a payload asked for, and the whole lesson of the list case is that this arm
     /// used to be silent.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AMapPayloadIsReported()
     {
         var diagnostics = new List<string>();
@@ -148,7 +148,7 @@ public class SmithyPayloadShapeTests
     }
 
     /// <summary>And leaves nothing behind that would name a body it cannot describe.</summary>
-    [Fact]
+    [VerifyTest]
     public void AMapPayloadNamesNoResponseShape()
     {
         var operation = Operation("GetTags");

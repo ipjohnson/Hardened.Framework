@@ -40,7 +40,7 @@ public class RateLimitManifestTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void ALimitedHandlerIsListedAndRegistered()
     {
         var routing = Routing("", Quotes);
@@ -57,7 +57,7 @@ public class RateLimitManifestTests
     /// An application with no limit generates what it generated before, which is also what keeps
     /// this off the checked-in routing fixtures.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NoLimitEmitsNothing()
     {
         var routing = Routing(
@@ -74,7 +74,7 @@ public class RateLimitManifestTests
         Assert.DoesNotContain("IRateLimitManifest", routing);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ALimitOnTheClassListsEveryHandlerInIt()
     {
         var routing = Routing(
@@ -95,7 +95,7 @@ public class RateLimitManifestTests
     }
 
     /// <summary>A limit on the entry point covers every handler, so every handler is listed.</summary>
-    [Fact]
+    [VerifyTest]
     public void ALimitOnTheEntryPointListsEveryHandler()
     {
         var routing = Routing("[RateLimit(PermitLimit = 600)]", Quotes);
@@ -107,7 +107,7 @@ public class RateLimitManifestTests
     /// The template's layout: the module declares the prefix and the handler is its root. The
     /// warning names the route a request uses, which the handler's own template does not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerUnderTheEntryPointsBasePathIsListedWithIt()
     {
         var routing = Routing(

@@ -55,7 +55,7 @@ public class VaryByQueryDiagnosticTests
             .ToList();
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMisspeltKeyIsHRDW009()
     {
         var diagnostic = Assert.Single(
@@ -80,7 +80,7 @@ public class VaryByQueryDiagnosticTests
         Assert.Contains("'category', 'cursor'", message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void KeysTheOperationBindsReportNothing()
     {
         Assert.Empty(
@@ -98,7 +98,7 @@ public class VaryByQueryDiagnosticTests
     }
 
     /// <summary>The wire name, which is what the strategy reads, not the C# name.</summary>
-    [Fact]
+    [VerifyTest]
     public void ABindingNameIsTheKeyToName()
     {
         var diagnostic = Assert.Single(
@@ -118,7 +118,7 @@ public class VaryByQueryDiagnosticTests
     /// A model bound from the query string binds its members' keys, by their wire names.
     /// <c>Category</c> is sent as <c>category</c>, so naming the property would be reported too.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AQueryModelsMembersAreBoundKeys()
     {
         var reported = Reported(
@@ -147,7 +147,7 @@ public class VaryByQueryDiagnosticTests
     /// A constant is a constant string, so it is checked the way a literal is. Public, because the
     /// arguments are copied into the handler's generated metadata.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstantKeyIsChecked()
     {
         var diagnostic = Assert.Single(
@@ -174,7 +174,7 @@ public class VaryByQueryDiagnosticTests
         Assert.Contains("'cursr'", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoKeysReportsNothing()
     {
         Assert.Empty(
@@ -188,7 +188,7 @@ public class VaryByQueryDiagnosticTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOperationBindingNoQueryKeySaysNone()
     {
         var diagnostic = Assert.Single(
@@ -205,7 +205,7 @@ public class VaryByQueryDiagnosticTests
     }
 
     /// <summary>Another strategy's values are not query keys.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnotherStrategyIsNotChecked()
     {
         Assert.Empty(
@@ -220,7 +220,7 @@ public class VaryByQueryDiagnosticTests
     }
 
     /// <summary>A declaration on the class is checked against each handler it reaches.</summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclarationOnTheControllerIsChecked()
     {
         var result = GeneratorTestHarness.Run(

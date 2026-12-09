@@ -33,7 +33,7 @@ public class SpecRouteCorrectnessTests
     /// returns null the moment the remainder contains one, so <c>/files/a/b</c> does not reach
     /// <c>/files/{*path}</c> — it is matched as though the token were an ordinary single segment.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CatchAll_DoesNotRejectARemainderContainingASeparator()
     {
         var result = Generate("catch-all");
@@ -45,7 +45,7 @@ public class SpecRouteCorrectnessTests
     /// The asterisk says how much of the path to take, not what to call it. Binding the marker into
     /// the name gives the handler a parameter named <c>*path</c>, which nothing declares.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CatchAll_BindsTheTokenWithoutTheMarker()
     {
         var result = Generate("catch-all");
@@ -59,7 +59,7 @@ public class SpecRouteCorrectnessTests
     /// static array per leaf and writes only the value on a match. Constructing a PathToken per
     /// match allocates on every request instead — which a behavioural test cannot see.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Tokens_AreWrittenIntoAStaticNamesArray()
     {
         var result = Generate("single-token");

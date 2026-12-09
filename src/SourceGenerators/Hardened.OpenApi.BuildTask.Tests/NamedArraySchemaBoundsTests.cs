@@ -41,7 +41,7 @@ public class NamedArraySchemaBoundsTests
                 type: string
         """;
 
-    [Fact]
+    [VerifyTest]
     public void TheBoundsLandOnTheSchemaModel()
     {
         var model = OpenApiSpecParser.Parse(Document, "depot", CancellationToken.None);

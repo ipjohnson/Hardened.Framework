@@ -15,7 +15,7 @@ namespace Hardened.SourceGenerator.Tests.Requests;
 /// </summary>
 public class HandlerShapeCompilesTests
 {
-    [Fact]
+    [VerifyTest]
     public void AVoidHandlerAssignsNoResponseValue()
     {
         var result = RequestGeneratorHarness
@@ -35,7 +35,7 @@ public class HandlerShapeCompilesTests
         Assert.DoesNotContain("ResponseValue", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AValueReturningHandlerAssignsTheResponseValue()
     {
         var result = RequestGeneratorHarness
@@ -59,7 +59,7 @@ public class HandlerShapeCompilesTests
     /// A bare <c>Task</c> return. The generator rewrites the return type to <c>void</c> while still
     /// marking the handler async, so it must await without assigning a response value.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATaskReturningHandlerIsAwaitedAndAssignsNoResponseValue()
     {
         var result = RequestGeneratorHarness
@@ -79,7 +79,7 @@ public class HandlerShapeCompilesTests
         Assert.DoesNotContain("ResponseValue", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ATaskOfTReturningHandlerIsAwaitedIntoTheResponseValue()
     {
         var result = RequestGeneratorHarness
@@ -99,7 +99,7 @@ public class HandlerShapeCompilesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AValueTaskOfTReturningHandlerIsAwaitedIntoTheResponseValue()
     {
         var result = RequestGeneratorHarness
@@ -119,7 +119,7 @@ public class HandlerShapeCompilesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAsyncHandlerCompiles()
     {
         RequestGeneratorHarness
@@ -141,7 +141,7 @@ public class HandlerShapeCompilesTests
     /// An async handler taking parameters. Async and parameters are decided independently, so this
     /// is the fourth corner of that matrix rather than a repeat of either.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAsyncHandlerWithParametersUsesTheAsyncParameterisedConstructor()
     {
         var result = RequestGeneratorHarness
@@ -161,7 +161,7 @@ public class HandlerShapeCompilesTests
         Assert.Contains("AsyncStandardFilterWithParameters", result.SourceContaining("Work"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAsyncHandlerWithNoParametersUsesTheAsyncEmptyParameterConstructor()
     {
         var result = RequestGeneratorHarness
@@ -184,7 +184,7 @@ public class HandlerShapeCompilesTests
         Assert.DoesNotContain("BindRequestParameters", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASyncHandlerWithNoParametersUsesTheSyncEmptyParameterConstructor()
     {
         var result = RequestGeneratorHarness
@@ -208,7 +208,7 @@ public class HandlerShapeCompilesTests
     /// A zero-parameter handler emits no Parameters class and no _parameterInfo array. Anything
     /// referring to either would not compile, which is how the metadata-slot defect surfaced.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AZeroParameterHandlerEmitsNoParametersClass()
     {
         var result = RequestGeneratorHarness
@@ -228,7 +228,7 @@ public class HandlerShapeCompilesTests
         Assert.DoesNotContain("_parameterInfo", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAsyncEnumerableHandlerUsesTheAsyncEnumerableConstructor()
     {
         var result = RequestGeneratorHarness
@@ -248,7 +248,7 @@ public class HandlerShapeCompilesTests
         Assert.Contains("AsyncEnumerableFilterEmptyParameters", result.SourceContaining("Stream"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAsyncEnumerableHandlerWithParametersUsesTheParameterisedConstructor()
     {
         var result = RequestGeneratorHarness
@@ -269,7 +269,7 @@ public class HandlerShapeCompilesTests
     }
 
     /// <summary>A record return type, the shape most handlers actually have.</summary>
-    [Fact]
+    [VerifyTest]
     public void AComplexReturnTypeCompiles()
     {
         RequestGeneratorHarness
@@ -299,7 +299,7 @@ public class HandlerShapeCompilesTests
     /// Every shape on one controller. Each handler gets its own invoke class, so a name collision
     /// or a shared static would surface here and nowhere else.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryHandlerShapeCoexistsOnOneController()
     {
         var result = RequestGeneratorHarness
@@ -350,7 +350,7 @@ public class HandlerShapeCompilesTests
     /// attribute pre-empted selection rather than taking part in it. That is what collided with the
     /// template path, and what two copies of a suppression special case existed to work around.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ARawResponseHandlerCommitsTheResponseContentType()
     {
         var result = RequestGeneratorHarness
@@ -371,7 +371,7 @@ public class HandlerShapeCompilesTests
         Assert.DoesNotContain("RawOutputHelper", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARawResponseHandlerWithNoContentTypeDefaultsToPlainText()
     {
         var result = RequestGeneratorHarness
@@ -394,7 +394,7 @@ public class HandlerShapeCompilesTests
     /// the metadata array. A handler carrying only that has no metadata at all - which is also the
     /// shape that broke the parameters slot.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RawResponseIsNotTreatedAsAFilter()
     {
         var result = RequestGeneratorHarness
@@ -416,7 +416,7 @@ public class HandlerShapeCompilesTests
     /// A handler with no <c>[Template&lt;T&gt;]</c> assigns no factory, so the property stays null
     /// for the overwhelming majority of handlers and the template serializer declines them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithoutATemplateAssignsNothing()
     {
         var result = RequestGeneratorHarness

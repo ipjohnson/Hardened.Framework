@@ -78,7 +78,7 @@ public class MessagePackIndexTests
     /// The attribute on a positional record parameter reaches the property it declares, which is
     /// where this reads it - the same position <c>[JsonPropertyName]</c> is read from.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AKeyedRecordPublishesEveryIndex()
     {
         var properties = Properties(
@@ -105,7 +105,7 @@ public class MessagePackIndexTests
     /// A model nobody keyed publishes the document it always did. Nothing is invented for it, here
     /// or anywhere: an index Hardened chose would describe a wire format the server does not speak.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnkeyedModelPublishesNoExtension()
     {
         var properties = Properties(
@@ -125,7 +125,7 @@ public class MessagePackIndexTests
     /// <c>[Key("sensor")]</c> renames a member under the named mode and states no index, so there
     /// is nothing to publish. The document's own property name already carries that answer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheStringOverloadIsNotAnIndex()
     {
         var properties = Properties(
@@ -147,7 +147,7 @@ public class MessagePackIndexTests
     /// A key on a member that is also renamed for the wire lands under the name the wire carries,
     /// because the two answers describe the same member and the document indexes it by name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheIndexLandsUnderTheWireName()
     {
         var properties = Properties(

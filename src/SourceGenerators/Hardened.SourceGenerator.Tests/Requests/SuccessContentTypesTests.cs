@@ -17,7 +17,7 @@ public class SuccessContentTypesTests
     /// The 0.42 trial's B-19: the 406 named the produced set, which carries the failures' problem
     /// JSON beside the success's JSON.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SuccessesDeclaredApartAreCarried()
     {
         var carried = HandlerInfoCodeGenerator.SuccessContentTypes(
@@ -28,7 +28,7 @@ public class SuccessContentTypesTests
         Assert.Equal(["application/json"], carried);
     }
 
-    [Fact]
+    [VerifyTest]
     public void SuccessesDeclaredAsTheWholeProducedSetAreNotCarried()
     {
         Assert.Null(
@@ -38,7 +38,7 @@ public class SuccessContentTypesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOperationThatNegotiatesNothingCarriesNone()
     {
         Assert.Null(

@@ -46,7 +46,7 @@ public class JsonPropertyNameTests
     /// The case that was silently wrong. PascalCase turns snake_case into RandomNumber, which
     /// reflection then writes as "randomNumber" while the resolver writes "random_number".
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASnakeCasePropertyKeepsItsSpecName()
     {
         Assert.Contains("JsonPropertyName(\"random_number\")", Emit("random_number"));
@@ -57,13 +57,13 @@ public class JsonPropertyNameTests
     /// contract, and leaving it implicit makes it depend on a JsonSerializerOptions setting an
     /// application can change.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACamelCasePropertyIsStillPinned()
     {
         Assert.Contains("JsonPropertyName(\"message\")", Emit("message"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheAttributeTargetsThePropertyRatherThanTheParameter()
     {
         // A positional record's parameter and its property are one syntactic position, so without
@@ -71,7 +71,7 @@ public class JsonPropertyNameTests
         Assert.Contains("[property: JsonPropertyName(\"message\")]", Emit("message"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryPropertyIsPinned()
     {
         var source = Emit("id", "random_number");

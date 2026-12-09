@@ -65,7 +65,7 @@ public class MessagePackKeyTests
             .Schemas.Single(schema => schema.Name == "Reading")
             .Properties.Single(property => property.Name == name);
 
-    [Fact]
+    [VerifyTest]
     public void TheIndexTheContractStatesReachesTheModel()
     {
         var model = Parse(Keyed);
@@ -78,7 +78,7 @@ public class MessagePackKeyTests
     /// Absent means absent. Nothing here fills the gap in, because an index this build chose would
     /// move the next time a property was added above it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APropertyWithNoIndexGetsNone()
     {
         Assert.Null(Property(Parse(Keyed), "note").MessagePackIndex);
@@ -88,7 +88,7 @@ public class MessagePackKeyTests
     /// MessagePack rejects a negative key outright, so reading one as absent sends the author to
     /// the property that has to change rather than into a generated file.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANegativeIndexIsReadAsAbsent()
     {
         var model = Parse(Keyed.Replace("x-message-pack-index: 7", "x-message-pack-index: -1"));
@@ -101,7 +101,7 @@ public class MessagePackKeyTests
     /// read whatever <c>$(HardenedSerializer)</c> says. A contract carrying indices stays valid for
     /// a project that is not using them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheIndexIsReadWithoutTheKeyedMode()
     {
         Assert.Equal(SpecSerializer.Json, Parse(Keyed).Serializer);
@@ -141,7 +141,7 @@ public class MessagePackKeyTests
             MessagePackIndex = index,
         };
 
-    [Fact]
+    [VerifyTest]
     public void TheKeyedModeEmitsTheObjectAttributeAndEveryKey()
     {
         var emitted = Emit(SpecSerializer.MessagePackKeyed, At("sensor", 0), At("value", 7));
@@ -156,7 +156,7 @@ public class MessagePackKeyTests
     /// parameter and the property it declares are one syntactic position, and MessagePack reads
     /// properties.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheKeyTargetsTheProperty()
     {
         Assert.Contains("[property: ", Emit(SpecSerializer.MessagePackKeyed, At("sensor", 0)));
@@ -172,7 +172,7 @@ public class MessagePackKeyTests
     /// client only for as long as two unrelated PascalCase implementations agree. The index is
     /// ignored here whatever the contract states: under this mode the name is the identity.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheNamedModeKeysByTheWireName()
     {
         var emitted = Emit(SpecSerializer.MessagePackNamed, At("unit_price", 0), At("value", 7));
@@ -186,7 +186,7 @@ public class MessagePackKeyTests
     /// A project that never asked for MessagePack gets no MessagePack attribute, whatever the
     /// contract states. The package is not referenced, so an attribute here would not compile.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheJsonModeEmitsNeither()
     {
         var emitted = Emit(SpecSerializer.Json, At("sensor", 0));
@@ -199,7 +199,7 @@ public class MessagePackKeyTests
     /// keyed - the same answer <c>[JsonIgnore]</c> gives it on the JSON side. Left unannotated it
     /// would be a member of a keyed object with no key, which MessagePack refuses.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHeaderBoundMemberIsIgnoredRatherThanKeyed()
     {
         var emitted = Emit(
@@ -217,7 +217,7 @@ public class MessagePackKeyTests
         Assert.Contains("IgnoreMember]", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHeaderBoundMemberIsIgnoredUnderTheNamedModeToo()
     {
         var emitted = Emit(
@@ -262,7 +262,7 @@ public class MessagePackKeyTests
     /// hash both assign an index that can move or collide, and a wire format whose keys move is
     /// worse than one that refuses to build.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnkeyedPropertyStopsTheBuild()
     {
         var problem = Assert.Single(
@@ -277,7 +277,7 @@ public class MessagePackKeyTests
     /// Naming the next free index rather than only the problem: the author has to choose a number,
     /// and every number already in the schema is one they must not choose.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheFindingNamesTheNextFreeIndex()
     {
         var problem = Assert.Single(
@@ -298,7 +298,7 @@ public class MessagePackKeyTests
     /// Two unkeyed properties get two different suggestions, so applying both leaves a schema that
     /// builds rather than one that collides.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoUnkeyedPropertiesAreSuggestedDifferentIndices()
     {
         var problems = Findings(
@@ -319,7 +319,7 @@ public class MessagePackKeyTests
     /// One index identifies one member. MessagePack refuses the pair when it writes the formatter,
     /// which reports against generated code rather than against the contract that caused it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoPropertiesAtOneIndexAreReported()
     {
         var problem = Assert.Single(
@@ -334,7 +334,7 @@ public class MessagePackKeyTests
     /// A header-bound member is in neither payload, so there is nothing to key and nothing to
     /// report - it is excluded from the object rather than given an index.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHeaderBoundMemberNeedsNoIndex()
     {
         Assert.Empty(
@@ -357,9 +357,9 @@ public class MessagePackKeyTests
     /// Nothing is demanded of a project that is not keying anything. A contract with no indices is
     /// the ordinary case, and the named and JSON modes never read one.
     /// </summary>
-    [Theory]
-    [InlineData(SpecSerializer.Json)]
-    [InlineData(SpecSerializer.MessagePackNamed)]
+    [VerifyTest]
+    [Row(SpecSerializer.Json)]
+    [Row(SpecSerializer.MessagePackNamed)]
     public void TheOtherModesDemandNothing(SpecSerializer serializer)
     {
         Assert.Empty(Findings(Spec(serializer, At("sensor", null), At("note", null))));
@@ -385,9 +385,9 @@ public class MessagePackKeyTests
     /// the choice type gets no formatter, and an operation answering it as MessagePack fails at
     /// the response rather than at the build. Said at the build instead.
     /// </summary>
-    [Theory]
-    [InlineData(SpecSerializer.MessagePackNamed)]
-    [InlineData(SpecSerializer.MessagePackKeyed)]
+    [VerifyTest]
+    [Row(SpecSerializer.MessagePackNamed)]
+    [Row(SpecSerializer.MessagePackKeyed)]
     public void AChoiceUnderMessagePackIsReported(SpecSerializer serializer)
     {
         var problem = Assert.Single(Choices(WithChoice(serializer)));
@@ -400,11 +400,11 @@ public class MessagePackKeyTests
     /// A warning rather than a build error: the contract is free to declare a choice no MessagePack
     /// operation answers with, and its JSON representation is unchanged.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheChoiceFindingDoesNotStopTheBuild() =>
         Assert.False(Assert.Single(Choices(WithChoice(SpecSerializer.MessagePackKeyed))).Fatal);
 
-    [Fact]
+    [VerifyTest]
     public void AChoiceUnderJsonIsNotReported() =>
         Assert.Empty(Choices(WithChoice(SpecSerializer.Json)));
 }

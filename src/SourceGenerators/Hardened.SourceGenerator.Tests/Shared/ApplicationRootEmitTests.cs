@@ -39,7 +39,7 @@ public class ApplicationRootEmitTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheApplicationRootImplementsIApplicationRoot()
     {
         var root = ApplicationRootHarness.Generate(ApplicationRootHarness.Application());
@@ -55,7 +55,7 @@ public class ApplicationRootEmitTests
     /// writer that emitted a differently named or non-partial class produces two types and a
     /// CS0260 in every consumer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheApplicationRootIsAPartialOfTheEntryPointClass()
     {
         var root = ApplicationRootHarness.Generate(ApplicationRootHarness.Application());
@@ -70,7 +70,7 @@ public class ApplicationRootEmitTests
     /// <c>Hardened.Amz</c>'s LambdaWebTest was building. It now emits <c>null!</c>, matching the
     /// <c>?? throw</c> in the <c>Provider</c> getter beside it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DisposingTheRootClearsItsProviderWithoutANullableWarning()
     {
         var result = ApplicationRootHarness.GenerateWithDiagnostics(
@@ -97,7 +97,7 @@ public class ApplicationRootEmitTests
     /// Disposal reads the field into a local before clearing it, so a second <c>DisposeAsync</c>
     /// finds the field already null and skips the dispose rather than disposing twice.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DisposalCapturesTheProviderBeforeClearingTheField()
     {
         var root = ApplicationRootHarness.Generate(ApplicationRootHarness.Application());
@@ -120,7 +120,7 @@ public class ApplicationRootEmitTests
     /// A <c>Startup</c> method on the entry point is handed to <c>StartWithWait</c> as a method
     /// group. Miss it and the application starts without ever running the user's startup task.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStartupMethodOnTheEntryPointIsWaitedOnAtConstruction()
     {
         var root = ApplicationRootHarness.Generate(ApplicationRootHarness.Application(Startup));
@@ -128,7 +128,7 @@ public class ApplicationRootEmitTests
         AssertEmits(root, "StartWithWait(RootServiceProvider, Startup, 15)");
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEntryPointWithoutAStartupMethodStartsWithNoStartupTask()
     {
         var root = ApplicationRootHarness.Generate(ApplicationRootHarness.Application());
@@ -140,7 +140,7 @@ public class ApplicationRootEmitTests
     /// The parameterless constructor is what a consumer writes <c>new Application()</c> against. It
     /// chains to the environment overload with a default environment and no dependency overrides.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheParameterlessConstructorSuppliesADefaultEnvironment()
     {
         var root = ApplicationRootHarness.Generate(ApplicationRootHarness.Application());
@@ -155,7 +155,7 @@ public class ApplicationRootEmitTests
     /// <c>ConfigureLogging(ILoggingBuilder)</c> — the one-parameter form — is passed straight
     /// through as a method group.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConfigureLoggingMethodTakingOnlyTheBuilderIsPassedAsAMethodGroup()
     {
         var root = ApplicationRootHarness.Generate(
@@ -176,7 +176,7 @@ public class ApplicationRootEmitTests
     /// <c>ConfigureLogging(IHardenedEnvironment, ILoggingBuilder)</c> cannot be a method group for an
     /// <c>Action&lt;ILoggingBuilder&gt;</c>, so the environment is closed over in a lambda first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConfigureLoggingMethodTakingTheEnvironmentIsClosedOverInALambda()
     {
         var root = ApplicationRootHarness.Generate(
@@ -197,7 +197,7 @@ public class ApplicationRootEmitTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEntryPointWithNoLoggingConfigurationPassesNoLoggingAction()
     {
         var root = ApplicationRootHarness.Generate(ApplicationRootHarness.Application());
@@ -212,7 +212,7 @@ public class ApplicationRootEmitTests
     /// <c>RegisterInitDi</c> is emitted whether or not anything fills it in — it is the seam the
     /// module generators write registrations into, and the constructor already passes it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRegisterInitDiSeamIsAlwaysEmitted()
     {
         var root = ApplicationRootHarness.Generate(ApplicationRootHarness.Application());
@@ -224,7 +224,7 @@ public class ApplicationRootEmitTests
     /// The two hooks a runtime derives for: extra constructor statements, and extra methods on the
     /// application class. Both shipped writers in <c>Hardened.Amz</c> use both.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADerivedWriterAddsItsOwnConstructorLogicAndDomainMethods()
     {
         var root = ApplicationRootHarness.Generate(
@@ -241,7 +241,7 @@ public class ApplicationRootEmitTests
     /// <c>IApplicationRoot</c> base and no provider field — the extension point exists so a runtime
     /// whose root is not disposable-shaped can opt out.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADerivedWriterCanReplaceTheApplicationRootImplementation()
     {
         var root = ApplicationRootHarness.Generate(NoRootHarnessSource, new NoRootWriter());
@@ -288,13 +288,13 @@ public class ApplicationRootEmitTests
     /// different helper overloads.
     /// </para>
     /// </summary>
-    [Theory]
-    [InlineData("", "LoggerHelper.CreateAction(environment, \"TestApp\")")]
-    [InlineData(
+    [VerifyTest]
+    [Row("", "LoggerHelper.CreateAction(environment, \"TestApp\")")]
+    [Row(
         "    private static void ConfigureLogging(IHardenedEnvironment environment, ILoggingBuilder builder) { }",
         "LoggerFactory.Create(builder => ConfigureLogging(environment, builder))"
     )]
-    [InlineData(
+    [Row(
         "    private static LogLevel ConfigureLogLevel(IHardenedEnvironment environment) => LogLevel.Warning;",
         "LoggerHelper.CreateAction(ConfigureLogLevel(environment), \"TestApp\")"
     )]

@@ -128,7 +128,7 @@ public class SpecFirstDocumentTests
         throw new Xunit.Sdk.XunitException($"No parameter named '{name}' in the document.");
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABoundedIntegerParameterKeepsItsTypeBoundsAndDefault()
     {
         var schema = Parameter(PublishedDocument(ConstrainedParameters), "limit")
@@ -141,7 +141,7 @@ public class SpecFirstDocumentTests
         Assert.Equal(20, schema.GetProperty("default").GetDecimal());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEnumParameterPublishesItsVocabulary()
     {
         var schema = Parameter(PublishedDocument(ConstrainedParameters), "status")
@@ -154,7 +154,7 @@ public class SpecFirstDocumentTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void APatternedPathParameterPublishesItsPattern()
     {
         var schema = Parameter(PublishedDocument(ConstrainedParameters), "petId")
@@ -210,7 +210,7 @@ public class SpecFirstDocumentTests
                 id: { type: string }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void TheContractsInfoBlockIsTheDocuments()
     {
         var info = PublishedDocumentFor(SecuredContract).GetProperty("info");
@@ -220,7 +220,7 @@ public class SpecFirstDocumentTests
         Assert.Equal("The pets.", info.GetProperty("description").GetString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheDeclaredSchemeIsPublished()
     {
         var scheme = PublishedDocumentFor(SecuredContract)
@@ -236,7 +236,7 @@ public class SpecFirstDocumentTests
     /// The secured operation names its requirement; the one that opted out with an empty
     /// security list declares none.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OperationsCarryTheirDeclaredSecurity()
     {
         var paths = PublishedDocumentFor(SecuredContract).GetProperty("paths").GetProperty("/pets");
@@ -254,7 +254,7 @@ public class SpecFirstDocumentTests
     /// published document was not valid JSON before that, and this test cannot parse an invalid
     /// one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMultiLineDescriptionSurvivesToTheDocument()
     {
         var operation = PublishedDocument(ConstrainedParameters)
@@ -325,7 +325,7 @@ public class SpecFirstDocumentTests
                 name: { type: string, minLength: 3 }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void ADeclaredHeaderReachesTheDocument()
     {
         var created = PublishedDocument(ResponseMetadataContract)
@@ -345,7 +345,7 @@ public class SpecFirstDocumentTests
     /// A text/plain success carries its content block. It published the 200 with none, so a
     /// generated client read nothing from a response that carries the body.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANonJsonSuccessCarriesItsContent()
     {
         var ok = PublishedDocument(ResponseMetadataContract)
@@ -364,7 +364,7 @@ public class SpecFirstDocumentTests
     /// An operation with a generated validator declares the 400 that validator answers. Every
     /// constraint failure was a status the document never mentioned.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AValidatedOperationDeclaresTheValidationResponse()
     {
         var document = PublishedDocument(ResponseMetadataContract);
@@ -434,7 +434,7 @@ public class SpecFirstDocumentTests
     /// The contract's own <c>info</c> wins, which is what <c>[OpenApiInfo]</c>'s remarks promise
     /// and what nothing was driving.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheContractsInfoWinsOverTheAttribute()
     {
         var info = Info(ConstrainedParameters, EntryPointDeclaringInfo);
@@ -447,7 +447,7 @@ public class SpecFirstDocumentTests
     /// A description the contract does not state is taken from the attribute, commas and all - the
     /// reading is the same on both front ends, so H-16's truncation would have shown here too.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADescriptionTheContractOmitsComesFromTheAttributeWhole()
     {
         var info = Info(ConstrainedParameters, EntryPointDeclaringInfo);
@@ -541,7 +541,7 @@ public class SpecFirstDocumentTests
     /// it - so the runtime refused the third call with a 429 that the document did not mention,
     /// and a generated client had no branch for it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ARateLimitOnTheImplementationPublishesItsRefusal()
     {
         var refusal = GuardedResponses().GetProperty("429");
@@ -559,7 +559,7 @@ public class SpecFirstDocumentTests
     }
 
     /// <summary>An authorization attribute on the implementation, on the same terms.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnAuthorizationAttributeOnTheImplementationPublishesItsRefusal() =>
         Assert.Contains(
             "does not hold",
@@ -570,7 +570,7 @@ public class SpecFirstDocumentTests
     /// The contract's own deadline, whose status nothing published while
     /// <c>x-hardened-timeout</c> published the budget beside it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADescribedDeadlinePublishesTheStatusItAnswers()
     {
         var responses = GuardedResponses();
@@ -595,7 +595,7 @@ public class SpecFirstDocumentTests
     /// A map, which the described schema writer had no branch for at all: the member took the
     /// scalar writer's <c>string</c> default while the wire carried an object.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMapInTheContractIsPublishedAsAMap()
     {
         var byStatus = PublishedDocument(MappedBody)
@@ -644,7 +644,7 @@ public class SpecFirstDocumentTests
     /// operation - its signature is generated - so a header the handler sends had nowhere to be
     /// declared and the document described the response as bare.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AHeaderDeclaredOnADescribedHandlerReachesItsDocument() =>
         Assert.Equal(
             "Which book priced it.",
@@ -658,7 +658,7 @@ public class SpecFirstDocumentTests
         );
 
     /// <summary>And a header it says it reads becomes a parameter a generated client can send.</summary>
-    [Fact]
+    [VerifyTest]
     public void AHeaderADescribedHandlerReadsBecomesAParameter()
     {
         var parameters = GuardedOperationElement().GetProperty("parameters");
@@ -676,7 +676,7 @@ public class SpecFirstDocumentTests
     /// The rate limiter's <c>Retry-After</c>, which travels on the attribute rather than being
     /// written by hand.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARateLimitPublishesTheHeaderItWrites() =>
         Assert.True(
             GuardedOperationElement()
@@ -687,7 +687,7 @@ public class SpecFirstDocumentTests
         );
 
     /// <summary>Described responses are in status order too, synthesized ones included.</summary>
-    [Fact]
+    [VerifyTest]
     public void DescribedResponsesAreInStatusOrder()
     {
         var statuses = GuardedOperationElement()
@@ -745,7 +745,7 @@ public class SpecFirstDocumentTests
     /// and the writer published the first, which is the same defect code-first had and was easy to
     /// mistake for a code-first-only one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BothDeclaredMediaTypesReachThePublishedDocument()
     {
         var content = PublishedDocument(TwoMediaTypes)
@@ -800,7 +800,7 @@ public class SpecFirstDocumentTests
     /// <c>ProducedContentTypes</c> in document order, so a service generated from a published
     /// document negotiates the set the original contract declared, in the order it declared it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheKeysAreInTheOrderTheContractDeclaredThem()
     {
         var content = PublishedDocument(MsgpackFirst)

@@ -15,28 +15,28 @@ namespace Hardened.SourceGenerator.Tests.Shared;
 /// </remarks>
 public class RoutePathTests
 {
-    [Theory]
+    [VerifyTest]
     // A template of "/" names the base itself, which is the case that was broken.
-    [InlineData("/collection", "/", "/collection")]
-    [InlineData("/collection", "", "/collection")]
-    [InlineData("/collection/", "/", "/collection")]
+    [Row("/collection", "/", "/collection")]
+    [Row("/collection", "", "/collection")]
+    [Row("/collection/", "/", "/collection")]
     // The ordinary join, with the boundary slash collapsed rather than doubled.
-    [InlineData("/collection", "/items", "/collection/items")]
-    [InlineData("/collection/", "/items", "/collection/items")]
-    [InlineData("/collection", "items", "/collection/items")]
-    [InlineData("/collection", "/{id}", "/collection/{id}")]
-    [InlineData("/collection", "/{*path}", "/collection/{*path}")]
+    [Row("/collection", "/items", "/collection/items")]
+    [Row("/collection/", "/items", "/collection/items")]
+    [Row("/collection", "items", "/collection/items")]
+    [Row("/collection", "/{id}", "/collection/{id}")]
+    [Row("/collection", "/{*path}", "/collection/{*path}")]
     // No base path: the template is the route, and "/" is still the root.
-    [InlineData("", "/", "/")]
-    [InlineData("", "/items", "/items")]
-    [InlineData("", "items", "/items")]
-    [InlineData(null, "/items", "/items")]
+    [Row("", "/", "/")]
+    [Row("", "/items", "/items")]
+    [Row("", "items", "/items")]
+    [Row(null, "/items", "/items")]
     // A base path of "/" is the identity, not a prefix.
-    [InlineData("/", "/", "/")]
-    [InlineData("/", "/items", "/items")]
+    [Row("/", "/", "/")]
+    [Row("/", "/items", "/items")]
     // A trailing slash the author wrote on a real segment is theirs to keep: /a/ and /a are
     // different URLs under strict matching, and only "/" alone means "no segment of my own".
-    [InlineData("/collection", "/items/", "/collection/items/")]
+    [Row("/collection", "/items/", "/collection/items/")]
     public void Combine_JoinsTheBasePathToTheTemplate(
         string? basePath,
         string template,
@@ -50,10 +50,10 @@ public class RoutePathTests
     /// Nothing composes to the empty string, because the empty string is not a path a matcher,
     /// a document or a link can use.
     /// </summary>
-    [Theory]
-    [InlineData("", "")]
-    [InlineData("/", "")]
-    [InlineData(null, null)]
+    [VerifyTest]
+    [Row("", "")]
+    [Row("/", "")]
+    [Row(null, null)]
     public void Combine_NeverProducesAnEmptyPath(string? basePath, string? template)
     {
         Assert.Equal("/", RoutePath.Combine(basePath, template));

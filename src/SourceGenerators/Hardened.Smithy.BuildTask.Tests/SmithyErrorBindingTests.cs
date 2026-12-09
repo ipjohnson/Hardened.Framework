@@ -70,7 +70,7 @@ public class SmithyErrorBindingTests
     /// An error member with <c>@httpHeader</c> is the error response's header, carried by the
     /// payload record.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnErrorsHeaderMemberIsAResponseHeaderOnThePayload()
     {
         var model = Parse(Model());
@@ -93,7 +93,7 @@ public class SmithyErrorBindingTests
     }
 
     /// <summary>A dispatch protocol ignores HTTP binding traits, on an error as on an output.</summary>
-    [Fact]
+    [VerifyTest]
     public void ADispatchProtocolBindsNoErrorHeader()
     {
         var model = Parse(Model(protocolTrait: "\"aws.protocols#awsJson1_0\": {}"));
@@ -104,7 +104,7 @@ public class SmithyErrorBindingTests
     }
 
     /// <summary>A service's errors are bound to every operation in it.</summary>
-    [Fact]
+    [VerifyTest]
     public void AServicesErrorsReachEveryOperation()
     {
         var model = Parse(
@@ -122,7 +122,7 @@ public class SmithyErrorBindingTests
     }
 
     /// <summary>An error bound on both the operation and the service is declared once.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnErrorBoundTwiceIsDeclaredOnce()
     {
         var model = Parse(

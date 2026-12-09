@@ -50,7 +50,7 @@ public class NamedMapPropertyTests
                 type: string
         """;
 
-    [Fact]
+    [VerifyTest]
     public void TheModelTypesThePropertyAsTheMap()
     {
         var result = OpenApiGenerator.Run(Contract);
@@ -63,7 +63,7 @@ public class NamedMapPropertyTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheDocumentPublishesThePropertyAsTheMap()
     {
         var result = OpenApiGenerator.Run(Contract);

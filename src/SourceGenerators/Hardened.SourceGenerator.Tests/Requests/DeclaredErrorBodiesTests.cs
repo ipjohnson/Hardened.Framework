@@ -36,7 +36,7 @@ public class DeclaredErrorBodiesTests
     private static ResponseSchemaModel Failure(int status, string? instance) =>
         new(status, "A failure", null) { DeclaredInstance = instance };
 
-    [Fact]
+    [VerifyTest]
     public void EachStatusWithAnInstanceIsCarriedInStatusOrder()
     {
         Assert.Equal(
@@ -56,7 +56,7 @@ public class DeclaredErrorBodiesTests
     /// Two bodies at one status, as a <c>oneOf</c> declares: the first with an instance is the one
     /// a refusal at that status writes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheFirstInstanceAtAStatusIsTheOneCarried()
     {
         Assert.Equal(
@@ -71,7 +71,7 @@ public class DeclaredErrorBodiesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerDeclaringNoInstanceCarriesNone()
     {
         Assert.Null(HandlerInfoCodeGenerator.DeclaredErrorBodies(Handler([Failure(404, null)])));
@@ -81,7 +81,7 @@ public class DeclaredErrorBodiesTests
     /// A contract's bodies are built by the bridge from the schemas it can fill, and passed
     /// through as they were built.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AContractsBodiesArePassedThrough()
     {
         Assert.Equal(

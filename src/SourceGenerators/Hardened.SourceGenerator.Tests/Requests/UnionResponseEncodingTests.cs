@@ -18,7 +18,7 @@ namespace Hardened.SourceGenerator.Tests.Requests;
 /// </summary>
 public class UnionResponseEncodingTests
 {
-    [Fact]
+    [VerifyTest]
     public void RoundTrip_KeepsEveryFieldOfEveryCase()
     {
         var cases = new[]
@@ -46,7 +46,7 @@ public class UnionResponseEncodingTests
     /// Order is the declared order and has to survive, because it is the order the arms are emitted
     /// in and that is what makes the generated file readable against the signature.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RoundTrip_KeepsTheDeclaredOrder()
     {
         var cases = new[]
@@ -68,7 +68,7 @@ public class UnionResponseEncodingTests
     /// Two case sets differing only in a status must encode differently, or the cache reports them
     /// equal and the generator serves the dispatch it already emitted.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Encoding_DistinguishesSetsThatDifferOnlyByStatus()
     {
         var first = UnionResponseSelector.Encode(
@@ -82,7 +82,7 @@ public class UnionResponseEncodingTests
         Assert.NotEqual(first, second);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Encoding_DistinguishesSetsThatDifferOnlyByHeaderContribution()
     {
         var first = UnionResponseSelector.Encode(
@@ -96,7 +96,7 @@ public class UnionResponseEncodingTests
         Assert.NotEqual(first, second);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Encoding_DistinguishesSetsThatDifferOnlyByBody()
     {
         var first = UnionResponseSelector.Encode(
@@ -114,9 +114,9 @@ public class UnionResponseEncodingTests
     /// Null and empty both mean "not a response set", and the emitter asks for the count rather than
     /// for null - so decoding either has to give it nothing rather than throw.
     /// </summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("")]
     public void Decode_TreatsNothingAsNoCases(string? encoded)
     {
         Assert.Empty(UnionResponseSelector.Decode(encoded));

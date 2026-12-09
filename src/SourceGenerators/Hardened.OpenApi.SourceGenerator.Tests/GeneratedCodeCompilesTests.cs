@@ -24,14 +24,14 @@ namespace Hardened.OpenApi.SourceGenerator.Tests;
 /// </summary>
 public class GeneratedCodeCompilesTests
 {
-    [Fact]
+    [VerifyTest]
     public void TheSmallestSpecProducesCodeThatCompiles()
     {
         OpenApiGenerator.Run(Specs.Minimal).AssertNoErrors();
     }
 
     /// <summary>A JSON document is as valid a specification as a YAML one.</summary>
-    [Fact]
+    [VerifyTest]
     public void AJsonSpecProducesCodeThatCompiles()
     {
         OpenApiGenerator.Run(Specs.MinimalJson, specFileName: "petstore.json").AssertNoErrors();
@@ -41,7 +41,7 @@ public class GeneratedCodeCompilesTests
     /// Records for every schema shape the type mapper knows. A format the mapper gets wrong shows up
     /// here as a constructor whose parameter type does not exist rather than as a string mismatch.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RecordsForEverySchemaShapeCompile()
     {
         var result = OpenApiGenerator.Run(Specs.EverySchemaShape).AssertNoErrors();
@@ -65,7 +65,7 @@ public class GeneratedCodeCompilesTests
     /// <c>JsonStringEnumConverter</c> writes the C# member name rather than the value the
     /// description declares.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GeneratedEnumsCompile()
     {
         var result = OpenApiGenerator.Run(Specs.EverySchemaShape).AssertNoErrors();
@@ -81,7 +81,7 @@ public class GeneratedCodeCompilesTests
     /// The service interface is the surface a consumer implements, so it has to compile against the
     /// records the same run emitted.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GeneratedServiceInterfacesCompile()
     {
         var result = OpenApiGenerator.Run(Specs.EverySchemaShape).AssertNoErrors();
@@ -100,7 +100,7 @@ public class GeneratedCodeCompilesTests
     /// to write. This compiles the generated interface, the generated records and the generated
     /// registration against real user code rather than against nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerImplementingTheGeneratedInterfaceCompiles()
     {
         OpenApiGenerator
@@ -122,7 +122,7 @@ public class GeneratedCodeCompilesTests
     /// Every verb on a path with a token, so the emitted routing table carries a literal node, a
     /// wildcard node and a method switch with six cases.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryVerbRoutesAndCompiles()
     {
         var result = OpenApiGenerator
@@ -152,12 +152,12 @@ public class GeneratedCodeCompilesTests
         }
     }
 
-    [Theory]
-    [InlineData("get", "GET")]
-    [InlineData("post", "POST")]
-    [InlineData("put", "PUT")]
-    [InlineData("patch", "PATCH")]
-    [InlineData("delete", "DELETE")]
+    [VerifyTest]
+    [Row("get", "GET")]
+    [Row("post", "POST")]
+    [Row("put", "PUT")]
+    [Row("patch", "PATCH")]
+    [Row("delete", "DELETE")]
     public void AnOperationOfEachVerbCompilesOnItsOwn(string verb, string expected)
     {
         var result = OpenApiGenerator
@@ -193,7 +193,7 @@ public class GeneratedCodeCompilesTests
     /// is silent. If <c>Parameters</c> does not implement the interface, the filter's type test does
     /// not match and validation never runs on a build that is green.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ValidationIsWiredThroughTheInterfaceOntoTheHandler()
     {
         var result = OpenApiGenerator.Run(Specs.EveryValidationConstraint).AssertNoErrors();
@@ -214,7 +214,7 @@ public class GeneratedCodeCompilesTests
     /// compilation, which is the same scan that picks up [Required] on a hand-written class. That
     /// generator is not in this harness, so what is asserted here is the input it will read.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void SpecConstraintsBecomeAttributes()
     {
         var result = OpenApiGenerator.Run(Specs.EveryValidationConstraint).AssertNoErrors();
@@ -245,7 +245,7 @@ public class GeneratedCodeCompilesTests
     /// type-mapping mistake: every property appears three times, in a cast, in a
     /// <c>CreatePropertyInfo&lt;T&gt;</c> and in a <c>typeof</c>, and all three have to agree.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheJsonTypeInfoResolverCompiles()
     {
         var result = OpenApiGenerator.Run(Specs.EverySchemaShape).AssertNoErrors();
@@ -279,7 +279,7 @@ public class GeneratedCodeCompilesTests
     /// <c>IJsonTypeInfoResolver</c> and asked for types at run time, so a schema whose properties do
     /// not line up with the record's constructor fails only when something deserialises.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheJsonTypeInfoResolverRoundTripsAGeneratedRecord()
     {
         OpenApiGenerator
@@ -311,7 +311,7 @@ public class GeneratedCodeCompilesTests
     /// required list decides which constructor parameters are non-nullable — so a merge that loses
     /// <c>required</c> produces a record whose parameters are ordered wrongly and does not compile.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AllOfCompositionCompiles()
     {
         var result = OpenApiGenerator.Run(Specs.AllOfComposition).AssertNoErrors();
@@ -328,7 +328,7 @@ public class GeneratedCodeCompilesTests
     /// attribute type is emitted by the generator and instantiated by the handler in the same run, so
     /// a property name or literal the emitter formats wrongly fails to compile.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void FilterAttributesFromTheSpecCompile()
     {
         var result = OpenApiGenerator.Run(Specs.FilterTypes).AssertNoErrors();
@@ -355,7 +355,7 @@ public class GeneratedCodeCompilesTests
     /// <c>generate: false</c> says the attribute lives in a referenced library, so the generator maps
     /// <c>x-filters</c> onto it without emitting a second definition that would collide with it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFilterTypeMarkedNotGeneratedIsNotEmitted()
     {
         var result = OpenApiGenerator.Run(Specs.FilterTypes).AssertNoErrors();
@@ -370,7 +370,7 @@ public class GeneratedCodeCompilesTests
     /// <c>x-codegen-exclude</c> keeps a parameter out of the generated signature — a header or trace
     /// identifier the transport supplies rather than the caller.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterMarkedCodegenExcludeIsNotGenerated()
     {
         var result = OpenApiGenerator.Run(Specs.CodegenExcludedParameter).AssertNoErrors();
@@ -385,7 +385,7 @@ public class GeneratedCodeCompilesTests
     /// A parameter declared once on the path item reaches the signature of every operation on that
     /// path, in front of the operation's own.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APathItemParameterIsGeneratedOnEveryOperationSignature()
     {
         var result = OpenApiGenerator.Run(Specs.PathItemLevelParameters).AssertNoErrors();
@@ -401,7 +401,7 @@ public class GeneratedCodeCompilesTests
     /// An operation's prose reaches the generated interface, so what the spec says about an
     /// endpoint is visible at the call site instead of only in the document.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OperationProseBecomesADocComment()
     {
         var generated = Undent(OpenApiGenerator.Run(Specs.DescribedOperations).AssertNoErrors());
@@ -417,7 +417,7 @@ public class GeneratedCodeCompilesTests
     /// A description keeps its paragraphs, and its markup characters are escaped — unescaped they
     /// would produce a doc comment that does not parse.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ProseKeepsItsStructureAndIsEscaped()
     {
         var generated = Undent(OpenApiGenerator.Run(Specs.DescribedOperations).AssertNoErrors());
@@ -444,7 +444,7 @@ public class GeneratedCodeCompilesTests
     /// A schema's prose reaches its record, and each property's reaches the <c>&lt;param&gt;</c>
     /// that documents it — which for a positional record is the only place it can go.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SchemaProseBecomesRecordDocumentation()
     {
         var generated = Undent(OpenApiGenerator.Run(Specs.DescribedOperations).AssertNoErrors());
@@ -460,7 +460,7 @@ public class GeneratedCodeCompilesTests
     /// <summary>
     /// An enum and its members carry their own documentation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EnumProseBecomesEnumDocumentation()
     {
         var result = OpenApiGenerator.Run(Specs.DescribedOperations).AssertNoErrors();
@@ -474,7 +474,7 @@ public class GeneratedCodeCompilesTests
     /// <summary>
     /// An operation that says nothing reads exactly as it did before descriptions were carried.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUndocumentedOperationKeepsItsRouteOnlyComment()
     {
         var result = OpenApiGenerator.Run(Specs.DescribedOperations).AssertNoErrors();
@@ -488,7 +488,7 @@ public class GeneratedCodeCompilesTests
     /// A schema no operation references still gets a record, so a project can share model types the
     /// spec declares but never returns.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnreferencedSchemaStillGetsARecord()
     {
         var result = OpenApiGenerator
@@ -519,7 +519,7 @@ public class GeneratedCodeCompilesTests
     /// declaration rather than a positional one — and so does the resolver, which needs an
     /// <c>ObjectCreator</c> instead of a parameterised one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptySchemaCompiles()
     {
         var result = OpenApiGenerator
@@ -546,7 +546,7 @@ public class GeneratedCodeCompilesTests
     /// A property whose name is a C# keyword. The generated record capitalises it, which is what
     /// keeps <c>class</c> or <c>event</c> from landing in the constructor unescaped.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APropertyNamedAfterAKeywordCompiles()
     {
         var result = OpenApiGenerator
@@ -577,7 +577,7 @@ public class GeneratedCodeCompilesTests
     /// A hyphenated or underscored spec name becomes a single PascalCase C# identifier. Anything less
     /// produces an identifier the compiler rejects.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void HyphenatedAndUnderscoredNamesBecomeValidIdentifiers()
     {
         var result = OpenApiGenerator
@@ -618,7 +618,7 @@ public class GeneratedCodeCompilesTests
     /// Two tags means two service interfaces and two sets of handlers, all in one namespace. This is
     /// the case where a hint name or a class name that is not qualified by tag collides.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoTagsInOneSpecProduceTwoInterfacesThatCompile()
     {
         var result = OpenApiGenerator
@@ -669,7 +669,7 @@ public class GeneratedCodeCompilesTests
     /// and that derived name becomes a C# method name — so a path segment it fails to sanitise is a
     /// compile error rather than an odd-looking name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationWithoutAnOperationIdCompiles()
     {
         var result = OpenApiGenerator
@@ -694,7 +694,7 @@ public class GeneratedCodeCompilesTests
     /// An untagged operation lands on the <c>Default</c> tag rather than being dropped, so the
     /// interface it belongs to is <c>IDefaultService</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUntaggedOperationLandsOnTheDefaultService()
     {
         var result = OpenApiGenerator
@@ -722,7 +722,7 @@ public class GeneratedCodeCompilesTests
     /// A specification with no <c>paths</c> produces models and nothing else. Nothing to route is not
     /// an error, and the empty routing table still has to compile.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASpecWithNoOperationsCompiles()
     {
         var result = OpenApiGenerator
@@ -750,7 +750,7 @@ public class GeneratedCodeCompilesTests
     /// The models, interfaces and handlers are still generated and still compile, which is what lets
     /// a library project carry generated types for an application elsewhere to route.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASpecWithNoEntryPointStillEmitsModelsAndCompiles()
     {
         var result = OpenApiGenerator
@@ -768,7 +768,7 @@ public class GeneratedCodeCompilesTests
     /// A response body, a request body, a path token and a query parameter in one operation — the
     /// combination most likely to break parameter indexing in the emitted <c>Parameters</c> class.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationWithABodyAPathTokenAndAQueryParameterCompiles()
     {
         OpenApiGenerator
@@ -826,7 +826,7 @@ public class GeneratedCodeCompilesTests
     /// A response that is a bare primitive rather than a <c>$ref</c>. The interface returns the
     /// mapped C# type, and the handler assigns the awaited result to the response value.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APrimitiveResponseCompiles()
     {
         var result = OpenApiGenerator
@@ -862,7 +862,7 @@ public class GeneratedCodeCompilesTests
     /// A <c>oneOf</c> used to parse as a primitive with no type, so every property referencing the
     /// base mapped to <c>JsonElement</c> and the closed set of shapes the spec described was lost.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ADiscriminatedHierarchyBecomesRecordInheritance()
     {
         var generated = Undent(OpenApiGenerator.Run(Specs.DiscriminatedHierarchy).AssertNoErrors());
@@ -903,7 +903,7 @@ public class GeneratedCodeCompilesTests
     /// The AOT resolver carries the polymorphism metadata, since nothing reflects over the records
     /// at run time to find it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheResolverCarriesPolymorphismMetadata()
     {
         var generated = Undent(OpenApiGenerator.Run(Specs.DiscriminatedHierarchy).AssertNoErrors());
@@ -927,7 +927,7 @@ public class GeneratedCodeCompilesTests
     /// A handler returning the base type, implemented against the generated hierarchy — the shape a
     /// consumer actually writes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerCanReturnDerivedTypesThroughTheBase()
     {
         OpenApiGenerator
@@ -959,7 +959,7 @@ public class GeneratedCodeCompilesTests
     /// <c>oneOf</c> declares no properties, so the type generated empty and a payload deserialized
     /// into nothing behind a build that stayed green.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AComponentThatIsAChoiceGeneratesTheWrapperAndTypesTheOperation()
     {
         var generated = Undent(OpenApiGenerator.Run(Specs.ComponentChoice).AssertNoErrors());
@@ -984,7 +984,7 @@ public class GeneratedCodeCompilesTests
     /// the shape the language recognises - a type with one single-parameter constructor per case
     /// and a public <c>object? Value</c> is what <c>union Pet(Cat, Dog);</c> compiles to.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AChoiceTakesOneConstructorPerBranchRatherThanCheckingAtRunTime()
     {
         var generated = Undent(OpenApiGenerator.Run(Specs.ComponentChoice).AssertNoErrors());
@@ -1063,7 +1063,7 @@ public class GeneratedCodeCompilesTests
                 detail: { type: string }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void AnArraySuccessBesideAnErrorCompiles()
     {
         var result = OpenApiGenerator.Run(
@@ -1137,7 +1137,7 @@ public class GeneratedCodeCompilesTests
                 detail: { type: string }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void AScalarSuccessBesideAnErrorCarriesItsBody()
     {
         var result = OpenApiGenerator.Run(
@@ -1222,7 +1222,7 @@ public class GeneratedCodeCompilesTests
     /// switch over them from its own copy of the same decision. A disagreement is a switch arm
     /// naming a type nothing emitted, which is a compiler error here and nowhere else.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void EveryWayAnErrorCanResolveCompiles()
     {
         var result = OpenApiGenerator.Run(
@@ -1300,7 +1300,7 @@ public class GeneratedCodeCompilesTests
                 detail: { type: string }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void AnErrorDeclaringAHeaderStillGetsACaseTypeThatCarriesIt()
     {
         var result = OpenApiGenerator.Run(

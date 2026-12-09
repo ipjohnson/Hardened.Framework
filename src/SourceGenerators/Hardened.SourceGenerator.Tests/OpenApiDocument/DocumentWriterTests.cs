@@ -147,7 +147,7 @@ public class DocumentWriterTests
 
     #region declared parameter facts
 
-    [Fact]
+    [VerifyTest]
     public void TheDeclaredFacetsWinOverTheCSharpType()
     {
         var schema = LimitSchema(
@@ -179,7 +179,7 @@ public class DocumentWriterTests
         Assert.Equal("^[0-9]+$", schema.GetProperty("pattern").GetString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ExclusiveBoundsSpellPerVersion()
     {
         var spec = new ParameterModel
@@ -205,7 +205,7 @@ public class DocumentWriterTests
         Assert.True(legacy.GetProperty("exclusiveMaximum").GetBoolean());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADeclaredArrayKeepsItsItemAndBounds()
     {
         var schema = LimitSchema(
@@ -233,7 +233,7 @@ public class DocumentWriterTests
     }
 
     /// <summary>The non-numeric default spellings: booleans stay bare, prose stays quoted.</summary>
-    [Fact]
+    [VerifyTest]
     public void DefaultsAreTypedByTheirSchema()
     {
         var flag = LimitSchema(
@@ -297,7 +297,7 @@ public class DocumentWriterTests
 
     #region identity, security, headers, validation
 
-    [Fact]
+    [VerifyTest]
     public void TheIdentityIsWrittenAndTheSchemesDeclared()
     {
         var document = Write(
@@ -339,7 +339,7 @@ public class DocumentWriterTests
     /// Where the application is served is the one thing a document cannot derive from the code, so
     /// dropping it left a generated client with every path and no host to send one to.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheContractsServersArePublishedInTheOrderItWroteThem()
     {
         var document = Write(
@@ -359,7 +359,7 @@ public class DocumentWriterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARelativeServerIsPublished()
     {
         var document = Write(
@@ -373,7 +373,7 @@ public class DocumentWriterTests
     /// <summary>
     /// The rest of the contract's <c>info</c>, which used to stop at its description.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheContractsWholeInfoIsPublished()
     {
         var document = Write(Handler(), identity: Identity(LicensedInfo()));
@@ -389,7 +389,7 @@ public class DocumentWriterTests
     }
 
     /// <summary>OpenAPI 3.0 has no <c>summary</c> and no <c>license.identifier</c>.</summary>
-    [Fact]
+    [VerifyTest]
     public void ADocumentWrittenAs30LeavesOutWhatOnly31Has()
     {
         var info = Write(Handler(), OpenApiVersion.V3_0, Identity(LicensedInfo()))
@@ -415,7 +415,7 @@ public class DocumentWriterTests
         new("Helpdesk", "1.0.0", null, [], null, info);
 
     /// <summary>The attribute still answers for an application whose contract says nothing.</summary>
-    [Fact]
+    [VerifyTest]
     public void AServerAttributeIsPublishedWhenNoContractDeclaresOne()
     {
         var document = WriteWithServerAttribute("\"https://api.example.com\", \"production\"");
@@ -430,7 +430,7 @@ public class DocumentWriterTests
     /// Either or rather than a union: an author who wrote both said one thing twice, and merging
     /// them would put the same deployment in the list two ways.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheContractsServersWinOverTheAttribute()
     {
         var document = WriteWithServerAttribute(
@@ -448,7 +448,7 @@ public class DocumentWriterTests
     /// An absent <c>servers</c> and an empty one are different documents: a reader takes the
     /// absent case as the document's own location and the empty one as served from nowhere.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnApplicationThatDeclaresNoServerWritesNoServersKey()
     {
         Assert.False(Write(Handler()).TryGetProperty("servers", out _));
@@ -459,7 +459,7 @@ public class DocumentWriterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void DeclaredHeadersAreMergedByWireName()
     {
         var headers = new[]
@@ -493,7 +493,7 @@ public class DocumentWriterTests
         Assert.Equal("Where.", location.Value.GetProperty("description").GetString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AValidatedHandlerDeclaresTheFourHundred()
     {
         var handler = Handler();
@@ -519,7 +519,7 @@ public class DocumentWriterTests
     }
 
     /// <summary>A handler that declared its own 400 keeps it; the generated one yields.</summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredFourHundredWins()
     {
         var handler = Handler(
@@ -554,7 +554,7 @@ public class DocumentWriterTests
             ? headers.EnumerateObject().Select(header => header.Name).ToArray()
             : [];
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerReadingABodyDeclaresTheFourFifteen()
     {
         var handler = Handler(BodyParameter());
@@ -575,7 +575,7 @@ public class DocumentWriterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerReadingNoBodyDeclaresNoFourFifteen()
     {
         Assert.False(Responses(Handler()).TryGetProperty("415", out _));
@@ -585,7 +585,7 @@ public class DocumentWriterTests
     /// A raw body skips the deserializers, so no <c>Content-Type</c> is refused and only the
     /// coding's 415 is left.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARawBodyDeclaresTheFourFifteenWithoutAccept()
     {
         var parameter = BodyParameter(type: "Byte[]");
@@ -602,7 +602,7 @@ public class DocumentWriterTests
         Assert.Equal(["Accept-Encoding"], ResponseHeaders(Responses(handler).GetProperty("415")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFormBoundHandlerDeclaresTheFourFifteen()
     {
         var handler = Handler(BodyParameter(ParameterBindType.Form, "String"));
@@ -610,7 +610,7 @@ public class DocumentWriterTests
         Assert.True(Responses(handler).TryGetProperty("415", out _));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADeclaredFourFifteenWins()
     {
         var handler = Handler(
@@ -651,7 +651,7 @@ public class DocumentWriterTests
     /// and never reaches binding. Both writers used to run: the 404 explained the refusal and the
     /// 400 claimed one the same operation could not produce.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstrainedTokenGuaranteeingTheConversionDeclaresNoFourHundred()
     {
         var responses = Responses(Handler(PathToken(), path: "/todos/{id:int}"));
@@ -661,7 +661,7 @@ public class DocumentWriterTests
     }
 
     /// <summary>The same handler with nothing guarding the token: the 400 is real.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnconstrainedTokenStillDeclaresTheFourHundred()
     {
         Assert.True(Responses(Handler(PathToken())).TryGetProperty("400", out _));
@@ -671,7 +671,7 @@ public class DocumentWriterTests
     /// A constraint wider than the type still lets a refusal through - <c>{id:long}</c> admits
     /// 99999999999, which an <c>int</c> parameter refuses - so the 400 stays.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstraintWiderThanTheTypeStillDeclaresTheFourHundred()
     {
         Assert.True(
@@ -684,7 +684,7 @@ public class DocumentWriterTests
     /// exists. A client author reading the declared body schema is otherwise told nothing about the
     /// empty body they will also be sent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredNotFoundSaysARouteConstraintAnswersItToo()
     {
         var handler = Handler(
@@ -700,7 +700,7 @@ public class DocumentWriterTests
     }
 
     /// <summary>The note is for the operations a route constraint can refuse, and no others.</summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredNotFoundOnAnUnconstrainedRouteIsLeftAlone()
     {
         var handler = Handler(
@@ -737,7 +737,7 @@ public class DocumentWriterTests
     /// A secured operation declaring its own 401 with no instance the framework can send: the
     /// authorization filter's refusal sends <c>ErrorModel</c> there, so both are listed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredStatusWithNoInstanceListsTheFrameworksShapeBeside()
     {
         var handler = Handler(
@@ -754,7 +754,7 @@ public class DocumentWriterTests
     /// <summary>
     /// With an instance, the refusal sends the declared body, and the document lists it alone.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredStatusWithAnInstanceListsItAlone()
     {
         var handler = Handler(
@@ -771,7 +771,7 @@ public class DocumentWriterTests
         Assert.Equal(["#/components/schemas/SignIn"], SchemaRefs(handler, 401));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AScopedOperationsDeclared403WithNoInstanceListsTheFrameworksShapeBeside()
     {
         var handler = Handler(
@@ -804,7 +804,7 @@ public class DocumentWriterTests
     /// A problem record is written as application/problem+json, so the status it answers is
     /// published that way rather than as the application/json the rest of the operation uses.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFailureWhoseBodyIsAProblemRecordIsPublishedAsProblemJson()
     {
         var handler = Handler(responses: [Problem(404, "NotFound"), Problem(409, "Conflict")]);
@@ -813,7 +813,7 @@ public class DocumentWriterTests
         Assert.Equal(["application/problem+json"], MediaTypes(handler, 409));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFailureWhoseBodyIsTheHandlersOwnStaysJson()
     {
         var handler = Handler(
@@ -827,7 +827,7 @@ public class DocumentWriterTests
     /// Two bodies under one status, one of them a problem record, go out under two media types, so
     /// both are listed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStatusMixingAProblemAndAnotherBodyListsBoth()
     {
         var handler = Handler(
@@ -844,7 +844,7 @@ public class DocumentWriterTests
     /// <summary>
     /// Only the JSON entry changes. A MessagePack client is answered a problem in MessagePack.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AProblemRecordKeepsTheOperationsOtherMediaTypes()
     {
         var handler = Handler(responses: [Problem(404, "NotFound")]);
@@ -866,7 +866,7 @@ public class DocumentWriterTests
     /// <summary>
     /// A success is never a problem, whatever its body implements.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASuccessIsNotPublishedAsAProblem()
     {
         var handler = Handler(responses: [Problem(200, "Todo")]);

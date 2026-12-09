@@ -46,7 +46,7 @@ public class SpecSchemaFacetTests
         return schema;
     }
 
-    [Fact]
+    [VerifyTest]
     public void StringFacetsArePublished()
     {
         var schema = Component(
@@ -67,7 +67,7 @@ public class SpecSchemaFacetTests
         Assert.Contains("\"pattern\":\"^[a-z]+$\"", schema);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NumericBoundsArePublished()
     {
         var schema = Component(
@@ -91,7 +91,7 @@ public class SpecSchemaFacetTests
     /// <c>JsonSchemaWriter</c> and <c>SchemaConstraintWriter</c> already made, because the default
     /// document is one this spelling is correct in.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ExclusiveBoundsUseTheModernSpelling()
     {
         var schema = Component(
@@ -114,7 +114,7 @@ public class SpecSchemaFacetTests
         Assert.DoesNotContain("\"minimum\"", schema);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADefaultAndAnInlineEnumArePublished()
     {
         var schema = Component(
@@ -133,7 +133,7 @@ public class SpecSchemaFacetTests
         Assert.Contains("\"enum\":[\"open\",\"closed\"]", schema);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANullablePropertyPublishesTheTypeArray()
     {
         var schema = Component(
@@ -151,7 +151,7 @@ public class SpecSchemaFacetTests
         Assert.Contains("\"deliveredAt\":{\"type\":[\"string\",\"null\"]", schema);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnArrayPropertyPublishesItsItemBounds()
     {
         var schema = Component(
@@ -172,7 +172,7 @@ public class SpecSchemaFacetTests
         Assert.Contains("\"maxItems\":10", schema);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANamedArraySchemaPublishesItsOwnBounds()
     {
         var array = new SchemaModel
@@ -192,7 +192,7 @@ public class SpecSchemaFacetTests
     }
 
     /// <summary>A reference stays a bare reference; the component it names carries the facts.</summary>
-    [Fact]
+    [VerifyTest]
     public void AReferencePropertyIsLeftAlone()
     {
         var owner = Thing(

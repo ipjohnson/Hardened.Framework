@@ -59,7 +59,7 @@ public class ApplicationFilterEmitterTests
             CancellationToken.None
         );
 
-    [Fact]
+    [VerifyTest]
     public void ADeclaredFilterIsConstructedOnceAndRegistered()
     {
         var generated = Emit(
@@ -76,7 +76,7 @@ public class ApplicationFilterEmitterTests
     /// With whatever it was written with. The array is the one place an application-wide
     /// declaration's arguments are spelled.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheArgumentsAndInitializersAreEmittedWithIt()
     {
         var generated = Emit(
@@ -90,7 +90,7 @@ public class ApplicationFilterEmitterTests
     /// Several declarations keep the order they were written in, which is the order they are merged
     /// into a handler's metadata and therefore the order they break ties in.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SeveralDeclarationsKeepTheOrderTheyWereWrittenIn()
     {
         var generated = Emit(
@@ -110,7 +110,7 @@ public class ApplicationFilterEmitterTests
     /// that does not use this generates exactly what it generated before it existed - which is what
     /// keeps the checked-in routing fixtures unmoved.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEntryPointDeclaringNoFilterEmitsNothing()
     {
         var generated = Emit();

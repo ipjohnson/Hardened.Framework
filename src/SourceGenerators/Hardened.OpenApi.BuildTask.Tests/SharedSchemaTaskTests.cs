@@ -11,7 +11,7 @@ namespace Hardened.OpenApi.BuildTask.Tests;
 /// </remarks>
 public class SharedSchemaTaskTests
 {
-    [Fact]
+    [VerifyTest]
     public void ASchemaDeclaredAlikeIsWrittenByTheFirstFileOnly()
     {
         using var harness = new TaskHarness();
@@ -28,7 +28,7 @@ public class SharedSchemaTaskTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASchemaDeclaredDifferentlyIsAnErrorNamingBothFilesAndTheSchema()
     {
         using var harness = new TaskHarness();
@@ -54,7 +54,7 @@ public class SharedSchemaTaskTests
     /// The refused file is not written, so the compiler is not handed a second record to report
     /// against a generated file instead of the description.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheFileDeclaringItDifferentlyIsNotWritten()
     {
         using var harness = new TaskHarness();

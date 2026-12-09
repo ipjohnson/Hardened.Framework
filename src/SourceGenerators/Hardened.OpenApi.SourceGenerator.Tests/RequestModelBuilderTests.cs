@@ -108,7 +108,7 @@ public class RequestModelBuilderTests
         };
     }
 
-    [Fact]
+    [VerifyTest]
     public void BuildModels_PetstoreSpec_ProducesCorrectCountAndControllerTypes()
     {
         var spec = CreatePetstoreSpec();
@@ -132,7 +132,7 @@ public class RequestModelBuilderTests
         Assert.Single(storeModels);
     }
 
-    [Fact]
+    [VerifyTest]
     public void BuildModels_PetstoreSpec_HasCorrectMethodNamesAndPaths()
     {
         var spec = CreatePetstoreSpec();
@@ -176,7 +176,7 @@ public class RequestModelBuilderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void BuildModels_PathParameter_MapsToPathBindType()
     {
         var spec = CreatePetstoreSpec();
@@ -197,7 +197,7 @@ public class RequestModelBuilderTests
         Assert.Equal("petId", petIdParam.BindingName);
     }
 
-    [Fact]
+    [VerifyTest]
     public void BuildModels_QueryParameter_MapsToQueryStringBindType()
     {
         var spec = CreatePetstoreSpec();
@@ -217,7 +217,7 @@ public class RequestModelBuilderTests
         Assert.False(limitParam.Required);
     }
 
-    [Fact]
+    [VerifyTest]
     public void BuildModels_RequestBody_MapsToBodyBindType()
     {
         var spec = CreatePetstoreSpec();
@@ -237,7 +237,7 @@ public class RequestModelBuilderTests
         Assert.True(bodyParam.Required);
     }
 
-    [Fact]
+    [VerifyTest]
     public void BuildModels_RefResponse_HasTaskOfTReturnType()
     {
         var spec = CreatePetstoreSpec();
@@ -255,7 +255,7 @@ public class RequestModelBuilderTests
         Assert.True(getPet.ResponseInformation.IsAsync);
     }
 
-    [Fact]
+    [VerifyTest]
     public void BuildModels_ArrayResponse_HasTaskOfListReturnType()
     {
         var spec = CreatePetstoreSpec();
@@ -273,7 +273,7 @@ public class RequestModelBuilderTests
         Assert.True(listPets.ResponseInformation.IsAsync);
     }
 
-    [Fact]
+    [VerifyTest]
     public void BuildModels_VoidResponse_HasNullReturnType()
     {
         var spec = CreatePetstoreSpec();
@@ -307,7 +307,7 @@ public class RequestModelBuilderTests
     /// to opt an operation into, which is why the clear-it-when-templated workaround that used to
     /// exist in two places is gone.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BuildModels_Html_DoesNotForceTheContentType()
     {
         Assert.True(
@@ -355,14 +355,14 @@ public class RequestModelBuilderTests
     /// operation is fulfilled, not part of the contract it publishes - and a document has no way to
     /// name a type in the assembly that will implement it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EnrichWithHandlerFilters_OutputAttribute_SetsTheOutputType()
     {
         Assert.Equal(FortunesView, EnrichRobots(FortunesView).ResponseInformation.OutputType);
     }
 
     /// <summary>Other method attributes are still filters.</summary>
-    [Fact]
+    [VerifyTest]
     public void EnrichWithHandlerFilters_OutputAttribute_LeavesOtherAttributesAsFilters()
     {
         var other = new AttributeModel(TypeDefinition.Get("Test", "AuditAttribute"), "", "");
@@ -374,7 +374,7 @@ public class RequestModelBuilderTests
     }
 
     /// <summary>An implementation that names no view leaves the response untemplated.</summary>
-    [Fact]
+    [VerifyTest]
     public void EnrichWithHandlerFilters_NoOutputAttribute_LeavesNoOutput()
     {
         Assert.Null(EnrichRobots(null).ResponseInformation.OutputType);
@@ -430,7 +430,7 @@ public class RequestModelBuilderTests
     /// what makes the generated method <c>Task&lt;string&gt;</c> rather than bare <c>Task</c>, and
     /// without a return value there is nothing to negotiate over at all.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void BuildModels_ANonJsonResponse_DoesNotForceTheContentType()
     {
         Assert.True(
@@ -444,7 +444,7 @@ public class RequestModelBuilderTests
     /// JSON does not take the raw path. The raw writer writes the response value straight to the
     /// body, which is right for a string and wrong for a model.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BuildModels_JsonResponse_LeavesRawResponseContentTypeUnset()
     {
         Assert.True(
@@ -455,7 +455,7 @@ public class RequestModelBuilderTests
     }
 
     /// <summary>An operation declaring no response content stays on the JSON path.</summary>
-    [Fact]
+    [VerifyTest]
     public void BuildModels_NoResponseContentType_LeavesRawResponseContentTypeUnset()
     {
         Assert.True(
@@ -467,7 +467,7 @@ public class RequestModelBuilderTests
     /// A vendor JSON media type is still JSON. Matching on the substring rather than on equality is
     /// what keeps application/problem+json and application/vnd.api+json off the raw path.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BuildModels_VendorJsonResponse_LeavesRawResponseContentTypeUnset()
     {
         Assert.True(
@@ -477,12 +477,12 @@ public class RequestModelBuilderTests
         );
     }
 
-    [Theory]
-    [InlineData("IPetService", "PetController")]
-    [InlineData("IService", "Controller")]
-    [InlineData("PetHandler", "PetHandlerController")]
-    [InlineData("IFoo", "FooController")]
-    [InlineData("PetService", "PetController")]
+    [VerifyTest]
+    [Row("IPetService", "PetController")]
+    [Row("IService", "Controller")]
+    [Row("PetHandler", "PetHandlerController")]
+    [Row("IFoo", "FooController")]
+    [Row("PetService", "PetController")]
     public void DeriveControllerName_VariousInputs_ProducesExpectedOutput(
         string interfaceName,
         string expected
@@ -493,7 +493,7 @@ public class RequestModelBuilderTests
         Assert.Equal(expected, result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EnrichWithHandlerFilters_NoHandlerInfos_ReturnsModelsUnchanged()
     {
         var spec = CreatePetstoreSpec();
@@ -513,7 +513,7 @@ public class RequestModelBuilderTests
         Assert.Same(models, result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EnrichWithHandlerFilters_ClassFilter_AppliedToAllMatchedHandlers()
     {
         var spec = CreatePetstoreSpec();
@@ -552,7 +552,7 @@ public class RequestModelBuilderTests
         Assert.Empty(storeModel.Filters);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EnrichWithHandlerFilters_MethodFilter_AppliedOnlyToMatchingMethod()
     {
         var spec = CreatePetstoreSpec();
@@ -592,7 +592,7 @@ public class RequestModelBuilderTests
         Assert.Empty(listPets.Filters);
     }
 
-    [Fact]
+    [VerifyTest]
     public void BuildModels_HeaderParameter_MapsToHeaderBindType()
     {
         var spec = new ServiceSpecModel
@@ -652,7 +652,7 @@ public class RequestModelBuilderTests
     /// the context at <c>FilterOrder.Serialization</c> - inside <c>TimeoutFilter</c>'s span, and so
     /// the budget's token rather than the transport's.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void BuildModels_BindCancellationToken_AddsABoundTokenLast()
     {
         var spec = CreatePetstoreSpec();
@@ -679,7 +679,7 @@ public class RequestModelBuilderTests
         Assert.Equal(ParameterBindType.Body, parameters[parameters.Count - 2].BindingType);
     }
 
-    [Fact]
+    [VerifyTest]
     public void BuildModels_WithoutTheFlag_BindsNoToken()
     {
         var spec = CreatePetstoreSpec();
@@ -702,7 +702,7 @@ public class RequestModelBuilderTests
     /// Every operation, because the flag is a whole-spec answer and the interface it has to match
     /// puts the parameter on every method.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BuildModels_BindCancellationToken_ReachesEveryOperation()
     {
         var spec = CreatePetstoreSpec();
@@ -730,7 +730,7 @@ public class RequestModelBuilderTests
     /// A streamed operation binds it the same way. Its dispatch is wired to the async-enumerable
     /// filters rather than the standard ones, so the argument list is worth pinning separately.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BuildModels_BindCancellationToken_ReachesAStreamedOperation()
     {
         var spec = CreatePetstoreSpec();

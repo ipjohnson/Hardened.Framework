@@ -78,7 +78,7 @@ public class CustomRouteConstraintTests
     /// The declared test decides the match, on the same terms as a built-in one: a value that fails
     /// it is no resource at that URL rather than a 400 from a binder.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredConstraintDecidesTheMatch()
     {
         var routing = Routing();
@@ -89,7 +89,7 @@ public class CustomRouteConstraintTests
     }
 
     /// <summary>And the token still binds under its own name.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheTokenStillBinds()
     {
         Assert.Equal("ABC", Assert.Contains("id", Routing().PathTokens("GET", "/items/ABC")));
@@ -99,7 +99,7 @@ public class CustomRouteConstraintTests
     /// A direct static call, not a lookup. The whole reason a constraint is a build-time contract
     /// is that there is nothing left to resolve per request.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheTableCallsTheDeclaredMethodDirectly()
     {
         Assert.Contains(
@@ -112,7 +112,7 @@ public class CustomRouteConstraintTests
     /// Declaring one is what stops the name being reported as unknown, which is the diagnostic that
     /// would otherwise make a custom constraint impossible to use.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredNameIsNotReportedAsUnknown()
     {
         Assert.DoesNotContain(
@@ -126,11 +126,11 @@ public class CustomRouteConstraintTests
     /// reaches the position it guards, including the ones it rejects, so a string parameter would
     /// allocate to decide that a request does not match.
     /// </summary>
-    [Theory]
-    [InlineData("public static bool IsCode(string value) => value.Length == 3;")]
-    [InlineData("public bool IsCode(ReadOnlySpan<char> value) => value.Length == 3;")]
-    [InlineData("public static string IsCode(ReadOnlySpan<char> value) => \"\";")]
-    [InlineData("public static bool IsCode(ReadOnlySpan<char> value, int length) => true;")]
+    [VerifyTest]
+    [Row("public static bool IsCode(string value) => value.Length == 3;")]
+    [Row("public bool IsCode(ReadOnlySpan<char> value) => value.Length == 3;")]
+    [Row("public static string IsCode(ReadOnlySpan<char> value) => \"\";")]
+    [Row("public static bool IsCode(ReadOnlySpan<char> value, int length) => true;")]
     public void AWrongSignatureIsReported(string signature)
     {
         Assert.Contains(
@@ -144,7 +144,7 @@ public class CustomRouteConstraintTests
     /// <c>bool(ReadOnlySpan&lt;char&gt;)</c> would bury the diagnostic that says so under a
     /// compiler error in generated code.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AWrongSignatureIsNotCalled()
     {
         var result = Generate("public static bool IsCode(string value) => value.Length == 3;");

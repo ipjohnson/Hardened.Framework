@@ -45,7 +45,7 @@ public class SmithyLabelBodyTests
         return model!;
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheLabelIsAPathParameterAndNotInTheBody()
     {
         var model = Parse();
@@ -61,7 +61,7 @@ public class SmithyLabelBodyTests
         Assert.Contains("name", operation.RequestBodyRequired);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheDerivedBodySchemaCarriesOnlyTheUnboundMembers()
     {
         var model = Parse();

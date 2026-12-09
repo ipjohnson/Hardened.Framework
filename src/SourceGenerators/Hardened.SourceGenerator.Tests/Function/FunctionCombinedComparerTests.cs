@@ -59,7 +59,7 @@ public class FunctionCombinedComparerTests
     /// The instance-reuse path Roslyn actually takes, and the two changes that must be noticed:
     /// a different entry point, and a different set of handlers.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheCombinedComparerComparesBothHalvesByReference()
     {
         var comparer = new FunctionIncrementalGenerator.CombinedComparer();
@@ -88,7 +88,7 @@ public class FunctionCombinedComparerTests
     /// changed function name disagrees. The entry point instance is held constant because the other
     /// half of the hash is <see cref="object.GetHashCode"/>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheCombinedComparerHashesTheHandlersStructurally()
     {
         var comparer = new FunctionIncrementalGenerator.CombinedComparer();

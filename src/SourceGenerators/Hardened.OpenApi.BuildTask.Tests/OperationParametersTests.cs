@@ -85,19 +85,19 @@ public class OperationParametersTests
     /// Nothing constrained means no interface. Emitting an empty one would make the generator
     /// produce a validator with nothing to check.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationWithNoConstraintsGetsNoInterface()
     {
         Assert.Null(Build(Operation(Parameter())));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOperationWithNoParametersAtAllGetsNoInterface()
     {
         Assert.Null(Build(Operation()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void OneConstrainedParameterIsEnough()
     {
         Assert.NotNull(Build(Operation(Parameter(minLength: 1))));
@@ -107,7 +107,7 @@ public class OperationParametersTests
 
     #region shape
 
-    [Fact]
+    [VerifyTest]
     public void TheInterfaceIsNamedForTheOperationsMethodName()
     {
         Assert.Equal("IGetPetParameters", Build(Operation(Parameter(minLength: 1)))!.InterfaceName);
@@ -117,7 +117,7 @@ public class OperationParametersTests
     /// The document's own operation id is carried through unchanged — it is what a reader matches
     /// against, and it is not always a legal C# name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDocumentsOperationIdIsCarried()
     {
         Assert.Equal("getPet", Build(Operation(Parameter(minLength: 1)))!.OperationId);
@@ -127,7 +127,7 @@ public class OperationParametersTests
     /// Every parameter becomes a member, not only the constrained ones — the interface has to match
     /// what the handler's <c>Parameters</c> class declares.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryParameterBecomesAMember()
     {
         var model = Build(Operation(Parameter("petId", minLength: 1), Parameter("name")));
@@ -135,7 +135,7 @@ public class OperationParametersTests
         Assert.Equal(["petId", "name"], model!.Members.Select(member => member.Name));
     }
 
-    [Fact]
+    [VerifyTest]
     public void OnlyTheConstrainedParameterCarriesAttributes()
     {
         var model = Build(Operation(Parameter("petId", minLength: 1), Parameter("name")));
@@ -148,7 +148,7 @@ public class OperationParametersTests
 
     #region requiredness
 
-    [Fact]
+    [VerifyTest]
     public void ARequiredStringParameterCarriesRequired()
     {
         var model = Build(Operation(Parameter(@in: "query", required: true, minLength: 1)));
@@ -165,7 +165,7 @@ public class OperationParametersTests
     /// <c>[Required]</c> there is a check that cannot fail, and an operation constrained only that
     /// way used to get a validator - and a 400 in its document that no caller could provoke.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequiredPathParameterDoesNotCarryRequired()
     {
         Assert.Null(Build(Operation(Parameter(required: true))));
@@ -176,7 +176,7 @@ public class OperationParametersTests
     /// is the common case, and <c>[Required]</c> on one makes the validation generator emit
     /// <c>value.petId is null</c> against a <c>long</c> — CS0037.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequiredNonNullableValueTypeDoesNotCarryRequired()
     {
         // A second, constrained parameter so an interface is produced at all — the integer's own
@@ -195,7 +195,7 @@ public class OperationParametersTests
     /// <summary>
     /// A generated enum is a value type too, and the spec's own schemas are what say so.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequiredParameterTypedAsAGeneratedEnumDoesNotCarryRequired()
     {
         var operation = Operation(
@@ -227,7 +227,7 @@ public class OperationParametersTests
     /// The suppression is about the type, not the name. The same parameter typed as a string does
     /// carry <c>[Required]</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequiredStringParameterStillCarriesRequiredAlongsideAValueType()
     {
         var model = Build(
@@ -254,7 +254,7 @@ public class OperationParametersTests
     /// cost a regex match on every request that got through, and it published a 400 for an
     /// operation whose only declaration was that pattern.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APathPatternCompiledIntoTheRouteIsNotAlsoAValidatorCheck()
     {
         Assert.Null(
@@ -266,7 +266,7 @@ public class OperationParametersTests
     /// The pattern the registry refused compiles to no route constraint, so it stays where it was:
     /// on the validation path, which is the behaviour before route constraints existed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APathPatternWithNoRouteConstraintIsStillAValidatorCheck()
     {
         var model = Build(Operation(Parameter(pattern: "^[a-z]+$")));
@@ -281,7 +281,7 @@ public class OperationParametersTests
     /// A query parameter's pattern is never a route constraint - it judges a request that did name
     /// a resource - so it is unaffected.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AQueryPatternIsAValidatorCheck()
     {
         var model = Build(Operation(Parameter(@in: "query", pattern: "^[a-z]+$")));
@@ -328,7 +328,7 @@ public class OperationParametersTests
             RequestBodyRef = "#/components/schemas/Pet",
         };
 
-    [Fact]
+    [VerifyTest]
     public void AConstrainedBodyAddsABodyMember()
     {
         var operation = PostWithBody();
@@ -349,7 +349,7 @@ public class OperationParametersTests
     /// body errors their <c>body.</c> prefix and distinguishes them from a path parameter of the
     /// same name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstrainedBodyCarriesValidateNested()
     {
         var operation = PostWithBody();
@@ -372,7 +372,7 @@ public class OperationParametersTests
     /// the operation gets no interface at all. Naming a validator the generator declined to emit is
     /// CS0234 in a generated file.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnconstrainedBodyProducesNoInterface()
     {
         var operation = PostWithBody();
@@ -404,7 +404,7 @@ public class OperationParametersTests
     /// constraint of its own, the body got no <c>[ValidateNested]</c> and the operation no
     /// interface, so <c>payload</c>'s bound was never checked and a missing one reached the handler.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABodyWhoseOnlyConstraintsAreOneModelDownCarriesValidateNested()
     {
         var operation = PostWithBody();
@@ -426,7 +426,7 @@ public class OperationParametersTests
     /// <summary>
     /// The same shape with nothing to check one model down still produces no interface.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABodyWhoseNestedModelHasNothingToCheckProducesNoInterface()
     {
         var operation = PostWithBody();
@@ -445,7 +445,7 @@ public class OperationParametersTests
     /// A read-only property's constraints are never emitted, so a body whose only constrained
     /// property is read-only has nothing to descend into.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABodyConstrainedOnlyOnAReadOnlyPropertyDoesNotValidateNested()
     {
         var operation = PostWithBody();
@@ -460,7 +460,7 @@ public class OperationParametersTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABodyRefThatMatchesNoObjectSchemaAddsNoMember()
     {
         var operation = PostWithBody();
@@ -475,7 +475,7 @@ public class OperationParametersTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOperationWithNoBodyRefAddsNoBodyMember()
     {
         var model = Build(Operation(Parameter(minLength: 1)));
@@ -487,7 +487,7 @@ public class OperationParametersTests
     /// A constrained parameter still produces an interface even when the body has nothing to check,
     /// and the body member comes along so the interface matches the Parameters class.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstrainedParameterCarriesAnUnconstrainedBodyAlong()
     {
         var operation = PostWithBody();

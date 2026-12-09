@@ -60,7 +60,7 @@ public class ResponseSetDiagnosticsTests
     /// Everything is assignable to <c>object</c>, so its arm would answer for every response the
     /// handler returns and the document would describe all of them with its schema.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ObjectAsACaseIsAnError()
     {
         var reported = Reported(
@@ -83,7 +83,7 @@ public class ResponseSetDiagnosticsTests
     /// statuses and <c>oneOf</c> requires exactly one match. No arrangement of switch arms fixes an
     /// artifact that is already ambiguous.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoAssignableCasesAtDifferentStatusesIsAnError()
     {
         var reported = Reported(
@@ -104,7 +104,7 @@ public class ResponseSetDiagnosticsTests
     /// Two cases of one status go into a single oneOf, where their relationship decides nothing.
     /// Rejecting that would forbid the shape the design calls a oneOf-within-200.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoAssignableCasesAtOneStatusAreFine()
     {
         var result = Generate(
@@ -120,7 +120,7 @@ public class ResponseSetDiagnosticsTests
     /// <summary>
     /// The ordinary set, which every one of these must leave alone.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AWellFormedSetReportsNothing()
     {
         var result = Generate(
@@ -134,7 +134,7 @@ public class ResponseSetDiagnosticsTests
         Assert.Null(Reported(result, ResponseModelDiagnostics.AssignableCasesId));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOrdinaryHandlerReportsNothing()
     {
         var result = Generate(

@@ -55,8 +55,8 @@ public class ParameterModelEqualityTests
             EnumValues = ["a", "b"],
         };
 
-    public static TheoryData<string> Members =>
-        new()
+    public static IEnumerable<string> Members =>
+        new List<string>()
         {
             "Name",
             "In",
@@ -181,8 +181,8 @@ public class ParameterModelEqualityTests
         }
     }
 
-    [Theory]
-    [MemberData(nameof(Members))]
+    [VerifyTest]
+    [RowSource(nameof(Members), DeterministicReplay = true)]
     public void ChangingAnyMember_MakesTheModelUnequal(string member)
     {
         var mutated = Model();
@@ -191,14 +191,14 @@ public class ParameterModelEqualityTests
         Assert.False(Model().Equals(mutated), $"{member} is not compared by Equals");
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoModelsBuiltTheSameWay_AreEqual()
     {
         Assert.Equal(Model(), Model());
         Assert.Equal(Model().GetHashCode(), Model().GetHashCode());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AModel_EqualsItself()
     {
         var model = Model();
@@ -206,7 +206,7 @@ public class ParameterModelEqualityTests
         Assert.True(model.Equals(model));
     }
 
-    [Fact]
+    [VerifyTest]
     public void NullAndOtherTypes_AreNotEqual()
     {
         Assert.False(Model().Equals(null));
@@ -218,13 +218,13 @@ public class ParameterModelEqualityTests
     /// EnumValues is compared by contents, and an empty list reads the same as none at all: the
     /// spec has no way to write an empty enum, so the two spellings mean one thing.
     /// </summary>
-    [Theory]
-    [InlineData(null, null, true)]
-    [InlineData(new string[0], null, true)]
-    [InlineData(new[] { "a" }, new[] { "a" }, true)]
-    [InlineData(new[] { "a" }, new[] { "b" }, false)]
-    [InlineData(new[] { "a" }, new[] { "a", "b" }, false)]
-    [InlineData(new[] { "a" }, null, false)]
+    [VerifyTest]
+    [Row(null, null, true)]
+    [Row(new string[0], null, true)]
+    [Row(new[] { "a" }, new[] { "a" }, true)]
+    [Row(new[] { "a" }, new[] { "b" }, false)]
+    [Row(new[] { "a" }, new[] { "a", "b" }, false)]
+    [Row(new[] { "a" }, null, false)]
     public void EnumValues_AreComparedByContents(string[]? left, string[]? right, bool equal)
     {
         var a = new ParameterModel { EnumValues = left?.ToList() };
@@ -237,11 +237,11 @@ public class ParameterModelEqualityTests
     /// The derived members the emitters read. Requiredness and nullability are orthogonal in
     /// OpenAPI 3.0, and each of these reads the pair differently.
     /// </summary>
-    [Theory]
-    [InlineData(true, false, false, false, true)]
-    [InlineData(true, true, true, false, false)]
-    [InlineData(false, false, true, true, false)]
-    [InlineData(false, true, true, true, false)]
+    [VerifyTest]
+    [Row(true, false, false, false, true)]
+    [Row(true, true, true, false, false)]
+    [Row(false, false, true, true, false)]
+    [Row(false, true, true, true, false)]
     public void RequirednessAndNullability_DecideTheGeneratedShape(
         bool required,
         bool nullable,
@@ -257,7 +257,7 @@ public class ParameterModelEqualityTests
         Assert.Equal(constrainedAsRequired, model.ConstrainedAsRequired);
     }
 
-    [Fact]
+    [VerifyTest]
     public void MemberName_PrefersTheOverride()
     {
         Assert.Equal(
@@ -271,7 +271,7 @@ public class ParameterModelEqualityTests
     /// cannot fail, and a pattern already compiled into a route constraint has refused every value
     /// that would have failed it. Counting either promises a 400 nothing can answer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APathParameterThatIsOnlyRequired_CarriesNoConstraint()
     {
         Assert.False(
@@ -282,7 +282,7 @@ public class ParameterModelEqualityTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void APatternAlreadyInTheRouteConstraint_CarriesNoConstraint()
     {
         Assert.False(

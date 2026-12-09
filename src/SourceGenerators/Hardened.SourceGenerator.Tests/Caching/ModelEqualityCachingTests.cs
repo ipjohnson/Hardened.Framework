@@ -52,7 +52,7 @@ public class ModelEqualityCachingTests
     /// nearly every model; if it compared by reference, no model built on it could ever
     /// cache.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TypeDefinitionComparesStructurally()
     {
         Assert.Equal(Type("System", "String"), Type("System", "String"));
@@ -63,7 +63,7 @@ public class ModelEqualityCachingTests
         Assert.NotEqual(Type("System", "String"), Type("System", "Int32"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void IdenticallyBuiltModelsAreEqual()
     {
         Assert.True(
@@ -73,17 +73,17 @@ public class ModelEqualityCachingTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void IdenticallyBuiltModelsShareAHashCode()
     {
         Assert.Equal(Model().GetHashCode(), Model().GetHashCode());
     }
 
-    [Theory]
-    [InlineData("/orders/{id}", "POST", "GetOrder", "String")]
-    [InlineData("/other/{id}", "GET", "GetOrder", "String")]
-    [InlineData("/orders/{id}", "GET", "DeleteOrder", "String")]
-    [InlineData("/orders/{id}", "GET", "GetOrder", "Int32")]
+    [VerifyTest]
+    [Row("/orders/{id}", "POST", "GetOrder", "String")]
+    [Row("/other/{id}", "GET", "GetOrder", "String")]
+    [Row("/orders/{id}", "GET", "DeleteOrder", "String")]
+    [Row("/orders/{id}", "GET", "GetOrder", "Int32")]
     public void ModelsDifferingInAnyMemberAreNotEqual(
         string path,
         string method,
@@ -98,14 +98,14 @@ public class ModelEqualityCachingTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ModelIsNotEqualToAnUnrelatedObject()
     {
         Assert.False(Model().Equals("not a model"));
         Assert.False(Model().Equals(null!));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ComparerAgreesWithTheModel()
     {
         var comparer = new RequestHandlerModelComparer();
@@ -115,7 +115,7 @@ public class ModelEqualityCachingTests
         Assert.False(comparer.Equals(Model(), Model(method: "DELETE")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void RequestHandlerNameModelComparesStructurally()
     {
         var a = new RequestHandlerNameModel("/a", "GET");
@@ -132,7 +132,7 @@ public class ModelEqualityCachingTests
     /// member-wise. That is only structural while their members are - a collection member
     /// would silently revert them to reference equality.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RecordModelsCompareStructurally()
     {
         var responseA = new ResponseInformationModel

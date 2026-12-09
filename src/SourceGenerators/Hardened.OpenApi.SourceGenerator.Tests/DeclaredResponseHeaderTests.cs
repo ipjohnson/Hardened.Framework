@@ -43,7 +43,7 @@ public class DeclaredResponseHeaderTests
             .Services.SelectMany(service => service.Operations)
             .Single(operation => operation.OperationId == operationId);
 
-    [Fact]
+    [VerifyTest]
     public void TheParserReadsAHeaderDeclaredOnASuccess()
     {
         var operation = CreatePet(Parse());
@@ -57,7 +57,7 @@ public class DeclaredResponseHeaderTests
         Assert.Equal("Where the new pet can be read.", header.Description);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheParserReadsAHeaderDeclaredOnAnError()
     {
         var operation = CreatePet(Parse());
@@ -71,7 +71,7 @@ public class DeclaredResponseHeaderTests
         Assert.Equal("RetryAfter", header.ParameterName);
     }
 
-    [Fact]
+    [VerifyTest]
     public void HeadersSurviveTheModelFileTheBuildTaskWritesForTheGenerator()
     {
         var written = SpecModelSerializer.Write(Parse());
@@ -93,7 +93,7 @@ public class DeclaredResponseHeaderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHeaderOnAResponseIsPartOfWhatMakesTwoModelsDiffer()
     {
         var withHeader = Parse();
@@ -110,7 +110,7 @@ public class DeclaredResponseHeaderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void APrimarySuccessDeclaringAHeaderIsWrappedRatherThanLeftAsTheBarePayload()
     {
         var operation = CreatePet(Parse());
@@ -126,7 +126,7 @@ public class DeclaredResponseHeaderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void APrimarySuccessDeclaringNoHeaderKeepsTheSignatureItAlreadyHad()
     {
         var model = Parse();
@@ -152,7 +152,7 @@ public class DeclaredResponseHeaderTests
     /// buy - and counting them here is what made a <c>Retry-After</c> on a shared
     /// <c>components.responses</c> entry change the signature of every operation that named it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnErrorDeclaringAHeaderDoesNotForceAResponseSetInThrowsMode()
     {
         var operation = ListPets(Parse());
@@ -165,7 +165,7 @@ public class DeclaredResponseHeaderTests
     /// <summary>
     /// And a success's header still does, because a returned Pet has nowhere to put a Location.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASuccessDeclaringAHeaderStillForcesAResponseSetInThrowsMode()
     {
         var operation = CreatePet(Parse());
@@ -177,7 +177,7 @@ public class DeclaredResponseHeaderTests
     /// The other response models are unaffected: they are already a set, and a case type carrying
     /// the header is the right answer there.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnErrorDeclaringAHeaderStillBelongsToASetInResponseMode()
     {
         Assert.True(
@@ -189,7 +189,7 @@ public class DeclaredResponseHeaderTests
     /// The whole-operation predicate still sees it, which is the clause that asks whether there is
     /// anything to put in a set at all.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheWholeOperationPredicateStillCountsAnErrorHeader()
     {
         var operation = ListPets(Parse());
@@ -200,7 +200,7 @@ public class DeclaredResponseHeaderTests
 
     #endregion
 
-    [Fact]
+    [VerifyTest]
     public void TheEmittedCaseTypeTakesTheHeaderAndWritesIt()
     {
         var generated = OpenApiGenerator
@@ -227,7 +227,7 @@ public class DeclaredResponseHeaderTests
         Assert.Contains("string RetryAfter", generated);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheEmittedCaseTypesArePartialSoAnApplicationCanExtendThem()
     {
         var generated = OpenApiGenerator
@@ -240,7 +240,7 @@ public class DeclaredResponseHeaderTests
         Assert.Contains("public sealed partial record CreatePetCreated", generated);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADeclaredHeaderTurnsOnTheDispatchThatAppliesIt()
     {
         // Across every generated file, because the two halves live in different ones: the build

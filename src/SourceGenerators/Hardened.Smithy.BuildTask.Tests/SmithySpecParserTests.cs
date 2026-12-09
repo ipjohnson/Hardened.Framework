@@ -37,7 +37,7 @@ public class SmithySpecParserTests
     private static SchemaModel Schema(ServiceSpecModel model, string name) =>
         Assert.Single(model.Schemas, s => s.Name == name);
 
-    [Fact]
+    [VerifyTest]
     public void Parse_ReadsOperationsFromTheServiceShape()
     {
         var model = Parse(out _);
@@ -51,7 +51,7 @@ public class SmithySpecParserTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_ReadsHttpTraitIntoRouteMethodAndStatus()
     {
         var model = Parse(out _);
@@ -63,7 +63,7 @@ public class SmithySpecParserTests
         Assert.Equal(201, create.SuccessStatusCode);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_ReadsDocumentationAsDescription()
     {
         var model = Parse(out _);
@@ -71,7 +71,7 @@ public class SmithySpecParserTests
         Assert.Equal("Fetch one pet by id.", Operation(model, "GetPet").Description);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_BindsHttpLabelAsPathParameter()
     {
         var model = Parse(out _);
@@ -96,7 +96,7 @@ public class SmithySpecParserTests
     /// name in one pass over the whole model, and a parser that set it would be a second naming
     /// authority, which is the defect that pass exists to remove.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void Parse_BindsHttpQueryUnderItsWireName()
     {
         var model = Parse(out _);
@@ -107,7 +107,7 @@ public class SmithySpecParserTests
         Assert.Equal("verbose", parameter.MemberNameOverride);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_BindsHttpHeaderAsHeaderParameter()
     {
         var model = Parse(out _);
@@ -119,7 +119,7 @@ public class SmithySpecParserTests
         Assert.Equal("xTraceId", parameter.MemberNameOverride);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_OperationWithOnlyBoundMembersHasNoRequestBody()
     {
         var model = Parse(out _);
@@ -131,7 +131,7 @@ public class SmithySpecParserTests
     /// The case OpenAPI needs <c>SynthesizeSchema</c> for. Smithy names the input structure itself,
     /// so the body is that shape and nothing has to be invented.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_UnboundMembersBecomeTheRequestBody()
     {
         var model = Parse(out _);
@@ -144,7 +144,7 @@ public class SmithySpecParserTests
         Assert.Contains("name", create.RequestBodyRequired);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_ReadsOutputStructureAsResponse()
     {
         var model = Parse(out _);
@@ -155,7 +155,7 @@ public class SmithySpecParserTests
         Assert.Equal("application/json", get.ResponseContentType);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_ReadsErrorsWithHttpErrorStatus()
     {
         var model = Parse(out _);
@@ -170,7 +170,7 @@ public class SmithySpecParserTests
     /// Smithy supplies the C# identifier and the wire value separately, which is the pair the IR
     /// already holds - and the thing OpenAPI has to allocate because it only has the value.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_EnumCarriesBothMemberNameAndWireValue()
     {
         var model = Parse(out _);
@@ -182,7 +182,7 @@ public class SmithySpecParserTests
         Assert.Equal(new[] { "Dog", "Cat", "Other" }, kind.EnumMembers);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_UnionBecomesAChoiceSchema()
     {
         var model = Parse(out _);
@@ -199,7 +199,7 @@ public class SmithySpecParserTests
     /// A named list is a <c>List&lt;T&gt;</c> at the use site rather than a wrapper type, which is
     /// what <c>InlineNonObjectRefs</c> does on the OpenAPI side.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_NamedListInlinesToAnArrayProperty()
     {
         var model = Parse(out _);
@@ -211,7 +211,7 @@ public class SmithySpecParserTests
         Assert.DoesNotContain(model.Schemas, s => s.Name == "PetList");
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_NamedMapInlinesToADictionaryProperty()
     {
         var model = Parse(out _);
@@ -223,7 +223,7 @@ public class SmithySpecParserTests
         Assert.DoesNotContain(model.Schemas, s => s.Name == "TagMap");
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_ReadsLengthAsStringBounds()
     {
         var model = Parse(out _);
@@ -235,7 +235,7 @@ public class SmithySpecParserTests
         Assert.Null(name.MinItems);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_ReadsRangeAsNumericBounds()
     {
         var model = Parse(out _);
@@ -246,7 +246,7 @@ public class SmithySpecParserTests
         Assert.Equal(100m, limit.Maximum);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_ReadsPatternFromTheMember()
     {
         var model = Parse(out _);
@@ -260,7 +260,7 @@ public class SmithySpecParserTests
     /// <c>@jsonName</c> is what the property is called on the wire; the C# member is named from it
     /// by the allocator, exactly as it would be for an OpenAPI property spelled the same way.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_JsonNameSetsTheWireName()
     {
         var model = Parse(out _);
@@ -274,7 +274,7 @@ public class SmithySpecParserTests
         Assert.Equal("byte", photo.Format);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_RequiredMemberIsNotNullable()
     {
         var model = Parse(out _);
@@ -285,7 +285,7 @@ public class SmithySpecParserTests
         Assert.True(Assert.Single(pet.Properties, p => p.Name == "nickname").IsNullable);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_ReadsDeprecatedOntoTheProperty()
     {
         var model = Parse(out _);
@@ -295,7 +295,7 @@ public class SmithySpecParserTests
         Assert.Contains(pet.Properties, p => p.Name == "nickname");
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_TimestampMapsToDateTimeOffset()
     {
         var model = Parse(out _);
@@ -308,7 +308,7 @@ public class SmithySpecParserTests
         Assert.Equal("DateTimeOffset", TypeMapper.MapPropertyToCSharpType(birthday));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_DocumentMapsToJsonElement()
     {
         var model = Parse(out _);
@@ -318,7 +318,7 @@ public class SmithySpecParserTests
         Assert.Equal("JsonElement", TypeMapper.MapPropertyToCSharpType(metadata));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_NamesEveryReachedShapeAndNothingElse()
     {
         var model = Parse(out _);
@@ -328,7 +328,7 @@ public class SmithySpecParserTests
         Assert.Contains(model.Schemas, s => s.Name == "Pet");
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_EmptyAstExplainsTheRedirectFailure()
     {
         var diagnostics = new List<string>();
@@ -337,7 +337,7 @@ public class SmithySpecParserTests
         Assert.Contains(diagnostics, d => d.Contains("stdout"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_MalformedJsonIsReportedNotThrown()
     {
         var diagnostics = new List<string>();
@@ -346,7 +346,7 @@ public class SmithySpecParserTests
         Assert.Contains(diagnostics, d => d.Contains("not valid JSON"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_ModelWithNoServiceShapeIsReported()
     {
         var diagnostics = new List<string>();
@@ -367,7 +367,7 @@ public class SmithySpecParserTests
     /// The two versions are one table entry apart, which is the point of carrying a header name and
     /// a content type rather than a protocol enum. See <c>AwsJsonProtocolTests</c> for the rest.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void Parse_SupportsTheOtherAwsJsonVersion()
     {
         var diagnostics = new List<string>();
@@ -396,7 +396,7 @@ public class SmithySpecParserTests
     /// Absence of a protocol trait is well formed - it is what a hand-written model using only
     /// <c>@http</c> looks like, and the fixture is one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_AcceptsAModelWithNoProtocolTrait()
     {
         var model = Parse(out var diagnostics);
@@ -405,7 +405,7 @@ public class SmithySpecParserTests
         Assert.DoesNotContain(diagnostics, d => d.Contains("does not serve"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_SelectsOneServiceByShapeId()
     {
         var diagnostics = new List<string>();
@@ -421,7 +421,7 @@ public class SmithySpecParserTests
         Assert.Single(model!.Services);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_UnknownServiceShapeIdIsReported()
     {
         var diagnostics = new List<string>();
@@ -441,7 +441,7 @@ public class SmithySpecParserTests
     /// Trait definitions are shapes. A model that declares maven dependencies carries theirs, and
     /// every one would otherwise become a record named after someone else's trait.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_SkipsTraitDefinitionShapes()
     {
         var diagnostics = new List<string>();
@@ -465,7 +465,7 @@ public class SmithySpecParserTests
         Assert.DoesNotContain(model!.Schemas, s => s.Name == "arn");
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_StreamingOperationIsSkippedAndReported()
     {
         var diagnostics = new List<string>();
@@ -496,7 +496,7 @@ public class SmithySpecParserTests
     /// The point of an allowlist rather than a blanket ignore: a prelude trait nobody classified is
     /// named at build time instead of quietly changing nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_ReportsAPreludeTraitItDoesNotModel()
     {
         var diagnostics = new List<string>();
@@ -517,7 +517,7 @@ public class SmithySpecParserTests
         Assert.Contains(diagnostics, d => d.Contains("unknownFutureTrait"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_DoesNotReportCustomTraitsAsUnmodelled()
     {
         var diagnostics = new List<string>();
@@ -538,7 +538,7 @@ public class SmithySpecParserTests
         Assert.DoesNotContain(diagnostics, d => d.Contains("myOwnTrait"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_ResourceLifecycleOperationsFlattenIntoTheService()
     {
         var diagnostics = new List<string>();
@@ -571,7 +571,7 @@ public class SmithySpecParserTests
     /// shape is marked as built before its members are walked rather than after; the other order
     /// hangs the build with no diagnostic, which is the worst way for this to fail.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void Parse_TerminatesOnASelfReferencingShape()
     {
         var diagnostics = new List<string>();
@@ -612,7 +612,7 @@ public class SmithySpecParserTests
     /// The model file is byte-compared to decide whether to rewrite it, so a reordered AST must
     /// still produce identical output or every build looks dirty.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_IsStableAcrossRuns()
     {
         var first = SmithySpecParser.Parse(

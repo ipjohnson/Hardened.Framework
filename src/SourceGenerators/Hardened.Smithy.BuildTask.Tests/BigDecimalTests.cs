@@ -53,7 +53,7 @@ public class BigDecimalTests
         return Assert.Single(model!.Schemas, s => s.Name == "Money");
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABigDecimalMemberReachesCSharpDecimal()
     {
         var schema = Parse(
@@ -75,7 +75,7 @@ public class BigDecimalTests
     /// <c>BigDecimal</c> dropped the format a bare member kept, so the build warned that the
     /// member "becomes decimal" while generating <c>double</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AListOfBigDecimalIsAListOfDecimal()
     {
         var schema = Parse(
@@ -96,7 +96,7 @@ public class BigDecimalTests
         Assert.Equal("List<decimal>", TypeMapper.MapPropertyToCSharpType(amounts));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMapOfBigDecimalIsADictionaryOfDecimal()
     {
         var schema = Parse(
@@ -119,9 +119,9 @@ public class BigDecimalTests
     }
 
     /// <summary>Float and Double are exact mappings and say nothing.</summary>
-    [Theory]
-    [InlineData("smithy.api#Float", "float")]
-    [InlineData("smithy.api#Double", "double")]
+    [VerifyTest]
+    [Row("smithy.api#Float", "float")]
+    [Row("smithy.api#Double", "double")]
     public void AnExactlyMappedShapeIsSilent(string shape, string csType)
     {
         var schema = Parse(
@@ -139,7 +139,7 @@ public class BigDecimalTests
     /// The narrowing is still reported, because 28 digits is not arbitrarily many - and the
     /// message says what it became rather than that no type exists.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheNarrowingIsReportedAndNamesWhatItBecame()
     {
         Parse(
@@ -158,7 +158,7 @@ public class BigDecimalTests
     }
 
     /// <summary>BigInteger narrows too, and says what it costs rather than the same sentence.</summary>
-    [Fact]
+    [VerifyTest]
     public void ABigIntegerSaysWhatItCosts()
     {
         var schema = Parse(
@@ -181,7 +181,7 @@ public class BigDecimalTests
     /// copies of one sentence naming none. Qualified by the shape, because two structures may each
     /// hold an <c>amount</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryNarrowedMemberIsNamedOnce()
     {
         Parse(
@@ -209,7 +209,7 @@ public class BigDecimalTests
     /// the whole project, which silences the members that did lose something too. The mapping is
     /// unchanged - only the report.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void NarrowedOnTheMemberSilencesTheReportAndKeepsTheMapping()
     {
         var schema = Parse(
@@ -226,7 +226,7 @@ public class BigDecimalTests
     }
 
     /// <summary>A member beside it that says nothing is still reported.</summary>
-    [Fact]
+    [VerifyTest]
     public void NarrowedSilencesOnlyTheMemberItIsOn()
     {
         Parse(
@@ -254,7 +254,7 @@ public class BigDecimalTests
     /// places, so the spelling that scales was the one that lost exactness - and silently, because
     /// only the prelude path reported the narrowing.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ANamedBigDecimalShapeReachesDecimalAndIsReported()
     {
         var schema = Parse(
@@ -274,7 +274,7 @@ public class BigDecimalTests
     /// <summary>
     /// And <c>@narrowed</c> on that shape says it once for every member targeting it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NarrowedOnTheNamedShapeSilencesEveryMemberTargetingIt()
     {
         var schema = Parse(
@@ -295,7 +295,7 @@ public class BigDecimalTests
     }
 
     /// <summary>The trait is read rather than reported as one the front end does not model.</summary>
-    [Fact]
+    [VerifyTest]
     public void NarrowedIsNotReportedAsAnUnknownTrait()
     {
         Parse(

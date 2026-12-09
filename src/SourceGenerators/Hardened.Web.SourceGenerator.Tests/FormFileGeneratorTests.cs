@@ -52,7 +52,7 @@ public class FormFileGeneratorTests
     /// A required file is checked the way a required field is, and an optional one is whatever
     /// the form carried.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFileBindsFromItsPart()
     {
         var result = Generate(
@@ -76,7 +76,7 @@ public class FormFileGeneratorTests
     }
 
     /// <summary>Every file sent under one name, copied only where the declared type needs it.</summary>
-    [Fact]
+    [VerifyTest]
     public void SeveralFilesBindFromEveryPartOfThatName()
     {
         var result = Generate(
@@ -108,7 +108,7 @@ public class FormFileGeneratorTests
     }
 
     /// <summary>A form model's file member binds from its part, beside the fields.</summary>
-    [Fact]
+    [VerifyTest]
     public void AModelsFileMemberBindsFromItsPart()
     {
         var result = Generate(
@@ -129,7 +129,7 @@ public class FormFileGeneratorTests
     }
 
     /// <summary>A query string carries no files, so a query string model cannot have one.</summary>
-    [Fact]
+    [VerifyTest]
     public void AQueryStringModelWithAFileIsABuildError()
     {
         var result = Generate(
@@ -149,12 +149,12 @@ public class FormFileGeneratorTests
     }
 
     /// <summary>A file bound from anywhere but the form is a build error, naming where.</summary>
-    [Theory]
-    [InlineData("IFormFile file", "container")]
-    [InlineData("[FromBody] IFormFile file", "request body")]
-    [InlineData("[FromQueryString] IFormFile file", "query string")]
-    [InlineData("[FromHeader(\"X-File\")] IFormFile file", "headers")]
-    [InlineData("[FromCookie] IReadOnlyList<IFormFile> file", "cookies")]
+    [VerifyTest]
+    [Row("IFormFile file", "container")]
+    [Row("[FromBody] IFormFile file", "request body")]
+    [Row("[FromQueryString] IFormFile file", "query string")]
+    [Row("[FromHeader(\"X-File\")] IFormFile file", "headers")]
+    [Row("[FromCookie] IReadOnlyList<IFormFile> file", "cookies")]
     public void AFileBoundFromAnywhereButTheFormIsABuildError(string parameter, string source)
     {
         var result = Generate(
@@ -174,7 +174,7 @@ public class FormFileGeneratorTests
     }
 
     /// <summary>A file bound with <c>[FromForm]</c> is not reported.</summary>
-    [Fact]
+    [VerifyTest]
     public void AFileBoundFromTheFormIsNotReported()
     {
         var result = Generate(
@@ -210,7 +210,7 @@ public class FormFileGeneratorTests
     /// A form with a file in it is published as <c>multipart/form-data</c>, and the file as
     /// <c>format: binary</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFormWithAFileIsPublishedAsMultipart()
     {
         var content = RequestBody(
@@ -248,7 +248,7 @@ public class FormFileGeneratorTests
     /// A model with a file member is published as multipart too, and its schema says the member is
     /// bytes rather than the interface's properties.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AModelWithAFileIsPublishedAsMultipart()
     {
         var result = Generate(

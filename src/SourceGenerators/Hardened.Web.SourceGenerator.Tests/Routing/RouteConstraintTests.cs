@@ -42,18 +42,18 @@ public class RouteConstraintTests
             """
         );
 
-    [Theory]
-    [InlineData("int", "42", "abc")]
-    [InlineData("int", "-7", "4.5")]
-    [InlineData("long", "9007199254740993", "abc")]
-    [InlineData("guid", "3f2504e0-4f89-11d3-9a0c-0305e82c3301", "not-a-guid")]
-    [InlineData("bool", "true", "yes")]
-    [InlineData("decimal", "4.5", "abc")]
-    [InlineData("date", "2026-08-17", "2026-8-17")]
-    [InlineData("datetime", "2026-08-17T09:30:00Z", "2026-08-17 09:30")]
-    [InlineData("alpha", "beta", "beta2")]
-    [InlineData("hex", "0f9AC3", "0g9")]
-    [InlineData("slug", "my-first-post", "My-First-Post")]
+    [VerifyTest]
+    [Row("int", "42", "abc")]
+    [Row("int", "-7", "4.5")]
+    [Row("long", "9007199254740993", "abc")]
+    [Row("guid", "3f2504e0-4f89-11d3-9a0c-0305e82c3301", "not-a-guid")]
+    [Row("bool", "true", "yes")]
+    [Row("decimal", "4.5", "abc")]
+    [Row("date", "2026-08-17", "2026-8-17")]
+    [Row("datetime", "2026-08-17T09:30:00Z", "2026-08-17 09:30")]
+    [Row("alpha", "beta", "beta2")]
+    [Row("hex", "0f9AC3", "0g9")]
+    [Row("slug", "my-first-post", "My-First-Post")]
     public void AConstrainedTokenMatchesOnlyWhatPasses(
         string constraint,
         string passes,
@@ -70,15 +70,15 @@ public class RouteConstraintTests
     /// A slug is a canonical form. Admitting a leading, trailing or doubled hyphen - or upper case -
     /// would make several URLs for one resource, which is the thing a slug exists to avoid.
     /// </summary>
-    [Theory]
-    [InlineData("my-first-post", true)]
-    [InlineData("post", true)]
-    [InlineData("2026-recap", true)]
-    [InlineData("-leading", false)]
-    [InlineData("trailing-", false)]
-    [InlineData("double--hyphen", false)]
-    [InlineData("Upper", false)]
-    [InlineData("under_score", false)]
+    [VerifyTest]
+    [Row("my-first-post", true)]
+    [Row("post", true)]
+    [Row("2026-recap", true)]
+    [Row("-leading", false)]
+    [Row("trailing-", false)]
+    [Row("double--hyphen", false)]
+    [Row("Upper", false)]
+    [Row("under_score", false)]
     public void SlugIsACanonicalForm(string segment, bool matches)
     {
         var routing = Routing("/posts/{id:slug}");
@@ -91,11 +91,11 @@ public class RouteConstraintTests
     /// route that accepted <c>12/06/2026</c> would be agreeing to a value whose meaning depends on
     /// where the process happens to be running - and under selection that decides which handler runs.
     /// </summary>
-    [Theory]
-    [InlineData("2026-08-17", true)]
-    [InlineData("12/06/2026", false)]
-    [InlineData("17 August 2026", false)]
-    [InlineData("2026-13-01", false)]
+    [VerifyTest]
+    [Row("2026-08-17", true)]
+    [Row("12/06/2026", false)]
+    [Row("17 August 2026", false)]
+    [Row("2026-13-01", false)]
     public void ADateIsIso8601AndNothingElse(string segment, bool matches)
     {
         var routing = Routing("/on/{id:date}");
@@ -106,14 +106,14 @@ public class RouteConstraintTests
     /// <summary>
     /// A constraint that carries arguments, driven through the compiled table.
     /// </summary>
-    [Theory]
-    [InlineData("length(6)", "abc123", "abc12")]
-    [InlineData("length(3,9)", "abcd", "ab")]
-    [InlineData("minlength(4)", "abcd", "abc")]
-    [InlineData("maxlength(4)", "abcd", "abcde")]
-    [InlineData("min(1)", "1", "0")]
-    [InlineData("max(10)", "10", "11")]
-    [InlineData("range(1,500)", "250", "501")]
+    [VerifyTest]
+    [Row("length(6)", "abc123", "abc12")]
+    [Row("length(3,9)", "abcd", "ab")]
+    [Row("minlength(4)", "abcd", "abc")]
+    [Row("maxlength(4)", "abcd", "abcde")]
+    [Row("min(1)", "1", "0")]
+    [Row("max(10)", "10", "11")]
+    [Row("range(1,500)", "250", "501")]
     public void AParameterisedConstraintMatchesOnlyWhatPasses(
         string constraint,
         string passes,
@@ -129,10 +129,10 @@ public class RouteConstraintTests
     /// <summary>
     /// A chain is a conjunction, short-circuiting left to right, so every term has to pass.
     /// </summary>
-    [Theory]
-    [InlineData("/items/42", true)]
-    [InlineData("/items/0", false)] // an int, but below the bound
-    [InlineData("/items/abc", false)] // not an int at all
+    [VerifyTest]
+    [Row("/items/42", true)]
+    [Row("/items/0", false)] // an int, but below the bound
+    [Row("/items/abc", false)] // not an int at all
     public void AChainRequiresEveryTerm(string path, bool matches)
     {
         var routing = Routing("/items/{id:int:min(1)}");
@@ -141,7 +141,7 @@ public class RouteConstraintTests
     }
 
     /// <summary>The token still binds under its own name, whatever the chain carries.</summary>
-    [Fact]
+    [VerifyTest]
     public void AChainedTokenStillBinds()
     {
         var tokens = Routing("/items/{id:int:min(1)}").PathTokens("GET", "/items/42");
@@ -153,7 +153,7 @@ public class RouteConstraintTests
     /// A 404, not a 405. There is no resource at that URL, so reporting which verbs the path
     /// answers would be describing a resource that does not exist.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AValueThatFailsTheConstraintIsNoMatchAtAll()
     {
         Assert.Null(Routing("/items/{id:int}").Route("GET", "/items/abc"));
@@ -163,7 +163,7 @@ public class RouteConstraintTests
     /// The constraint is stripped from the name, so the handler's parameter still binds. Leaving it
     /// on is what <c>{id:int}</c> used to do - a token called <c>id:int</c> that bound to nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheTokenStillBindsUnderItsOwnName()
     {
         var tokens = Routing("/items/{id:int}").PathTokens("GET", "/items/42");
@@ -175,7 +175,7 @@ public class RouteConstraintTests
     /// A constraint in the middle of a route gates the scan rather than being checked after it, so
     /// a value that fails leaves the scan free to try the next boundary.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstraintOnATokenFollowedByMoreRouteAlsoApplies()
     {
         var routing = GeneratedRoutingTable.For(
@@ -205,7 +205,7 @@ public class RouteConstraintTests
     /// parsing under an ambient culture would make the same request match on one machine and not
     /// another.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstraintDoesNotDependOnTheAmbientCulture()
     {
         var routing = Routing("/items/{id:int}");
@@ -247,7 +247,7 @@ public class RouteConstraintTests
     /// A constraint nothing declares is a build error. Ignoring it would put the route back where
     /// <c>{id:int}</c> started: written, compiled, and constraining nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnknownConstraintIsAnError()
     {
         var reported = Generate("/items/{id:isbn}")
@@ -259,7 +259,7 @@ public class RouteConstraintTests
     }
 
     /// <summary>And the message lists what is built in, so the fix does not need the docs.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheMessageListsTheBuiltInConstraints()
     {
         var message = Generate("/items/{id:isbn}")
@@ -276,7 +276,7 @@ public class RouteConstraintTests
     /// <c>Test</c> and forgotten in <c>Rank</c> would silently sort as a custom constraint - after
     /// every built-in - which is a routing decision made by omission.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryBuiltInNameIsRanked()
     {
         foreach (var name in RouteConstraintFacts.Names)
@@ -295,23 +295,23 @@ public class RouteConstraintTests
     /// numbers are the specification — they decide which handler a request reaches once alternatives
     /// exist — so they are pinned rather than sampled.
     /// </summary>
-    [Theory]
-    [InlineData("guid", 10)]
-    [InlineData("date", 15)]
-    [InlineData("datetime", 15)]
-    [InlineData("bool", 20)]
-    [InlineData("int", 30)]
-    [InlineData("min", 32)]
-    [InlineData("max", 32)]
-    [InlineData("range", 32)]
-    [InlineData("long", 35)]
-    [InlineData("decimal", 40)]
-    [InlineData("hex", 50)]
-    [InlineData("alpha", 60)]
-    [InlineData("slug", 70)]
-    [InlineData("length", 80)]
-    [InlineData("minlength", 80)]
-    [InlineData("maxlength", 80)]
+    [VerifyTest]
+    [Row("guid", 10)]
+    [Row("date", 15)]
+    [Row("datetime", 15)]
+    [Row("bool", 20)]
+    [Row("int", 30)]
+    [Row("min", 32)]
+    [Row("max", 32)]
+    [Row("range", 32)]
+    [Row("long", 35)]
+    [Row("decimal", 40)]
+    [Row("hex", 50)]
+    [Row("alpha", 60)]
+    [Row("slug", 70)]
+    [Row("length", 80)]
+    [Row("minlength", 80)]
+    [Row("maxlength", 80)]
     public void TheRankTableIsWhatItSays(string constraint, int rank)
     {
         Assert.Equal(rank, RouteConstraintFacts.Rank(constraint));
@@ -320,15 +320,15 @@ public class RouteConstraintTests
     /// <summary>
     /// The ordering that matters is between pairs a route can actually put at one position.
     /// </summary>
-    [Theory]
-    [InlineData("guid", "int")]
-    [InlineData("date", "slug")]
-    [InlineData("int", "long")]
-    [InlineData("min", "long")]
-    [InlineData("hex", "alpha")]
-    [InlineData("alpha", "slug")]
-    [InlineData("slug", "length")]
-    [InlineData("length", "isbn")]
+    [VerifyTest]
+    [Row("guid", "int")]
+    [Row("date", "slug")]
+    [Row("int", "long")]
+    [Row("min", "long")]
+    [Row("hex", "alpha")]
+    [Row("alpha", "slug")]
+    [Row("slug", "length")]
+    [Row("length", "isbn")]
     public void TheNarrowerConstraintRanksFirst(string narrower, string wider)
     {
         Assert.True(
@@ -338,18 +338,18 @@ public class RouteConstraintTests
     }
 
     /// <summary>An undeclared name gets the custom precedence rather than throwing.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnknownNameRanksAsCustom()
     {
         Assert.Equal(RouteConstraintFacts.CustomPrecedence, RouteConstraintFacts.Rank("isbn"));
     }
 
-    [Theory]
-    [InlineData("/items/{id:int}")]
-    [InlineData("/items/{id:guid}")]
-    [InlineData("/items/{id:slug}")]
-    [InlineData("/items/{id:datetime}")]
-    [InlineData("/items/{id}")]
+    [VerifyTest]
+    [Row("/items/{id:int}")]
+    [Row("/items/{id:guid}")]
+    [Row("/items/{id:slug}")]
+    [Row("/items/{id:datetime}")]
+    [Row("/items/{id}")]
     public void ASupportedTokenIsNotReported(string route)
     {
         Assert.DoesNotContain(
@@ -361,9 +361,9 @@ public class RouteConstraintTests
     /// <summary>
     /// The other two forms are still errors, and 1.6 landing does not quietly re-admit them.
     /// </summary>
-    [Theory]
-    [InlineData("/items/{id?}")]
-    [InlineData("/items/{id=5}")]
+    [VerifyTest]
+    [Row("/items/{id?}")]
+    [Row("/items/{id=5}")]
     public void OptionalAndDefaultAreStillErrors(string route)
     {
         Assert.Contains(
@@ -406,7 +406,7 @@ public class RouteConstraintTests
             """
         );
 
-    [Fact]
+    [VerifyTest]
     public void AConstraintDeclaredOnTheFirstVerbConstrainsTheSegment()
     {
         var routing = TwoVerbs("{id:int}", "{id}");
@@ -419,7 +419,7 @@ public class RouteConstraintTests
     /// <summary>
     /// And on the second, which is the half that was order-dependent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstraintDeclaredOnTheSecondVerbConstrainsTheSegmentToo()
     {
         var routing = TwoVerbs("{id}", "{id:int}");
@@ -432,7 +432,7 @@ public class RouteConstraintTests
     /// <summary>
     /// Neither declaring one leaves the segment unconstrained, which is where the binder answers.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NoVerbDeclaringOneLeavesTheSegmentUnconstrained()
     {
         var routing = TwoVerbs("{id}", "{id}");
@@ -445,7 +445,7 @@ public class RouteConstraintTests
     /// <c>/items/{id}/parts</c> are two nodes, and the first's constraint does not reach the
     /// second.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstraintDoesNotLeakToADifferentContinuation()
     {
         var routing = GeneratedRoutingTable.For(

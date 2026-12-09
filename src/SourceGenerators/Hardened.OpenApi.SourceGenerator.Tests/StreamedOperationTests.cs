@@ -96,7 +96,7 @@ public class StreamedOperationTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void TheInterfaceReturnsAStream()
     {
         var generated = OpenApiGenerator
@@ -113,7 +113,7 @@ public class StreamedOperationTests
     /// <summary>
     /// The handler hands the enumerable to the streaming filter rather than awaiting it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheHandlerStreamsWithTheFramingTheContractNames()
     {
         var result = OpenApiGenerator.Run(Spec).AssertNoErrors();
@@ -136,7 +136,7 @@ public class StreamedOperationTests
     /// The handler info says the operation streams, which is what the conditional-GET stage reads
     /// to stand down rather than buffer an event stream.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheHandlerInfoSaysItStreams()
     {
         var events = OpenApiGenerator
@@ -151,7 +151,7 @@ public class StreamedOperationTests
     /// An implementation returning <c>IAsyncEnumerable&lt;T&gt;</c> compiles against what was
     /// generated - which is the assertion that failed before, in the generated invoke method.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStreamingImplementationCompiles()
     {
         OpenApiGenerator
@@ -164,7 +164,7 @@ public class StreamedOperationTests
     /// <c>itemSchema</c>, the complete content as an array of it under <c>schema</c>, with the
     /// contract's own description, beside the 404 the contract declares.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDocumentDescribesTheStream()
     {
         var result = OpenApiGenerator

@@ -66,7 +66,7 @@ public class NameAllocatorTests
     /// with the allocator, which is how two names that were made distinct converge again. It is
     /// also why a disambiguating suffix carries no <c>_</c>.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void EveryAllocatedNameSurvivesBeingSanitizedAgain()
     {
         var model = Parse(Colliding);
@@ -85,7 +85,7 @@ public class NameAllocatorTests
     /// it, so the same document always produces the same names. Without this a consumer's handler
     /// breaks when a vendor reorders their file.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void NamesDoNotDependOnTheOrderTheDocumentListsThings()
     {
         var forward = new List<string>(AllNames(Parse(Colliding)));
@@ -106,7 +106,7 @@ public class NameAllocatorTests
     /// produces everything it declares - eight schemas, and the six that had to move are still
     /// reachable under the name they were given.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void CollidingDeclarationsAreRenamedRatherThanDropped()
     {
         var model = Parse(Colliding);
@@ -135,7 +135,7 @@ public class NameAllocatorTests
     /// part that was hard - so a name that has to move is qualified by the scope that owns it,
     /// which is the thing that distinguishes it from whatever it collided with.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ANameThatHadToMoveIsQualifiedByTheScopeThatOwnsIt()
     {
         var model = Parse(Colliding);
@@ -176,7 +176,7 @@ public class NameAllocatorTests
     }
 
     /// <summary>Nothing carries a hash, which is what this replaced.</summary>
-    [Fact]
+    [VerifyTest]
     public void NoAllocatedNameIsAHash()
     {
         var model = Parse(Colliding);
@@ -187,7 +187,7 @@ public class NameAllocatorTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryNameIsUniqueWithinItsScope()
     {
         var model = Parse(Colliding);
@@ -231,7 +231,7 @@ public class NameAllocatorTests
     }
 
     /// <summary>A property may not be named after the type declaring it - CS0542.</summary>
-    [Fact]
+    [VerifyTest]
     public void APropertyIsNeverNamedAfterItsOwnType()
     {
         var model = Parse(Colliding);
@@ -246,7 +246,7 @@ public class NameAllocatorTests
     }
 
     /// <summary>A property may not be named after a member every type already has - CS0102.</summary>
-    [Fact]
+    [VerifyTest]
     public void APropertyIsNeverNamedAfterAMemberOfObject()
     {
         var model = Parse(Colliding);
@@ -267,7 +267,7 @@ public class NameAllocatorTests
     /// The validation generator names a validator after the type it checks, so a schema cannot be
     /// called that - see Sentry's Monitor beside MonitorValidator.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NoTypeIsNamedAfterAnotherTypesGeneratedValidator()
     {
         var model = Parse(Colliding);
@@ -289,7 +289,7 @@ public class NameAllocatorTests
     }
 
     /// <summary>The document's own values are not the allocator's to change.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheDocumentsOwnIdentifiersAreLeftAlone()
     {
         var model = Parse(Colliding);
@@ -328,7 +328,7 @@ public class NameAllocatorTests
     /// conversion from the schema became a conversion from itself. The document's own type keeps
     /// the name, as it does against every other generated wrapper here.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheResponseContainerLosesItsNameToASchema()
     {
         var model = Parse(ContainerCollision);
@@ -475,7 +475,7 @@ public class NameAllocatorTests
     /// <c>Clone</c> is not merely taken, it is forbidden: a record may not declare a member of that
     /// name at all (CS8859). Bitbucket declares a property called <c>clone</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NoPropertyIsNamedAfterAMemberARecordReserves()
     {
         var model = Parse(Colliding);
@@ -501,10 +501,10 @@ public class NameAllocatorTests
     /// unreachable. Zoom declares one - and it is a date <em>range</em>, with <c>from</c> and
     /// <c>to</c>, so binding it to the BCL type would have been wrong as well as unbuildable.
     /// </remarks>
-    [Theory]
-    [InlineData("DateTime")]
-    [InlineData("DateOnly")]
-    [InlineData("JsonElement")]
+    [VerifyTest]
+    [Row("DateTime")]
+    [Row("DateOnly")]
+    [Row("JsonElement")]
     public void NoSchemaKeepsANameThePrimitiveMapperAnswersTo(string reserved)
     {
         var model = Parse(Colliding);
@@ -525,7 +525,7 @@ public class NameAllocatorTests
     /// whole of the change: both operations here declare <c>PetMissing</c>, and under the old rule
     /// that was <c>GetPetNotFoundException</c> beside <c>GetPetLabelNotFoundException</c>.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ANamedErrorGetsOneNameForEveryOperationThatDeclaresIt()
     {
         var errors = Errors(Parse(NamedErrors));
@@ -551,7 +551,7 @@ public class NameAllocatorTests
     /// qualified by what distinguishes it: it is the response rather than the payload. The
     /// exception asks for a name nothing else wants and is unaffected.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnErrorNamedAfterASchemaMovesAndTheSchemaDoesNot()
     {
         var model = Parse(NamedErrors);
@@ -567,7 +567,7 @@ public class NameAllocatorTests
     /// An error that binds to a shipped response is allocated nothing, because nothing is emitted
     /// for it. A name here would be a type the emitters never wrote.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnErrorThatBindsIsAllocatedNoName()
     {
         var error = Errors(Parse(NamedErrors)).Single(candidate => candidate.StatusCode == 410);

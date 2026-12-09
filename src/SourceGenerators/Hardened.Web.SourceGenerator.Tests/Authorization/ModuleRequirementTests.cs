@@ -110,7 +110,7 @@ public class ModuleRequirementTests
     /// The requirement reaches the array beside the routing table that the pipeline merges into
     /// every handler in the compilation, which is what makes it guard them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRequirementIsEmittedForThePipeline()
     {
         var routing = Generate("[Authorize<BearerAuth>]").SourceContaining("Routing");
@@ -121,9 +121,9 @@ public class ModuleRequirementTests
         );
     }
 
-    [Theory]
-    [InlineData("/requests", "get")]
-    [InlineData("/requests", "post")]
+    [VerifyTest]
+    [Row("/requests", "get")]
+    [Row("/requests", "post")]
     public void EveryOperationPublishesTheSchemeAndThe401(string path, string method)
     {
         var operation = Operation(Document(Generate("[Authorize<BearerAuth>]")), path, method);
@@ -137,9 +137,9 @@ public class ModuleRequirementTests
     /// A grant beside the scheme is what lets an authenticated caller be refused, so it brings
     /// the 403.
     /// </summary>
-    [Theory]
-    [InlineData("/requests", "get")]
-    [InlineData("/requests", "post")]
+    [VerifyTest]
+    [Row("/requests", "get")]
+    [Row("/requests", "post")]
     public void AGrantBesideTheSchemePublishesThe403(string path, string method)
     {
         var operation = Operation(
@@ -156,9 +156,9 @@ public class ModuleRequirementTests
     /// <c>[AllowAnonymous]</c> on the method or on the class makes the handler public at run time,
     /// so its operation publishes none of the requirement.
     /// </summary>
-    [Theory]
-    [InlineData("/health")]
-    [InlineData("/public/version")]
+    [VerifyTest]
+    [Row("/health")]
+    [Row("/public/version")]
     public void AnOperationThatAllowsAnonymousCallersPublishesNoneOfIt(string path)
     {
         var operation = Operation(Document(Generate("[Authorize<BearerAuth>]")), path, "get");
@@ -167,7 +167,7 @@ public class ModuleRequirementTests
         Assert.Equal(["200"], Statuses(operation));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheSchemeIsDeclaredInTheComponents()
     {
         var document = Document(Generate("[Authorize<BearerAuth>]"));
@@ -186,7 +186,7 @@ public class ModuleRequirementTests
     /// <summary>
     /// A module declaring no requirement generates what it generated before.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AModuleDeclaringNoRequirementPublishesNone()
     {
         var result = Generate("");

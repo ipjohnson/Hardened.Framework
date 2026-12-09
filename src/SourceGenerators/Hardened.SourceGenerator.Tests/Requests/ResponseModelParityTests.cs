@@ -23,7 +23,7 @@ namespace Hardened.SourceGenerator.Tests.Requests;
 /// </summary>
 public class ResponseModelParityTests
 {
-    [Fact]
+    [VerifyTest]
     public void TheTwoEnums_DeclareTheSameMembers()
     {
         var publicNames = Enum.GetNames(typeof(Hardened.Requests.Abstract.Responses.ResponseModel))
@@ -39,7 +39,7 @@ public class ResponseModelParityTests
     /// What has to hold is that the alias still names the same mode and is still marked, so
     /// removing either half at 1.0 is a deliberate act.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRenamedStandardMember_IsAnObsoleteAliasOfThrows()
     {
 #pragma warning disable CS0618
@@ -62,7 +62,7 @@ public class ResponseModelParityTests
     /// gets, and <c>default(ResponseModel)</c> is what an attribute reader lands on when anything
     /// upstream fails to supply a value.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Throws_IsTheDefaultOnBothSides()
     {
         Assert.Equal(

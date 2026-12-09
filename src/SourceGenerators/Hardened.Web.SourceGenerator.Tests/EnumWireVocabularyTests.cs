@@ -55,7 +55,7 @@ public class EnumWireVocabularyTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void TheGeneratedConvertersCarryTheResolvedVocabulary()
     {
         var routing = Generate(Application)
@@ -66,7 +66,7 @@ public class EnumWireVocabularyTests
         Assert.Contains("=> \"next-day\"", routing);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheResolverAndStringConvertersAreRegistered()
     {
         var routing = Generate(Application)
@@ -82,7 +82,7 @@ public class EnumWireVocabularyTests
     /// exists for - a description declaring values the wire does not carry is a contract no client
     /// can honour.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDocumentDeclaresTheSameValues()
     {
         var result = Generate(

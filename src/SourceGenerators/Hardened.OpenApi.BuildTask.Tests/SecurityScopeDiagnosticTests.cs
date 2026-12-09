@@ -105,7 +105,7 @@ public class SecurityScopeDiagnosticTests
     private static OperationModel Operation(ServiceSpecModel model) =>
         model.Services.SelectMany(service => service.Operations).Single();
 
-    [Fact]
+    [VerifyTest]
     public void ScopesOnABearerSchemeAreReported()
     {
         var (_, diagnostics) = Parse(Bearer, NamesAScope);
@@ -113,7 +113,7 @@ public class SecurityScopeDiagnosticTests
         Assert.Contains(diagnostics, d => d.Contains("'depot:read'") && d.Contains("cannot carry"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ScopesOnAnApiKeySchemeAreReported()
     {
         var (_, diagnostics) = Parse(ApiKey, NamesAScope);
@@ -124,7 +124,7 @@ public class SecurityScopeDiagnosticTests
     /// <summary>
     /// The message says what the document said, so the fix does not need a second look at the file.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheReportNamesTheOperationTheSchemeAndItsType()
     {
         var (_, diagnostics) = Parse(Bearer, NamesAScope);
@@ -141,7 +141,7 @@ public class SecurityScopeDiagnosticTests
     /// the grant is still not required. A diagnostic that also changed the answer would be a
     /// breaking change wearing a warning.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheOperationStillRequiresAuthenticationAndNoGrant()
     {
         var (model, _) = Parse(Bearer, NamesAScope);
@@ -155,7 +155,7 @@ public class SecurityScopeDiagnosticTests
     /// <summary>
     /// A scheme that can carry scopes keeps them, and says nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ScopesOnAnOAuthSchemeAreKeptAndNotReported()
     {
         var (model, diagnostics) = Parse(OAuth, NamesAScope);
@@ -171,7 +171,7 @@ public class SecurityScopeDiagnosticTests
     /// An empty array on a scheme that cannot carry scopes is the correct way to write it, and must
     /// stay silent - otherwise the diagnostic fires on every API-key API in existence.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptyScopeArrayIsNotReported()
     {
         var (_, diagnostics) = Parse(ApiKey, NamesNothing);
@@ -183,7 +183,7 @@ public class SecurityScopeDiagnosticTests
     /// A scheme the document never declared already has its own report - that the reference is
     /// dangling - and must not also collect this one, which would name a type it does not have.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUndeclaredSchemeIsReportedOnlyAsDangling()
     {
         var diagnostics = new List<string>();

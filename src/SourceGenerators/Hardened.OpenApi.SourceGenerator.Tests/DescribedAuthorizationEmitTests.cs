@@ -67,7 +67,7 @@ public class DescribedAuthorizationEmitTests
     private const string Prefix = "global::Hardened.Requests.Abstract.Authorization.Requirement";
 
     /// <summary>One grant emits one term, with no wrapper around it.</summary>
-    [Fact]
+    [VerifyTest]
     public void OneGrantEmitsOneTerm()
     {
         var handler = Handler("""      security: [{ oauth: ["pets:read"] }]""");
@@ -84,7 +84,7 @@ public class DescribedAuthorizationEmitTests
     }
 
     /// <summary>Several grants on one scheme are conjoined.</summary>
-    [Fact]
+    [VerifyTest]
     public void SeveralGrantsAreConjoined()
     {
         Assert.Contains(
@@ -102,7 +102,7 @@ public class DescribedAuthorizationEmitTests
     /// Alternatives are an OR, and an unscoped one becomes <c>Authenticated()</c> rather than being
     /// dropped - which would leave an OR that anybody satisfies.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AlternativesBecomeAnOrAndAnUnscopedOneRequiresACaller()
     {
         Assert.Contains(
@@ -115,14 +115,14 @@ public class DescribedAuthorizationEmitTests
     /// It sits in the handler's metadata beside whatever else is there, which is what makes it
     /// compose with an attribute rather than replace one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ItIsCarriedAsHandlerMetadata()
     {
         Assert.Contains("_metadata", Handler("""      security: [{ oauth: ["pets:read"] }]"""));
     }
 
     /// <summary>A description declaring none emits none.</summary>
-    [Fact]
+    [VerifyTest]
     public void NoDeclaredSecurityEmitsNothing()
     {
         Assert.DoesNotContain("DescribedAuthorization", Handler(""));
@@ -132,7 +132,7 @@ public class DescribedAuthorizationEmitTests
     /// <c>security: []</c> emits nothing either - it opts out of a default rather than declaring the
     /// route anonymous, and a described requirement may never remove one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptySecurityArrayEmitsNothing()
     {
         Assert.DoesNotContain("DescribedAuthorization", Handler("""      security: []"""));

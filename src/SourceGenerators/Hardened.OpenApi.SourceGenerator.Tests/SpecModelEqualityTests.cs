@@ -40,14 +40,14 @@ public class SpecModelEqualityTests
     /// on every rebuild where the spec did not change, and the one that decides whether the
     /// generator re-emits the whole project.
     /// </summary>
-    [Theory]
-    [InlineData(nameof(Specs.Minimal))]
-    [InlineData(nameof(Specs.EverySchemaShape))]
-    [InlineData(nameof(Specs.EveryValidationConstraint))]
-    [InlineData(nameof(Specs.AllOfComposition))]
-    [InlineData(nameof(Specs.EveryVerb))]
-    [InlineData(nameof(Specs.FilterTypes))]
-    [InlineData(nameof(Specs.CodegenExcludedParameter))]
+    [VerifyTest]
+    [Row(nameof(Specs.Minimal))]
+    [Row(nameof(Specs.EverySchemaShape))]
+    [Row(nameof(Specs.EveryValidationConstraint))]
+    [Row(nameof(Specs.AllOfComposition))]
+    [Row(nameof(Specs.EveryVerb))]
+    [Row(nameof(Specs.FilterTypes))]
+    [Row(nameof(Specs.CodegenExcludedParameter))]
     public void TheSameDocumentParsedTwiceComparesEqual(string specName)
     {
         var yaml = SpecByName(specName);
@@ -59,11 +59,11 @@ public class SpecModelEqualityTests
     /// Equal models hash equal. Roslyn keys cached values by hash before it compares them, so a hash
     /// that disagrees with <c>Equals</c> makes the comparison unreachable.
     /// </summary>
-    [Theory]
-    [InlineData(nameof(Specs.Minimal))]
-    [InlineData(nameof(Specs.EverySchemaShape))]
-    [InlineData(nameof(Specs.EveryValidationConstraint))]
-    [InlineData(nameof(Specs.FilterTypes))]
+    [VerifyTest]
+    [Row(nameof(Specs.Minimal))]
+    [Row(nameof(Specs.EverySchemaShape))]
+    [Row(nameof(Specs.EveryValidationConstraint))]
+    [Row(nameof(Specs.FilterTypes))]
     public void EqualDocumentsHashEqual(string specName)
     {
         var yaml = SpecByName(specName);
@@ -76,26 +76,26 @@ public class SpecModelEqualityTests
     /// names generate different files — the hint names are prefixed with it — so they must not
     /// collapse into one cache entry.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSameContentUnderTwoFileNamesIsTwoModels()
     {
         Assert.NotEqual(Parse(Specs.Minimal, "pets"), Parse(Specs.Minimal, "stores"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASpecModelIsNotEqualToNull()
     {
         Assert.False(Parse(Specs.Minimal).Equals(null));
         Assert.False(Parse(Specs.Minimal).Equals((object?)null));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASpecModelIsNotEqualToSomethingElseEntirely()
     {
         Assert.False(Parse(Specs.Minimal).Equals("petstore.yaml"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASpecModelEqualsItself()
     {
         var model = Parse(Specs.Minimal);
@@ -110,7 +110,7 @@ public class SpecModelEqualityTests
     /// would still catch this; the point is that the generated record for the new schema depends on
     /// it being caught.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AddingASchemaMakesTheModelUnequal()
     {
         var before = Parse(
@@ -152,7 +152,7 @@ public class SpecModelEqualityTests
     /// Renaming a property changes the model even though the schema count, the property count and
     /// every type stay the same. The generated record's parameter name comes from it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RenamingAPropertyMakesTheModelUnequal()
     {
         Assert.NotEqual(
@@ -165,7 +165,7 @@ public class SpecModelEqualityTests
     /// Changing a property's type changes the model. This is the edit that would otherwise emit a
     /// record with the old C# type against the new JSON shape.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingAPropertyTypeMakesTheModelUnequal()
     {
         Assert.NotEqual(
@@ -178,7 +178,7 @@ public class SpecModelEqualityTests
     /// Moving a property into the <c>required</c> list changes the model: the record's parameter
     /// stops being nullable and a <c>RequiredRule</c> appears in the validation filter.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MakingAPropertyRequiredMakesTheModelUnequal()
     {
         var optional = Parse(
@@ -217,7 +217,7 @@ public class SpecModelEqualityTests
     /// Turning an object schema into an enum changes its kind, which decides whether the emitter
     /// writes a record or an enum for it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingASchemasKindMakesTheModelUnequal()
     {
         var asObject = Parse(
@@ -251,14 +251,14 @@ public class SpecModelEqualityTests
     }
 
     /// <summary>Reordering an enum's values changes it — the generated members keep the document's order.</summary>
-    [Fact]
+    [VerifyTest]
     public void ReorderingEnumValuesMakesTheModelUnequal()
     {
         Assert.NotEqual(Parse(EnumSchema("[on, off]")), Parse(EnumSchema("[off, on]")));
     }
 
     /// <summary>Adding an operation to an existing tag changes that tag's service.</summary>
-    [Fact]
+    [VerifyTest]
     public void AddingAnOperationMakesTheModelUnequal()
     {
         var before = Parse(OneGetOperation("/pets", "listPets", "Pet"));
@@ -286,7 +286,7 @@ public class SpecModelEqualityTests
     }
 
     /// <summary>Retagging an operation moves it to a different service interface.</summary>
-    [Fact]
+    [VerifyTest]
     public void RetaggingAnOperationMakesTheModelUnequal()
     {
         Assert.NotEqual(
@@ -296,7 +296,7 @@ public class SpecModelEqualityTests
     }
 
     /// <summary>Renaming an operation renames the generated method and its handler class.</summary>
-    [Fact]
+    [VerifyTest]
     public void RenamingAnOperationMakesTheModelUnequal()
     {
         Assert.NotEqual(
@@ -306,7 +306,7 @@ public class SpecModelEqualityTests
     }
 
     /// <summary>Moving an operation to another path changes the route it is registered under.</summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingAnOperationsPathMakesTheModelUnequal()
     {
         Assert.NotEqual(
@@ -316,7 +316,7 @@ public class SpecModelEqualityTests
     }
 
     /// <summary>The verb decides which route-table branch the handler is reached from.</summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingAnOperationsVerbMakesTheModelUnequal()
     {
         var asGet = Parse(OneGetOperation("/pets", "listPets", "Pet"));
@@ -341,7 +341,7 @@ public class SpecModelEqualityTests
     // ── parameters ────────────────────────────────────────────────────────────────────────────
 
     /// <summary>Renaming a parameter renames the bound C# parameter and its query-string key.</summary>
-    [Fact]
+    [VerifyTest]
     public void RenamingAParameterMakesTheModelUnequal()
     {
         Assert.NotEqual(
@@ -354,7 +354,7 @@ public class SpecModelEqualityTests
     /// Moving a parameter from the query string to a header changes how it binds — a different
     /// <c>ParameterBindType</c>, read from a different part of the request.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MovingAParameterToADifferentLocationMakesTheModelUnequal()
     {
         var inQuery = Parse(OneQueryParameter("page", "integer", ""));
@@ -381,7 +381,7 @@ public class SpecModelEqualityTests
     }
 
     /// <summary>Making a parameter required stops the generated parameter being nullable.</summary>
-    [Fact]
+    [VerifyTest]
     public void MakingAParameterRequiredMakesTheModelUnequal()
     {
         var optional = Parse(OneQueryParameter("page", "integer", ""));
@@ -413,14 +413,14 @@ public class SpecModelEqualityTests
     /// the emitted filter provider, so a comparison that skipped it would leave the old rules in
     /// place after the spec tightened them.
     /// </summary>
-    [Theory]
-    [InlineData("minLength: 3")]
-    [InlineData("maxLength: 12")]
-    [InlineData("minimum: 1")]
-    [InlineData("maximum: 100")]
-    [InlineData("minimum: 1\n            exclusiveMinimum: true")]
-    [InlineData("maximum: 1\n            exclusiveMaximum: true")]
-    [InlineData("pattern: \"^[a-z]+$\"")]
+    [VerifyTest]
+    [Row("minLength: 3")]
+    [Row("maxLength: 12")]
+    [Row("minimum: 1")]
+    [Row("maximum: 100")]
+    [Row("minimum: 1\n            exclusiveMinimum: true")]
+    [Row("maximum: 1\n            exclusiveMaximum: true")]
+    [Row("pattern: \"^[a-z]+$\"")]
     public void AddingAConstraintToAParameterMakesTheModelUnequal(string constraint)
     {
         Assert.NotEqual(
@@ -433,9 +433,9 @@ public class SpecModelEqualityTests
     /// Array bounds on a parameter. They reach an <c>ArrayBoundsRule</c> rather than a
     /// <c>RangeRule</c>, and are compared separately from the numeric bounds.
     /// </summary>
-    [Theory]
-    [InlineData("minItems: 1")]
-    [InlineData("maxItems: 10")]
+    [VerifyTest]
+    [Row("minItems: 1")]
+    [Row("maxItems: 10")]
     public void AddingArrayBoundsToAParameterMakesTheModelUnequal(string constraint)
     {
         var plain = Parse(ArrayQueryParameter(""));
@@ -450,12 +450,12 @@ public class SpecModelEqualityTests
     /// A constraint on a body property. It reaches <c>OperationModel.RequestBodyProperties</c>, which
     /// is compared separately from the schema the body references.
     /// </summary>
-    [Theory]
-    [InlineData("minLength: 3")]
-    [InlineData("maxLength: 12")]
-    [InlineData("pattern: \"^[A-Z]+$\"")]
-    [InlineData("minimum: 1")]
-    [InlineData("maximum: 9")]
+    [VerifyTest]
+    [Row("minLength: 3")]
+    [Row("maxLength: 12")]
+    [Row("pattern: \"^[A-Z]+$\"")]
+    [Row("minimum: 1")]
+    [Row("maximum: 9")]
     public void AddingAConstraintToABodyPropertyMakesTheModelUnequal(string constraint)
     {
         Assert.NotEqual(Parse(BodyWithProperty("")), Parse(BodyWithProperty(constraint)));
@@ -465,7 +465,7 @@ public class SpecModelEqualityTests
     /// The body's required list. It becomes a <c>RequiredRule</c> on the property rather than only a
     /// non-nullable record parameter, so it is carried on the operation as well as on the schema.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingTheBodysRequiredListMakesTheModelUnequal()
     {
         var noneRequired = Parse(BodyWithProperty(""));
@@ -506,14 +506,14 @@ public class SpecModelEqualityTests
     /// Changing a value passed to an <c>x-filters</c> instance changes the property assignment
     /// emitted on the attribute — the whole point of the extension.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingAFilterInstancesPropertyValueMakesTheModelUnequal()
     {
         Assert.NotEqual(Parse(FilterInstanceWith("10")), Parse(FilterInstanceWith("20")));
     }
 
     /// <summary>Applying a second filter to an operation changes it.</summary>
-    [Fact]
+    [VerifyTest]
     public void AddingASecondFilterInstanceMakesTheModelUnequal()
     {
         var one = Parse(FilterInstanceWith("10"));
@@ -553,7 +553,7 @@ public class SpecModelEqualityTests
     /// A filter type's namespace decides where the attribute is emitted and how <c>x-filters</c>
     /// qualifies it, so it is part of the type's identity.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingAFilterTypesNamespaceMakesTheModelUnequal()
     {
         Assert.NotEqual(
@@ -563,7 +563,7 @@ public class SpecModelEqualityTests
     }
 
     /// <summary>Adding a property to a filter type adds a property to the emitted attribute.</summary>
-    [Fact]
+    [VerifyTest]
     public void AddingAPropertyToAFilterTypeMakesTheModelUnequal()
     {
         var oneProperty = Parse(FilterTypeIn("TestNamespace.Filters"));
@@ -589,7 +589,7 @@ public class SpecModelEqualityTests
     /// A filter property's default is emitted as the attribute property's initialiser, so changing it
     /// changes generated code.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingAFilterPropertysDefaultMakesTheModelUnequal()
     {
         var hundred = Parse(FilterTypeIn("TestNamespace.Filters"));
@@ -614,7 +614,7 @@ public class SpecModelEqualityTests
     /// <c>FullTypeName</c> is what <c>x-filters</c> resolves an instance to, and what the emitted
     /// attribute's file is named after.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFilterTypesFullNameCombinesItsNamespaceAndPascalCasedName()
     {
         var filterType = Assert.Single(Parse(FilterTypeIn("TestNamespace.Filters")).FilterTypes);
@@ -631,7 +631,7 @@ public class SpecModelEqualityTests
     /// comparing the parsed spec models, so a comparison that reported a difference here would
     /// regenerate the whole project on every keystroke.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEditThatCannotAffectTheSpecRegeneratesIdenticalOutput()
     {
         var result = GeneratorTestHarness.RunIncremental(
@@ -815,7 +815,7 @@ public class SpecModelEqualityTests
     /// Changing the media type a response is declared under changes what the handler writes -
     /// it is what decides between the JSON serializer and the raw writer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingAResponsesMediaTypeMakesTheModelUnequal()
     {
         Assert.NotEqual(
@@ -825,7 +825,7 @@ public class SpecModelEqualityTests
     }
 
     /// <summary>Changing the response schema's type changes the generated return type.</summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingAResponseSchemaTypeMakesTheModelUnequal()
     {
         Assert.NotEqual(
@@ -838,7 +838,7 @@ public class SpecModelEqualityTests
     /// Changing the response schema's format changes the mapped C# type - integer/int64 is long
     /// where integer alone is int.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingAResponseSchemaFormatMakesTheModelUnequal()
     {
         Assert.NotEqual(
@@ -850,7 +850,7 @@ public class SpecModelEqualityTests
     /// <summary>
     /// Turning a response into an array of the same thing changes the return type to a List.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MakingAResponseAnArrayMakesTheModelUnequal()
     {
         Assert.NotEqual(
@@ -860,7 +860,7 @@ public class SpecModelEqualityTests
     }
 
     /// <summary>The success status code is emitted onto the handler.</summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingTheSuccessStatusCodeMakesTheModelUnequal()
     {
         Assert.NotEqual(Parse(SuccessStatus("200")), Parse(SuccessStatus("201")));
@@ -869,7 +869,7 @@ public class SpecModelEqualityTests
     /// <summary>
     /// A request body's media type moves with the same reasoning as a response's.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingARequestBodysMediaTypeMakesTheModelUnequal()
     {
         Assert.NotEqual(
@@ -888,7 +888,7 @@ public class SpecModelEqualityTests
     /// of truth with a precedence order. It is asserted with that name because that is the
     /// regression worth catching: nothing should start reading it again.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnExtensionHardenedDoesNotReadLeavesTheModelUnchanged()
     {
         Assert.Equal(Parse(TemplatedWith("Fortunes")), Parse(TemplatedWith("FortunesCompact")));

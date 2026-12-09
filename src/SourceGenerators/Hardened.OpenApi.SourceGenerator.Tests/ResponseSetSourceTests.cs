@@ -28,7 +28,7 @@ public class ResponseSetSourceTests
 {
     #region the encoded case list
 
-    [Fact]
+    [VerifyTest]
     public void RoundTripKeepsEveryFieldOfEveryCase()
     {
         var cases = new[]
@@ -51,9 +51,9 @@ public class ResponseSetSourceTests
         }
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("")]
     public void NothingDecodesToNoCases(string? encoded)
     {
         Assert.Empty(UnionResponseSelector.Decode(encoded));
@@ -68,16 +68,16 @@ public class ResponseSetSourceTests
     /// noticed the format gaining a field. A round trip through Encode would have agreed with itself
     /// either way.
     /// </summary>
-    [Theory]
-    [InlineData("global::App.Todo")]
-    [InlineData("global::App.Todo|notanumber|010|")]
-    [InlineData("global::App.Todo|200|1|")]
+    [VerifyTest]
+    [Row("global::App.Todo")]
+    [Row("global::App.Todo|notanumber|010|")]
+    [Row("global::App.Todo|200|1|")]
     public void AMalformedEntryIsSkipped(string encoded)
     {
         Assert.Empty(UnionResponseSelector.Decode(encoded));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMalformedEntryDoesNotDiscardTheGoodOnesBesideIt()
     {
         var decoded = UnionResponseSelector.Decode(
@@ -93,19 +93,19 @@ public class ResponseSetSourceTests
 
     #region descriptions
 
-    [Theory]
-    [InlineData(200, "OK")]
-    [InlineData(201, "Created")]
-    [InlineData(204, "No Content")]
-    [InlineData(404, "Not Found")]
-    [InlineData(409, "Conflict")]
-    [InlineData(503, "Service Unavailable")]
+    [VerifyTest]
+    [Row(200, "OK")]
+    [Row(201, "Created")]
+    [Row(204, "No Content")]
+    [Row(404, "Not Found")]
+    [Row(409, "Conflict")]
+    [Row(503, "Service Unavailable")]
     public void AStatusIsDescribedByItsRegisteredName(int status, string expected)
     {
         Assert.Equal(expected, HttpResponseDescription.For(status));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnlistedStatusNamesItself()
     {
         Assert.Contains("418", HttpResponseDescription.For(418), StringComparison.Ordinal);
@@ -115,7 +115,7 @@ public class ResponseSetSourceTests
 
     #region response equality
 
-    [Fact]
+    [VerifyTest]
     public void IdenticallyBuiltResponsesAreEqual()
     {
         var schema = new HandlerSchema("{}", new[] { new SchemaComponent("Todo", "{}") });
@@ -126,7 +126,7 @@ public class ResponseSetSourceTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ResponsesDifferingInTheirStatusAreNotEqual()
     {
         Assert.NotEqual(
@@ -139,7 +139,7 @@ public class ResponseSetSourceTests
 
     #region the mode selector
 
-    [Fact]
+    [VerifyTest]
     public void AnEntryPointWithNoAttributeIsThrows()
     {
         Assert.Equal(
@@ -154,16 +154,13 @@ public class ResponseSetSourceTests
         );
     }
 
-    [Theory]
-    [InlineData(
-        "Hardened.Requests.Abstract.Responses.ResponseModel.Union",
-        ResponseModelValue.Union
-    )]
-    [InlineData("ResponseModel.Response", ResponseModelValue.Response)]
-    [InlineData("Union", ResponseModelValue.Union)]
-    [InlineData("ResponseModel.Throws", ResponseModelValue.Throws)]
-    [InlineData("ResponseModel.Standard", ResponseModelValue.Throws)]
-    [InlineData("ResponseModel.Whatever", ResponseModelValue.Throws)]
+    [VerifyTest]
+    [Row("Hardened.Requests.Abstract.Responses.ResponseModel.Union", ResponseModelValue.Union)]
+    [Row("ResponseModel.Response", ResponseModelValue.Response)]
+    [Row("Union", ResponseModelValue.Union)]
+    [Row("ResponseModel.Throws", ResponseModelValue.Throws)]
+    [Row("ResponseModel.Standard", ResponseModelValue.Throws)]
+    [Row("ResponseModel.Whatever", ResponseModelValue.Throws)]
     public void TheDeclaredModeIsRead(string arguments, ResponseModelValue expected)
     {
         var model = new EntryPointSelector.Model

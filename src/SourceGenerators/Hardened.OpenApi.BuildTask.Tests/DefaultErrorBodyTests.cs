@@ -54,7 +54,7 @@ public class DefaultErrorBodyTests
     /// promised the shape. A Kiota client registered that shape for the status and threw a bare
     /// ApiException saying the error failed to deserialize.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASmithyErrorShapeFillsItsRequiredMessage()
     {
         var schemas = new[]
@@ -73,7 +73,7 @@ public class DefaultErrorBodyTests
     /// a required message is not an error, and writing a reason phrase into it would be inventing
     /// a domain value - which is the thing this whole rule exists to refuse.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOrdinaryPayloadWithARequiredMessageStillGetsNoInstance()
     {
         var schemas = new[]
@@ -89,7 +89,7 @@ public class DefaultErrorBodyTests
     /// and the whole instance is withheld. Filling one member and inventing another would be
     /// worse than writing nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnErrorShapeWithAnotherRequiredMemberStillGetsNoInstance()
     {
         var schemas = new[]
@@ -109,7 +109,7 @@ public class DefaultErrorBodyTests
     /// An optional member is left at its C# default whether the shape is an error or not, so an
     /// error shape whose message is optional is filled rather than withheld.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnErrorShapeFillsAMessageAndDefaultsTheRest()
     {
         var schemas = new[]
@@ -131,7 +131,7 @@ public class DefaultErrorBodyTests
     /// <summary>
     /// The status decides the phrase, so the same shape bound to a 409 says so.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePhraseIsTheStatusItIsFilledFor()
     {
         var schemas = new[]
@@ -146,7 +146,7 @@ public class DefaultErrorBodyTests
     /// The document's own default still wins, because it is the one source here that is not an
     /// inference.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredDefaultBeatsTheReasonPhrase()
     {
         var property = String("message", required: true);
@@ -165,7 +165,7 @@ public class DefaultErrorBodyTests
     /// specified meanings and an optional detail is left empty, which is the milder half of the
     /// same defect and is deliberate. A handler that wants to say why throws instead.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AProblemFillsItsSpecifiedMembersAndLeavesDetailEmpty()
     {
         var schemas = new[]
@@ -201,7 +201,7 @@ public class DefaultErrorBodyTests
     /// code-first handler's record sends, so a null return and a returned record answer alike.
     /// Only a status the framework declares no kind for falls back to <c>about:blank</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStatusWithNoProblemKindWritesAboutBlank()
     {
         var schemas = new[]
@@ -230,7 +230,7 @@ public class DefaultErrorBodyTests
     /// The same members read off a record instead - the body a returned <c>NotFound</c> converts
     /// into - so the detail is the handler's and the rest is what the record already knows.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AProblemIsFilledFromARecord()
     {
         var schemas = new[]
@@ -257,7 +257,7 @@ public class DefaultErrorBodyTests
     }
 
     /// <summary>A Smithy message is the detail, or the title where the record carries none.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnErrorShapesMessageIsFilledFromTheRecordsDetail()
     {
         var schemas = new[]

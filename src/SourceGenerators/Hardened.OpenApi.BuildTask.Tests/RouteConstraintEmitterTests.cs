@@ -57,7 +57,7 @@ public class RouteConstraintEmitterTests
             EmitterHarness.RootNamespace + ".Validation"
         );
 
-    [Fact]
+    [VerifyTest]
     public void APathPatternOnARouteOfItsOwnStaysAValidationRule()
     {
         var vin = PathParameter("vin", "^[A-HJ-NPR-Z0-9]{17}$");
@@ -73,7 +73,7 @@ public class RouteConstraintEmitterTests
     /// Two operations on one shape match the same URLs without their constraints, so the
     /// constraints are what route a value to one or the other.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void PatternsThatTellTwoRoutesApartStayInTheRoute()
     {
         var vin = PathParameter("vin", "^[A-HJ-NPR-Z0-9]{17}$");
@@ -97,7 +97,7 @@ public class RouteConstraintEmitterTests
     /// Another verb on the same path is a different route, and needs no constraint to be told
     /// apart.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnotherVerbOnTheSamePathDoesNotShareTheShape()
     {
         var read = PathParameter("vin", "^[A-HJ-NPR-Z0-9]{17}$");
@@ -113,7 +113,7 @@ public class RouteConstraintEmitterTests
     }
 
     /// <summary>A literal segment is a different shape from a token.</summary>
-    [Fact]
+    [VerifyTest]
     public void ALiteralSegmentIsNotATokensShape()
     {
         var vin = PathParameter("vin", "^[A-HJ-NPR-Z0-9]{17}$");

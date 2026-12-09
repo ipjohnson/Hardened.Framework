@@ -244,7 +244,7 @@ public class OpenApiRoundTripTests
     }
 
     /// <summary>The string literal the generator wrote, unescaped back to its JSON.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheEmittedDocumentIsValidOpenApi()
     {
         var document = RoundTrip();
@@ -260,7 +260,7 @@ public class OpenApiRoundTripTests
     /// Every route the application declares appears, under the path it is served from — base path
     /// included, since that is what a client would have to call.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryRouteAppears()
     {
         var document = RoundTrip();
@@ -283,7 +283,7 @@ public class OpenApiRoundTripTests
     /// Each parameter is described where it actually comes from. A path token reported as a query
     /// parameter would generate a client that cannot call the endpoint.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ParametersKeepTheirLocation()
     {
         var document = RoundTrip();
@@ -308,7 +308,7 @@ public class OpenApiRoundTripTests
     /// A body is described by a schema referencing a real component - the part that needed the C#
     /// type walked while its Roslyn symbol still existed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BodiesAreDescribedByResolvableSchemas()
     {
         var document = RoundTrip();
@@ -327,7 +327,7 @@ public class OpenApiRoundTripTests
     }
 
     /// <summary>A type reached through another is written once and referenced.</summary>
-    [Fact]
+    [VerifyTest]
     public void NestedTypesBecomeTheirOwnComponents()
     {
         var document = RoundTrip();
@@ -344,7 +344,7 @@ public class OpenApiRoundTripTests
     /// A handler returning nothing declares a response with no content, rather than a body of an
     /// unnameable type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AVoidHandlerHasNoResponseBody()
     {
         var document = RoundTrip();
@@ -371,7 +371,7 @@ public class OpenApiRoundTripTests
     /// Every test in this file passed while that was true, because Microsoft.OpenApi is a lenient
     /// reader - which is exactly why this assertion is here and not left to the parser.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void EveryOperationIdIsUnique()
     {
         var ids = Operations(RoundTrip()).Select(operation => operation.OperationId).ToArray();
@@ -384,7 +384,7 @@ public class OpenApiRoundTripTests
     /// generated from. <c>NamingHelper.ToMethodName</c> pascal-cases the id, so the camelCase form
     /// is what comes back as the original name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationIdIsTheMethodName()
     {
         var list = Operation(RoundTrip(), "/orders", HttpMethod.Get);
@@ -397,7 +397,7 @@ public class OpenApiRoundTripTests
     /// thing that tells them apart - disambiguates. Both <c>OrderController</c> and
     /// <c>CustomerController</c> declare <c>Get</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACrossControllerClashIsDisambiguatedByTheTag()
     {
         var document = RoundTrip();
@@ -414,7 +414,7 @@ public class OpenApiRoundTripTests
     /// <c>Tags.FirstOrDefault()?.Name ?? "Default"</c> - so a round-tripped application collapsed
     /// into a single <c>IDefaultService</c> and lost its controller structure entirely.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryOperationCarriesATag()
     {
         Assert.All(EveryOperation(RoundTrip()), operation => Assert.NotEmpty(operation.Tags!));
@@ -425,7 +425,7 @@ public class OpenApiRoundTripTests
     /// the controller already is the group, and the document simply did not say so.
     /// <c>CustomerController</c> carries <c>[Tag("People")]</c>, which is the override.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheTagSetIsTheControllerSet()
     {
         var tags = Operations(RoundTrip())
@@ -440,7 +440,7 @@ public class OpenApiRoundTripTests
     /// A doc comment is prose a developer has already written about the operation. Carrying it
     /// means the document says what the code says, rather than being a shape with no explanation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DocCommentsBecomeSummaryAndDescription()
     {
         var get = Operation(RoundTrip(), "/orders/{id}", HttpMethod.Get);
@@ -457,7 +457,7 @@ public class OpenApiRoundTripTests
     /// the document warns where the application warns instead of the deprecation stopping at the
     /// assembly boundary.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ObsoleteBecomesDeprecated()
     {
         var operations = Operations(RoundTrip(), "/orders/{id}");
@@ -471,7 +471,7 @@ public class OpenApiRoundTripTests
     /// describes a property as merely "a string" while the server rejects most strings, and a
     /// generated client cannot check anything before sending it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ValidationConstraintsBecomeSchemaFacets()
     {
         var order = Schemas(RoundTrip())["Order"];
@@ -496,7 +496,7 @@ public class OpenApiRoundTripTests
     /// from the code, so it is declared. Without it a generated client has a set of paths and
     /// nowhere to send them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DeclaredServersAppear()
     {
         var servers = RoundTrip().Servers;
@@ -513,7 +513,7 @@ public class OpenApiRoundTripTests
     /// The same application produces the same document. The generator is an incremental one, and a
     /// document whose ordering wandered between runs would rewrite the file on every build.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDocumentIsStableAcrossRuns()
     {
         var first = RoundTrip();
@@ -539,7 +539,7 @@ public class OpenApiRoundTripTests
     /// no reason to reject a value before sending it. The mapping is by name rather than by symbol,
     /// because no symbol survives to the point the document is written.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ParametersCarryTheirDeclaredType()
     {
         var parameters = Parameters(
@@ -581,7 +581,7 @@ public class OpenApiRoundTripTests
     /// the build task gives a single-segment token where the source route had a catch-all. Better
     /// than emitting a template no OpenAPI reader accepts.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void APathTemplateCarriesNoRoutingSyntax()
     {
         var document = RoundTrip();
@@ -595,7 +595,7 @@ public class OpenApiRoundTripTests
     }
 
     /// <summary>The remaining scalar shapes a value parsed from text can be declared as.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheRestOfTheScalarShapesMapToo()
     {
         var parameters = Parameters(Operation(RoundTrip(), "/orders/on/{day}", HttpMethod.Get))
@@ -620,7 +620,7 @@ public class OpenApiRoundTripTests
     }
 
     /// <summary>The document declares the groups its operations reference.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheDocumentDeclaresItsTags()
     {
         var document = RoundTrip();
@@ -643,7 +643,7 @@ public class OpenApiRoundTripTests
     /// A parameter the binder answers with a default is not required, and an enum parameter
     /// carries the vocabulary the wire converters are generated from.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DefaultedAndEnumParametersKeepTheirFacts()
     {
         var list = Operation(RoundTrip(), "/orders", HttpMethod.Get);
@@ -665,7 +665,7 @@ public class OpenApiRoundTripTests
     /// from the type's attribute in components, the requirement on the operation, and grants as
     /// scopes only where the scheme kind carries them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UsedSchemesRoundTripWithTheirRequirements()
     {
         var document = RoundTrip();

@@ -68,7 +68,7 @@ public class LambdaRouteTests
     private static string Emitted(string body, string classAttribute = "") =>
         Generate(body, classAttribute).AssertNoErrors().SourceContaining("RegisteredLambdas");
 
-    [Fact]
+    [VerifyTest]
     public void ALambdaRegistrationEmitsAHandlerAndAnInterceptor()
     {
         var emitted = Emitted("""routes.Get("/orders/{id:int}", (int id) => id.ToString());""");
@@ -86,7 +86,7 @@ public class LambdaRouteTests
     /// framework that does, or running a second generator that emits its own, has one per file
     /// rather than a collision.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheAttributeTheCompilerReadsIsDeclared()
     {
         var emitted = Emitted("""routes.Get("/orders/{id:int}", (int id) => id.ToString());""");
@@ -98,7 +98,7 @@ public class LambdaRouteTests
     /// The lambda's natural type, written out. A <c>Delegate</c> field would mean
     /// <c>DynamicInvoke</c>, which allocates an argument array per request and does not trim.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheDelegateIsCastToItsNaturalType()
     {
         var emitted = Emitted("""routes.Get("/orders/{id:int}", (int id) => id.ToString());""");
@@ -106,12 +106,12 @@ public class LambdaRouteTests
         Assert.Contains("Func<int, string>)handler", emitted);
     }
 
-    [Theory]
-    [InlineData("Get", "GET")]
-    [InlineData("Post", "POST")]
-    [InlineData("Put", "PUT")]
-    [InlineData("Patch", "PATCH")]
-    [InlineData("Delete", "DELETE")]
+    [VerifyTest]
+    [Row("Get", "GET")]
+    [Row("Post", "POST")]
+    [Row("Put", "PUT")]
+    [Row("Patch", "PATCH")]
+    [Row("Delete", "DELETE")]
     public void EveryVerbIsRead(string method, string verb)
     {
         var emitted = Emitted($$"""routes.{{method}}("/orders", () => "ok");""");
@@ -119,7 +119,7 @@ public class LambdaRouteTests
         Assert.Contains("\"" + verb + "\"", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void MapReadsItsVerbFromTheCall()
     {
         var emitted = Emitted("""routes.Map("head", "/orders", () => "ok");""");
@@ -133,7 +133,7 @@ public class LambdaRouteTests
     /// binds nothing - and so does the constraint each one needs, because a template that declares
     /// the token and not the constraint lets a value the binder refuses through to it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AStringConvertibleParameterIsAPathToken()
     {
         var emitted = Emitted(
@@ -147,7 +147,7 @@ public class LambdaRouteTests
     /// A string token needs no constraint, because a string binds as itself and the converter
     /// cannot refuse it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStringPathTokenIsNotHeldToAConstraint()
     {
         var emitted = Emitted("""routes.Get("/tags/{slug}", (string slug) => slug);""");
@@ -155,7 +155,7 @@ public class LambdaRouteTests
         Assert.Contains("new string[] { \"slug\" }", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnInterfaceParameterComesFromTheContainer()
     {
         var emitted = Emitted("""routes.Get("/orders", (IClock clock) => "ok");""");
@@ -164,7 +164,7 @@ public class LambdaRouteTests
         Assert.Contains("RequestServices", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANonConvertibleParameterIsTheBody()
     {
         var emitted = Emitted("""routes.Post("/orders", (Order body) => body.Id);""");
@@ -173,7 +173,7 @@ public class LambdaRouteTests
         Assert.DoesNotContain("new string[] { \"body\" }", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnApplicationThatRegistersNoLambdaEmitsNothing()
     {
         var result = Generate("").AssertNoErrors();
@@ -197,7 +197,7 @@ public class LambdaRouteTests
     /// The declared method throws at startup either way. The point of the diagnostic is that the
     /// thing to change is at the call site, which the build can point at and the exception cannot.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ADelegateHeldInAVariableIsReported()
     {
         var reported = Unreadable(
@@ -212,7 +212,7 @@ public class LambdaRouteTests
         Assert.Contains("has to be a lambda written here", reported!.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AVerbFromAVariableIsReported()
     {
         var reported = Unreadable(
@@ -227,7 +227,7 @@ public class LambdaRouteTests
         Assert.Contains("the verb has to be a constant", reported!.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AControllerRegistrationIsNotReported()
     {
         Assert.Null(
@@ -235,7 +235,7 @@ public class LambdaRouteTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ALambdaWrittenAtTheCallSiteIsNotReported()
     {
         Assert.Null(Unreadable("""routes.Get("/orders/{id:int}", (int id) => id.ToString());"""));
@@ -246,7 +246,7 @@ public class LambdaRouteTests
     /// reached neither the 200 nor <c>components/schemas</c>, so every registered operation
     /// published a bare <c>"200": {"description": "OK"}</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheOperationCarriesWhatTheLambdaReturns()
     {
         var emitted = Emitted("""routes.Get("/orders/{id:int}", (int id) => new Order(id));""");
@@ -261,7 +261,7 @@ public class LambdaRouteTests
     /// And what it reads. A lambda taking a model published no <c>requestBody</c> at all, so a
     /// generated client had no parameter to send one with.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheOperationCarriesTheBodyTheLambdaReads()
     {
         var emitted = Emitted("""routes.Post("/orders", (Order body) => body.Id);""");
@@ -275,7 +275,7 @@ public class LambdaRouteTests
     /// <summary>
     /// The same, through <c>Task&lt;T&gt;</c>, which is how a registered route is usually written.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAsyncLambdaPublishesTheTypeInsideTheTask()
     {
         var emitted = Emitted(
@@ -296,7 +296,7 @@ public class LambdaRouteTests
     /// delegate type and <c>Invoke</c> - so every registered operation in the application
     /// published <c>funcInvoke</c>.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheOperationLeavesItsIdToTheRegistry()
     {
         var emitted = Emitted("""routes.Get("/orders/{id:int}", (int id) => new Order(id));""");
@@ -310,7 +310,7 @@ public class LambdaRouteTests
     /// in. The tag came from the handler's controller type, and a lambda's is its delegate type,
     /// so every one of them documented under <c>Func</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheOperationDocumentsUnderTheRegisteringClass()
     {
         var emitted = Emitted("""routes.Get("/orders/{id:int}", (int id) => new Order(id));""");
@@ -326,7 +326,7 @@ public class LambdaRouteTests
     /// emitted into the handler's own metadata and read from nowhere, so it changed neither what
     /// the handler answered with nor what the cache keyed on.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMediaTypesTheLambdaDeclaresReachTheHandler()
     {
         var emitted = Emitted(
@@ -341,7 +341,7 @@ public class LambdaRouteTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheOperationPublishesTheMediaTypesTheLambdaDeclares()
     {
         var emitted = Emitted(
@@ -360,7 +360,7 @@ public class LambdaRouteTests
     /// The second rung a controller's declaration is read off. The class the registration is
     /// written in groups its lambdas the way a controller groups its methods.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AMediaTypeOnTheRegisteringClassReachesItsLambdas()
     {
         var emitted = Emitted(
@@ -374,7 +374,7 @@ public class LambdaRouteTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ALambdaThatDeclaresNothingIsLeftNegotiating()
     {
         var emitted = Emitted("""routes.Get("/orders/{id:int}", (int id) => new Order(id));""");
@@ -386,7 +386,7 @@ public class LambdaRouteTests
     /// One declared media type on a handler that writes its own bytes commits the response ahead
     /// of the handler, which is what makes a lambda that throws answer under the type it promised.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ALambdaReturningTextCommitsTheOneTypeItDeclares()
     {
         var emitted = Emitted("""routes.Get("/label", [Produces("text/plain")] () => "ok");""");
@@ -399,7 +399,7 @@ public class LambdaRouteTests
     /// place, which is the disclosure <c>[Output&lt;T&gt;]</c> exists to prevent: a view usually
     /// renders a subset of what its model holds.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ALambdaNamingAViewWritesThroughIt()
     {
         var emitted = Emitted("""routes.Get("/card", [Output<Card>] () => new Order(1));""");
@@ -412,7 +412,7 @@ public class LambdaRouteTests
     /// The assignment the compiler binds, which is the one thing that makes "this view's model
     /// matches this handler's return type" a build error across a generator boundary.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AViewNamedOnALambdaIsCheckedAgainstWhatItReturns()
     {
         var emitted = Emitted("""routes.Get("/card", [Output<Card>] () => new Order(1));""");
@@ -423,7 +423,7 @@ public class LambdaRouteTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOperationNamingAViewPublishesWhatTheViewWrites()
     {
         var emitted = Emitted("""routes.Get("/card", [Output<Card>] () => new Order(1));""");

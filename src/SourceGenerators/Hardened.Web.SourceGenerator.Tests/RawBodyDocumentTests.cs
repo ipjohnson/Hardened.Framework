@@ -67,7 +67,7 @@ public class RawBodyDocumentTests
     /// hardcoded to JSON for every code-first operation, so the one operation whose body cannot be
     /// JSON said it was.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AByteArrayBodyIsOctetStream()
     {
         var content = RequestBody(
@@ -87,7 +87,7 @@ public class RawBodyDocumentTests
     }
 
     /// <summary>A <c>Stream</c> body says the same thing, because it is the same body.</summary>
-    [Fact]
+    [VerifyTest]
     public void AStreamBodyIsOctetStream()
     {
         var content = RequestBody(
@@ -114,7 +114,7 @@ public class RawBodyDocumentTests
     /// <c>length</c> and <c>position</c>, and Refitter generated a <c>Models.Stream</c> that does
     /// not compile beside <c>System.IO.Stream</c>.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AStreamIsNotReflectedOntoTheWire()
     {
         var document = Document(
@@ -137,7 +137,7 @@ public class RawBodyDocumentTests
     /// A model body is untouched. The media type follows the parameter rather than being asserted
     /// over the whole document.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AModelBodyIsStillJson()
     {
         var content = RequestBody(
@@ -207,7 +207,7 @@ public class RawBodyDocumentTests
     /// Emitted <c>async</c> anyway it was CS1998, in a file the author cannot edit - so a project
     /// building warnings as errors could not take a <c>Stream</c> body at all.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStreamBodyBindsWithoutAsync()
     {
         var binder = Binder(
@@ -225,7 +225,7 @@ public class RawBodyDocumentTests
     /// <summary>
     /// And a <c>byte[]</c> body does read the stream, so that one stays async.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AByteArrayBodyStillBindsAsync()
     {
         var binder = Binder(
@@ -243,7 +243,7 @@ public class RawBodyDocumentTests
     /// <summary>
     /// The warning itself, read off the compilation the harness builds from the generated trees.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStreamBodyEmitsNoUnawaitedAsyncWarning()
     {
         var result = GeneratorTestHarness.Run(

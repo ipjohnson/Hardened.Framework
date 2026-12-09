@@ -86,7 +86,7 @@ public class ValidationAttachmentTests
     /// The defect this closes. Nothing in the controller mentions validation, and the handler ends
     /// up carrying a filter that runs the model's constraints.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstrainedBodyModelAttachesAFilter()
     {
         var result = Generate(
@@ -120,7 +120,7 @@ public class ValidationAttachmentTests
     /// <c>[ValidateNever]</c> on the parameter binds the constrained model with no filter and no
     /// validator.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterMarkedValidateNeverAttachesNothing()
     {
         var result = Generate(
@@ -147,7 +147,7 @@ public class ValidationAttachmentTests
     }
 
     /// <summary><c>[ValidateNever]</c> on the handler covers every parameter it binds.</summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerMarkedValidateNeverAttachesNothing()
     {
         var result = Generate(
@@ -170,7 +170,7 @@ public class ValidationAttachmentTests
     /// <summary>
     /// Only the marked parameter is left out. A constrained parameter beside it is still validated.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterBesideAMarkedOneIsStillValidated()
     {
         var result = Generate(
@@ -203,7 +203,7 @@ public class ValidationAttachmentTests
     /// The parameters validator descends rather than checking anything itself: the constraints stay
     /// on the model, and its validator is the one that evaluates them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheParametersValidatorDelegatesToTheModelValidator()
     {
         var result = Generate(
@@ -259,7 +259,7 @@ public class ValidationAttachmentTests
     /// A model with no constraint attribute, whose rules are in a rules class, gets the filter and
     /// the descent an attributed model gets.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARulesClassModelAttachesAFilter()
     {
         var result = Generate(
@@ -287,7 +287,7 @@ public class ValidationAttachmentTests
     /// A model from a library that keeps its rules class beside it. The rules class is not in this
     /// compilation, so the validator the library's build emitted is what says the model has one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARulesClassModelFromALibraryAttachesAFilter()
     {
         var library = Library(
@@ -311,7 +311,7 @@ public class ValidationAttachmentTests
     /// A rules class in this project for a model a library declares. ValidationModules emits the
     /// validator here, in the model's namespace.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARulesClassForALibraryModelAttachesAFilter()
     {
         var library = Library(
@@ -354,7 +354,7 @@ public class ValidationAttachmentTests
     /// not called as one. A FluentValidation <c>ShipmentValidator</c> beside a <c>Shipment</c> has
     /// this shape.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ALibraryClassNamedLikeAValidatorIsNotCalled()
     {
         var library = Library(
@@ -415,7 +415,7 @@ public class ValidationAttachmentTests
     /// A handler whose types constrain nothing gets nothing. Attaching everywhere would put the
     /// cost on requests with nothing to check, and would make the case above unfalsifiable.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnconstrainedHandlerGetsNoFilter()
     {
         var result = Generate(
@@ -449,7 +449,7 @@ public class ValidationAttachmentTests
     /// generator's package makes visible to the compiler. This runs the web generator alone, which is
     /// exactly the shape of a consumer who references it and not the other.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void WithoutTheValidationGeneratorNothingIsAttached()
     {
         var result = GeneratorTestHarness
@@ -478,7 +478,7 @@ public class ValidationAttachmentTests
     /// not compiled at all; the front end that reads a property's constraints reads a parameter's
     /// through the same two entry points, so there is nothing left to warn about.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstraintOnAPathParameterIsCompiledIntoTheParametersValidator()
     {
         var result = Generate(
@@ -514,7 +514,7 @@ public class ValidationAttachmentTests
     /// A query or header parameter is pathed under the name the caller sent, not the C# name, the
     /// way a binding failure already is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstraintOnAQueryOrHeaderParameterIsPathedByItsBindingName()
     {
         var result = Generate(
@@ -545,7 +545,7 @@ public class ValidationAttachmentTests
     /// A constraint on the parameter and a constrained body on the same handler compile into one
     /// validator: the parameter is checked where it is, and the body is descended into.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterConstraintAndAConstrainedBodyCompileTogether()
     {
         var result = Generate(
@@ -570,7 +570,7 @@ public class ValidationAttachmentTests
     /// its own id, exactly as it would be on a property - because it is the same front end saying
     /// so.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstraintThatDoesNotFitTheParameterTypeIsReportedByValidationModules()
     {
         var result = Generate(
@@ -597,7 +597,7 @@ public class ValidationAttachmentTests
     /// The one shape refused here rather than read: a condition names a member of the model the
     /// constraint sits on, and a parameter sits on no model.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConditionOnAParameterConstraintIsAnError()
     {
         var result = Generate(
@@ -626,7 +626,7 @@ public class ValidationAttachmentTests
     /// does not recognise is emitted as a custom binder, so before constraints were recognised this
     /// handler bound <c>id</c> from a <c>StringLength</c> attribute rather than from the route.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstraintOnAParameterDoesNotChangeHowItBinds()
     {
         var result = Generate(

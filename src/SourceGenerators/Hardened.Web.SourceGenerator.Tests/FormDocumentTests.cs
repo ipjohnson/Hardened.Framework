@@ -75,7 +75,7 @@ public class FormDocumentTests
     /// Fields bound one at a time are one property each, and the ones without a default are
     /// required.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void FieldsArePublishedAsAUrlEncodedBody()
     {
         var operation = Operation(
@@ -113,7 +113,7 @@ public class FormDocumentTests
     /// A form model is its own schema by reference, because the binder names each field the way
     /// that schema names the member.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFormModelIsPublishedByReference()
     {
         var document = Document(
@@ -139,7 +139,7 @@ public class FormDocumentTests
     }
 
     /// <summary>A field beside a model joins the model's schema with <c>allOf</c>.</summary>
-    [Fact]
+    [VerifyTest]
     public void AFieldBesideAModelIsJoinedWithAllOf()
     {
         var schema = FormSchema(
@@ -167,7 +167,7 @@ public class FormDocumentTests
     /// A query string model is one parameter per member, because the members are what a caller
     /// sends.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AQueryStringModelIsOneParameterPerMember()
     {
         var document = Document(
@@ -206,7 +206,7 @@ public class FormDocumentTests
     }
 
     /// <summary>A form of optional fields is not a required body.</summary>
-    [Fact]
+    [VerifyTest]
     public void AFormOfOptionalFieldsIsNotARequiredBody()
     {
         var operation = Operation(

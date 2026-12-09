@@ -77,9 +77,9 @@ public class GeneratedParametersTests
     /// <summary>
     /// The case this suite exists for. Every valid index used to throw.
     /// </summary>
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
+    [VerifyTest]
+    [Row(0)]
+    [Row(1)]
     public void SettingAValidIndexStoresTheValue(int index)
     {
         var parameters = New();
@@ -89,7 +89,7 @@ public class GeneratedParametersTests
         Assert.Equal("a value", parameters[index]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EachIndexKeepsItsOwnValue()
     {
         var parameters = New();
@@ -101,7 +101,7 @@ public class GeneratedParametersTests
         Assert.Equal("a name", parameters[1]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnIndexPastTheEndStillThrows()
     {
         var parameters = New();
@@ -110,13 +110,13 @@ public class GeneratedParametersTests
         Assert.Throws<IndexOutOfRangeException>(() => _ = parameters[2]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParameterCountMatchesWhatTheHandlerDeclares()
     {
         Assert.Equal(2, New().ParameterCount);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InfoNamesTheParametersInDeclarationOrder()
     {
         var info = New().Info;
@@ -128,7 +128,7 @@ public class GeneratedParametersTests
         Assert.Equal(1, info[1].Index);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AParameterIsReachableByTheNameItWasDeclaredWith()
     {
         var parameters = New();
@@ -138,7 +138,7 @@ public class GeneratedParametersTests
         Assert.Equal("an id", value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnknownNameIsRefusedRatherThanThrowing()
     {
         var parameters = New();
@@ -153,7 +153,7 @@ public class GeneratedParametersTests
     /// bag rather than a stand-in — the generator emits one property per parameter, which is the
     /// shape <c>MemberwiseClone</c> can actually detach.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CloningABagDetachesItFromTheOriginal()
     {
         var parameters = New();

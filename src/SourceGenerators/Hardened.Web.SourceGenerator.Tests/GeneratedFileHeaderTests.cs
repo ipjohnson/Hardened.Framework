@@ -59,7 +59,7 @@ public class GeneratedFileHeaderTests
     private static GeneratorResult Generate() =>
         GeneratorTestHarness.Run(Source, new WebLibrarySourceGenerator(), Anchors);
 
-    [Fact]
+    [VerifyTest]
     public void EveryGeneratedFileOpensWithTheMarker()
     {
         foreach (var source in Generate().AssertNoErrors().GeneratedSources)
@@ -81,7 +81,7 @@ public class GeneratedFileHeaderTests
     /// is required because a file recognised as generated needs one declared, or its annotations
     /// are CS8669.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void EveryGeneratedFileDeclaresItsContextAndQuietsTheDocWarning()
     {
         foreach (var source in Generate().AssertNoErrors().GeneratedSources)

@@ -91,7 +91,7 @@ public class ErrorResponseEmitterTests
     /// <c>GetPetNotFoundException</c> and <c>GetPetLabelNotFoundException</c> two names for one
     /// class.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnExceptionTakesTheNameOnTheModel()
     {
         Assert.Equal(
@@ -100,7 +100,7 @@ public class ErrorResponseEmitterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryErrorInTheSetGetsAType()
     {
         Assert.Equal(
@@ -112,7 +112,7 @@ public class ErrorResponseEmitterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptySetEmitsNothing()
     {
         Assert.Empty(Names());
@@ -126,7 +126,7 @@ public class ErrorResponseEmitterTests
     /// Partial, so a consumer can add to it, and derived from the framework's status exception so
     /// the pipeline turns it into a response rather than a 500.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheExceptionIsAPublicPartialStatusCodeException()
     {
         var output = Emit(Error());
@@ -139,7 +139,7 @@ public class ErrorResponseEmitterTests
     /// No declared body means a status and nothing else — no constructor parameter, no
     /// <c>Body</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AResponseWithNoBodyTakesNoConstructorArgument()
     {
         var output = Emit(Error());
@@ -148,7 +148,7 @@ public class ErrorResponseEmitterTests
         Assert.DoesNotContain("Body", output);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AResponseWithABodyPassesItToTheBase()
     {
         var output = Emit(Error(bodyRef: "#/components/schemas/Error"));
@@ -159,7 +159,7 @@ public class ErrorResponseEmitterTests
     /// <summary>
     /// Typed access to the body, which the base can only offer as <c>object</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AResponseWithABodyExposesItTyped()
     {
         var output = Emit(Error(bodyRef: "#/components/schemas/Error"));
@@ -172,7 +172,7 @@ public class ErrorResponseEmitterTests
     /// <c>Value</c> on the derived type would have no way to tell it was not the one they knew
     /// about.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheTypedAccessorDoesNotHideTheBasesValue()
     {
         var output = Emit(Error(bodyRef: "#/components/schemas/Error"));
@@ -186,7 +186,7 @@ public class ErrorResponseEmitterTests
     /// other type in the file. It has to carry the global-qualified name itself, or it binds to a
     /// consumer type of the same name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheBodyCastIsGlobalQualified()
     {
         var output = Emit(Error(bodyRef: "#/components/schemas/Error"));
@@ -194,7 +194,7 @@ public class ErrorResponseEmitterTests
         Assert.Contains($"(global::{EmitterHarness.ModelsNamespace}.Error)Value!", output);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARefIsPascalCasedIntoATypeName()
     {
         var output = Emit(
@@ -212,7 +212,7 @@ public class ErrorResponseEmitterTests
 
     #region documentation
 
-    [Fact]
+    [VerifyTest]
     public void TheDeclaredDescriptionBecomesTheDocComment()
     {
         var output = Emit(Error(description: "No pet with that identifier."));
@@ -227,13 +227,13 @@ public class ErrorResponseEmitterTests
     /// No operation in it, and there cannot be one: the type is shared by every operation that
     /// declares the error, which is the whole reason it is emitted once.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AResponseWithNoDescriptionGetsAGeneratedOne()
     {
         Assert.Contains("The 404 response the description declares.", Emit(Error()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANamedErrorWithNoDescriptionSaysWhatItWasCalled()
     {
         Assert.Contains(
@@ -257,7 +257,7 @@ public class ErrorResponseEmitterTests
     /// <summary>
     /// A header declared beside the body is a value the thrower passes, and the exception sends it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHeaderDeclaredBesideTheBodyIsAConstructorParameter()
     {
         var output = Emit(
@@ -275,7 +275,7 @@ public class ErrorResponseEmitterTests
     /// A Smithy error's header is a member of its shape, so the exception takes the body alone and
     /// passes the call on to it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHeaderOnThePayloadIsPassedOnToIt()
     {
         var output = Emit(

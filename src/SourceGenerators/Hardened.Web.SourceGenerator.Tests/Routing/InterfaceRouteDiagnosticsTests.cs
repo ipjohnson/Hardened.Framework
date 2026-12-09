@@ -61,7 +61,7 @@ public class InterfaceRouteDiagnosticsTests
     /// The whole point of the fix. One declaration in the wrong place used to cost every route in
     /// the assembly, so the healthy controller beside it is what this asserts on.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnInterfaceDeclarationCostsNoOtherRoute()
     {
         var result = Generate(
@@ -82,7 +82,7 @@ public class InterfaceRouteDiagnosticsTests
     /// Skipped, but not silently. A verb attribute is a route declaration, and one that compiles to
     /// nothing reads in review as a route the application serves.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnInterfaceDeclarationIsReported()
     {
         var result = Generate(
@@ -106,7 +106,7 @@ public class InterfaceRouteDiagnosticsTests
     /// host. The selector cannot tell the two apart - it matches the bare name - so the diagnostic
     /// resolves the attribute before it speaks.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AVerbAttributeFromAnotherLibraryIsNotReported()
     {
         // A namespace of its own, declaring a GetAttribute of its own. A nearer namespace wins
@@ -140,7 +140,7 @@ public class InterfaceRouteDiagnosticsTests
     /// A record can be constructed and called, so its handlers are routes like any other. It
     /// crashed for the same reason the interface did and is fixed by the same widening.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARecordControllerRoutes()
     {
         var result = Generate(

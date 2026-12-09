@@ -51,7 +51,7 @@ public class MissingTemplateTests
     /// An operation answering markup with a model needs a view, and the implementation here names
     /// none - it is not written at all, so nothing could have named one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MarkupForAModelWithNoViewIsAnError()
     {
         Assert.True(Reports(MarkupFor("{ $ref: '#/components/schemas/FortunePage' }")));
@@ -61,7 +61,7 @@ public class MissingTemplateTests
     /// A list of models is the same case. Serializing one as markup is no more possible than
     /// serializing a single one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MarkupForAListOfModelsIsAlsoAnError()
     {
         Assert.True(
@@ -75,14 +75,14 @@ public class MissingTemplateTests
     /// A handler returning a string builds its own markup, which is a legitimate thing to write and
     /// needs no view. Reporting it would make the diagnostic something to work around.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MarkupForAStringIsNotReported()
     {
         Assert.False(Reports(MarkupFor("{ type: string }")));
     }
 
     /// <summary>And JSON for a model is the ordinary case.</summary>
-    [Fact]
+    [VerifyTest]
     public void JsonForAModelIsNotReported()
     {
         Assert.False(

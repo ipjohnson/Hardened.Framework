@@ -6,7 +6,7 @@ namespace Hardened.OpenApi.BuildTask.Tests;
 
 public class ServiceInterfaceEmitterTests
 {
-    [Fact]
+    [VerifyTest]
     public void Emit_GeneratesInterfaceWithMethods()
     {
         var service = new ServiceModel
@@ -55,7 +55,7 @@ public class ServiceInterfaceEmitterTests
         Assert.Contains("Task<Pet> CreatePet(CreatePetRequest body);", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_VoidReturn_GeneratesTask()
     {
         var service = new ServiceModel
@@ -89,7 +89,7 @@ public class ServiceInterfaceEmitterTests
         Assert.Contains("Task DeletePet(string petId);", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_ArrayReturnType_GeneratesTaskOfList()
     {
         var service = new ServiceModel
@@ -136,7 +136,7 @@ public class ServiceInterfaceEmitterTests
     /// validation parameters interface - have to agree, or the generated <c>Parameters</c> class
     /// stops implementing its own interface.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void Emit_HeaderParameters_AppearInSignature()
     {
         var service = new ServiceModel
@@ -183,7 +183,7 @@ public class ServiceInterfaceEmitterTests
     /// bound now, so the interface, the binder and the validation parameters interface take the
     /// same set.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Emit_CookieParameters_AppearInSignature()
     {
         var service = new ServiceModel
@@ -225,7 +225,7 @@ public class ServiceInterfaceEmitterTests
         Assert.Contains("Task<Profile> GetProfile(string session, string userId);", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_SummaryXmlComments_GeneratedForMethods()
     {
         var service = new ServiceModel

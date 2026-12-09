@@ -15,7 +15,7 @@ namespace Hardened.Web.SourceGenerator.Tests.Routing;
 /// </summary>
 public class BasePathRoutingTests
 {
-    [Fact]
+    [VerifyTest]
     public void ARouteWithNoBasePathIsReachableAtItsOwnPath()
     {
         var routing = GeneratedRoutingTable.For(
@@ -38,7 +38,7 @@ public class BasePathRoutingTests
         Assert.Equal("List", routing.Handler("GET", "/orders").InvokeMethod);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABasePathOnTheControllerPrefixesEveryRouteOnIt()
     {
         var routing = GeneratedRoutingTable.For(
@@ -75,7 +75,7 @@ public class BasePathRoutingTests
     /// <c>Hardened.IntegrationTests.Web.SUT/WebLibrary.cs</c>, which declares
     /// <c>[BasePath("/web-library")]</c> exactly this way.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABasePathOnTheModuleEntryPointPrefixesEveryRouteInTheAssembly()
     {
         var routing = GeneratedRoutingTable.For(
@@ -115,7 +115,7 @@ public class BasePathRoutingTests
     /// Both at once. The module's base path comes first, then the controller's, then the route —
     /// and a request at either of the two partial prefixes finds nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ModuleAndControllerBasePathsCompose()
     {
         var routing = GeneratedRoutingTable.For(
@@ -147,7 +147,7 @@ public class BasePathRoutingTests
     /// Two controllers under different base paths keep the same route name apart. Without the
     /// prefix they would be one route declared twice, which the generator has no way to reconcile.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSameRouteUnderTwoBasePathsReachesTwoHandlers()
     {
         var routing = GeneratedRoutingTable.For(
@@ -182,7 +182,7 @@ public class BasePathRoutingTests
     /// A controller base path reaches the handler's own metadata, which is what a filter reading
     /// <c>IExecutionRequestHandlerInfo.Path</c> sees.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AControllerBasePathIsPartOfTheHandlersDeclaredPath()
     {
         var routing = GeneratedRoutingTable.For(

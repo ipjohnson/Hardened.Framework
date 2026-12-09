@@ -30,15 +30,15 @@ namespace Hardened.Smithy.BuildTask.Tests;
 /// </remarks>
 public class TargetsWiringTests
 {
-    public static TheoryData<string, string> Targets() =>
-        new()
+    public static IEnumerable<(string, string)> Targets() =>
+        new List<(string, string)>()
         {
-            { "Hardened.Smithy.SourceGenerator", "ExtractSmithySpec" },
-            { "Hardened.OpenApi.SourceGenerator", "ExtractOpenApiSpec" },
+            ("Hardened.Smithy.SourceGenerator", "ExtractSmithySpec"),
+            ("Hardened.OpenApi.SourceGenerator", "ExtractOpenApiSpec"),
         };
 
-    [Theory]
-    [MemberData(nameof(Targets))]
+    [VerifyTest]
+    [RowSource(nameof(Targets), DeterministicReplay = true)]
     public void EveryTaskInput_IsPassedByTheTargetsFile(string generator, string taskName)
     {
         var targets = ReadTargets(generator);
@@ -80,12 +80,12 @@ public class TargetsWiringTests
             .Where(property => property.GetCustomAttribute<OutputAttribute>() == null)
             .Select(property => property.Name);
 
-    public static TheoryData<string, string> WarningTasks() =>
-        new()
+    public static IEnumerable<(string, string)> WarningTasks() =>
+        new List<(string, string)>()
         {
-            { "Hardened.Smithy.SourceGenerator", "ExtractSmithySpec" },
-            { "Hardened.Smithy.SourceGenerator", "GenerateSmithyAst" },
-            { "Hardened.OpenApi.SourceGenerator", "ExtractOpenApiSpec" },
+            ("Hardened.Smithy.SourceGenerator", "ExtractSmithySpec"),
+            ("Hardened.Smithy.SourceGenerator", "GenerateSmithyAst"),
+            ("Hardened.OpenApi.SourceGenerator", "ExtractOpenApiSpec"),
         };
 
     /// <summary>
@@ -97,8 +97,8 @@ public class TargetsWiringTests
     /// after it. The replay runs when the property the task's <c>Ran</c> output sets is empty,
     /// which is what a target MSBuild skipped as up to date leaves it.
     /// </remarks>
-    [Theory]
-    [MemberData(nameof(WarningTasks))]
+    [VerifyTest]
+    [RowSource(nameof(WarningTasks), DeterministicReplay = true)]
     public void TheWarningsTheTaskKeeps_AreReplayedWhenItIsSkipped(
         string generator,
         string taskName

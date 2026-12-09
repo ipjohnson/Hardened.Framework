@@ -31,19 +31,19 @@ public class ServerBasePathTests
                 '200': { description: ok }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void TheServerPathIsNotAppliedUnlessAskedFor()
     {
         Assert.Equal("/things", PathOf(WithServer, apply: false));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAbsoluteServerUrlContributesOnlyItsPath()
     {
         Assert.Equal("/v1/things", PathOf(WithServer, apply: true));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARelativeServerUrlIsUsedAsIs()
     {
         var yaml = WithServer.Replace("https://api.example.com/v1", "/v2");
@@ -52,7 +52,7 @@ public class ServerBasePathTests
     }
 
     /// <summary>A variable with a declared default is substituted before the path is used.</summary>
-    [Fact]
+    [VerifyTest]
     public void ServerVariablesAreResolvedFromTheirDefaults()
     {
         var yaml = """
@@ -79,7 +79,7 @@ public class ServerBasePathTests
     /// A variable with no default is dropped rather than emitted. The route tree compiles a path
     /// into character comparisons and would never match a literal brace.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnresolvedVariableIsDroppedRatherThanEmitted()
     {
         var yaml = """
@@ -100,7 +100,7 @@ public class ServerBasePathTests
     }
 
     /// <summary>A server that is just a host contributes nothing.</summary>
-    [Fact]
+    [VerifyTest]
     public void AServerWithNoPathContributesNothing()
     {
         var yaml = WithServer.Replace("https://api.example.com/v1", "https://api.example.com");
@@ -108,7 +108,7 @@ public class ServerBasePathTests
         Assert.Equal("/things", PathOf(yaml, apply: true));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASpecWithNoServersIsUnaffected()
     {
         var yaml = WithServer.Replace("servers:\n  - url: https://api.example.com/v1\n", "");

@@ -38,7 +38,7 @@ public class VaryByQueryDiagnosticsTests
             )
             .ToList();
 
-    [Fact]
+    [VerifyTest]
     public void AKeyTheOperationDoesNotBindIsReportedWithTheKeysItDoes()
     {
         var diagnostic = Assert.Single(
@@ -59,7 +59,7 @@ public class VaryByQueryDiagnosticsTests
         Assert.Contains("'category', 'cursor'", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void KeysTheOperationBindsAreNotReported()
     {
         Assert.Empty(
@@ -73,7 +73,7 @@ public class VaryByQueryDiagnosticsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoKeysIsNotReported()
     {
         Assert.Empty(
@@ -91,7 +91,7 @@ public class VaryByQueryDiagnosticsTests
     /// A key repeated across two declarations is one report, and the list reads "none" for an
     /// operation that binds nothing from the query string.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARepeatedKeyIsReportedOnce()
     {
         var models = RequestGeneratorHarness.HandlerModels(
@@ -122,7 +122,7 @@ public class VaryByQueryDiagnosticsTests
         Assert.Contains("are none", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AQueryModelBindsItsMembersByTheirWireNames()
     {
         var models = RequestGeneratorHarness.HandlerModels(

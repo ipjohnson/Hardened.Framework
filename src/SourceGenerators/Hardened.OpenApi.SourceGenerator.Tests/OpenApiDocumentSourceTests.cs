@@ -86,7 +86,7 @@ public class OpenApiDocumentSourceTests
     /// The defect nothing covered: DefaultStatusCode existed throughout and was never read, so a
     /// handler declaring 201 published a contract promising 200.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredSuccessStatusReachesTheDocument()
     {
         var responses = Responses(
@@ -100,7 +100,7 @@ public class OpenApiDocumentSourceTests
         Assert.False(responses.TryGetProperty("200", out _));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUndeclaredSuccessStatusIsStillTwoHundred()
     {
         var responses = Responses(
@@ -118,7 +118,7 @@ public class OpenApiDocumentSourceTests
     /// A handler with no body still declares its status, so the operation is not left with an empty
     /// responses object.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithNoBodyStillDeclaresItsStatus()
     {
         var responses = Responses(Document(Handler(successStatus: 204)), "/todos/{id}", "get");
@@ -135,7 +135,7 @@ public class OpenApiDocumentSourceTests
     /// The defect: an operation the runtime negotiates two representations of advertised one. The
     /// set reached the model and the writer took the substring before the first comma.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryDeclaredMediaTypeGetsAContentKey()
     {
         var responses = Responses(
@@ -161,7 +161,7 @@ public class OpenApiDocumentSourceTests
     /// <c>OpenApiSpecParser</c> reads the keys back in document order, so sorting here would make a
     /// round trip change what the operation prefers.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDeclaredOrderIsTheDocumentOrder()
     {
         var responses = Responses(
@@ -182,7 +182,7 @@ public class OpenApiDocumentSourceTests
     }
 
     /// <summary>Each key names the same schema: one body, described several ways.</summary>
-    [Fact]
+    [VerifyTest]
     public void EveryKeyNamesTheSameSchema()
     {
         var ok = Responses(
@@ -205,7 +205,7 @@ public class OpenApiDocumentSourceTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADeclaredSetAlsoReachesADeclaredResponse()
     {
         var responses = Responses(
@@ -235,7 +235,7 @@ public class OpenApiDocumentSourceTests
     /// wherever a serializer for it is registered. This published <c>application/json</c> for every
     /// operation, and the runtime did not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnErrorIsDescribedAsTheDeclaredSet()
     {
         var responses = Responses(
@@ -260,7 +260,7 @@ public class OpenApiDocumentSourceTests
     /// exception path falls back to JSON only when nothing registered can write the error model as
     /// any declared type, and what a host registers is not readable from this compilation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void JsonIsListedBesideItBecauseTheFallbackIsReachable()
     {
         var responses = Responses(
@@ -281,7 +281,7 @@ public class OpenApiDocumentSourceTests
     /// An operation that only produces JSON describes its errors as JSON and nothing else, so this
     /// adds no noise to the documents that have always been right.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AJsonOperationStillDescribesJsonErrorsAlone()
     {
         var responses = Responses(
@@ -304,7 +304,7 @@ public class OpenApiDocumentSourceTests
     /// So the exception path has nothing producible and commits JSON, which is what the literal
     /// here was always right for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARawHandlerKeepsJsonErrorBodies()
     {
         var responses = Responses(
@@ -330,7 +330,7 @@ public class OpenApiDocumentSourceTests
     private static ResponseSchemaModel Response(int status, string? schema = null) =>
         new(status, HttpResponseDescription.For(status), schema == null ? null : Schema(schema));
 
-    [Fact]
+    [VerifyTest]
     public void EveryDeclaredResponseBecomesAStatus()
     {
         var responses = Responses(
@@ -354,7 +354,7 @@ public class OpenApiDocumentSourceTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EachResponseCarriesItsDescription()
     {
         var responses = Responses(
@@ -371,7 +371,7 @@ public class OpenApiDocumentSourceTests
     /// A 204 declares no content. A document saying otherwise makes a generated client wait for a
     /// body that is not coming.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABodylessResponseDeclaresNoContent()
     {
         var responses = Responses(
@@ -388,7 +388,7 @@ public class OpenApiDocumentSourceTests
     /// Two shapes under one status is a real declaration rather than a mistake, so the last one must
     /// not silently win.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoResponsesSharingAStatusBecomeAOneOf()
     {
         var responses = Responses(
@@ -421,7 +421,7 @@ public class OpenApiDocumentSourceTests
     /// often as it is read - and responses that moved for no reason are a diff a reviewer has to
     /// work out is empty.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ResponsesAreWrittenInStatusOrder()
     {
         var json = OpenApiDocumentGenerator.Write(
@@ -444,7 +444,7 @@ public class OpenApiDocumentSourceTests
     /// <summary>
     /// Every schema a response reaches lands in components, so a $ref in the document resolves.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryResponseSchemaReachesComponents()
     {
         var document = Document(
@@ -461,7 +461,7 @@ public class OpenApiDocumentSourceTests
 
     #region the document itself
 
-    [Fact]
+    [VerifyTest]
     public void TheDocumentNamesItsVersionAndTitle()
     {
         var document = Document(Handler(response: Schema("Todo")));
@@ -470,7 +470,7 @@ public class OpenApiDocumentSourceTests
         Assert.Equal("Application", document.GetProperty("info").GetProperty("title").GetString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void OperationsAreGroupedUnderTheirPath()
     {
         var document = Document(
@@ -488,7 +488,7 @@ public class OpenApiDocumentSourceTests
     /// A base path is composed onto every route, so the document describes where the application
     /// answers rather than where its handlers were declared.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABasePathIsComposedOntoEveryRoute()
     {
         var json = OpenApiDocumentGenerator.Write(
@@ -556,7 +556,7 @@ public class OpenApiDocumentSourceTests
     /// 3.1 aligned exclusive bounds with JSON Schema 2020-12, where the bound is the number. The
     /// boolean-in-a-3.2-document spelling is the defect this replaces.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnExclusiveBoundIsTheNumberFromThreeOne()
     {
         var schema = LimitSchema(
@@ -581,7 +581,7 @@ public class OpenApiDocumentSourceTests
     }
 
     /// <summary>3.0 keeps the boolean spelling beside the bound.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnExclusiveBoundIsTheBooleanInThreeZero()
     {
         var document = JsonDocument
@@ -615,7 +615,7 @@ public class OpenApiDocumentSourceTests
     }
 
     /// <summary>A declared array parameter keeps its item type and bounds.</summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredArrayParameterKeepsItsShape()
     {
         var schema = LimitSchema(
@@ -646,7 +646,7 @@ public class OpenApiDocumentSourceTests
     /// No declaration, no change: the schema still comes from the C# type, so a handler that
     /// never had a contract publishes exactly what it did before.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUndeclaredParameterStillReadsTheCSharpType()
     {
         var schema = LimitSchema(
@@ -682,7 +682,7 @@ public class OpenApiDocumentSourceTests
     /// reference page all refused the published document. <see cref="Document"/> parses strictly,
     /// so reaching the assertions at all is most of the test.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void MultiLineDescriptionsSurviveStrictParsing()
     {
         var handler = Handler(
@@ -716,7 +716,7 @@ public class OpenApiDocumentSourceTests
     }
 
     /// <summary>Anything below U+0020 without a short escape goes out as <c>\u</c>.</summary>
-    [Fact]
+    [VerifyTest]
     public void BareControlCharactersAreUnicodeEscaped()
     {
         var handler = Handler(response: Schema("Todo"));

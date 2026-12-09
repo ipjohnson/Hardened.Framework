@@ -163,7 +163,7 @@ public class DeclaredErrorBindingTests
         return Regex.Replace(string.Concat(result.GeneratedSources.Values), @"\s+", "");
     }
 
-    [Fact]
+    [VerifyTest]
     public void AStatusWithARecordBindsToItWithTheDeclaredBody()
     {
         var generated = Generated();
@@ -193,7 +193,7 @@ public class DeclaredErrorBindingTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void AStatusWithNoRecordBindsThroughItsMarker()
     {
         var generated = Generated();

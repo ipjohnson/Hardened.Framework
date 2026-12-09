@@ -50,7 +50,7 @@ public class OpenApiDocumentEmbeddingTests
     /// No marker, no document. An application that does not serve one does not carry one, which is
     /// the point of making it opt-in rather than only making the route opt-in.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NoDocumentIsEmittedWithoutTheMarker()
     {
         var result = Run("");
@@ -58,7 +58,7 @@ public class OpenApiDocumentEmbeddingTests
         Assert.DoesNotContain(result.GeneratedSources.Keys, key => key.Contains("OpenApiDocument"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheDocumentIsEmittedWithTheMarker()
     {
         var result = Run(GeneratedOpenApiDocument.EnableAttribute);
@@ -69,7 +69,7 @@ public class OpenApiDocumentEmbeddingTests
     /// <summary>
     /// Compressed bytes rather than a string literal, and they inflate back to the document.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDocumentIsCarriedAsGZippedBytes()
     {
         var source = Run(GeneratedOpenApiDocument.EnableAttribute)
@@ -93,7 +93,7 @@ public class OpenApiDocumentEmbeddingTests
     /// document, it would just differ on every run. <c>GZipStream</c> writes MTIME as zero, which is
     /// what makes this hold; this is here so that remains true rather than remaining assumed.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheEmittedBytesAreTheSameOnEveryRun()
     {
         var first = Run(GeneratedOpenApiDocument.EnableAttribute)
@@ -114,7 +114,7 @@ public class OpenApiDocumentEmbeddingTests
     /// than <c>const</c> - so it is not a compile-time constant and could never be carried as an
     /// attribute argument.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheProviderIsRegisteredWithTheDocument()
     {
         var routing = Run(GeneratedOpenApiDocument.EnableAttribute).SourceContaining("Routing");
@@ -124,7 +124,7 @@ public class OpenApiDocumentEmbeddingTests
         Assert.Contains("\"/openapi.json\"", routing);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoProviderIsRegisteredWithoutTheMarker()
     {
         Assert.DoesNotContain("OpenApiDocumentProvider", Run("").SourceContaining("Routing"));
@@ -134,7 +134,7 @@ public class OpenApiDocumentEmbeddingTests
     /// A marker of the application's own, serving the document somewhere else. The generator reads
     /// the facet rather than the marker's name, so this needs no change to it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnApplicationsOwnMarkerChoosesThePath()
     {
         const string source = """

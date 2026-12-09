@@ -105,7 +105,7 @@ public class ValidationEmitterTests
 
     #region interfaces
 
-    [Fact]
+    [VerifyTest]
     public void AConstrainedOperationGetsAPublicPartialInterface()
     {
         Assert.Contains(
@@ -114,13 +114,13 @@ public class ValidationEmitterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnconstrainedOperationGetsNothing()
     {
         Assert.DoesNotContain("interface", EmitInterfaces(Spec(Operation("GetPet", Parameter()))));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryConstrainedOperationInTheSpecGetsOne()
     {
         var output = EmitInterfaces(
@@ -134,7 +134,7 @@ public class ValidationEmitterTests
         Assert.Contains("IListPetsParameters", output);
     }
 
-    [Fact]
+    [VerifyTest]
     public void OnlyTheConstrainedOperationsAreEmitted()
     {
         var models = Models(
@@ -147,7 +147,7 @@ public class ValidationEmitterTests
         Assert.Equal(["IGetPetParameters"], models.Select(model => model.InterfaceName));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryServiceInTheSpecContributes()
     {
         var spec = new ServiceSpecModel
@@ -178,7 +178,7 @@ public class ValidationEmitterTests
     /// Get-only. The interface describes what the handler's <c>Parameters</c> class already has;
     /// declaring a setter would make the generated class have to provide one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePropertiesAreGetOnly()
     {
         var output = EmitInterfaces(Spec(Operation("GetPet", Parameter(minLength: 1))));
@@ -187,7 +187,7 @@ public class ValidationEmitterTests
         Assert.DoesNotContain("set;", output);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheConstraintsReachTheProperty()
     {
         Assert.Contains(
@@ -196,7 +196,7 @@ public class ValidationEmitterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryParameterBecomesAProperty()
     {
         var output = EmitInterfaces(
@@ -217,13 +217,13 @@ public class ValidationEmitterTests
             ValidationNamespace
         );
 
-    [Fact]
+    [VerifyTest]
     public void NoPatternsEmitsNoClass()
     {
         Assert.DoesNotContain("PetstorePatterns", EmitPatterns(Patterns()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void APatternBecomesAPartialClassNamedForTheSpec()
     {
         var patterns = Patterns();
@@ -238,7 +238,7 @@ public class ValidationEmitterTests
     /// <c>ComponentModifier.Partial</c> on a method produces <c>static Regex P_x() { }</c> and
     /// SYSLIB1043 — which is why this half is raw text.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMemberIsABodylessPartialMethod()
     {
         var patterns = Patterns();
@@ -254,7 +254,7 @@ public class ValidationEmitterTests
         Assert.DoesNotContain("P_c37a8736() {", output);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheMemberCarriesGeneratedRegexWithThePattern()
     {
         var patterns = Patterns();
@@ -272,7 +272,7 @@ public class ValidationEmitterTests
     /// Two seconds a match, so a pattern that backtracks catastrophically on a crafted value throws
     /// instead of holding the request thread.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryMemberCarriesAMatchTimeout()
     {
         var patterns = Patterns();
@@ -289,7 +289,7 @@ public class ValidationEmitterTests
     /// A pattern is full of backslashes by nature, and it has to survive being written into a C#
     /// string literal.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABackslashInThePatternIsEscaped()
     {
         var patterns = Patterns();
@@ -299,7 +299,7 @@ public class ValidationEmitterTests
         Assert.Contains(@"GeneratedRegex(""^\\d{3}$"",", EmitPatterns(patterns));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AQuoteInThePatternIsEscaped()
     {
         var patterns = Patterns();
@@ -309,7 +309,7 @@ public class ValidationEmitterTests
         Assert.Contains(@"GeneratedRegex(""^\""[a-z]+\""$"",", EmitPatterns(patterns));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryDistinctPatternGetsItsOwnMember()
     {
         var patterns = Patterns();
@@ -326,7 +326,7 @@ public class ValidationEmitterTests
     /// A pattern the runtime refuses never reaches the file — emitted, it would fail to generate
     /// and leave its partial method unimplemented.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARefusedPatternIsNotEmitted()
     {
         var patterns = Patterns();
@@ -340,7 +340,7 @@ public class ValidationEmitterTests
     /// The class the constraint attributes point at and the class emitted here are the same name,
     /// or every <c>[Pattern]</c> reference is CS0234.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheEmittedClassIsTheOneTheAttributesReference()
     {
         var patterns = Patterns();

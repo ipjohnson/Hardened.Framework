@@ -17,7 +17,7 @@ public class ErrorContentTypesTests
     /// The case the trial found: JSON for the success, problem JSON for the failure. Negotiated
     /// within the produced set, the failure went out as the success's media type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void FailuresDeclaredApartAreCarried()
     {
         var carried = HandlerInfoCodeGenerator.ErrorContentTypes(
@@ -32,7 +32,7 @@ public class ErrorContentTypesTests
     /// One media type for everything negotiates the same either way, so nothing is emitted and the
     /// generated code of every such operation is unchanged.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void FailuresDeclaredAsTheWholeProducedSetAreNotCarried()
     {
         Assert.Null(
@@ -47,7 +47,7 @@ public class ErrorContentTypesTests
     /// failures are written by the default serializer. A set here would send them to a media type
     /// nothing writes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationThatNegotiatesNothingCarriesNone()
     {
         Assert.Null(
@@ -55,7 +55,7 @@ public class ErrorContentTypesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOperationWhoseFailuresNothingDeclaredCarriesNone()
     {
         Assert.Null(HandlerInfoCodeGenerator.ErrorContentTypes(Response("application/json", null)));

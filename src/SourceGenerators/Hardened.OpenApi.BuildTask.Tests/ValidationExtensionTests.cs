@@ -55,7 +55,7 @@ public class ValidationExtensionTests
             .Single(operation => operation.OperationId == "placeOrder");
     }
 
-    [Fact]
+    [VerifyTest]
     public void StopOnFirstErrorNamesTheMember()
     {
         Assert.Equal(
@@ -68,7 +68,7 @@ public class ValidationExtensionTests
     /// Stated rather than left out where an operation has to put every failure back under an
     /// application that stops at the first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CollectAllNamesTheMember()
     {
         Assert.Equal(
@@ -77,7 +77,7 @@ public class ValidationExtensionTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOperationDeclaringNoModeCarriesNone()
     {
         Assert.Null(Operation("").ValidationMode);
@@ -87,10 +87,10 @@ public class ValidationExtensionTests
     /// A misspelt mode would otherwise report every failure without a word, which is the thing the
     /// declaration was written to change.
     /// </summary>
-    [Theory]
-    [InlineData("first-error")]
-    [InlineData("StopOnFirstError")]
-    [InlineData("true")]
+    [VerifyTest]
+    [Row("first-error")]
+    [Row("StopOnFirstError")]
+    [Row("true")]
     public void AModeThatNamesNothingIsRefusedNamingTheOperation(string written)
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>

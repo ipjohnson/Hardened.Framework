@@ -27,7 +27,7 @@ public class HandlerOptionTests
     /// survive the trip, or a route declaring a one-day cache is served with the attribute's
     /// defaults.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CacheControlReachesTheHandlerMetadataWithItsMaxAge()
     {
         var routing = GeneratedRoutingTable.For(
@@ -67,7 +67,7 @@ public class HandlerOptionTests
     /// writes them qualified, which is what lets this read as the source under test does.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CacheControlFlagsReachTheHandlerMetadata()
     {
         var routing = GeneratedRoutingTable.For(
@@ -100,7 +100,7 @@ public class HandlerOptionTests
     /// A combination of flags, unqualified, with the two halves of the <c>|</c> resolved
     /// independently.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CombinedCacheControlFlagsAreQualifiedOnBothSidesOfTheOperator()
     {
         var routing = GeneratedRoutingTable.For(
@@ -136,7 +136,7 @@ public class HandlerOptionTests
     /// in the same position order — a handler with metadata and no parameters put the metadata in
     /// the parameters slot and emitted code that did not compile, before the 2026-08-11 fix.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithNoAttributesCarriesNoMetadata()
     {
         var routing = GeneratedRoutingTable.For(
@@ -163,7 +163,7 @@ public class HandlerOptionTests
     /// <c>[CacheControl]</c> on the controller applies to every route on it. Class-level filter
     /// attributes are collected alongside the method's own.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CacheControlOnTheControllerReachesEveryHandlerOnIt()
     {
         var routing = GeneratedRoutingTable.For(

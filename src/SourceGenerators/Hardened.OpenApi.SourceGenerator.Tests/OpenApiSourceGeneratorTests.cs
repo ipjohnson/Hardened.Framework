@@ -6,10 +6,12 @@ namespace Hardened.OpenApi.SourceGenerator.Tests;
 
 public class OpenApiSourceGeneratorTests
 {
-    [Fact]
+    [VerifyTest]
     public void Parse_PetstoreYaml_ProducesCorrectModel()
     {
-        var yaml = File.ReadAllText(Path.Combine("Fixtures", "petstore.yaml"));
+        var yaml = File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", "petstore.yaml")
+        );
 
         var model = OpenApiSpecParser.Parse(yaml, "petstore", CancellationToken.None);
 
@@ -50,10 +52,12 @@ public class OpenApiSourceGeneratorTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_PetstoreYaml_PetSchema_HasCorrectProperties()
     {
-        var yaml = File.ReadAllText(Path.Combine("Fixtures", "petstore.yaml"));
+        var yaml = File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", "petstore.yaml")
+        );
 
         var model = OpenApiSpecParser.Parse(yaml, "petstore", CancellationToken.None);
         var petSchema = model!.Schemas.First(s => s.Name == "Pet");
@@ -65,10 +69,12 @@ public class OpenApiSourceGeneratorTests
         Assert.Contains(petSchema.Properties, p => p.Name == "status" && !p.IsRequired);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_PetstoreYaml_Operations_HaveCorrectParameters()
     {
-        var yaml = File.ReadAllText(Path.Combine("Fixtures", "petstore.yaml"));
+        var yaml = File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", "petstore.yaml")
+        );
 
         var model = OpenApiSpecParser.Parse(yaml, "petstore", CancellationToken.None);
         var petService = model!.Services.First(s => s.Tag == "Pet");
@@ -86,7 +92,7 @@ public class OpenApiSourceGeneratorTests
         Assert.False(listPets.Parameters[0].IsRequired);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_InvalidContent_ReturnsNull()
     {
         var result = OpenApiSpecParser.Parse("not valid openapi", "test", CancellationToken.None);
@@ -94,7 +100,7 @@ public class OpenApiSourceGeneratorTests
         Assert.Null(result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_AllOfSchemaComposition_MergesPropertiesAndRequired()
     {
         var yaml =
@@ -135,7 +141,7 @@ components:
         Assert.Contains("name", extended.Required);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_DictionarySchema_ProducesDictionaryKind()
     {
         var yaml =
@@ -161,7 +167,7 @@ components:
         Assert.Equal("string", metadata.DictionaryValueType);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_ArraySchema_ProducesArrayKind()
     {
         var yaml =
@@ -192,7 +198,7 @@ components:
         Assert.Contains("Pet", petList.ArrayItemsRef);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_InlineEnumProperty_ParsedCorrectly()
     {
         var yaml =
@@ -225,7 +231,7 @@ components:
         Assert.Contains("available", status.EnumValues);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_MissingOperationId_AutoGeneratesFromMethodAndPath()
     {
         var yaml =
@@ -252,7 +258,7 @@ paths:
         Assert.Equal("getPets", op.OperationId);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_MissingTags_DefaultsToDefaultTag()
     {
         var yaml =
@@ -278,7 +284,7 @@ paths:
         Assert.Contains(defaultService.Operations, o => o.OperationId == "healthCheck");
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_HeaderParameter_ParsedWithHeaderIn()
     {
         var yaml =
@@ -314,7 +320,7 @@ paths:
         Assert.Equal("X-Api-Key", op.Parameters[0].Name);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_MultipleResponseStatusCodes_PicksFirst2xx()
     {
         var yaml =
@@ -356,10 +362,12 @@ components:
         Assert.Equal(200, createPet.SuccessStatusCode);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_PetstoreYaml_ListPetsResponse_IsArray()
     {
-        var yaml = File.ReadAllText(Path.Combine("Fixtures", "petstore.yaml"));
+        var yaml = File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", "petstore.yaml")
+        );
 
         var model = OpenApiSpecParser.Parse(yaml, "petstore", CancellationToken.None);
         var petService = model!.Services.First(s => s.Tag == "Pet");
@@ -369,10 +377,12 @@ components:
         Assert.Contains("Pet", listPets.ResponseArrayItemsRef);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_PetstoreYaml_CreatePetResponse_HasRefResponse()
     {
-        var yaml = File.ReadAllText(Path.Combine("Fixtures", "petstore.yaml"));
+        var yaml = File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", "petstore.yaml")
+        );
 
         var model = OpenApiSpecParser.Parse(yaml, "petstore", CancellationToken.None);
         var petService = model!.Services.First(s => s.Tag == "Pet");

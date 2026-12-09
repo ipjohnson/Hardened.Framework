@@ -120,7 +120,7 @@ public class OpenApiVersionGeneratorTests
     /// repository does the opposite. A document carrying only <c>itemSchema</c> gave Refitter
     /// <c>IAsyncEnumerable&lt;object&gt;</c>.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AStreamedResponseCarriesTheItemAndTheArrayAtThreeTwo()
     {
         var media = StreamedMediaType(Generate(StreamingHandler, "3.2.0"));
@@ -136,9 +136,9 @@ public class OpenApiVersionGeneratorTests
     /// Below 3.2 the array stays and <c>itemSchema</c> goes, so a reader is told the item type and
     /// that there are many, which is everything the version can say.
     /// </summary>
-    [Theory]
-    [InlineData("3.0.0")]
-    [InlineData("3.1.0")]
+    [VerifyTest]
+    [Row("3.0.0")]
+    [Row("3.1.0")]
     public void AStreamedResponseKeepsTheArrayBelowThreeTwo(string version)
     {
         var media = StreamedMediaType(Generate(StreamingHandler, version));
@@ -151,7 +151,7 @@ public class OpenApiVersionGeneratorTests
     /// <summary>
     /// Unset emits the default, and the default is 3.2.0.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnsetPropertyEmitsTheDefault()
     {
         Assert.Equal("3.2.0", DeclaredVersion(Generate(Handlers, null)));
@@ -164,10 +164,10 @@ public class OpenApiVersionGeneratorTests
     /// The assertion that would have caught <c>&lt;HardenedAmbiguousRoutes&gt;</c> being invisible:
     /// it is about the value arriving, not about the parser being right.
     /// </remarks>
-    [Theory]
-    [InlineData("3.0.0")]
-    [InlineData("3.1.0")]
-    [InlineData("3.2.0")]
+    [VerifyTest]
+    [Row("3.0.0")]
+    [Row("3.1.0")]
+    [Row("3.2.0")]
     public void ASetPropertyReachesTheDocument(string version)
     {
         Assert.Equal(version, DeclaredVersion(Generate(Handlers, version)));
@@ -182,7 +182,7 @@ public class OpenApiVersionGeneratorTests
     /// asked for something else and say nothing, and the property is set precisely by people who
     /// cannot afford that.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnUnrecognisedVersionIsABuildError()
     {
         var reported = Reported(
@@ -196,7 +196,7 @@ public class OpenApiVersionGeneratorTests
         Assert.Contains("3.2.0", reported.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARecognisedVersionReportsNothing()
     {
         Assert.Null(
@@ -212,9 +212,9 @@ public class OpenApiVersionGeneratorTests
     /// and someone pinned to 3.0 for a reader that needs it has made a trade. What they must not do
     /// is believe the document describes the operation.
     /// </remarks>
-    [Theory]
-    [InlineData("3.0.0")]
-    [InlineData("3.1.0")]
+    [VerifyTest]
+    [Row("3.0.0")]
+    [Row("3.1.0")]
     public void AStreamedHandlerIsReportedWhenItCannotBeDescribed(string version)
     {
         var reported = Reported(
@@ -229,7 +229,7 @@ public class OpenApiVersionGeneratorTests
     }
 
     /// <summary>At 3.2 there is nothing to report, because the document can say it.</summary>
-    [Fact]
+    [VerifyTest]
     public void AStreamedHandlerIsNotReportedAtThreeTwo()
     {
         Assert.Null(
@@ -247,7 +247,7 @@ public class OpenApiVersionGeneratorTests
     /// The diagnostic keys on <c>IsAsyncEnumerable</c>, and a warning on every operation of every
     /// 3.0 application would make the property unusable.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ANonStreamingApplicationIsNeverReported()
     {
         Assert.Null(

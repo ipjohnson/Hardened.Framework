@@ -107,13 +107,13 @@ public class ValidationModeDocumentTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void TheOperationsOwnDeclarationIsPublished()
     {
         Assert.Equal("stop-on-first-error", Published(Operation("", Orders, "/orders")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheClassesDeclarationReachesItsOperations()
     {
         const string controller = """
@@ -131,7 +131,7 @@ public class ValidationModeDocumentTests
     /// The runtime merges a module's declaration into every handler that declares none, so the
     /// document says the same of each operation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheModulesDeclarationReachesAnOperationThatDeclaresNone()
     {
         const string controller = """
@@ -153,7 +153,7 @@ public class ValidationModeDocumentTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOperationsOwnDeclarationBeatsTheModules()
     {
         const string controller = """
@@ -176,7 +176,7 @@ public class ValidationModeDocumentTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOperationUnderNoDeclarationPublishesNone()
     {
         const string controller = """

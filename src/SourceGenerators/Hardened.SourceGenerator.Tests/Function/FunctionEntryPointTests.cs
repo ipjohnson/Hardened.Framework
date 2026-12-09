@@ -20,7 +20,7 @@ public class FunctionEntryPointTests
     /// handler library is a legitimate thing to compile, and the application that consumes it
     /// supplies the entry point in its own compilation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void HandlersWithNoEntryPointStillGenerateTheirInvokers()
     {
         var result = FunctionGeneratorHarness
@@ -41,7 +41,7 @@ public class FunctionEntryPointTests
     /// No entry point means no provider and no registration. Nothing is reported about it: a
     /// handler library without an application is the normal case, not an error.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void HandlersWithNoEntryPointGenerateNoProvider()
     {
         var result = FunctionGeneratorHarness
@@ -66,7 +66,7 @@ public class FunctionEntryPointTests
     /// A compilation with neither an entry point nor a handler produces nothing at all, rather than
     /// an empty provider.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACompilationWithNothingToGenerateProducesNoFiles()
     {
         var result = FunctionGeneratorHarness
@@ -87,7 +87,7 @@ public class FunctionEntryPointTests
     /// <summary>
     /// A method without <c>[HardenedFunction]</c> is not a handler, even beside one that is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OnlyAttributedMethodsBecomeHandlers()
     {
         var result = FunctionGeneratorHarness
@@ -111,7 +111,7 @@ public class FunctionEntryPointTests
     /// The entry point and the handlers may be in separate files — the ordinary project layout,
     /// and the one SqsTest has.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheEntryPointAndItsHandlersMayLiveInSeparateFiles()
     {
         var result = FunctionGeneratorHarness
@@ -150,7 +150,7 @@ public class FunctionEntryPointTests
     /// name clash has to write — was not recognised as an entry point, and its registration was
     /// silently never generated.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFullyQualifiedModuleAttributeIsStillAnEntryPoint()
     {
         var result = FunctionGeneratorHarness

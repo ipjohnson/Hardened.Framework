@@ -14,20 +14,20 @@ namespace Hardened.OpenApi.SourceGenerator.Tests;
 /// </remarks>
 public class DefaultValueTests
 {
-    [Theory]
-    [InlineData("25", "int", "25")]
-    [InlineData("asc", "string", "\"asc\"")]
-    [InlineData("true", "bool", "true")]
-    [InlineData("false", "bool", "false")]
-    [InlineData("0.5", "double", "0.5")]
-    [InlineData("0.5", "float", "0.5f")]
-    [InlineData("1.25", "decimal", "1.25m")]
+    [VerifyTest]
+    [Row("25", "int", "25")]
+    [Row("asc", "string", "\"asc\"")]
+    [Row("true", "bool", "true")]
+    [Row("false", "bool", "false")]
+    [Row("0.5", "double", "0.5")]
+    [Row("0.5", "float", "0.5f")]
+    [Row("1.25", "decimal", "1.25m")]
     public void ValuesWithAConstantFormAreRendered(string value, string csType, string expected)
     {
         Assert.Equal(expected, DefaultLiteral.Format(value, csType));
     }
 
-    [Fact]
+    [VerifyTest]
     public void StringsAreEscaped()
     {
         Assert.Equal(
@@ -40,30 +40,30 @@ public class DefaultValueTests
     /// C# requires an optional parameter's default to be a compile-time constant, so a date has no
     /// representation whatever the spec says — a constructor call is not a constant.
     /// </summary>
-    [Theory]
-    [InlineData("DateTime")]
-    [InlineData("DateOnly")]
-    [InlineData("byte[]")]
+    [VerifyTest]
+    [Row("DateTime")]
+    [Row("DateOnly")]
+    [Row("byte[]")]
     public void TypesWithNoConstantFormAreDeclined(string csType)
     {
         Assert.Null(DefaultLiteral.Format("2020-01-01T00:00:00Z", csType));
     }
 
     /// <summary>A value that does not parse as its declared type is declined rather than emitted.</summary>
-    [Fact]
+    [VerifyTest]
     public void AValueThatDoesNotFitItsTypeIsDeclined()
     {
         Assert.Null(DefaultLiteral.Format("not-a-number", "int"));
         Assert.Null(DefaultLiteral.Format("maybe", "bool"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoDeclaredDefaultRendersNothing()
     {
         Assert.Null(DefaultLiteral.Format(null, "int"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void RecordPropertiesCarryTheirDeclaredDefaults()
     {
         var generated = OpenApiGenerator
@@ -81,7 +81,7 @@ public class DefaultValueTests
     /// A date default falls back to the type's own default rather than emitting something that
     /// does not compile.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADefaultWithNoConstantFormFallsBack()
     {
         var generated = OpenApiGenerator
@@ -96,7 +96,7 @@ public class DefaultValueTests
     /// The binder is where a declared default actually changes behaviour: an absent query value
     /// arrives as the specification's default rather than as null.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheBinderParsesQueryParametersWithTheirDeclaredDefaults()
     {
         var result = OpenApiGenerator.Run(Specs.DeclaredDefaults).AssertNoErrors();

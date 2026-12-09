@@ -98,7 +98,7 @@ public class RegisteredRouteCatalogTests
         string constraints = ""
     ) => Generate(extra, moduleAttributes, constraints).SourceContaining("RouteHandlers");
 
-    [Fact]
+    [VerifyTest]
     public void AnApplicationThatRegistersNothingEmitsNoCatalog()
     {
         var result = Generate("");
@@ -110,7 +110,7 @@ public class RegisteredRouteCatalogTests
         Assert.DoesNotContain("RegisteredRouteHandlers", result.SourceContaining("Routing"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void DeclaringARegistrationEmitsTheCatalog()
     {
         var catalog = Catalog(Registration);
@@ -125,7 +125,7 @@ public class RegisteredRouteCatalogTests
     /// The routing table's own dependency method, so the catalog is registered by the same call
     /// that registers the table rather than by a second one an application has to remember.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheCatalogIsRegisteredWithTheRoutingTable()
     {
         var routing = Generate(Registration).SourceContaining("Routing");
@@ -141,7 +141,7 @@ public class RegisteredRouteCatalogTests
     /// container and a registration class would otherwise need <c>[SingletonService]</c>, so the
     /// registration is emitted rather than asked for.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void EveryImplementerIsRegistered()
     {
         var routing = Generate(Registration).SourceContaining("Routing");
@@ -156,7 +156,7 @@ public class RegisteredRouteCatalogTests
     /// The shape that needs no class of its own. The entry point is a module rather than a service,
     /// so a <c>Register</c> method written on one was a method nothing called.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnEntryPointThatRegistersIsRegisteredToo()
     {
         var routing = Generate(
@@ -183,7 +183,7 @@ public class RegisteredRouteCatalogTests
     /// and registering it would be a container failure at startup about a type nobody meant to
     /// register.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnAbstractImplementerIsNotRegistered()
     {
         var routing = Generate(
@@ -204,7 +204,7 @@ public class RegisteredRouteCatalogTests
     /// The declared route, not the composed one. The registry reads it for its token names, and the
     /// base path contributes none.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheCatalogCarriesTheHandlerItWasDeclaredWith()
     {
         var routing = Catalog(Registration);
@@ -217,7 +217,7 @@ public class RegisteredRouteCatalogTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheCatalogCarriesTheEntryPointsCaseRuleAndBasePath()
     {
         var routing = Catalog(Registration, "[CaseInsensitiveRoutes]\n[BasePath(\"/catalog\")]");
@@ -226,7 +226,7 @@ public class RegisteredRouteCatalogTests
         Assert.Contains("public string BasePath => \"/catalog\";", routing);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEntryPointWithNeitherSaysSo()
     {
         var routing = Catalog(Registration);
@@ -240,7 +240,7 @@ public class RegisteredRouteCatalogTests
     /// static method the generated table calls directly, handed over as a delegate so a template
     /// that only exists at run time can name it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheCatalogCarriesTheDeclaredRouteConstraints()
     {
         var routing = Catalog(
@@ -256,7 +256,7 @@ public class RegisteredRouteCatalogTests
         Assert.Contains("{ \"code\", global::TestApp.Codes.IsCode }", routing);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnApplicationDeclaringNoConstraintCarriesAnEmptyMap()
     {
         var routing = Catalog(Registration);
@@ -278,7 +278,7 @@ public class RegisteredRouteCatalogTests
     /// On a controller the registration does not name, because the catalog carries every handler
     /// in the compilation rather than the registered ones.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ADocCommentWithAQuoteStillCompiles()
     {
         var catalog = Catalog(
@@ -302,7 +302,7 @@ public class RegisteredRouteCatalogTests
     /// pair through unchanged, and C# decoded it back to the single backslash the document had
     /// escaped in the first place.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABackslashInADocCommentIsEscapedIntoTheLiteral()
     {
         var catalog = Catalog(

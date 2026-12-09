@@ -27,7 +27,7 @@ public class InfoTests
         return model!;
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryMemberOfInfoReachesTheModel()
     {
         var model = Parse(
@@ -56,7 +56,7 @@ public class InfoTests
         Assert.Equal("\"x-audience\":\"public\"", model.InfoExtensionsJson);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ALicenseUrlIsKeptAsWritten()
     {
         var model = Parse(
@@ -70,7 +70,7 @@ public class InfoTests
         Assert.Equal("https://www.apache.org/licenses/LICENSE-2.0.html", model.LicenseUrl);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AContractThatSaysNothingMoreCarriesNothingMore()
     {
         var model = Parse("");

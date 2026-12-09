@@ -13,7 +13,7 @@ public class DeprecationTests
     /// CS0618 in code they did not write — an error, not a warning, anywhere
     /// <c>TreatWarningsAsErrors</c> is on, which is most CI.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeprecatedSpecStillCompilesForItsConsumer()
     {
         OpenApiGenerator
@@ -31,7 +31,7 @@ public class DeprecationTests
             .AssertNoErrors();
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADeprecatedOperationAndSchemaAreMarkedObsolete()
     {
         var generated = OpenApiGenerator
@@ -48,7 +48,7 @@ public class DeprecationTests
     }
 
     /// <summary>A spec that deprecates nothing carries no obsolete markers at all.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnUndeprecatedSpecIsUnmarked()
     {
         var generated = OpenApiGenerator

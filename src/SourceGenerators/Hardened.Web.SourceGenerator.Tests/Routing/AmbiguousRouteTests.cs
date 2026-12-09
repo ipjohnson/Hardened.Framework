@@ -64,14 +64,14 @@ public class AmbiguousRouteTests
             public string ByName(string name) => name;
         """;
 
-    [Fact]
+    [VerifyTest]
     public void AConstrainedRouteBesideAnUnconstrainedOneIsReported()
     {
         Assert.NotNull(Reported(ConstrainedPair));
     }
 
     /// <summary>The message names both routes, because either one could be the one to move.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheMessageNamesBothRoutes()
     {
         var message = Reported(ConstrainedPair)!.GetMessage();
@@ -84,7 +84,7 @@ public class AmbiguousRouteTests
     /// <c>{name}</c> versus <c>{*name}</c> is the same rule: the two differ only in how much of the
     /// path the token takes, so which one answers depends on the value.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATokenBesideACatchAllIsReported()
     {
         Assert.NotNull(
@@ -104,7 +104,7 @@ public class AmbiguousRouteTests
     /// Error by default. An ambiguous pair still produces a table - one route simply becomes
     /// unreachable for some values - so nothing else would make it visible.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ItIsAnErrorByDefault()
     {
         Assert.Equal(DiagnosticSeverity.Error, Reported(ConstrainedPair)!.Severity);
@@ -115,7 +115,7 @@ public class AmbiguousRouteTests
     /// Prefer warning over none: an override that silences leaves no record that the codebase
     /// drifted, and CI runs TreatWarningsAsErrors, so an opt-in still forces a deliberate decision.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheProjectCanLowerItToAWarning()
     {
         var reported = Reported(
@@ -130,7 +130,7 @@ public class AmbiguousRouteTests
     /// Literal versus token is untouched. <c>/users/me</c> beside <c>/users/{id}</c> is an ordinary
     /// thing to write, the literal wins, and a document describes both.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ALiteralBesideATokenIsNotReported()
     {
         Assert.Null(
@@ -150,7 +150,7 @@ public class AmbiguousRouteTests
     /// Nor is the same constraint on two routes that differ elsewhere - they match different paths,
     /// so nothing is ambiguous.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoRoutesWithDifferentShapesAreNotReported()
     {
         Assert.Null(
@@ -170,7 +170,7 @@ public class AmbiguousRouteTests
     /// Nor two routes under different verbs. They never contend for the same request, which is what
     /// the rule is about.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSameShapeUnderDifferentVerbsIsNotReported()
     {
         Assert.Null(

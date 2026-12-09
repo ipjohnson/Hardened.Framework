@@ -12,7 +12,7 @@ namespace Hardened.OpenApi.SourceGenerator.Tests;
 /// </summary>
 public class TagDescriptionTests
 {
-    [Fact]
+    [VerifyTest]
     public void TheServiceDescriptionReachesEveryHandlerUnderTheTag()
     {
         var spec = new ServiceSpecModel

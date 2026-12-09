@@ -24,13 +24,13 @@ public class AuthorizationBranchModelTests
     private static AuthorizationBranchModel Branch(bool authenticated, params string[] grants) =>
         new() { RequiresAuthentication = authenticated, Grants = [.. grants] };
 
-    [Fact]
+    [VerifyTest]
     public void BranchesNamingTheSameGrantsAreEqual()
     {
         Assert.Equal(Branch(false, "pets:read"), Branch(false, "pets:read"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EqualBranchesHashEqual()
     {
         Assert.Equal(
@@ -39,7 +39,7 @@ public class AuthorizationBranchModelTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABranchEqualsItself()
     {
         var branch = Branch(true);
@@ -47,14 +47,14 @@ public class AuthorizationBranchModelTests
         Assert.True(branch.Equals(branch));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABranchDoesNotEqualNull()
     {
         Assert.False(Branch(true).Equals(null));
         Assert.False(Branch(true).Equals((object?)null));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABranchDoesNotEqualAnotherType()
     {
         Assert.False(Branch(true).Equals("pets:read"));
@@ -63,7 +63,7 @@ public class AuthorizationBranchModelTests
     /// <summary>
     /// A different grant is a different requirement.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DifferentGrantsAreNotEqual()
     {
         Assert.NotEqual(Branch(false, "pets:read"), Branch(false, "pets:write"));
@@ -72,7 +72,7 @@ public class AuthorizationBranchModelTests
     /// <summary>
     /// So is one more grant. An AND that gained a term admits strictly fewer callers.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnExtraGrantIsNotEqual()
     {
         Assert.NotEqual(Branch(false, "pets:read"), Branch(false, "pets:read", "pets:write"));
@@ -82,7 +82,7 @@ public class AuthorizationBranchModelTests
     /// Order matters, because the emitted expression is written in it and a generated file that
     /// reshuffles between builds defeats the up-to-date check on the target.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GrantOrderIsPartOfIdentity()
     {
         Assert.NotEqual(
@@ -96,7 +96,7 @@ public class AuthorizationBranchModelTests
     /// "requires a caller" and "requires nothing", which is the distinction the whole design turns
     /// on.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheAuthenticationFlagIsPartOfIdentity()
     {
         Assert.NotEqual(Branch(true), Branch(false));
@@ -106,7 +106,7 @@ public class AuthorizationBranchModelTests
     /// <summary>
     /// Two empty branches compare equal, which is what lets an unchanged model skip regeneration.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EmptyBranchesAreEqual()
     {
         Assert.Equal(Branch(false), Branch(false));

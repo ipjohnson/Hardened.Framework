@@ -109,7 +109,7 @@ public class SpecRoutingTableGeneratorTests
     /// A dispatched handler is selected by an exact token, so the table is a switch over string
     /// literals rather than a route tree - no span slicing, no wildcard node, no verb fallback.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GenerateCSharpRouteFile_DispatchesOnTheDeclaredHeader()
     {
         var result = SpecRoutingTableGenerator.GenerateCSharpRouteFile(
@@ -129,7 +129,7 @@ public class SpecRoutingTableGeneratorTests
     /// With nothing left to route, the table does not build a tree over an empty list - it says so
     /// and returns.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GenerateCSharpRouteFile_EmitsNoRouteTreeWhenEveryHandlerIsDispatched()
     {
         var result = SpecRoutingTableGenerator.GenerateCSharpRouteFile(
@@ -151,7 +151,7 @@ public class SpecRoutingTableGeneratorTests
     /// consulted first would match that route for whichever handler happened to own it and answer
     /// the wrong one for all the others.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void GenerateCSharpRouteFile_ChecksDispatchBeforeRouting()
     {
         var handlers = new List<RequestHandlerModel>(CreateDispatchedHandlers());
@@ -174,7 +174,7 @@ public class SpecRoutingTableGeneratorTests
         Assert.True(dispatch < routing, "the route tree is consulted before the dispatch table");
     }
 
-    [Fact]
+    [VerifyTest]
     public void GenerateCSharpRouteFile_ProducesCompilableCSharp()
     {
         var appModel = CreateAppModel();
@@ -194,7 +194,7 @@ public class SpecRoutingTableGeneratorTests
         Assert.Contains("GetExecutionRequestHandler", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void GenerateCSharpRouteFile_DoesNotContainStandaloneControllerRegistration()
     {
         var appModel = CreateAppModel();
@@ -213,7 +213,7 @@ public class SpecRoutingTableGeneratorTests
         Assert.DoesNotMatch(@"AddTransient<\s*IStoreService\s*>\s*\(\s*\)", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void GenerateCSharpRouteFile_WithHandlerInfos_ContainsServiceRegistration()
     {
         var appModel = CreateAppModel();
@@ -248,7 +248,7 @@ public class SpecRoutingTableGeneratorTests
     /// registered <c>HandlerBase</c>, nothing implemented <c>IPetService</c>, the build stayed clean
     /// and every route on that service failed at request time.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void GenerateCSharpRouteFile_RegistersTheServiceInterfaceRatherThanAPrecedingBaseClass()
     {
         var appModel = CreateAppModel();
@@ -281,7 +281,7 @@ public class SpecRoutingTableGeneratorTests
     /// A handler naming no described service still registers against its first base-list entry,
     /// which is what it did before any of this. HOAG031 reports it; the registration is unchanged.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GenerateCSharpRouteFile_FallsBackToTheFirstBaseTypeWhenNoneIsADescribedService()
     {
         var appModel = CreateAppModel();
@@ -309,7 +309,7 @@ public class SpecRoutingTableGeneratorTests
         Assert.Matches(@"AddTransient<[^>]*ISomethingElse[^>]*,[^>]*OrphanImpl[^>]*>", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void GenerateCSharpRouteFile_ContainsRoutingForEndpointPaths()
     {
         var appModel = CreateAppModel();
@@ -368,7 +368,7 @@ public class SpecRoutingTableGeneratorTests
     /// emitted the test, it read that property nowhere: a constrained token compiled, routed, and
     /// constrained nothing - the state <c>{id:int}</c> was in before any of this.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GenerateCSharpRouteFile_TestsAConstraintAtTheEndOfARoute()
     {
         var result = SpecRoutingTableGenerator.GenerateCSharpRouteFile(
@@ -390,7 +390,7 @@ public class SpecRoutingTableGeneratorTests
     /// A constraint in the middle of a route gates the segment scan rather than being checked after
     /// it, so a value that fails leaves the scan free to try the next boundary.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GenerateCSharpRouteFile_TestsAConstraintInTheMiddleOfARoute()
     {
         var result = SpecRoutingTableGenerator.GenerateCSharpRouteFile(
@@ -416,7 +416,7 @@ public class SpecRoutingTableGeneratorTests
     /// did not, so an empty segment bound <c>""</c> and came back 400 from the binder — telling a
     /// client it addressed a real endpoint incorrectly about a URL that addresses no endpoint.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GenerateCSharpRouteFile_RejectsAnEmptyTokenAtTheEndOfARoute()
     {
         var result = SpecRoutingTableGenerator.GenerateCSharpRouteFile(
@@ -435,7 +435,7 @@ public class SpecRoutingTableGeneratorTests
     /// position it started from — which let <c>//tags</c> match <c>/{petId}/tags</c> with the token
     /// bound to <c>""</c>. The same defect as above, at the other position.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GenerateCSharpRouteFile_RejectsAnEmptyTokenInTheMiddleOfARoute()
     {
         var result = SpecRoutingTableGenerator.GenerateCSharpRouteFile(
@@ -478,11 +478,11 @@ public class SpecRoutingTableGeneratorTests
         );
 
     /// <summary>Arguments reach the emitted call as literals.</summary>
-    [Theory]
-    [InlineData("length(6)", "IsLength(charSpan.Slice(index), 6)")]
-    [InlineData("length(3,9)", "IsLength(charSpan.Slice(index), 3, 9)")]
-    [InlineData("min(1)", "IsMin(charSpan.Slice(index), 1)")]
-    [InlineData("range(1,500)", "IsRange(charSpan.Slice(index), 1, 500)")]
+    [VerifyTest]
+    [Row("length(6)", "IsLength(charSpan.Slice(index), 6)")]
+    [Row("length(3,9)", "IsLength(charSpan.Slice(index), 3, 9)")]
+    [Row("min(1)", "IsMin(charSpan.Slice(index), 1)")]
+    [Row("range(1,500)", "IsRange(charSpan.Slice(index), 1, 500)")]
     public void GenerateCSharpRouteFile_PassesConstraintArguments(string constraint, string call)
     {
         Assert.Contains(call, Generate(constraint));
@@ -493,7 +493,7 @@ public class SpecRoutingTableGeneratorTests
     /// the brackets <c>!A &amp;&amp; B</c> would negate the first term alone and let the second decide the
     /// match on its own.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GenerateCSharpRouteFile_JoinsAChainIntoOneNegatedConjunction()
     {
         var result = Generate("int:min(1)");
@@ -506,7 +506,7 @@ public class SpecRoutingTableGeneratorTests
     /// A single term needs no brackets, so the generated code keeps the shape it had before chains
     /// existed rather than churning every route table that already worked.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GenerateCSharpRouteFile_DoesNotBracketASingleTerm()
     {
         Assert.Contains(
@@ -519,17 +519,17 @@ public class SpecRoutingTableGeneratorTests
     /// A name at an arity it does not have emits nothing, because the diagnostic has already
     /// reported it — a call to a method that does not exist would bury that under a CS1501.
     /// </summary>
-    [Theory]
-    [InlineData("length(1,2,3)")]
-    [InlineData("range(1)")]
-    [InlineData("length(")]
+    [VerifyTest]
+    [Row("length(1,2,3)")]
+    [Row("range(1)")]
+    [Row("length(")]
     public void GenerateCSharpRouteFile_EmitsNothingForAConstraintItCannotCompile(string constraint)
     {
         Assert.DoesNotContain("RouteConstraints.", Generate(constraint));
     }
 
     /// <summary>An unconstrained token emits no test, so the common route pays nothing.</summary>
-    [Fact]
+    [VerifyTest]
     public void GenerateCSharpRouteFile_EmitsNoConstraintWhenTheTokenDeclaresNone()
     {
         var result = SpecRoutingTableGenerator.GenerateCSharpRouteFile(
@@ -543,7 +543,7 @@ public class SpecRoutingTableGeneratorTests
         Assert.DoesNotContain("RouteConstraints.", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void GenerateCSharpRouteFile_ContainsDependencyRegistrationStaticField()
     {
         var appModel = CreateAppModel();

@@ -51,19 +51,19 @@ public class ResponseModelPropertyTests
         return File.ReadAllText(harness.SourcePathFor("pets.yaml"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheRenamedStandardValue_SelectsThrowsMode()
     {
         Assert.Equal(Generated("Throws"), Generated("Standard"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAbsentValue_StillMeansThrowsMode()
     {
         Assert.Equal(Generated("Throws"), Generated(""));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheRenamedStandardValue_DrawsThe026RenameNotice()
     {
         using var harness = new TaskHarness();
@@ -79,7 +79,7 @@ public class ResponseModelPropertyTests
     /// Once per project, not once per spec: the property is project-wide, and a project with four
     /// descriptions has one thing to fix.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRenameNotice_IsReportedOnceForManySpecs()
     {
         using var harness = new TaskHarness();
@@ -92,7 +92,7 @@ public class ResponseModelPropertyTests
         Assert.Equal(1, result.WarningCount("HOAT026"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheCurrentValues_DrawNoRenameNotice()
     {
         foreach (var value in new[] { "Throws", "Response", "Union", "" })

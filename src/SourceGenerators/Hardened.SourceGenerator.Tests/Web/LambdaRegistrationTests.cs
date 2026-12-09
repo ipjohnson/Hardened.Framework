@@ -52,7 +52,7 @@ public class LambdaRegistrationTests
     private static string Emitted(string body) =>
         Generate(body).AssertNoErrors().SourceContaining("RegisteredLambdas");
 
-    [Fact]
+    [VerifyTest]
     public void ALambdaIsReadFromItsCallSite()
     {
         var emitted = Emitted("""routes.Get("/orders/{id:int}", (int id) => id.ToString());""");
@@ -66,14 +66,14 @@ public class LambdaRegistrationTests
     /// Every special type a handler method can take, taken by a lambda on the same terms - and none
     /// of them a path token.
     /// </remarks>
-    [Theory]
-    [InlineData("IExecutionContext context")]
-    [InlineData("IExecutionRequest request")]
-    [InlineData("IExecutionResponse response")]
-    [InlineData("IServiceProvider services")]
-    [InlineData("CancellationToken token")]
-    [InlineData("IClock clock")]
-    [InlineData("Order body")]
+    [VerifyTest]
+    [Row("IExecutionContext context")]
+    [Row("IExecutionRequest request")]
+    [Row("IExecutionResponse response")]
+    [Row("IServiceProvider services")]
+    [Row("CancellationToken token")]
+    [Row("IClock clock")]
+    [Row("Order body")]
     public void AParameterThatIsNotAPathTokenBindsNoToken(string parameter)
     {
         var emitted = Emitted($$"""routes.Post("/orders", ({{parameter}}) => "ok");""");
@@ -81,18 +81,18 @@ public class LambdaRegistrationTests
         Assert.Contains("global::System.Array.Empty<string>()", emitted);
     }
 
-    [Theory]
-    [InlineData("int id")]
-    [InlineData("string id")]
-    [InlineData("Guid id")]
-    [InlineData("long id")]
-    [InlineData("bool id")]
-    [InlineData("decimal id")]
-    [InlineData("DateTime id")]
-    [InlineData("DateOnly id")]
-    [InlineData("TimeSpan id")]
-    [InlineData("Uri id")]
-    [InlineData("int? id")]
+    [VerifyTest]
+    [Row("int id")]
+    [Row("string id")]
+    [Row("Guid id")]
+    [Row("long id")]
+    [Row("bool id")]
+    [Row("decimal id")]
+    [Row("DateTime id")]
+    [Row("DateOnly id")]
+    [Row("TimeSpan id")]
+    [Row("Uri id")]
+    [Row("int? id")]
     public void AStringConvertibleParameterIsAPathToken(string parameter)
     {
         var emitted = Emitted($$"""routes.Get("/orders/{id}", ({{parameter}}) => "ok");""");
@@ -108,18 +108,18 @@ public class LambdaRegistrationTests
     /// written before its path exists, so whether a bad value answers 404 or 400 has to be settled
     /// at the call site rather than read off a template the build never sees.
     /// </remarks>
-    [Theory]
-    [InlineData("int id", "id:int|range")]
-    [InlineData("long id", "id:long|int|min|max|range")]
-    [InlineData("Guid id", "id:guid")]
-    [InlineData("bool id", "id:bool")]
-    [InlineData("DateOnly id", "id:date")]
-    [InlineData("DateTime id", "id:datetime|date")]
+    [VerifyTest]
+    [Row("int id", "id:int|range")]
+    [Row("long id", "id:long|int|min|max|range")]
+    [Row("Guid id", "id:guid")]
+    [Row("bool id", "id:bool")]
+    [Row("DateOnly id", "id:date")]
+    [Row("DateTime id", "id:datetime|date")]
     // A string binds as itself and its converter can refuse nothing, so it is held to nothing.
-    [InlineData("string id", "id")]
+    [Row("string id", "id")]
     // And a type no constraint tests keeps the 400 its converter can still answer.
-    [InlineData("TimeSpan id", "id")]
-    [InlineData("Uri id", "id")]
+    [Row("TimeSpan id", "id")]
+    [Row("Uri id", "id")]
     public void APathTokenNamesTheConstraintsThatSatisfyIt(string parameter, string expected)
     {
         var emitted = Emitted($$"""routes.Get("/orders/{id}", ({{parameter}}) => "ok");""");
@@ -132,7 +132,7 @@ public class LambdaRegistrationTests
     /// and has been since raw bodies landed. Reading it as a token would take the body away from
     /// the handler that declared it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AByteArrayIsTheBodyRatherThanAToken()
     {
         var emitted = Emitted("""routes.Post("/blobs", (byte[] body) => "ok");""");
@@ -140,7 +140,7 @@ public class LambdaRegistrationTests
         Assert.Contains("global::System.Array.Empty<string>()", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AVoidLambdaIsAnAction()
     {
         var emitted = Emitted("""routes.Post("/orders", () => { });""");
@@ -148,7 +148,7 @@ public class LambdaRegistrationTests
         Assert.Contains("global::System.Action", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAsyncLambdaIsAwaited()
     {
         var emitted = Emitted(
@@ -166,7 +166,7 @@ public class LambdaRegistrationTests
                 diagnostic.Id == LambdaRouteDiagnostics.DiagnosticId
             );
 
-    [Fact]
+    [VerifyTest]
     public void ADelegateHeldInAVariableIsReported()
     {
         var reported = Unreadable(
@@ -181,7 +181,7 @@ public class LambdaRegistrationTests
         Assert.Contains("has to be a lambda written here", reported!.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AVerbFromAVariableIsReported()
     {
         var reported = Unreadable(
@@ -196,13 +196,13 @@ public class LambdaRegistrationTests
         Assert.Contains("the verb has to be a constant", reported!.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AControllerRegistrationIsNotReported() =>
         Assert.Null(
             Unreadable("""routes.Get("/orders", typeof(Routes), nameof(Routes.Register));""")
         );
 
-    [Fact]
+    [VerifyTest]
     public void ACallOnSomethingElseEntirelyIsNotReported() =>
         Assert.Null(Unreadable("""var text = "a,b".Split(',').ToString();"""));
 }

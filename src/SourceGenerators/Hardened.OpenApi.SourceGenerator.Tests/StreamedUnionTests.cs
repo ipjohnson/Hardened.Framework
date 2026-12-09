@@ -69,7 +69,7 @@ public class StreamedUnionTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void TheStreamedUnionIsAnEvent()
     {
         var generated = OpenApiGenerator
@@ -85,7 +85,7 @@ public class StreamedUnionTests
         Assert.Contains("ISseEvent.Event => Value switch { _ => null };", generated);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AStreamingImplementationCompiles()
     {
         OpenApiGenerator
@@ -97,7 +97,7 @@ public class StreamedUnionTests
     /// The union is published as the choice it is. Before, a union crossed to the document writer
     /// as a bare object, because its branches never crossed the intermediate file.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDocumentPublishesTheUnionAsAChoice()
     {
         var result = OpenApiGenerator

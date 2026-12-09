@@ -6,7 +6,7 @@ namespace Hardened.OpenApi.BuildTask.Tests;
 
 public class SchemaRecordEmitterTests
 {
-    [Fact]
+    [VerifyTest]
     public void Emit_SimpleRecord_GeneratesCorrectOutput()
     {
         var schema = new SchemaModel
@@ -46,7 +46,7 @@ public class SchemaRecordEmitterTests
         Assert.Contains("string? Tag = default)", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_EmptyRecord_GeneratesEmptyRecord()
     {
         var schema = new SchemaModel
@@ -61,7 +61,7 @@ public class SchemaRecordEmitterTests
         Assert.Contains("public partial record EmptyModel;", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Emit_WithArrayProperty_GeneratesList()
     {
         var schema = new SchemaModel

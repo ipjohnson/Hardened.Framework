@@ -31,11 +31,11 @@ public class CrossFileReferenceTests
     /// Not Union: it writes the same case types as Response under a C# 15 <c>union</c>, which the
     /// Roslyn this harness compiles with cannot parse.
     /// </remarks>
-    [Theory]
-    [InlineData("Throws", true)]
-    [InlineData("Throws", false)]
-    [InlineData("Response", true)]
-    [InlineData("Response", false)]
+    [VerifyTest]
+    [Row("Throws", true)]
+    [Row("Throws", false)]
+    [Row("Response", true)]
+    [Row("Response", false)]
     public void FilesNamingASchemaOfAnotherFileCompile(string responseModel, bool sharedFirst)
     {
         var result = OpenApiGenerator
@@ -52,7 +52,7 @@ public class CrossFileReferenceTests
         Assert.Single(Regex.Matches(emitted, @"record RefusalDetail\("));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EachFilesOperationsAndPropertiesUseTheOneType()
     {
         var result = OpenApiGenerator
@@ -67,7 +67,7 @@ public class CrossFileReferenceTests
         Assert.Matches(@"global::TestNamespace\.Models\.Refusal\??\s+Refusal\b", drafts);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheSharedTypesValidatorIsWrittenOnce()
     {
         var result = OpenApiGenerator
@@ -96,7 +96,7 @@ public class CrossFileReferenceTests
     }
 
     /// <summary>A file of shared shapes alone: its types, and no service to implement.</summary>
-    [Fact]
+    [VerifyTest]
     public void AFileOfComponentsCompilesWithNoService()
     {
         var result = OpenApiGenerator.Run(Shared, specFileName: "shared.yaml").AssertNoErrors();
@@ -111,11 +111,11 @@ public class CrossFileReferenceTests
     /// Each resource file answers its 404 with the response <c>shared.yaml</c> declares. Every
     /// file copies the response in, and the error types it generates are written once.
     /// </summary>
-    [Theory]
-    [InlineData("Throws", true)]
-    [InlineData("Throws", false)]
-    [InlineData("Response", true)]
-    [InlineData("Response", false)]
+    [VerifyTest]
+    [Row("Throws", true)]
+    [Row("Throws", false)]
+    [Row("Response", true)]
+    [Row("Response", false)]
     public void FilesNamingAResponseOfAnotherFileCompile(string responseModel, bool sharedFirst)
     {
         var files = sharedFirst
@@ -159,9 +159,9 @@ public class CrossFileReferenceTests
     /// Two files that each declare the response themselves, alike, are the same case without a
     /// reference between them.
     /// </summary>
-    [Theory]
-    [InlineData("Throws")]
-    [InlineData("Response")]
+    [VerifyTest]
+    [Row("Throws")]
+    [Row("Response")]
     public void FilesDeclaringOneResponseAlikeCompile(string responseModel)
     {
         var result = OpenApiGenerator

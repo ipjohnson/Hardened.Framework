@@ -62,7 +62,7 @@ public class IncrementalGenerationTests
     }
 
     /// <summary>The unchanged compilation. Anything less than fully cached here is a bug.</summary>
-    [Fact]
+    [VerifyTest]
     public void RerunningOverIdenticalSourceReusesEveryOutput()
     {
         var result = Rerun(Controller(), Controller());
@@ -75,7 +75,7 @@ public class IncrementalGenerationTests
     /// A comment. It changes the syntax tree, so the model is rebuilt — and then has to compare
     /// equal to the previous one, which is the whole reason RequestHandlerModelComparer exists.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AddingACommentReusesEveryOutput()
     {
         var result = Rerun(Controller(), Controller(extraMembers: "// an explanatory comment"));
@@ -88,7 +88,7 @@ public class IncrementalGenerationTests
     /// A method on the controller that is not a handler. It cannot affect any generated file, and
     /// editing helper methods is most of what happens between generator runs in an IDE.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AddingANonHandlerMethodReusesEveryOutput()
     {
         var result = Rerun(
@@ -100,7 +100,7 @@ public class IncrementalGenerationTests
     }
 
     /// <summary>Editing the handler's own body. Only the signature reaches the model.</summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingAHandlerBodyReusesEveryOutput()
     {
         var result = Rerun(
@@ -111,19 +111,19 @@ public class IncrementalGenerationTests
         Assert.True(result.AllOutputsCached);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ChangingTheRoutePathRegeneratesTheHandler()
     {
         AssertRegenerated(Rerun(Controller(), Controller(path: "/invoices/{id}")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ChangingTheVerbRegeneratesTheHandler()
     {
         AssertRegenerated(Rerun(Controller(), Controller().Replace("[Get(", "[Post(")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void RenamingAPathTokenRegeneratesTheHandler()
     {
         AssertRegenerated(
@@ -137,7 +137,7 @@ public class IncrementalGenerationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ChangingAParameterTypeRegeneratesTheHandler()
     {
         AssertRegenerated(
@@ -152,7 +152,7 @@ public class IncrementalGenerationTests
     /// A value-returning handler that starts returning nothing. The generated invoke method stops
     /// assigning a response value, so the emitted text changes as well as the model.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingAHandlerToReturnNothingRegeneratesTheHandler()
     {
         AssertRegenerated(
@@ -166,7 +166,7 @@ public class IncrementalGenerationTests
     /// still be recomputed rather than served from cache, or a later change that <em>does</em>
     /// depend on the return type would be invisible.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingOneValueReturnTypeForAnotherInvalidatesTheCachedModel()
     {
         var result = Rerun(
@@ -181,7 +181,7 @@ public class IncrementalGenerationTests
     /// Sync to async. The return type name changes and so does every constructor the handler is
     /// built with, so a cached result here would be a handler that never awaits.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MakingAHandlerAsyncRegeneratesTheHandler()
     {
         AssertRegenerated(
@@ -199,7 +199,7 @@ public class IncrementalGenerationTests
     /// the controller type argument, the invocation and whether the declaring type is registered -
     /// so a cached result here is a handler calling an instance method that is no longer one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MakingAHandlerStaticRegeneratesTheHandler()
     {
         AssertRegenerated(
@@ -210,7 +210,7 @@ public class IncrementalGenerationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddingAFilterToTheMethodRegeneratesTheHandler()
     {
         AssertRegenerated(
@@ -222,7 +222,7 @@ public class IncrementalGenerationTests
     /// A filter on the controller reaches every handler it declares, so it has to invalidate them
     /// even though the handler's own declaration is untouched.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AddingAFilterToTheControllerRegeneratesItsHandlers()
     {
         AssertRegenerated(Rerun(Controller(), Controller(classAttributes: "[Retry(Retries = 2)]")));
@@ -232,7 +232,7 @@ public class IncrementalGenerationTests
     /// Changing only a filter's argument. The filter type is the same, so a comparer that compared
     /// types alone would cache this and emit the old retry count.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingAFilterArgumentRegeneratesTheHandler()
     {
         AssertRegenerated(
@@ -247,7 +247,7 @@ public class IncrementalGenerationTests
     /// Adding a handler produces a new file. The existing handler's file is untouched, which is
     /// what keeps a large project's rebuild proportional to the edit.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AddingAHandlerLeavesTheExistingHandlersOutputUnchanged()
     {
         var result = Rerun(
@@ -267,7 +267,7 @@ public class IncrementalGenerationTests
     }
 
     /// <summary>Removing a handler removes its file rather than leaving it behind.</summary>
-    [Fact]
+    [VerifyTest]
     public void RemovingAHandlerRemovesItsOutput()
     {
         var result = Rerun(
@@ -288,7 +288,7 @@ public class IncrementalGenerationTests
     /// The routing table depends on the application module and on every handler, so it is the one
     /// output an unrelated edit is most likely to churn. It must still cache.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnrelatedEditReusesTheRoutingTable()
     {
         const string application = """
@@ -327,7 +327,7 @@ public class IncrementalGenerationTests
     /// Adding a route rebuilds the routing table — it is a whole-application view, so unlike a
     /// handler file it cannot be left alone.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AddingARouteRebuildsTheRoutingTable()
     {
         const string application = """

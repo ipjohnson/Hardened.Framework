@@ -71,7 +71,7 @@ public class SpecSchemaWriterTests
     /// invisible, and a client generated from it agrees with the server about property names and
     /// nothing else - which under a keyed format is agreement about the wrong thing.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AKeyedPropertyPublishesItsIndex()
     {
         var schemas = new List<SchemaModel>
@@ -103,7 +103,7 @@ public class SpecSchemaWriterTests
     /// An unkeyed property publishes nothing, so a contract that never mentioned MessagePack
     /// produces the document it always did.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnkeyedPropertyPublishesNoExtension()
     {
         var schemas = new List<SchemaModel> { Object("Pet", Property("id")) };
@@ -121,7 +121,7 @@ public class SpecSchemaWriterTests
     /// A keyed reference is wrapped, for the reason a described one is: a <c>$ref</c> takes no
     /// siblings in 3.0, so the key written beside it would be dropped by every reader.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AKeyedReferenceIsWrappedInAllOf()
     {
         var schemas = new List<SchemaModel>
@@ -150,7 +150,7 @@ public class SpecSchemaWriterTests
     /// An array member carries its key too. It is one member of the object whatever its type, and
     /// a keyed object needs an answer for every member.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AKeyedArrayMemberPublishesItsIndex()
     {
         var schema = Object("Reading");
@@ -183,20 +183,20 @@ public class SpecSchemaWriterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANullRefWritesNothing()
     {
         Assert.Null(SpecSchemaWriter.ForRef(null, new List<SchemaModel>()));
         Assert.Null(SpecSchemaWriter.ForArrayOf(null, new List<SchemaModel>()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARefThatNamesNoSchemaWritesNothing() =>
         Assert.Null(
             SpecSchemaWriter.ForRef("#/components/schemas/Missing", new List<SchemaModel>())
         );
 
-    [Fact]
+    [VerifyTest]
     public void TheRootIsAReferenceAndTheSchemaIsAComponent()
     {
         var schemas = new List<SchemaModel> { Object("Pet", Property("id"), Property("name")) };
@@ -215,7 +215,7 @@ public class SpecSchemaWriterTests
         Assert.True(pet.GetProperty("properties").TryGetProperty("name", out _));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnArrayWrapsTheReference()
     {
         var schemas = new List<SchemaModel> { Object("Pet", Property("id")) };
@@ -230,7 +230,7 @@ public class SpecSchemaWriterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void DescriptionsReachTheSchemaAndItsProperties()
     {
         var pet = Object("Pet", Property("id", description: "Assigned by the store."));
@@ -260,7 +260,7 @@ public class SpecSchemaWriterTests
     /// OpenAPI 3.0 ignores every key beside a <c>$ref</c>, so writing the description there would
     /// drop it. <c>allOf</c> is the spelling every tool reads.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ADescribedReferenceIsWrappedInAllOf()
     {
         var schemas = new List<SchemaModel>
@@ -289,7 +289,7 @@ public class SpecSchemaWriterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUndescribedReferenceIsWrittenBare()
     {
         var schemas = new List<SchemaModel>
@@ -309,7 +309,7 @@ public class SpecSchemaWriterTests
         Assert.False(pet.TryGetProperty("allOf", out _));
     }
 
-    [Fact]
+    [VerifyTest]
     public void RequiredNamesTheMembersTheContractRequires()
     {
         var schemas = new List<SchemaModel>
@@ -330,7 +330,7 @@ public class SpecSchemaWriterTests
     /// <summary>
     /// A member bound to a response header is not in the body, so it cannot be required of one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHeaderBoundMemberIsNeverRequired()
     {
         var schemas = new List<SchemaModel>
@@ -355,7 +355,7 @@ public class SpecSchemaWriterTests
     /// <summary>
     /// And it is not one of the body's properties, because the serializer never writes it there.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHeaderBoundMemberIsNotABodyProperty()
     {
         var schemas = new List<SchemaModel>
@@ -377,7 +377,7 @@ public class SpecSchemaWriterTests
         Assert.False(properties.TryGetProperty("retryAfter", out _));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEnumWritesItsWireValues()
     {
         var kind = new SchemaModel { Name = "PetKind", Kind = SchemaKind.Enum };
@@ -400,7 +400,7 @@ public class SpecSchemaWriterTests
     /// <summary>
     /// A type that reaches itself is written once and referenced, rather than expanded forever.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASelfReferencingSchemaTerminates()
     {
         var node = Object("Node", Property("child", reference: "#/components/schemas/Node"));
@@ -421,7 +421,7 @@ public class SpecSchemaWriterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheStatusWordingIsAFallbackForAResponseThatDeclaredNone()
     {
         Assert.Equal("Created", SpecSchemaWriter.DescriptionFor(null, 201));
@@ -438,7 +438,7 @@ public class SpecSchemaWriterTests
     /// <c>string</c> default. Refitter generated a string and threw reading the object; Kiota
     /// generated one and read null.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AMapPropertyIsPublishedAsAnObjectWithAdditionalProperties()
     {
         var schemas = new List<SchemaModel>
@@ -474,7 +474,7 @@ public class SpecSchemaWriterTests
     }
 
     /// <summary>A map whose values name a component references it rather than inlining it.</summary>
-    [Fact]
+    [VerifyTest]
     public void AMapOfReferencesReferencesTheValueSchema()
     {
         var schemas = new List<SchemaModel>
@@ -510,7 +510,7 @@ public class SpecSchemaWriterTests
     /// A nullable map keeps both facts. <c>Nullable</c> rewrites the type it finds first, which is
     /// the map's own and not its value's.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANullableMapIsAnObjectOrNull()
     {
         var schemas = new List<SchemaModel>
@@ -542,7 +542,7 @@ public class SpecSchemaWriterTests
     }
 
     /// <summary>A schema that is itself a map, which the object branch published members-less.</summary>
-    [Fact]
+    [VerifyTest]
     public void ANamedMapSchemaIsPublishedAsAMap()
     {
         var schemas = new List<SchemaModel>
@@ -573,7 +573,7 @@ public class SpecSchemaWriterTests
     /// A schema the contract names for a scalar, which the same missing branch published as an
     /// object.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANamedPrimitiveSchemaKeepsItsTypeAndFormat()
     {
         var schemas = new List<SchemaModel>

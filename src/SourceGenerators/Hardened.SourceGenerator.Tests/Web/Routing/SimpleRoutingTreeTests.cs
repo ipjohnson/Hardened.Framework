@@ -5,7 +5,7 @@ namespace Hardened.SourceGenerator.Tests.Web.Routing;
 
 public class SimpleRoutingTreeTests
 {
-    [Fact]
+    [VerifyTest]
     public void SimpleRoutesAllLeafs()
     {
         var routes = new List<RouteTreeGenerator<int>.Entry>
@@ -34,7 +34,7 @@ public class SimpleRoutingTreeTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void SimpleRouteSomeOverlap()
     {
         var routes = new List<RouteTreeGenerator<int>.Entry>
@@ -75,7 +75,7 @@ public class SimpleRoutingTreeTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void SimpleRouteDifferentOverlap()
     {
         var routes = new List<RouteTreeGenerator<int>.Entry>
@@ -89,9 +89,12 @@ public class SimpleRoutingTreeTests
         var generator = new RouteTreeGenerator<int>();
 
         var routeTree = generator.GenerateTree(routes);
+
+        Assert.Equal("/", routeTree.Path);
+        Assert.Equal(new[] { 1, 2, 3, 4 }, routeTree.LeafValues().Order());
     }
 
-    [Fact]
+    [VerifyTest]
     public void SimpleRouteMoreOverlap()
     {
         var routes = new List<RouteTreeGenerator<int>.Entry>

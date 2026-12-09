@@ -44,8 +44,8 @@ public class WebPipelineGoldenTests
         return Path.Combine(directory!.FullName, "Web", "Fixtures", "WebPipeline");
     }
 
-    [Theory]
-    [MemberData(nameof(Corpus))]
+    [VerifyTest]
+    [RowSource(nameof(Corpus), DeterministicReplay = true)]
     public void Pipeline_EmitsByteIdenticalSources(string scenario)
     {
         var result = RequestGeneratorHarness.Generate(WebPipelineCorpus.Source(scenario));
@@ -110,15 +110,5 @@ public class WebPipelineGoldenTests
     private static string Sanitize(string hintName) =>
         string.Join("_", hintName.Split(Path.GetInvalidFileNameChars()));
 
-    public static TheoryData<string> Corpus()
-    {
-        var data = new TheoryData<string>();
-
-        foreach (var scenario in WebPipelineCorpus.Scenarios)
-        {
-            data.Add(scenario);
-        }
-
-        return data;
-    }
+    public static IEnumerable<string> Corpus() => WebPipelineCorpus.Scenarios;
 }

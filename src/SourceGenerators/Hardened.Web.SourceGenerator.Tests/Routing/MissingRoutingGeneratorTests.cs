@@ -83,7 +83,7 @@ public class MissingRoutingGeneratorTests
         result.GeneratorDiagnostics.Any(diagnostic => diagnostic.Id == DiagnosticId);
 
     /// <summary>The repro: routes declared, and only the library generator running.</summary>
-    [Fact]
+    [VerifyTest]
     public void RoutesWithNoRoutingGeneratorAreAnError()
     {
         var result = Generate(WithRoutes, new LibrarySourceGenerator());
@@ -99,7 +99,7 @@ public class MissingRoutingGeneratorTests
     /// The message names the type that declared them, what it costs, and both ways out - the
     /// second of which is the one an assembly that never meant to serve them wants.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMessageNamesTheTypeAndTheGenerator()
     {
         var message = Generate(WithRoutes, new LibrarySourceGenerator())
@@ -112,7 +112,7 @@ public class MissingRoutingGeneratorTests
     }
 
     /// <summary>With the routing generator beside it, nothing is reported.</summary>
-    [Fact]
+    [VerifyTest]
     public void RoutesWithTheRoutingGeneratorAreNotReported()
     {
         Assert.False(
@@ -126,7 +126,7 @@ public class MissingRoutingGeneratorTests
     /// Order does not matter. The marker is post-initialization output, which every generator sees
     /// whichever ran first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheOrderTheGeneratorsRunInDoesNotMatter()
     {
         Assert.False(
@@ -142,7 +142,7 @@ public class MissingRoutingGeneratorTests
     /// <c>[HardenedWebModule]</c>: <c>AspNetCoreRuntime</c> declares that attribute to bring the
     /// pipeline and carries no routes at all.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAssemblyWithNoRoutesIsNotReported()
     {
         Assert.False(Reported(Generate(WithNoRoutes, new LibrarySourceGenerator())));
@@ -151,7 +151,7 @@ public class MissingRoutingGeneratorTests
     /// <summary>
     /// One report for an assembly, not one per route. There is a single thing to fix.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryRouteInTheAssemblyProducesOneReport()
     {
         var result = Generate(

@@ -26,7 +26,7 @@ public class GeneratedCodeRegressionTests
     /// time, producing <c>Get(""q"")</c>. Shipped broken; fixed 2026-08-11 by reading the constant
     /// value instead (SyntaxNodeExtensions.GetFirstStringArgumentValue).
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANamedQueryStringBindingEmitsASinglyQuotedName()
     {
         var result = RequestGeneratorHarness
@@ -50,7 +50,7 @@ public class GeneratedCodeRegressionTests
     /// The same defect through the header attribute. <c>[FromHeader("X-Tenant")]</c> is the form the
     /// README documents, and the one every multi-tenant handler uses.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANamedHeaderBindingEmitsASinglyQuotedName()
     {
         var result = RequestGeneratorHarness
@@ -74,7 +74,7 @@ public class GeneratedCodeRegressionTests
     /// A binding name given as a named argument rather than positionally. It reaches the same
     /// re-quoting path, and is the form a constant-driven header name usually takes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABindingNameGivenAsAConstantIsResolvedToItsValue()
     {
         var result = RequestGeneratorHarness
@@ -113,7 +113,7 @@ public class GeneratedCodeRegressionTests
     /// <c>null</c> for the parameters slot.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithMetadataAndNoParametersFillsTheParametersSlot()
     {
         var result = RequestGeneratorHarness
@@ -146,7 +146,7 @@ public class GeneratedCodeRegressionTests
     /// and nothing is appended after it, so a fix that always emitted a placeholder would show up
     /// here.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithParametersAndNoMetadataPassesOnlyTheParameters()
     {
         var result = RequestGeneratorHarness
@@ -176,7 +176,7 @@ public class GeneratedCodeRegressionTests
     /// <summary>
     /// Both slots filled, which is the shape the fix has to keep working.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithBothParametersAndMetadataPassesBothInOrder()
     {
         var result = RequestGeneratorHarness
@@ -206,7 +206,7 @@ public class GeneratedCodeRegressionTests
     /// Neither slot filled. A zero-parameter, unfiltered handler is the smallest handler there is,
     /// and the only shape where the trailing arguments are both absent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithNeitherParametersNorMetadataPassesNeither()
     {
         var result = RequestGeneratorHarness
@@ -243,7 +243,7 @@ public class GeneratedCodeRegressionTests
     /// generated handlers already import.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void HeaderBindingResolvesGetOnThePlainHeaderDictionary()
     {
         var result = RequestGeneratorHarness
@@ -267,7 +267,7 @@ public class GeneratedCodeRegressionTests
     /// An unnamed <c>[FromHeader]</c> falls back to the parameter name. Same call, no argument to
     /// re-quote, so it stayed broken for the same reason and is fixed by the same extension.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnnamedHeaderBindingUsesTheParameterName()
     {
         var result = RequestGeneratorHarness
@@ -291,7 +291,7 @@ public class GeneratedCodeRegressionTests
     /// All three defect shapes in one handler. Each was found separately; nothing had ever compiled
     /// them together, and the parameters slot is exactly where a combination would go wrong.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AllThreeRegressionShapesCompileTogether()
     {
         var result = RequestGeneratorHarness

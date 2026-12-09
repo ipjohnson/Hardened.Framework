@@ -146,7 +146,7 @@ public class OpenApiReverseRoundTripTests
     /// Every controller in the web integration application comes back as a service from the
     /// exported file, and its streaming operations survive the round trip with the routes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheExportedFileReconstructsTheWebApplication()
     {
         var model = ReparsedExport();
@@ -179,7 +179,7 @@ public class OpenApiReverseRoundTripTests
     /// One service per controller, named after it. Before tags were emitted this produced a single
     /// service tagged <c>Default</c> holding every operation in the application.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EachControllerComesBackAsItsOwnService()
     {
         var interfaces = Reparsed()
@@ -194,7 +194,7 @@ public class OpenApiReverseRoundTripTests
     /// the emitted <c>operationId</c> camelCase: <c>ToMethodName</c> pascal-cases it, so the
     /// original name is what a specification-first build declares on the interface.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MethodNamesSurviveTheRoundTrip()
     {
         var products = Assert.Single(Reparsed().Services, service => service.Tag == "Product");
@@ -211,7 +211,7 @@ public class OpenApiReverseRoundTripTests
     /// disambiguates. The cost falls only on the operations that clashed — <c>List</c> and
     /// <c>Add</c> keep theirs.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OnlyTheClashingNamesAreQualified()
     {
         var cart = Assert.Single(Reparsed().Services, service => service.Tag == "Cart");
@@ -232,7 +232,7 @@ public class OpenApiReverseRoundTripTests
     /// being concatenated — which is the shape this test exists to protect, since a document is
     /// what a generated client calls and the trailing slash was a URL the application did not serve.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void RoutesSurviveTheRoundTrip()
     {
         var paths = Reparsed()
@@ -273,7 +273,7 @@ public class OpenApiReverseRoundTripTests
     /// file was written for.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AStreamedHandlerComesBackAsAStream()
     {
         var operations = Reparsed()
@@ -300,7 +300,7 @@ public class OpenApiReverseRoundTripTests
     /// A document that described both as the same content type would generate one client for two
     /// wire formats, and the one that got it wrong would fail on the first byte.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheFramingSurvivesAsTheMediaType()
     {
         var operations = Reparsed()

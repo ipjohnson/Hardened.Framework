@@ -72,7 +72,7 @@ public class OpenApiEmptyDocumentTests
     /// <summary>
     /// A module that publishes a document and declares no routes is told so.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void PublishingFromAModuleWithNoRoutesIsReported()
     {
         var reported = Reported(Generate(controller: ""));
@@ -87,7 +87,7 @@ public class OpenApiEmptyDocumentTests
     /// The message says where the attribute belongs, because "the document is empty" is a symptom
     /// and the fix is not guessable from it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMessageNamesTheFix()
     {
         var message = Reported(Generate(controller: ""))!.GetMessage();
@@ -101,7 +101,7 @@ public class OpenApiEmptyDocumentTests
     /// arrangement after the fix, and a diagnostic that fired here would fire on every correct
     /// application.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void PublishingBesideTheRoutesReportsNothing()
     {
         Assert.Null(Reported(Generate(Controller)));
@@ -111,9 +111,9 @@ public class OpenApiEmptyDocumentTests
     /// The symptom itself, so the diagnostic is pinned against the thing it describes rather than
     /// against its own message.
     /// </summary>
-    [Theory]
-    [InlineData("", 0)]
-    [InlineData(Controller, 1)]
+    [VerifyTest]
+    [Row("", 0)]
+    [Row(Controller, 1)]
     public void TheDocumentDescribesOnlyTheRoutesInItsOwnCompilation(string controller, int paths)
     {
         var source = Generate(controller)

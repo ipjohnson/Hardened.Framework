@@ -64,7 +64,7 @@ public class BodyParameterDiagnosticsTests
 
     // ---------------------------------------------------------------- HRDR009
 
-    [Fact]
+    [VerifyTest]
     public void TwoBodyParametersAreAnErrorNamingBoth()
     {
         var result = Generate(
@@ -95,7 +95,7 @@ public class BodyParameterDiagnosticsTests
     /// is safe for an unresolved parameter: the routing table skips the same handlers, and
     /// HRDR009 is an error, so nothing reaches a running service either way.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TwoBodyParametersReportNothingBesideHRDR009()
     {
         var result = Generate(
@@ -115,7 +115,7 @@ public class BodyParameterDiagnosticsTests
     /// The routing table skips it too. Routing to a handler class that was never written is
     /// uncompilable output, which is the failure the skip exists to prevent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithTwoBodyParametersIsNotRoutedTo()
     {
         var result = Generate(
@@ -138,7 +138,7 @@ public class BodyParameterDiagnosticsTests
         Assert.Contains("EventController_One", routing);
     }
 
-    [Fact]
+    [VerifyTest]
     public void OneBodyParameterIsNotReported()
     {
         var result = Generate(
@@ -158,9 +158,9 @@ public class BodyParameterDiagnosticsTests
     /// A parameterless service passes the constructor test HRDR007 was built on, and its
     /// registration attribute is the statement that settles it.
     /// </summary>
-    [Theory]
-    [InlineData("Get")]
-    [InlineData("Post")]
+    [VerifyTest]
+    [Row("Get")]
+    [Row("Post")]
     public void ARegisteredServiceParameterIsHRDR007WhateverTheVerb(string verb)
     {
         var result = Generate(
@@ -179,7 +179,7 @@ public class BodyParameterDiagnosticsTests
         Assert.Empty(Reported(result, BodyParameterDiagnostics.BodylessVerbDiagnosticId));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheSameServiceAsItsInterfaceReportsNothing()
     {
         var result = Generate(
@@ -196,9 +196,9 @@ public class BodyParameterDiagnosticsTests
 
     // ---------------------------------------------------------------- HRDR010
 
-    [Theory]
-    [InlineData("Get")]
-    [InlineData("Delete")]
+    [VerifyTest]
+    [Row("Get")]
+    [Row("Delete")]
     public void ABodyParameterOnABodylessVerbIsAWarning(string verb)
     {
         var result = Generate(
@@ -227,7 +227,7 @@ public class BodyParameterDiagnosticsTests
     }
 
     /// <summary>A parameter a route token displaced is HRDR005's, which says why it moved.</summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterHRDR005ReportsIsLeftToIt()
     {
         var result = Generate(
@@ -241,7 +241,7 @@ public class BodyParameterDiagnosticsTests
         Assert.Empty(Reported(result, BodyParameterDiagnostics.BodylessVerbDiagnosticId));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABodyOnAPostIsNotReported()
     {
         var result = Generate(

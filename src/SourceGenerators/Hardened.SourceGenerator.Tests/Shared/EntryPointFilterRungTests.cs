@@ -32,7 +32,7 @@ public class EntryPointFilterRungTests
     private static DeclaredOperationFacts Facts(EntryPointSelector.Model model) =>
         Assert.IsType<DeclaredOperationFacts>(model.FilterFacts);
 
-    [Fact]
+    [VerifyTest]
     public void AFilterAttributeReachesTheModelReadyToConstruct()
     {
         var model = Model(ConditionalGet);
@@ -47,7 +47,7 @@ public class EntryPointFilterRungTests
     /// And carries what it answers, unnarrowed. Which operations it reaches depends on their verb
     /// and response shape, which this pass does not know.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSameDeclarationCarriesWhatItAnswers()
     {
         var facts = Facts(Model(ConditionalGet));
@@ -62,11 +62,11 @@ public class EntryPointFilterRungTests
     /// Narrowed per operation by the scope the declaration stated for itself, which is how the same
     /// facts publish a 304 on a read and nothing on a write.
     /// </summary>
-    [Theory]
-    [InlineData("GET", false, true)]
-    [InlineData("HEAD", false, true)]
-    [InlineData("POST", false, false)]
-    [InlineData("GET", true, false)]
+    [VerifyTest]
+    [Row("GET", false, true)]
+    [Row("HEAD", false, true)]
+    [Row("POST", false, false)]
+    [Row("GET", true, false)]
     public void WhatItAnswersIsNarrowedByVerbAndResponseShape(
         string httpMethod,
         bool streams,
@@ -83,7 +83,7 @@ public class EntryPointFilterRungTests
     /// An entry point declaring no filter carries none, which is almost every application and is
     /// what keeps the routing table it generates unchanged.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEntryPointDeclaringNoFilterCarriesNone()
     {
         var model = Model("");
@@ -97,7 +97,7 @@ public class EntryPointFilterRungTests
     /// <c>[Enable&lt;T&gt;]</c> names a module rather than providing a filter itself, so a denylist
     /// would have constructed both.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMarkerOnTheEntryPointIsNotAFilter()
     {
         var model = Model(
@@ -113,7 +113,7 @@ public class EntryPointFilterRungTests
     /// Two declarations both reach the model, in the order they were written - which is the order
     /// they are merged into a handler's metadata and therefore the order they break ties in.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryFilterDeclaredOnTheEntryPointReachesTheModelInOrder()
     {
         var model = Model("[Hardened.Requests.Runtime.Filters.Retry]\n" + ConditionalGet);
@@ -128,7 +128,7 @@ public class EntryPointFilterRungTests
     /// The arguments come with it. A declaration covering an application is written once, so this
     /// is the only place its arguments are spelled.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheArgumentsADeclarationWasWrittenWithComeWithIt()
     {
         var model = Model("[Hardened.Requests.Runtime.Filters.Retry(Attempts = 5)]");
@@ -142,12 +142,12 @@ public class EntryPointFilterRungTests
     /// Every filter attribute this framework ships is declarable there, which is what the reference
     /// table and the feature guides say. Selected by the interface, so an application's own is too.
     /// </summary>
-    [Theory]
-    [InlineData("[Hardened.Web.Runtime.Conditional.ConditionalGet]", "ConditionalGetAttribute")]
-    [InlineData("[Hardened.Web.Runtime.Compression.Compress]", "CompressAttribute")]
-    [InlineData("[Hardened.Requests.Runtime.Filters.Retry]", "RetryAttribute")]
-    [InlineData("[Hardened.Requests.Runtime.RateLimiting.RateLimit]", "RateLimitAttribute")]
-    [InlineData(
+    [VerifyTest]
+    [Row("[Hardened.Web.Runtime.Conditional.ConditionalGet]", "ConditionalGetAttribute")]
+    [Row("[Hardened.Web.Runtime.Compression.Compress]", "CompressAttribute")]
+    [Row("[Hardened.Requests.Runtime.Filters.Retry]", "RetryAttribute")]
+    [Row("[Hardened.Requests.Runtime.RateLimiting.RateLimit]", "RateLimitAttribute")]
+    [Row(
         "[Hardened.Requests.Runtime.Caching.CacheResponse<Hardened.Web.Runtime.Caching.VaryByRoute>(Duration = 60)]",
         "CacheResponseAttribute"
     )]
@@ -165,7 +165,7 @@ public class EntryPointFilterRungTests
     /// And one that declares a status publishes it from there. <c>[RateLimit]</c> on a module caps
     /// every handler compiled with it, so every one of them can answer the 429.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFilterThatDeclaresAStatusPublishesItFromTheEntryPoint()
     {
         var facts = Facts(Model("[Hardened.Requests.Runtime.RateLimiting.RateLimit]"));
@@ -180,7 +180,7 @@ public class EntryPointFilterRungTests
     /// Two models with the same declarations compare equal, so an edit elsewhere in the entry point
     /// does not invalidate every routing table in the compilation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoEntryPointsDeclaringTheSameFilterCompareEqual()
     {
         var comparer = new EntryPointSelector.Comparer();
@@ -217,7 +217,7 @@ public class EntryPointFilterRungTests
     /// A requirement on the module class reaches the array the pipeline merges into every handler,
     /// which is what makes it guard them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequirementReachesTheModelReadyToConstruct()
     {
         var model = Secured(AuthorizeBearer);
@@ -236,7 +236,7 @@ public class EntryPointFilterRungTests
     /// And carries the scheme it names and the 403, apart from the filters' facts, because
     /// <c>[AllowAnonymous]</c> on a handler cancels a requirement and cancels no filter.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequirementCarriesItsSchemeAndThe403ApartFromTheFilters()
     {
         var model = Secured(AuthorizeBearer + "\n" + AuthorizeAdmin + "\n" + ConditionalGet);
@@ -258,7 +258,7 @@ public class EntryPointFilterRungTests
     /// <c>[Authorize&lt;TScheme&gt;]</c> alone requires only an authenticated caller, which a
     /// caller who fails it is not, so it answers the 401 and never the 403.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASchemeAloneCarriesNo403()
     {
         var security = Security(Secured(AuthorizeBearer));
@@ -267,7 +267,7 @@ public class EntryPointFilterRungTests
         Assert.Empty(security.Refusals.Refusals);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGrantsRequirementCarriesItsLiteralGrants()
     {
         var security = Security(
@@ -282,7 +282,7 @@ public class EntryPointFilterRungTests
     /// <summary>
     /// A scheme and a grant written side by side are both read, the way they are on a controller.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryRequirementDeclaredOnTheEntryPointIsRead()
     {
         var model = Secured(
@@ -297,7 +297,7 @@ public class EntryPointFilterRungTests
         Assert.Equal(2, model.FilterDeclarations.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEntryPointDeclaringNoRequirementCarriesNone()
     {
         var model = Model(ConditionalGet);
@@ -306,7 +306,7 @@ public class EntryPointFilterRungTests
         Assert.Null(model.SecurityFacts);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoEntryPointsDeclaringTheSameRequirementCompareEqual()
     {
         var comparer = new EntryPointSelector.Comparer();

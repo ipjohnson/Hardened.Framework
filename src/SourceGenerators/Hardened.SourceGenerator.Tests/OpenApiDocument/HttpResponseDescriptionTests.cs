@@ -17,39 +17,39 @@ namespace Hardened.SourceGenerator.Tests.OpenApiDocument;
 /// </remarks>
 public class HttpResponseDescriptionTests
 {
-    [Theory]
-    [InlineData(200, "OK")]
-    [InlineData(201, "Created")]
-    [InlineData(202, "Accepted")]
-    [InlineData(204, "No Content")]
-    [InlineData(206, "Partial Content")]
-    [InlineData(301, "Moved Permanently")]
-    [InlineData(302, "Found")]
-    [InlineData(303, "See Other")]
-    [InlineData(304, "Not Modified")]
-    [InlineData(307, "Temporary Redirect")]
-    [InlineData(308, "Permanent Redirect")]
-    [InlineData(400, "Bad Request")]
-    [InlineData(401, "Unauthorized")]
-    [InlineData(402, "Payment Required")]
-    [InlineData(403, "Forbidden")]
-    [InlineData(404, "Not Found")]
-    [InlineData(405, "Method Not Allowed")]
-    [InlineData(406, "Not Acceptable")]
-    [InlineData(408, "Request Timeout")]
-    [InlineData(409, "Conflict")]
-    [InlineData(410, "Gone")]
-    [InlineData(412, "Precondition Failed")]
-    [InlineData(413, "Content Too Large")]
-    [InlineData(415, "Unsupported Media Type")]
-    [InlineData(422, "Unprocessable Content")]
-    [InlineData(428, "Precondition Required")]
-    [InlineData(429, "Too Many Requests")]
-    [InlineData(500, "Internal Server Error")]
-    [InlineData(501, "Not Implemented")]
-    [InlineData(502, "Bad Gateway")]
-    [InlineData(503, "Service Unavailable")]
-    [InlineData(504, "Gateway Timeout")]
+    [VerifyTest]
+    [Row(200, "OK")]
+    [Row(201, "Created")]
+    [Row(202, "Accepted")]
+    [Row(204, "No Content")]
+    [Row(206, "Partial Content")]
+    [Row(301, "Moved Permanently")]
+    [Row(302, "Found")]
+    [Row(303, "See Other")]
+    [Row(304, "Not Modified")]
+    [Row(307, "Temporary Redirect")]
+    [Row(308, "Permanent Redirect")]
+    [Row(400, "Bad Request")]
+    [Row(401, "Unauthorized")]
+    [Row(402, "Payment Required")]
+    [Row(403, "Forbidden")]
+    [Row(404, "Not Found")]
+    [Row(405, "Method Not Allowed")]
+    [Row(406, "Not Acceptable")]
+    [Row(408, "Request Timeout")]
+    [Row(409, "Conflict")]
+    [Row(410, "Gone")]
+    [Row(412, "Precondition Failed")]
+    [Row(413, "Content Too Large")]
+    [Row(415, "Unsupported Media Type")]
+    [Row(422, "Unprocessable Content")]
+    [Row(428, "Precondition Required")]
+    [Row(429, "Too Many Requests")]
+    [Row(500, "Internal Server Error")]
+    [Row(501, "Not Implemented")]
+    [Row(502, "Bad Gateway")]
+    [Row(503, "Service Unavailable")]
+    [Row(504, "Gateway Timeout")]
     public void EveryListedStatusHasItsRegisteredName(int status, string expected)
     {
         Assert.Equal(expected, HttpResponseDescription.For(status));
@@ -59,10 +59,10 @@ public class HttpResponseDescriptionTests
     /// An unlisted status names itself rather than saying "Error", so a document declaring an
     /// unusual code still tells a reader which one - and never calls a 2xx a failure.
     /// </summary>
-    [Theory]
-    [InlineData(207)]
-    [InlineData(418)]
-    [InlineData(599)]
+    [VerifyTest]
+    [Row(207)]
+    [Row(418)]
+    [Row(599)]
     public void AnUnlistedStatusNamesItself(int status)
     {
         var description = HttpResponseDescription.For(status);
@@ -81,7 +81,7 @@ public class HttpResponseDescriptionTests
     /// comparison here would report two identical response sets as different on every edit and is
     /// one refactor from reporting two different ones as the same.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void IdenticallyBuiltResponsesAreEqual()
     {
         var first = new ResponseSchemaModel(404, "Not Found", Schema("{}"));
@@ -91,7 +91,7 @@ public class HttpResponseDescriptionTests
         Assert.Equal(first.GetHashCode(), second.GetHashCode());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ResponsesDifferingInAnyMemberAreNotEqual()
     {
         var baseline = new ResponseSchemaModel(404, "Not Found", Schema("{}"));
@@ -105,7 +105,7 @@ public class HttpResponseDescriptionTests
     /// A status that declares no body is not the same as one whose body happens to be empty - the
     /// first tells a generated client not to wait for one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABodylessResponseIsNotEqualToOneWithABody()
     {
         Assert.NotEqual(
@@ -114,13 +114,13 @@ public class HttpResponseDescriptionTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AResponseIsNotEqualToAnUnrelatedObject()
     {
         Assert.False(new ResponseSchemaModel(404, "Not Found", null).Equals("not a response"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoBodylessResponsesAreEqual()
     {
         var first = new ResponseSchemaModel(204, "No Content", null);

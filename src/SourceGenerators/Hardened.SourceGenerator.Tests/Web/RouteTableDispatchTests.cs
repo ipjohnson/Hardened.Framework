@@ -23,7 +23,7 @@ public class RouteTableDispatchTests
     private static string Generate(params RequestHandlerModel[] handlers) =>
         RoutingTableGenerator.GenerateCSharpRouteFile(App(), handlers, CancellationToken.None);
 
-    [Fact]
+    [VerifyTest]
     public void Dispatch_SwitchesOnTheDeclaredHeader()
     {
         var result = Generate(
@@ -40,7 +40,7 @@ public class RouteTableDispatchTests
     /// The defect the golden capture surfaced. Two dispatched operations both declare POST on the
     /// same path, so a generator that ignores the dispatch fields writes the same case label twice.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Dispatch_DoesNotCollapseTwoOperationsOntoOneVerb()
     {
         var result = Generate(
@@ -60,7 +60,7 @@ public class RouteTableDispatchTests
     /// An application may serve two protocols, so the header is a property of the model rather than
     /// an assumed X-Amz-Target. Each header gets its own lookup and its own out variable.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Dispatch_WithTwoHeaders_LooksEachOneUpSeparately()
     {
         var result = Generate(
@@ -75,7 +75,7 @@ public class RouteTableDispatchTests
     /// <summary>
     /// With nothing left to route, no tree is built over an empty list.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Dispatch_WithNothingRouted_EmitsNoRouteTree()
     {
         var result = Generate(Dispatched("X-Amz-Target", "Bank.GetBalance", "GetBalance"));
@@ -88,7 +88,7 @@ public class RouteTableDispatchTests
     /// service sends every operation to POST /, so a path tree consulted first would match that
     /// route for whichever handler owned it and answer the wrong one for the rest.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Dispatch_IsCheckedBeforeTheRouteTree()
     {
         var result = Generate(
@@ -107,7 +107,7 @@ public class RouteTableDispatchTests
     /// <summary>
     /// A dispatched route carries no template, so there is nothing to bind.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Dispatch_BindsNoPathTokens()
     {
         var result = Generate(Dispatched("X-Amz-Target", "Bank.GetBalance", "GetBalance"));

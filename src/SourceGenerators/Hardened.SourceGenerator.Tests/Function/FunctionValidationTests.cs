@@ -70,7 +70,7 @@ public class FunctionValidationTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void AConstrainedPayloadAttachesAFilter()
     {
         var handler = FunctionGeneratorHarness
@@ -95,7 +95,7 @@ public class FunctionValidationTests
     /// The validator emitted for the payload is the one that evaluates the constraints; the
     /// parameters validator only reaches it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheParametersValidatorDelegatesToThePayloadValidator()
     {
         var validator = FunctionGeneratorHarness
@@ -117,7 +117,7 @@ public class FunctionValidationTests
     /// Without the build property nothing is attached, which is what keeps a project that never
     /// referenced ValidationModules' generator building.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void WithoutTheValidationGeneratorNothingIsAttached()
     {
         var handler = FunctionGeneratorHarness

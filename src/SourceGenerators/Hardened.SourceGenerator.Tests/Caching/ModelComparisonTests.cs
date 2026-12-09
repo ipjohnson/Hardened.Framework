@@ -43,7 +43,7 @@ public class ModelComparisonTests
             customAttribute
         );
 
-    [Fact]
+    [VerifyTest]
     public void IdenticallyBuiltParametersAreEqual()
     {
         Assert.True(Parameter().Equals(Parameter()));
@@ -55,25 +55,25 @@ public class ModelComparisonTests
     /// in every other test — the model still compares equal, so the generator serves the previous
     /// output for a source file that no longer matches it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterDifferingInItsTypeIsNotEqual()
     {
         Assert.False(Parameter().Equals(Parameter(typeName: "Int32")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AParameterDifferingInItsNameIsNotEqual()
     {
         Assert.False(Parameter().Equals(Parameter(name: "orderId")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AParameterDifferingInWhetherItIsRequiredIsNotEqual()
     {
         Assert.False(Parameter().Equals(Parameter(required: false)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AParameterDifferingInItsDefaultValueIsNotEqual()
     {
         Assert.False(Parameter().Equals(Parameter(defaultValue: "\"none\"")));
@@ -84,13 +84,13 @@ public class ModelComparisonTests
     /// The binding source decides which collection the generated binder reads from, so a parameter
     /// that moves from the path to the query string must not compare equal.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterDifferingInItsBindingSourceIsNotEqual()
     {
         Assert.False(Parameter().Equals(Parameter(bindingType: ParameterBindType.QueryString)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AParameterDifferingInItsBindingNameIsNotEqual()
     {
         Assert.False(Parameter().Equals(Parameter(bindingName: "orderId")));
@@ -100,7 +100,7 @@ public class ModelComparisonTests
     /// A custom binding attribute is constructed verbatim in the generated binder, so a change to
     /// its arguments changes the emitted code.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterDifferingInItsCustomAttributeArgumentsIsNotEqual()
     {
         var claim = new AttributeModel(
@@ -121,13 +121,13 @@ public class ModelComparisonTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AParameterIsNotEqualToAnUnrelatedObject()
     {
         Assert.False(Parameter().Equals("not a parameter"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AParameterDescribesItselfByTypeAndName()
     {
         Assert.Equal("System.String id", Parameter().ToString());
@@ -137,7 +137,7 @@ public class ModelComparisonTests
     /// Differing parameters must produce differing hash codes as well as comparing unequal —
     /// Roslyn's caching tables hash before they compare.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ParametersDifferingInAnyComparedMemberHashDifferently()
     {
         var baseline = Parameter().GetHashCode();
@@ -154,14 +154,14 @@ public class ModelComparisonTests
     /// A handler model whose parameter list differs only in one parameter. The list is compared
     /// element by element, which is what makes adding, removing or retyping one parameter visible.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void HandlerModelsDifferingInOneParameterAreNotEqual()
     {
         Assert.False(Handler(Parameter()).Equals(Handler(Parameter(name: "orderId"))));
         Assert.False(Handler(Parameter()).Equals(Handler(Parameter(), Parameter(name: "page"))));
     }
 
-    [Fact]
+    [VerifyTest]
     public void HandlerModelsDifferingInOneFilterAreNotEqual()
     {
         var audit = new AttributeModel(
@@ -176,7 +176,7 @@ public class ModelComparisonTests
         Assert.False(Handler(filters: [audit]).Equals(Handler()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void HandlerModelsDifferingInTheirInvokeTypeAreNotEqual()
     {
         var first = Handler();
@@ -193,13 +193,13 @@ public class ModelComparisonTests
         Assert.False(first.Equals(second));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerModelDescribesItselfByRouteAndTarget()
     {
         Assert.Equal("GET:/orders/{id}:TestApp.OrderController.GetOrder", Handler().ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARequestHandlerNameDescribesItselfByMethodAndPath()
     {
         Assert.Equal(
@@ -208,7 +208,7 @@ public class ModelComparisonTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARequestHandlerNameIsNotEqualToAnUnrelatedObject()
     {
         Assert.False(new RequestHandlerNameModel("/a", "GET").Equals("GET:/a"));
@@ -218,7 +218,7 @@ public class ModelComparisonTests
     /// The response model's async flags select which of six constructors the handler is built with,
     /// so each has to take part in equality.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ResponseModelsDifferingInTheirAsyncShapeAreNotEqual()
     {
         var baseline = new ResponseInformationModel { ReturnType = Type("String") };
@@ -251,7 +251,7 @@ public class ModelComparisonTests
     /// are the tenth and eleventh: a described operation states both, and they are not the
     /// negotiated set.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AResponseModelDescribesAllOfItsResponseAnnotations()
     {
         var model = new ResponseInformationModel
@@ -303,7 +303,7 @@ public class ModelComparisonTests
     /// drop or add a case keeping its cached dispatch, so the emitted switch answers on a set the
     /// signature no longer declares. That surfaces as a status nothing in the source explains.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TwoResponsesDifferingOnlyInTheirCaseSetAreDifferent()
     {
         var baseline = new ResponseInformationModel
@@ -328,7 +328,7 @@ public class ModelComparisonTests
     /// A handler that declares a response set is not the same as one that returns a single type,
     /// even where everything else about the two agrees.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AResponseSetIsDifferentFromASingleReturnType()
     {
         var single = new ResponseInformationModel { IsAsync = true, ReturnType = Type("String") };
@@ -347,7 +347,7 @@ public class ModelComparisonTests
     /// cached handler and continuing to answer 200 - which is the defect the status wiring exists to
     /// close, arriving by the back door.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TwoResponsesDifferingOnlyInDeclaredStatusAreDifferent()
     {
         var baseline = new ResponseInformationModel { IsAsync = true, ReturnType = Type("String") };
@@ -364,7 +364,7 @@ public class ModelComparisonTests
     /// <summary>
     /// And two differing only in what they produce, which is what negotiation reads.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoResponsesDifferingOnlyInProducedContentTypesAreDifferent()
     {
         var baseline = new ResponseInformationModel { IsAsync = true, ReturnType = Type("String") };
@@ -375,7 +375,7 @@ public class ModelComparisonTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoResponsesDifferingOnlyInNullBodyAreDifferent()
     {
         var baseline = new ResponseInformationModel { IsAsync = true, ReturnType = Type("String") };
@@ -399,7 +399,7 @@ public class ModelComparisonTests
     /// cached handler, so the refusal keeps answering the generic model the document does not
     /// describe - which is exactly the defect the declared bodies exist to close.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TwoResponsesDifferingOnlyInDeclaredErrorBodiesAreDifferent()
     {
         var baseline = new ResponseInformationModel { IsAsync = true, ReturnType = Type("String") };
@@ -425,7 +425,7 @@ public class ModelComparisonTests
     /// framing is the whole of the difference between them, so it has to be the whole of the
     /// difference here too.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TwoStreamsDifferingOnlyInFramingDescribeThemselvesDifferently()
     {
         var baseline = new ResponseInformationModel { ReturnType = Type("String") };
@@ -440,7 +440,7 @@ public class ModelComparisonTests
     /// And two responses differing only in the annotation the other one carries do not describe
     /// themselves identically.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoResponsesDifferingOnlyInWhichAnnotationTheyCarryDescribeThemselvesDifferently()
     {
         var baseline = new ResponseInformationModel { ReturnType = Type("String") };
@@ -456,7 +456,7 @@ public class ModelComparisonTests
     /// length mismatch, element mismatch and a null element — are each a way for a real change to
     /// be reported as no change.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DeepEqualsComparesElementwise()
     {
         Assert.True(new[] { "a", "b" }.DeepEquals(new[] { "a", "b" }));
@@ -465,7 +465,7 @@ public class ModelComparisonTests
         Assert.True(Array.Empty<string>().DeepEquals(Array.Empty<string>()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void DeepEqualsTreatsANullElementAsEqualOnlyToAnotherNull()
     {
         Assert.True(new string?[] { null }.DeepEquals(new string?[] { null }));
@@ -473,7 +473,7 @@ public class ModelComparisonTests
         Assert.False(new string?[] { "a" }.DeepEquals(new string?[] { null }));
     }
 
-    [Fact]
+    [VerifyTest]
     public void HashCodeAggregationDependsOnOrderAndContent()
     {
         Assert.Equal(
@@ -496,7 +496,7 @@ public class ModelComparisonTests
     /// The entry point comparer is wired to the provider that feeds the routing table, so an
     /// application class that changed has to compare unequal or the table is never rebuilt.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EntryPointModelsComparedByTheirTypeMethodsAndAttributes()
     {
         var comparer = new EntryPointSelector.Comparer();
@@ -507,7 +507,7 @@ public class ModelComparisonTests
         Assert.False(comparer.Equals(EntryPoint(), EntryPoint(methodName: "Other")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EntryPointModelsDifferingInTheirAttributesAreNotEqual()
     {
         var comparer = new EntryPointSelector.Comparer();
@@ -526,7 +526,7 @@ public class ModelComparisonTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EntryPointModelsDifferingInTheirPropertiesAreNotEqual()
     {
         var comparer = new EntryPointSelector.Comparer();
@@ -539,7 +539,7 @@ public class ModelComparisonTests
         Assert.True(comparer.Equals(EntryPoint(properties: null), EntryPoint(properties: null)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheSameEntryPointModelInstanceIsEqualToItself()
     {
         var comparer = new EntryPointSelector.Comparer();
@@ -572,7 +572,7 @@ public class ModelComparisonTests
     /// here as it behaves, not as it was intended; see TESTING-PLAN.md.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheCombinedRoutingComparerComparesBothHalvesByReference()
     {
         var comparer = new WebIncrementalGenerator.CombinedComparer();
@@ -614,7 +614,7 @@ public class ModelComparisonTests
     /// <see cref="TheCombinedRoutingComparerComparesBothHalvesByReference"/>.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheCombinedRoutingComparerHashesTheHandlersStructurally()
     {
         var comparer = new WebIncrementalGenerator.CombinedComparer();
@@ -635,7 +635,7 @@ public class ModelComparisonTests
     /// Method definitions carry the entry point's shape into the comparison. Name, return type and
     /// parameters each take part.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MethodDefinitionsCompareByNameReturnTypeAndParameters()
     {
         var parameter = new HardenedParameterDefinition("id", Type("String"));
@@ -663,7 +663,7 @@ public class ModelComparisonTests
         Assert.False(method.Equals("not a method"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParameterDefinitionsCompareByNameAndType()
     {
         var parameter = new HardenedParameterDefinition("id", Type("String"));

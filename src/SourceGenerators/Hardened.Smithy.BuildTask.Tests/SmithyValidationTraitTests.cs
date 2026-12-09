@@ -39,7 +39,7 @@ public class SmithyValidationTraitTests
         return Assert.Single(model!.Services.SelectMany(service => service.Operations));
     }
 
-    [Fact]
+    [VerifyTest]
     public void StopOnFirstErrorNamesTheMember()
     {
         var operation = Operation(
@@ -51,7 +51,7 @@ public class SmithyValidationTraitTests
         Assert.Empty(diagnostics);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CollectAllNamesTheMember()
     {
         Assert.Equal(
@@ -60,7 +60,7 @@ public class SmithyValidationTraitTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOperationDeclaringNoModeCarriesNone()
     {
         Assert.Null(Operation("", out _).ValidationMode);
@@ -70,7 +70,7 @@ public class SmithyValidationTraitTests
     /// Only reachable from an AST the CLI did not produce, and reported rather than read as no
     /// declaration, because that would report every failure without a word.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AValueTheTraitDoesNotHoldIsReportedNamingTheOperation()
     {
         var operation = Operation(

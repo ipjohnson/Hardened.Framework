@@ -42,7 +42,7 @@ public class RouteTreeMatchingTests
     /// wins and the values are filled in positionally as the match unwinds. Getting this wrong
     /// gives one route the other's token names, silently.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OverlappingRoutesBindTheirOwnTokenNames()
     {
         var routing = GeneratedRoutingTable.For(OverlappingRoutes);
@@ -64,7 +64,7 @@ public class RouteTreeMatchingTests
     /// the literal branches have failed, so <c>/users/active</c> is not swallowed by
     /// <c>/users/{id}</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ALiteralSegmentWinsOverATokenInTheSamePosition()
     {
         var routing = GeneratedRoutingTable.For(OverlappingRoutes);
@@ -87,7 +87,7 @@ public class RouteTreeMatchingTests
     /// express a single segment. <c>{*name}</c> is syntax now, and covered below.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATrailingTokenMatchesOneSegmentAndNoMore()
     {
         var routing = GeneratedRoutingTable.For(OverlappingRoutes);
@@ -99,7 +99,7 @@ public class RouteTreeMatchingTests
     /// <summary>
     /// A deeper path does not fall back to a shorter route that happens to share its prefix.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeeperPathDoesNotFallBackToAShallowerRoute()
     {
         var routing = GeneratedRoutingTable.For(OverlappingRoutes);
@@ -120,7 +120,7 @@ public class RouteTreeMatchingTests
     /// <c>{id?}</c> is a build error for the same reason: an optional segment is two routes, not
     /// one token permitted to match nothing.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ATokenDoesNotMatchAnEmptyValueAndTheSegmentBeforeItIsRequired()
     {
         var routing = GeneratedRoutingTable.For(OverlappingRoutes);
@@ -134,7 +134,7 @@ public class RouteTreeMatchingTests
     /// a route declared as one is not reachable as the other — there is no normalisation step
     /// anywhere between the transport and the route table.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATrailingSlashIsSignificant()
     {
         var routing = GeneratedRoutingTable.For(
@@ -169,10 +169,10 @@ public class RouteTreeMatchingTests
     /// has no notion of a case-insensitive path, and one resource answering at many spellings is
     /// the duplicate-URL problem every cache and analytics tool then has.
     /// </summary>
-    [Theory]
-    [InlineData("/ORDERS/SUMMARY")]
-    [InlineData("/Orders/Summary")]
-    [InlineData("/oRdErS/sUmMaRy")]
+    [VerifyTest]
+    [Row("/ORDERS/SUMMARY")]
+    [Row("/Orders/Summary")]
+    [Row("/oRdErS/sUmMaRy")]
     public void ARouteIsMatchedAsWritten(string path)
     {
         var routing = GeneratedRoutingTable.For(CaseFixture(""));
@@ -187,7 +187,7 @@ public class RouteTreeMatchingTests
     /// flipping the matcher without changing it would make <c>/Orders</c> match only
     /// <c>/orders</c> - silently, for every mixed-case route in an application.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMixedCaseRouteMatchesItsOwnSpelling()
     {
         var routing = GeneratedRoutingTable.For(
@@ -215,11 +215,11 @@ public class RouteTreeMatchingTests
     /// And the old behaviour is still available, for an application whose URLs are being tidied up
     /// rather than rewritten.
     /// </summary>
-    [Theory]
-    [InlineData("/orders/summary")]
-    [InlineData("/ORDERS/SUMMARY")]
-    [InlineData("/Orders/Summary")]
-    [InlineData("/oRdErS/sUmMaRy")]
+    [VerifyTest]
+    [Row("/orders/summary")]
+    [Row("/ORDERS/SUMMARY")]
+    [Row("/Orders/Summary")]
+    [Row("/oRdErS/sUmMaRy")]
     public void CaseInsensitiveRoutesMatchesEitherCase(string path)
     {
         var routing = GeneratedRoutingTable.For(CaseFixture("[CaseInsensitiveRoutes]"));
@@ -231,9 +231,9 @@ public class RouteTreeMatchingTests
     /// Including a route declared in mixed case, which is the same trap from the other side: the
     /// tree has to be lowercased for a matcher that compares both cases.
     /// </summary>
-    [Theory]
-    [InlineData("/mixed/case")]
-    [InlineData("/MIXED/CASE")]
+    [VerifyTest]
+    [Row("/mixed/case")]
+    [Row("/MIXED/CASE")]
     public void CaseInsensitiveRoutesMatchesAMixedCaseRouteEitherWay(string path)
     {
         var routing = GeneratedRoutingTable.For(
@@ -279,7 +279,7 @@ public class RouteTreeMatchingTests
     /// method for the shared characters and a switch on the character that differs, so an
     /// off-by-one in the index arithmetic sends every one of them to the same place.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RoutesSharingAPrefixEachKeepTheirOwnTail()
     {
         var routing = GeneratedRoutingTable.For(
@@ -327,7 +327,7 @@ public class RouteTreeMatchingTests
     /// where the path was split instead of rejecting it.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMiddleTokenStopsAtTheSegmentThatFollowsIt()
     {
         var routing = GeneratedRoutingTable.For(
@@ -375,7 +375,7 @@ public class RouteTreeMatchingTests
     /// <c>{*name}</c> takes the rest of the path, separators included. This is the behaviour every
     /// token used to have; it is now the behaviour you ask for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACatchAllTokenTakesTheRestOfThePath()
     {
         var routing = GeneratedRoutingTable.For(CatchAllRoutes);
@@ -388,7 +388,7 @@ public class RouteTreeMatchingTests
     }
 
     /// <summary>A catch-all still matches a single segment — it is a lower bound, not a shape.</summary>
-    [Fact]
+    [VerifyTest]
     public void ACatchAllTokenAlsoMatchesOneSegment()
     {
         var routing = GeneratedRoutingTable.For(CatchAllRoutes);
@@ -401,7 +401,7 @@ public class RouteTreeMatchingTests
     /// named <c>path</c>. Emitting the name with the asterisk still attached would leave the
     /// handler's parameter unbound and fail at binding rather than at routing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACatchAllTokenBindsWithoutTheMarkerInItsName()
     {
         var routing = GeneratedRoutingTable.For(CatchAllRoutes);
@@ -413,7 +413,7 @@ public class RouteTreeMatchingTests
     }
 
     /// <summary>A literal in the same position still wins, as it does against an ordinary token.</summary>
-    [Fact]
+    [VerifyTest]
     public void ALiteralStillWinsOverACatchAll()
     {
         var routing = GeneratedRoutingTable.For(CatchAllRoutes);
@@ -425,7 +425,7 @@ public class RouteTreeMatchingTests
     /// Two tokens back to back in one route. Each has its own position in the token collection, and
     /// the value written for one must not overwrite the other.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AdjacentTokensEachKeepTheirOwnValue()
     {
         var routing = GeneratedRoutingTable.For(

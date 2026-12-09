@@ -51,7 +51,7 @@ public class SpecPublishingTests
     /// A <c>PublishUrl</c> serves the document generated from the model, from the member the
     /// document source emits on the entry point.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APublishUrlServesTheGeneratedDocument()
     {
         var routing = Routing(
@@ -71,7 +71,7 @@ public class SpecPublishingTests
     /// A <c>UiUrl</c> adds the reference page over the published document, limited to the
     /// environments the item names.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AUiUrlAddsTheReferencePageOverThePublishedDocument()
     {
         var routing = Routing(
@@ -96,7 +96,7 @@ public class SpecPublishingTests
     /// <summary>
     /// And with no environments named, the page is registered without the restriction.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AReferencePageWithNoEnvironmentsIsNotRestricted()
     {
         var routing = Routing(
@@ -120,7 +120,7 @@ public class SpecPublishingTests
     /// A <c>SourceUrl</c> serves the contract as written, under its own content type, from the
     /// type the task embeds it in - and serving the source publishes nothing generated.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASourceUrlServesTheContractAsWritten()
     {
         var result = OpenApiGenerator.Run(
@@ -139,9 +139,9 @@ public class SpecPublishingTests
     /// The negotiation and error-body policies a contract states at its root are registered for
     /// the whole service.
     /// </summary>
-    [Theory]
-    [InlineData("strict", "negotiated", "Strict", "Negotiated")]
-    [InlineData("lenient", "json", "Lenient", "Json")]
+    [VerifyTest]
+    [Row("strict", "negotiated", "Strict", "Negotiated")]
+    [Row("lenient", "json", "Lenient", "Json")]
     public void RootPoliciesAreRegisteredForTheService(
         string negotiation,
         string errorBodies,
@@ -213,7 +213,7 @@ public class SpecPublishingTests
     /// <c>[JsonErrorBodies]</c> on the entry point narrows every refusal the document publishes to
     /// JSON, because that is what the service then answers them with.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void JsonErrorBodiesNarrowThePublishedRefusals()
     {
         var result = OpenApiGenerator.Run(

@@ -36,7 +36,7 @@ public class SmithyEventStreamTests
             .Services.SelectMany(service => service.Operations)
             .Single(operation => operation.OperationId == operationId);
 
-    [Fact]
+    [VerifyTest]
     public void AStreamingUnionPayloadIsTheItemOfAStream()
     {
         var operation = Operation("PetEvents");
@@ -49,7 +49,7 @@ public class SmithyEventStreamTests
         Assert.False(operation.ResponseIsArray);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnstreamedOperationIsUntouched()
     {
         var operation = Operation("GetPet");
@@ -62,7 +62,7 @@ public class SmithyEventStreamTests
     /// Each member's wire name rides with its branch, which is what becomes the <c>event:</c>
     /// field; <c>@jsonName</c> renames it the way it renames a property.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheUnionsMembersKeepTheirNames()
     {
         var union = Model(new List<string>())
@@ -79,7 +79,7 @@ public class SmithyEventStreamTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void StreamingIsAModelledTrait()
     {
         var diagnostics = new List<string>();

@@ -72,7 +72,7 @@ public class ResponseModelGeneratorTests
     /// <summary>
     /// Every application that has never heard of this attribute keeps building exactly as it did.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEntryPointWithNoAttribute_BuildsWithNoDiagnostic()
     {
         AssertNoModeDiagnostics(Generate(attribute: null));
@@ -81,7 +81,7 @@ public class ResponseModelGeneratorTests
     /// <summary>
     /// Saying Throws is a choice, and a choice that works. It must not be told anything.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnExplicitThrows_BuildsWithNoDiagnostic()
     {
         AssertNoModeDiagnostics(
@@ -97,7 +97,7 @@ public class ResponseModelGeneratorTests
     /// the author about the rename; the generator reads it as the mode it always meant and adds
     /// nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRenamedStandardSpelling_StillBuildsWithNoModeDiagnostic()
     {
         AssertNoModeDiagnostics(
@@ -112,7 +112,7 @@ public class ResponseModelGeneratorTests
     /// Throws mode still emits a routing table, which is what says the attribute did not
     /// disturb anything on the path that already worked.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnExplicitThrows_StillEmitsTheRoutingTable()
     {
         var result = Generate(
@@ -133,9 +133,9 @@ public class ResponseModelGeneratorTests
     /// keyword - and these are the assertions that say the diagnostics went away rather than the
     /// modes quietly doing nothing: a module declaring either produces a routing table and no error.
     /// </summary>
-    [Theory]
-    [InlineData("Response")]
-    [InlineData("Union")]
+    [VerifyTest]
+    [Row("Response")]
+    [Row("Union")]
     public void EveryMode_Builds(string mode)
     {
         var result = Generate(

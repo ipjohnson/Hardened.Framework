@@ -103,7 +103,7 @@ public class UnionResponseSelectorSourceTests
 
     #region recognising a set
 
-    [Fact]
+    [VerifyTest]
     public void AStructMatchingTheBasicUnionPatternIsAResponseSet()
     {
         var cases = Cases(ResponseSet);
@@ -119,7 +119,7 @@ public class UnionResponseSelectorSourceTests
     /// Both halves are required. A public <c>object? Value</c> with no per-case constructor states
     /// no case set - that is an envelope, and an envelope has no type-to-status answer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEnvelopeWithNoPerCaseConstructorIsNotAResponseSet()
     {
         Assert.Empty(
@@ -137,7 +137,7 @@ public class UnionResponseSelectorSourceTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ATypeWithNoValuePropertyIsNotAResponseSet()
     {
         Assert.Empty(
@@ -159,7 +159,7 @@ public class UnionResponseSelectorSourceTests
     /// <summary>
     /// An ordinary return type is the path every handler in existence takes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOrdinaryReturnTypeIsNotAResponseSet()
     {
         Assert.Empty(
@@ -179,7 +179,7 @@ public class UnionResponseSelectorSourceTests
     /// the point of use, so a caller cannot construct one, and two arms of the same type would be
     /// unreachable code hiding a contradiction.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASetWithARepeatedCaseIsRejected()
     {
         Assert.Empty(
@@ -203,9 +203,9 @@ public class UnionResponseSelectorSourceTests
 
     #region unwrapping
 
-    [Theory]
-    [InlineData("System.Threading.Tasks.Task")]
-    [InlineData("System.Threading.Tasks.ValueTask")]
+    [VerifyTest]
+    [Row("System.Threading.Tasks.Task")]
+    [Row("System.Threading.Tasks.ValueTask")]
     public void ASetIsFoundPastAnAwaitable(string awaitable)
     {
         var cases = Cases(
@@ -226,7 +226,7 @@ public class UnionResponseSelectorSourceTests
     /// A case's own <c>[HttpStatus]</c> wins, and one without takes the endpoint's success status -
     /// which is what covers a POST that creates without annotating every case.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EachCaseTakesItsOwnStatusOrTheEndpointSuccessStatus()
     {
         var cases = Cases(ResponseSet, successStatus: 201);
@@ -237,7 +237,7 @@ public class UnionResponseSelectorSourceTests
         Assert.Equal(204, cases[3].Status);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnannotatedCaseDefaultsToTwoHundred()
     {
         Assert.Equal(200, Cases(ResponseSet)[0].Status);
@@ -247,7 +247,7 @@ public class UnionResponseSelectorSourceTests
     /// Read off the interface, so the emitted switch calls ApplyHeaders only where there is
     /// something to apply rather than type-testing every response at run time.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OnlyACaseImplementingTheInterfaceContributesHeaders()
     {
         var cases = Cases(ResponseSet);
@@ -261,7 +261,7 @@ public class UnionResponseSelectorSourceTests
     /// From the status, because 204 and 304 are the two RFC 9110 says have no body - a rule no
     /// response type can opt out of.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OnlyABodylessStatusHasNoBody()
     {
         var cases = Cases(ResponseSet);
@@ -282,13 +282,13 @@ public class UnionResponseSelectorSourceTests
         return UnionResponseSelector.Diagnose(model, method, successStatus);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AWellFormedSetHasNoFinding()
     {
         Assert.Null(Diagnose(ResponseSet));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOrdinaryReturnTypeHasNoFinding()
     {
         Assert.Null(
@@ -307,7 +307,7 @@ public class UnionResponseSelectorSourceTests
     /// Everything is assignable to <c>object</c>, so its arm would answer for every response the
     /// handler returns.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ObjectAsACaseIsFound()
     {
         var finding = Diagnose(
@@ -332,7 +332,7 @@ public class UnionResponseSelectorSourceTests
     /// The subtype's schema is a superset, so a payload validates against both statuses and
     /// <c>oneOf</c> requires exactly one match.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoAssignableCasesAtDifferentStatusesAreFound()
     {
         var finding = Diagnose(
@@ -379,7 +379,7 @@ public class UnionResponseSelectorSourceTests
     /// Two cases of one status share a oneOf, where their relationship decides nothing - rejecting
     /// that would forbid the shape the design calls a oneOf within a 200.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoAssignableCasesAtOneStatusAreNotFound()
     {
         Assert.Null(
@@ -404,7 +404,7 @@ public class UnionResponseSelectorSourceTests
     /// Assignability through an interface counts too - a case implementing another case's interface
     /// is the same ambiguity as one deriving from it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AssignabilityThroughAnInterfaceIsFound()
     {
         var finding = Diagnose(

@@ -71,13 +71,13 @@ public class ConstraintAttributesTests
 
     #region required
 
-    [Fact]
+    [VerifyTest]
     public void RequiredIsEmittedWhenTheCallerSaysSo()
     {
         Assert.Contains("RequiredAttribute", Names(For(Property(), "string", required: true)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void RequiredIsNotEmittedOtherwise()
     {
         Assert.DoesNotContain("RequiredAttribute", Names(For(Property(), "string")));
@@ -88,7 +88,7 @@ public class ConstraintAttributesTests
     /// to ValidationModules' default, <c>"subject": ""</c> against <c>minLength: 1</c> reported
     /// <c>required</c> rather than <c>string_length</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequiredStringAllowsAnEmptyOne()
     {
         Assert.Equal(
@@ -97,7 +97,7 @@ public class ConstraintAttributesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void RequiredOnAnythingButAStringTakesNoArguments()
     {
         Assert.Empty(
@@ -110,7 +110,7 @@ public class ConstraintAttributesTests
     /// C# type. A non-nullable value type can never be absent, and the validation generator answers
     /// <c>[Required]</c> on one with <c>value.petId is null</c> against a <c>long</c>: CS0037.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheFacetsDoNotDecideRequiredness()
     {
         Assert.DoesNotContain("RequiredAttribute", Names(For(Property(minLength: 1), "long")));
@@ -120,7 +120,7 @@ public class ConstraintAttributesTests
 
     #region string length
 
-    [Fact]
+    [VerifyTest]
     public void AStringWithBothLengthBoundsGetsStringLength()
     {
         Assert.Equal(
@@ -136,7 +136,7 @@ public class ConstraintAttributesTests
     /// Named arguments, because a spec may set one bound and not the other while the positional
     /// constructor takes both.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OnlyTheDeclaredBoundIsWritten()
     {
         Assert.Equal(
@@ -150,7 +150,7 @@ public class ConstraintAttributesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoLengthBoundEmitsNoStringLength()
     {
         Assert.DoesNotContain("StringLengthAttribute", Names(For(Property(), "string")));
@@ -159,11 +159,11 @@ public class ConstraintAttributesTests
     /// <summary>
     /// A length cannot be read off a type that has none.
     /// </summary>
-    [Theory]
-    [InlineData("int")]
-    [InlineData("long")]
-    [InlineData("JsonElement")]
-    [InlineData("List<string>")]
+    [VerifyTest]
+    [Row("int")]
+    [Row("long")]
+    [Row("JsonElement")]
+    [Row("List<string>")]
     public void ALengthBoundOnANonStringTypeIsDropped(string csType)
     {
         Assert.DoesNotContain(
@@ -176,14 +176,14 @@ public class ConstraintAttributesTests
 
     #region numeric range
 
-    [Theory]
-    [InlineData("int")]
-    [InlineData("long")]
-    [InlineData("double")]
-    [InlineData("decimal")]
-    [InlineData("float")]
-    [InlineData("short")]
-    [InlineData("byte")]
+    [VerifyTest]
+    [Row("int")]
+    [Row("long")]
+    [Row("double")]
+    [Row("decimal")]
+    [Row("float")]
+    [Row("short")]
+    [Row("byte")]
     public void ANumericTypeWithBoundsGetsRange(string csType)
     {
         Assert.Contains("RangeAttribute", Names(For(Property(minimum: 1, maximum: 10), csType)));
@@ -192,10 +192,10 @@ public class ConstraintAttributesTests
     /// <summary>
     /// Box declares <c>minimum</c> on a string. Emitted, the generated comparison is CS0019.
     /// </summary>
-    [Theory]
-    [InlineData("string")]
-    [InlineData("JsonElement")]
-    [InlineData("List<int>")]
+    [VerifyTest]
+    [Row("string")]
+    [Row("JsonElement")]
+    [Row("List<int>")]
     public void ANumericBoundOnANonNumericTypeIsDropped(string csType)
     {
         Assert.DoesNotContain(
@@ -211,7 +211,7 @@ public class ConstraintAttributesTests
     /// 7.92281625142643E+28", and the single-bound message templates ValidationModules shipped
     /// against that exact symptom never engaged.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAbsentBoundIsOmitted()
     {
         var arguments = Single(For(Property(minimum: 5), "int"), "RangeAttribute").Arguments;
@@ -219,7 +219,7 @@ public class ConstraintAttributesTests
         Assert.Equal(new[] { "Min = 5" }, arguments);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAbsentLowerBoundIsOmittedToo()
     {
         var arguments = Single(For(Property(maximum: 10), "int"), "RangeAttribute").Arguments;
@@ -231,7 +231,7 @@ public class ConstraintAttributesTests
     /// The exclusive flag rides beside a single bound, which is what lets the exclusive
     /// single-bound message templates engage.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnExclusiveSingleBoundKeepsItsFlag()
     {
         var arguments = Single(
@@ -242,7 +242,7 @@ public class ConstraintAttributesTests
         Assert.Equal(new[] { "Min = 0", "ExclusiveMin = true" }, arguments);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ExclusiveBoundsAreNamedArgumentsAfterTheBounds()
     {
         var arguments = Single(
@@ -259,7 +259,7 @@ public class ConstraintAttributesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnInclusiveBoundWritesNoExclusiveFlag()
     {
         var arguments = Single(
@@ -274,7 +274,7 @@ public class ConstraintAttributesTests
     /// Invariant culture, or a machine with a comma decimal separator emits <c>1,5</c> and the
     /// generated file does not parse.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFractionalBoundIsWrittenInvariant()
     {
         Assert.Equal(
@@ -289,7 +289,7 @@ public class ConstraintAttributesTests
 
     #region pattern
 
-    [Fact]
+    [VerifyTest]
     public void AStringWithAPatternGetsPatternInItsReferenceForm()
     {
         var arguments = Single(
@@ -306,7 +306,7 @@ public class ConstraintAttributesTests
     /// A pattern .NET's engine will not take is reported against the spec rather than emitted into
     /// a member that cannot be generated.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APatternTheRuntimeRefusesEmitsNoAttribute()
     {
         Assert.DoesNotContain(
@@ -315,9 +315,9 @@ public class ConstraintAttributesTests
         );
     }
 
-    [Theory]
-    [InlineData("int")]
-    [InlineData("JsonElement")]
+    [VerifyTest]
+    [Row("int")]
+    [Row("JsonElement")]
     public void APatternOnANonStringTypeIsDropped(string csType)
     {
         Assert.DoesNotContain(
@@ -326,7 +326,7 @@ public class ConstraintAttributesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyPatternEmitsNothing()
     {
         Assert.DoesNotContain("PatternAttribute", Names(For(Property(pattern: ""), "string")));
@@ -336,10 +336,10 @@ public class ConstraintAttributesTests
 
     #region item count
 
-    [Theory]
-    [InlineData("List<string>")]
-    [InlineData("Dictionary<string, int>")]
-    [InlineData("string[]")]
+    [VerifyTest]
+    [Row("List<string>")]
+    [Row("Dictionary<string, int>")]
+    [Row("string[]")]
     public void ACountedTypeWithBoundsGetsItemCount(string csType)
     {
         Assert.Equal(
@@ -352,10 +352,10 @@ public class ConstraintAttributesTests
     /// An array whose element type cannot be named degrades to <c>JsonElement</c>, and
     /// <c>[ItemCount]</c> then draws <c>value.X.Count</c> against a struct with no such member.
     /// </summary>
-    [Theory]
-    [InlineData("JsonElement")]
-    [InlineData("string")]
-    [InlineData("int")]
+    [VerifyTest]
+    [Row("JsonElement")]
+    [Row("string")]
+    [Row("int")]
     public void AnItemBoundOnATypeWithNoCountIsDropped(string csType)
     {
         Assert.DoesNotContain(
@@ -368,7 +368,7 @@ public class ConstraintAttributesTests
 
     #region allowed values
 
-    [Fact]
+    [VerifyTest]
     public void AStringEnumBecomesAllowedValues()
     {
         Assert.Equal(
@@ -385,10 +385,10 @@ public class ConstraintAttributesTests
     /// <c>[AllowedValues]</c> then compares that enum against string literals — CS0019, once per
     /// member. OpenAI's specification does this.
     /// </summary>
-    [Theory]
-    [InlineData("PetStatus")]
-    [InlineData("JsonElement")]
-    [InlineData("int")]
+    [VerifyTest]
+    [Row("PetStatus")]
+    [Row("JsonElement")]
+    [Row("int")]
     public void AnEnumOnANonStringTypeIsDropped(string csType)
     {
         Assert.DoesNotContain(
@@ -397,7 +397,7 @@ public class ConstraintAttributesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyEnumEmitsNothing()
     {
         Assert.DoesNotContain(
@@ -406,7 +406,7 @@ public class ConstraintAttributesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAllowedValueContainingAQuoteIsEscaped()
     {
         Assert.Equal(
@@ -420,13 +420,13 @@ public class ConstraintAttributesTests
 
     #endregion
 
-    [Fact]
+    [VerifyTest]
     public void APropertyWithNoConstraintsGetsNoAttributes()
     {
         Assert.Empty(For(Property(), "string"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryAttributeComesFromTheConstraintsNamespace()
     {
         var attributes = For(
@@ -442,7 +442,7 @@ public class ConstraintAttributesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidateNestedNamesTheNestedAttribute()
     {
         Assert.Equal("ValidateNestedAttribute", ConstraintAttributes.ValidateNested().Name);
@@ -457,7 +457,7 @@ public class ConstraintAttributesTests
     /// request bodies and skipped on query strings — the failure the shared facets interface was
     /// introduced to prevent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterIsBuiltByTheSameRules()
     {
         var parameter = new ParameterModel
@@ -476,7 +476,7 @@ public class ConstraintAttributesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AParameterBoundOnANonStringTypeIsDroppedToo()
     {
         var parameter = new ParameterModel

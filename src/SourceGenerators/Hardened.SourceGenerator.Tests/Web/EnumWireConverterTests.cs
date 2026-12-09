@@ -51,7 +51,7 @@ public class EnumWireConverterTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void AnEnumOnTheWireGetsAConverterCarryingItsValues()
     {
         var routing = RequestGeneratorHarness
@@ -69,7 +69,7 @@ public class EnumWireConverterTests
     /// overrides and refuses the type as a key when a converter has none, so a converter that only
     /// read and wrote values broke every enum-keyed dictionary the moment it was registered.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEnumOnTheWireGetsAConverterForDictionaryKeys()
     {
         var routing = RequestGeneratorHarness
@@ -86,7 +86,7 @@ public class EnumWireConverterTests
     /// The binder's half. A path or query value is text and never reaches a JSON converter, so the
     /// same vocabulary has to be registered for it separately.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEnumOnTheWireGetsAStringConverterForTheBinder()
     {
         var routing = RequestGeneratorHarness
@@ -98,7 +98,7 @@ public class EnumWireConverterTests
         Assert.Contains("DelegatingStringConverter<global::TestApp.Priority>", routing);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEnumOnTheWireGetsAToWireForMessages()
     {
         var routing = RequestGeneratorHarness
@@ -109,7 +109,7 @@ public class EnumWireConverterTests
         Assert.Contains("public static string ToWire(global::TestApp.Priority value)", routing);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheResolverAndTheStringConvertersAreRegistered()
     {
         var routing = RequestGeneratorHarness
@@ -127,7 +127,7 @@ public class EnumWireConverterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADeclaredNamingOverridesTheDefault()
     {
         var routing = RequestGeneratorHarness
@@ -156,7 +156,7 @@ public class EnumWireConverterTests
     /// <summary>
     /// An assembly-wide default, and one enum opting back out of it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAssemblyDefaultAppliesAndAnEnumCanOptOut()
     {
         // Written out rather than through Application(), because an assembly attribute has to
@@ -200,7 +200,7 @@ public class EnumWireConverterTests
     /// A flags enum has no single member to name, and a framework enum's vocabulary is not this
     /// application's to redefine - so neither gets a converter.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFlagsEnumIsLeftAlone()
     {
         var result = RequestGeneratorHarness
@@ -227,7 +227,7 @@ public class EnumWireConverterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFrameworkEnumIsLeftAlone()
     {
         var result = RequestGeneratorHarness
@@ -255,7 +255,7 @@ public class EnumWireConverterTests
     /// An application with no enum on the wire carries no container at all, rather than an empty
     /// one and two registrations that iterate nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NoEnumOnTheWireEmitsNoContainer()
     {
         var result = RequestGeneratorHarness

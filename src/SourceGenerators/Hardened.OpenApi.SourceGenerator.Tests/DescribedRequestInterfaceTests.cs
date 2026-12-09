@@ -122,7 +122,7 @@ public class DescribedRequestInterfaceTests
             result.GeneratorDiagnostics.Where(d => d.Id == "HOAG033").Select(d => d.GetMessage())
         );
 
-    [Fact]
+    [VerifyTest]
     public void TheDocumentsListReachesEveryOperationThatDoesNotClearIt()
     {
         var result = Run(Spec()).AssertNoErrors();
@@ -135,7 +135,7 @@ public class DescribedRequestInterfaceTests
     /// The path item adds to the document's list, and the operation naming one the document
     /// already gave does not list it twice.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePathItemAndTheOperationAddToTheDocumentsList()
     {
         var baseList = BaseList(Run(Spec()).AssertNoErrors(), "GetOrder");
@@ -145,7 +145,7 @@ public class DescribedRequestInterfaceTests
         Assert.Equal(1, baseList.Split(TenantInterface, StringSplitOptions.None).Length - 1);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyListOnAnOperationClearsWhatItInherits()
     {
         var baseList = BaseList(Run(Spec()).AssertNoErrors(), "Health");
@@ -153,7 +153,7 @@ public class DescribedRequestInterfaceTests
         Assert.DoesNotContain("Shop.Api", baseList);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheParserResolvesTheListWidestFirst()
     {
         var model = OpenApiSpecParser.Parse(Spec(), "shop", CancellationToken.None)!;
@@ -173,7 +173,7 @@ public class DescribedRequestInterfaceTests
     /// A constrained parameter gives the class the validation interface, and the named interface
     /// joins it rather than replacing it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheValidationInterfaceStaysOnTheBaseList()
     {
         var baseList = BaseList(
@@ -186,7 +186,7 @@ public class DescribedRequestInterfaceTests
         Assert.Contains(TenantInterface, baseList);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheServedDocumentRepeatsTheListOnEachOperation()
     {
         var paths = SpecFirstDocumentTests.PublishedDocumentFrom(Run(Spec())).GetProperty("paths");
@@ -217,7 +217,7 @@ public class DescribedRequestInterfaceTests
     /// HOAG033 is the only error, because the interface that does not fit is left off the base
     /// list rather than becoming a CS0535 beside it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationLackingAMemberStopsTheBuildNamingTheOperationTheInterfaceAndTheMember()
     {
         var result = Run(
@@ -236,7 +236,7 @@ public class DescribedRequestInterfaceTests
         Assert.DoesNotContain(result.CompilationDiagnostics, d => d.Id == "CS0535");
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMemberNamedInAnotherCaseIsReportedWithThePropertysName()
     {
         var message = Hoag033(
@@ -274,7 +274,7 @@ public class DescribedRequestInterfaceTests
                           schema: { type: string }
             """;
 
-    [Fact]
+    [VerifyTest]
     public void ARequiredQueryParameterSatisfiesTheMember()
     {
         var result = Run(
@@ -289,7 +289,7 @@ public class DescribedRequestInterfaceTests
     /// An optional parameter is a nullable property, which cannot implement a getter promising a
     /// string. The compiler says so only as a warning.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANullablePropertyDoesNotSatisfyANonNullableMember()
     {
         var message = Hoag033(
@@ -300,7 +300,7 @@ public class DescribedRequestInterfaceTests
         Assert.Contains("can be null", message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnIntegerPropertyDoesNotSatisfyAStringMember()
     {
         var message = Hoag033(Run(Spec("{ type: integer }")));
@@ -310,7 +310,7 @@ public class DescribedRequestInterfaceTests
         Assert.Contains("'tenant'", message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANameTheCompilationDoesNotDeclareIsReported()
     {
         var message = Hoag033(
@@ -322,7 +322,7 @@ public class DescribedRequestInterfaceTests
         Assert.Contains("declares no type of that name", message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AListThatIsNotAListIsRefused()
     {
         var exception = Assert.Throws<InvalidOperationException>(() =>

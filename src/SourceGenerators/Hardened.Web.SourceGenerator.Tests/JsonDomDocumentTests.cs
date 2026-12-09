@@ -110,20 +110,10 @@ public class JsonDomDocumentTests
         return GeneratedOpenApiDocument.Extract(source);
     }
 
-    public static TheoryData<string, string> Outputs()
-    {
-        var data = new TheoryData<string, string>();
-
-        foreach (var format in new[] { "json", "yaml" })
-        {
-            foreach (var version in new[] { "3.2.0", "3.1.0", "3.0.0" })
-            {
-                data.Add(format, version);
-            }
-        }
-
-        return data;
-    }
+    public static IEnumerable<(string, string)> Outputs() =>
+        from format in new[] { "json", "yaml" }
+        from version in new[] { "3.2.0", "3.1.0", "3.0.0" }
+        select (format, version);
 
     /// <summary>
     /// The document the export writes, the way <c>WriteOpenApiDocument</c> writes it: lowered when
@@ -189,8 +179,8 @@ public class JsonDomDocumentTests
     private static JsonElement Schemas(JsonElement document) =>
         document.GetProperty("components").GetProperty("schemas");
 
-    [Theory]
-    [MemberData(nameof(Outputs))]
+    [VerifyTest]
+    [RowSource(nameof(Outputs), DeterministicReplay = true)]
     public void EachTypeIsFreeFormAsAProperty(string format, string version)
     {
         var envelope = Schemas(Written(DomDocument.Value, format, version))
@@ -221,8 +211,8 @@ public class JsonDomDocumentTests
         );
     }
 
-    [Theory]
-    [MemberData(nameof(Outputs))]
+    [VerifyTest]
+    [RowSource(nameof(Outputs), DeterministicReplay = true)]
     public void EachTypeIsFreeFormAsARequestBody(string format, string version)
     {
         var document = Written(DomDocument.Value, format, version);
@@ -239,8 +229,8 @@ public class JsonDomDocumentTests
         }
     }
 
-    [Theory]
-    [MemberData(nameof(Outputs))]
+    [VerifyTest]
+    [RowSource(nameof(Outputs), DeterministicReplay = true)]
     public void EachTypeIsFreeFormAsAResponse(string format, string version)
     {
         var document = Written(DomDocument.Value, format, version);
@@ -261,8 +251,8 @@ public class JsonDomDocumentTests
     /// <summary>
     /// No component for a DOM type, or for the two types only their members reach.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(Outputs))]
+    [VerifyTest]
+    [RowSource(nameof(Outputs), DeterministicReplay = true)]
     public void NoDomTypeIsAComponent(string format, string version)
     {
         var document = Written(DomDocument.Value, format, version);
@@ -287,7 +277,7 @@ public class JsonDomDocumentTests
     /// An application's own type named <c>JsonNode</c> is a model like any other, because the DOM
     /// types are recognised by their namespace.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnApplicationTypeNamedJsonNodeIsStillReflected()
     {
         var document = JsonDocument
@@ -310,7 +300,7 @@ public class JsonDomDocumentTests
     }
 
     /// <summary>An indexer is not a member on the wire, so a model's schema has no property for it.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnIndexerIsNotAProperty()
     {
         var document = JsonDocument

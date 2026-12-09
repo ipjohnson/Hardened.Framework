@@ -74,7 +74,7 @@ public class OperationProseTests
     /// The assertion that fails against the previous behaviour: the description was discarded
     /// whenever a summary was present.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationDeclaringBothKeepsBoth()
     {
         var operation = Parse(BothForms);
@@ -87,7 +87,7 @@ public class OperationProseTests
     /// A description with no summary stays a description rather than being promoted, so the two
     /// fields keep meaning what the document said they meant.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADescriptionWithNoSummaryIsNotPromoted()
     {
         var operation = Parse(DescriptionOnly);
@@ -100,7 +100,7 @@ public class OperationProseTests
     /// The generated doc comment is unchanged. The summary-first preference moved out of the parser
     /// and into <c>ServiceInterfaceEmitter</c>, and this is what says it arrived.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDocCommentStillPrefersTheSummary()
     {
         var operation = Parse(BothForms);
@@ -111,7 +111,7 @@ public class OperationProseTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheFirstTagStaysTheGroupingKey()
     {
         Assert.Equal("catalogue", Parse(BothForms).Tag);
@@ -120,7 +120,7 @@ public class OperationProseTests
     /// <summary>
     /// The second assertion that fails against the previous behaviour: only the first tag survived.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryDeclaredTagIsCarried()
     {
         Assert.Equal(new[] { "catalogue", "admin" }, Parse(BothForms).Tags);
@@ -130,7 +130,7 @@ public class OperationProseTests
     /// An operation with no tags gets an allocated group, and that allocation is not a declared tag.
     /// Emitting it into a document would advertise a tag the description never wrote.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUntaggedOperationDeclaresNoTags()
     {
         var operation = Parse(DescriptionOnly);
@@ -143,7 +143,7 @@ public class OperationProseTests
     /// Both fields survive the round trip through the model file, which is the only way they reach
     /// the generator - the build task parses, and the generator never opens the specification.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BothFormsSurviveTheModelFileRoundTrip()
     {
         var model = OpenApiSpecParser.Parse(BothForms, "depot", CancellationToken.None);
@@ -162,7 +162,7 @@ public class OperationProseTests
     /// The model's equality is what Roslyn caches on, so a changed summary has to be a changed
     /// model. Without this, editing only the summary would leave the previous document in place.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingOnlyTheSummaryChangesTheModel()
     {
         var withSummary = Parse(BothForms);

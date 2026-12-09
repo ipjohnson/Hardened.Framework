@@ -68,7 +68,7 @@ public class NoValidationGeneratorTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void ConstraintsWithNoValidationGeneratorAreHRDV006()
     {
         var diagnostic = Assert.Single(Reported(WithoutTheValidationGenerator(ConstrainedModel)));
@@ -82,7 +82,7 @@ public class NoValidationGeneratorTests
     /// published document, and an assembly declaring models for someone else to validate is a real
     /// arrangement - it just must not be a surprise.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheReportIsAWarning()
     {
         Assert.All(
@@ -91,7 +91,7 @@ public class NoValidationGeneratorTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheMessageNamesTheGeneratorToReference()
     {
         var message = Assert
@@ -101,14 +101,14 @@ public class NoValidationGeneratorTests
         Assert.Contains("ValidationModules.SourceGenerator", message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ConstraintsWithTheValidationGeneratorReportNothing()
     {
         Assert.Empty(Reported(WithTheValidationGenerator(ConstrainedModel)));
     }
 
     /// <summary>A project that declared no constraints never asked for validation.</summary>
-    [Fact]
+    [VerifyTest]
     public void NoConstraintsReportsNothing()
     {
         Assert.Empty(
@@ -134,7 +134,7 @@ public class NoValidationGeneratorTests
     }
 
     /// <summary>A constraint on the parameter itself, which is read through the same front end.</summary>
-    [Fact]
+    [VerifyTest]
     public void AConstraintOnAParameterIsReportedToo()
     {
         Assert.Single(
@@ -160,7 +160,7 @@ public class NoValidationGeneratorTests
     /// One report per assembly. The missing reference is a single thing to fix, and forty
     /// constrained handlers would otherwise produce forty copies of the same sentence.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SeveralConstrainedHandlersAreOneReport()
     {
         Assert.Single(
@@ -190,7 +190,7 @@ public class NoValidationGeneratorTests
     /// filter that names a validator nobody wrote would be the worse answer, and is what the
     /// generator refused to do before it could say why.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NothingIsAttachedEitherWay()
     {
         var result = WithoutTheValidationGenerator(ConstrainedModel).AssertNoErrors();
