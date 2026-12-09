@@ -33,37 +33,26 @@ public class AspNetStartupOverASocketTests
     /// The authentication middleware runs, so the caller who presents the grant is recognised as
     /// holding it.
     /// </summary>
-    [Fact]
-    public async Task ACallerHoldingTheGrantIsAnswered()
+    [VerifyTest]
+    public async Task ACallerHoldingTheGrantIsAnswered(CancellationToken cancellationToken)
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        var response = await host.Get(
-            "/authorization/pets",
-            "pets:read",
-            TestContext.Current.CancellationToken
-        );
+        var response = await host.Get("/authorization/pets", "pets:read", cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(
-            "\"pets\"",
-            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Equal("\"pets\"", await response.Content.ReadAsStringAsync(cancellationToken));
     }
 
     /// <summary>
     /// The half that was answering 200. Without the startup services this route was public.
     /// </summary>
-    [Fact]
-    public async Task ACallerPresentingNothingIsRefused()
+    [VerifyTest]
+    public async Task ACallerPresentingNothingIsRefused(CancellationToken cancellationToken)
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        var response = await host.Get(
-            "/authorization/pets",
-            null,
-            TestContext.Current.CancellationToken
-        );
+        var response = await host.Get("/authorization/pets", null, cancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -72,15 +61,15 @@ public class AspNetStartupOverASocketTests
     /// A caller who is known and holds nothing is refused as well, which is the grant check rather
     /// than the absence of a principal.
     /// </summary>
-    [Fact]
-    public async Task ACallerHoldingNoGrantIsRefused()
+    [VerifyTest]
+    public async Task ACallerHoldingNoGrantIsRefused(CancellationToken cancellationToken)
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
         var response = await host.Get(
             "/authorization/pets",
             TestGrantsPrincipalSource.AnonymousGrantsValue,
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);

@@ -14,7 +14,7 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Controllers;
 /// </remarks>
 public class RouteConstraintTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AConstrainedTokenMatchesAValueThatPasses(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/binding/path-constrained/21");
@@ -23,12 +23,12 @@ public class RouteConstraintTests
         Assert.Equal(42, response.Deserialize<int>());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AConstrainedTokenIs404ForAValueThatFails(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/binding/path-constrained/abc");
 
-        response.Assert.NotFound();
+        response.StatusCode.Should().Be(404);
     }
 
     /// <summary>
@@ -36,15 +36,15 @@ public class RouteConstraintTests
     /// documented rule turns on: use the constraint when a wrong value means "no such URL", leave
     /// it off when the value is input being validated.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheUnconstrainedShapeStillAnswers400(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/binding/path-typed/abc");
 
-        response.Assert.BadRequest();
+        response.StatusCode.Should().Be(400);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ADeclaredConstraintMatchesAValueThatPasses(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/binding/path-code/ABC");
@@ -53,12 +53,12 @@ public class RouteConstraintTests
         Assert.Equal("ABC", response.Deserialize<string>());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ADeclaredConstraintIs404ForAValueThatFails(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/binding/path-code/abc");
 
-        response.Assert.NotFound();
+        response.StatusCode.Should().Be(404);
     }
 
     /// <summary>
@@ -71,7 +71,7 @@ public class RouteConstraintTests
     /// body, from a route that matched perfectly. Found by adding the first constrained route to
     /// this fixture.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ACatchAllTokenBindsFromThePath(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/binding/files/a/b/c.txt");

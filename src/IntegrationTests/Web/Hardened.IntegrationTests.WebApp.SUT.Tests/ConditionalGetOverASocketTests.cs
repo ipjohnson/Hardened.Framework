@@ -26,25 +26,25 @@ public class ConditionalGetOverASocketTests
 {
     private const string FirstAnswer = "\"en-GB-1\"";
 
-    [Fact]
-    public async Task AClientHoldingTheTagIsAnswered304WithNoBody()
+    [VerifyTest]
+    public async Task AClientHoldingTheTagIsAnswered304WithNoBody(
+        CancellationToken cancellationToken
+    )
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        var miss = await host.Get(TestContext.Current.CancellationToken);
+        var miss = await host.Get(cancellationToken);
         var tag = Assert.IsType<System.Net.Http.Headers.EntityTagHeaderValue>(miss.Headers.ETag);
 
         using var revalidated = await host.Revalidate(
             tag.ToString(),
             HttpMethod.Get,
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         Assert.Equal(HttpStatusCode.NotModified, revalidated.StatusCode);
         AssertNoContentHeaders(revalidated);
-        Assert.Empty(
-            await revalidated.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Empty(await revalidated.Content.ReadAsByteArrayAsync(cancellationToken));
         Assert.Equal(tag, revalidated.Headers.ETag);
     }
 
@@ -53,44 +53,41 @@ public class ConditionalGetOverASocketTests
     /// whatever the 304 left behind; getting the whole stored body, with the counter still at 1,
     /// means it left nothing.
     /// </summary>
-    [Fact]
-    public async Task TheConnectionIsReusableAfterA304()
+    [VerifyTest]
+    public async Task TheConnectionIsReusableAfterA304(CancellationToken cancellationToken)
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        var miss = await host.Get(TestContext.Current.CancellationToken);
+        var miss = await host.Get(cancellationToken);
 
         using (
             var revalidated = await host.Revalidate(
                 miss.Headers.ETag!.ToString(),
                 HttpMethod.Get,
-                TestContext.Current.CancellationToken
+                cancellationToken
             )
         )
         {
             Assert.Equal(HttpStatusCode.NotModified, revalidated.StatusCode);
         }
 
-        var hit = await host.Get(TestContext.Current.CancellationToken);
+        var hit = await host.Get(cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, hit.StatusCode);
-        Assert.Equal(
-            FirstAnswer,
-            await hit.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Equal(FirstAnswer, await hit.Content.ReadAsStringAsync(cancellationToken));
     }
 
-    [Fact]
-    public async Task AHeadHoldingTheTagIs304WithoutALength()
+    [VerifyTest]
+    public async Task AHeadHoldingTheTagIs304WithoutALength(CancellationToken cancellationToken)
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        var miss = await host.Get(TestContext.Current.CancellationToken);
+        var miss = await host.Get(cancellationToken);
 
         using var head = await host.Revalidate(
             miss.Headers.ETag!.ToString(),
             HttpMethod.Head,
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         Assert.Equal(HttpStatusCode.NotModified, head.StatusCode);

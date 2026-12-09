@@ -28,26 +28,30 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests;
 /// </remarks>
 public class TimeoutOverASocketTests
 {
-    [Fact]
-    public async Task AHandlerThatOutlivesItsBudgetAnswers504OnTheWire()
+    [VerifyTest]
+    public async Task AHandlerThatOutlivesItsBudgetAnswers504OnTheWire(
+        CancellationToken cancellationToken
+    )
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        using var response = await host.Get("/timeout/slow", TestContext.Current.CancellationToken);
+        using var response = await host.Get("/timeout/slow", cancellationToken);
 
         Assert.Equal(HttpStatusCode.GatewayTimeout, response.StatusCode);
         Assert.Contains(
             "urn:hardened:problem:gateway-timeout",
-            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
+            await response.Content.ReadAsStringAsync(cancellationToken)
         );
     }
 
-    [Fact]
-    public async Task ADeclaredShedStatusAndItsRetryAfterArriveOnTheWire()
+    [VerifyTest]
+    public async Task ADeclaredShedStatusAndItsRetryAfterArriveOnTheWire(
+        CancellationToken cancellationToken
+    )
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        using var response = await host.Get("/timeout/shed", TestContext.Current.CancellationToken);
+        using var response = await host.Get("/timeout/shed", cancellationToken);
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal(TimeSpan.FromSeconds(30), response.Headers.RetryAfter!.Delta);
@@ -58,28 +62,20 @@ public class TimeoutOverASocketTests
     /// whatever the 504 left behind - and a deadline that fired while the host was mid-response is
     /// the way to leave something behind.
     /// </summary>
-    [Fact]
-    public async Task TheConnectionIsReusableAfterA504()
+    [VerifyTest]
+    public async Task TheConnectionIsReusableAfterA504(CancellationToken cancellationToken)
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        using (
-            var timedOut = await host.Get("/timeout/slow", TestContext.Current.CancellationToken)
-        )
+        using (var timedOut = await host.Get("/timeout/slow", cancellationToken))
         {
             Assert.Equal(HttpStatusCode.GatewayTimeout, timedOut.StatusCode);
         }
 
-        using var next = await host.Get(
-            "/timeout/unbounded",
-            TestContext.Current.CancellationToken
-        );
+        using var next = await host.Get("/timeout/unbounded", cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, next.StatusCode);
-        Assert.Equal(
-            "\"unbounded-1\"",
-            await next.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Equal("\"unbounded-1\"", await next.Content.ReadAsStringAsync(cancellationToken));
     }
 
     /// <summary>

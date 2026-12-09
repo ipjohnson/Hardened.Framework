@@ -12,7 +12,7 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Controllers;
 /// </remarks>
 public class RulesClassValidationTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task ABodyBreakingItsRulesIsRefused(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post("""{"weight":500}""", "/registration/shipment");
@@ -25,7 +25,7 @@ public class RulesClassValidationTests
         Assert.Contains(errors, e => e.Field == "shipment.weight" && e.Code == "range");
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ABodyKeepingItsRulesIsAccepted(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -37,7 +37,7 @@ public class RulesClassValidationTests
         Assert.Equal("post", response.Deserialize<string>());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ANestedBodyIsHeldToItsRulesClass(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(

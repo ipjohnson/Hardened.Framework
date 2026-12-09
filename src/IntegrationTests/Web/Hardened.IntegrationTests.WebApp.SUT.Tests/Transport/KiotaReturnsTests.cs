@@ -18,13 +18,14 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Transport;
 /// </remarks>
 public class KiotaReturnsTests
 {
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private static CancellationToken Token =>
+        VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 
     /// <summary>
     /// The case that needs the recording: the client returns the body and drops the 201 and its
     /// Location, and both come back on the response type.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ACreatedResponseCarriesItsBodyAndItsLocation(WebAppClient client)
     {
         var created = await client
@@ -43,7 +44,8 @@ public class KiotaReturnsTests
     /// The other case of the same set. Its body is the framework's own problem shape, which the
     /// document declares and Kiota types; the status alone is what this asserts.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
+    [AllowNoChecks]
     public async Task TheOtherCaseOfTheSetAnswersItsStatus(WebAppClient client)
     {
         await client
@@ -57,7 +59,7 @@ public class KiotaReturnsTests
     /// <summary>
     /// A 202 with a body, which the client returns as the body alone, like the 201 above.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnAcceptedResponseCarriesItsBodyAndItsLocation(WebAppClient client)
     {
         var accepted = await client
@@ -68,13 +70,14 @@ public class KiotaReturnsTests
         Assert.Equal("/verbs/queued/1", accepted.Location);
     }
 
-    [ModuleTest]
+    [VerifyTest]
+    [AllowNoChecks]
     public async Task ADeclared204IsNoContent(WebAppClient client)
     {
         await client.Verbs.Emptied.DeleteAsync(cancellationToken: Token).Returns<NoContent>();
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ATwoHundredCarriesTheBodyAndEveryHeader(WebAppClient client)
     {
         var answer = await client
@@ -87,7 +90,7 @@ public class KiotaReturnsTests
     }
 
     /// <summary>A declared refusal is the model Kiota threw, at the status the case declares.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ADeclaredRefusalIsTheTypedModelAtItsStatus(WebAppClient client)
     {
         var refused = await client
@@ -104,7 +107,7 @@ public class KiotaReturnsTests
     }
 
     /// <summary>A validation refusal where a success was expected names the field that failed.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnUnexpectedRefusalNamesTheFieldThatFailed(WebAppClient client)
     {
         var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -120,7 +123,7 @@ public class KiotaReturnsTests
         Assert.Contains("age (", failure.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     [Grants("pets:write")]
     public async Task AGuardsRefusalIsTheErrorModelAt403(WebAppClient client)
     {
@@ -132,7 +135,8 @@ public class KiotaReturnsTests
     }
 
     /// <summary>An undeclared refusal has no body type to be, so only its status can be named.</summary>
-    [ModuleTest]
+    [VerifyTest]
+    [AllowNoChecks]
     public async Task AnUndeclaredRefusalAnswersItsStatus(WebAppClient client)
     {
         await client
@@ -141,7 +145,7 @@ public class KiotaReturnsTests
     }
 
     /// <summary>The wrong expectation fails naming both statuses in the contract's words.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheWrongExpectationNamesBothStatuses(WebAppClient client)
     {
         var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -153,7 +157,7 @@ public class KiotaReturnsTests
     }
 
     /// <summary>Two clients with two credentials in one test, each asserted on its own answer.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TwoClientsInOneTestEachAnswerForTheirOwnCall(
         [Grants("pets:read")] WebAppClient reader,
         [Anonymous] WebAppClient nobody
@@ -174,7 +178,7 @@ public class KiotaReturnsTests
     /// The harness's other door still works beside the route: a client asked for inside the test
     /// is the same construction as a parameter.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AClientCreatedInsideTheTestIsBuiltByTheSameRoute(ITestWebApp app)
     {
         var client = app.CreateClient<WebAppClient>(new TestCredential(["pets:read"]));

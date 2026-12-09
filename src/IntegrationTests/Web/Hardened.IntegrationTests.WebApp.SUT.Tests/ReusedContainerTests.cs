@@ -15,7 +15,7 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests;
 [PipelineHost(ContainerPolicy = TestContainerPolicy.Reused)]
 public class ReusedContainerTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task EveryRequestReachesTheTestsOwnContainer(ITestWebApp testWebApp)
     {
         var first = await testWebApp.Get("/response-cache/uncached");
@@ -25,7 +25,7 @@ public class ReusedContainerTests
         Assert.Equal("2", second.Deserialize<string>());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AGeneratedClientAndAnHttpClientReachItToo(
         WebAppClient client,
         HttpClient http
@@ -35,7 +35,7 @@ public class ReusedContainerTests
         Assert.Equal("\"2\"", await http.GetStringAsync("/response-cache/uncached", Token));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheHostSaysItReuses(ITestHost host)
     {
         await Task.CompletedTask;
@@ -47,7 +47,7 @@ public class ReusedContainerTests
     /// A plain <c>[PipelineHost]</c> on the method is narrower than the class, so this test is back
     /// on a container per request.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     [PipelineHost]
     public async Task APlainPipelineHostOnTheMethodRebuildsAgain(ITestWebApp testWebApp)
     {
@@ -58,5 +58,6 @@ public class ReusedContainerTests
         Assert.Equal("1", second.Deserialize<string>());
     }
 
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private static CancellationToken Token =>
+        VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 }

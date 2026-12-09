@@ -4,7 +4,7 @@ using Hardened.Requests.Abstract.Responses;
 using Hardened.Web.AspNetCore.Runtime;
 using Hardened.Web.Runtime.Responses;
 using Microsoft.Kiota.Abstractions;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using ClientModels = Hardened.IntegrationTests.WebApp.SUT.Client.Models;
 
 namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Transport;
@@ -24,9 +24,10 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Transport;
 [AspNetCoreRuntime]
 public class AspNetCoreHostTests
 {
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private static CancellationToken Token =>
+        VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ARequestAnswersThroughTheAspNetPipeline(ITestWebApp app)
     {
         var response = await app.Get("/verbs/item/42");
@@ -37,7 +38,7 @@ public class AspNetCoreHostTests
         Assert.Null(response.Failure);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AMockBehindARouteIsTheOneTheHandlerSees(
         ITestWebApp app,
         [Mock] IMathService<int> math
@@ -51,7 +52,7 @@ public class AspNetCoreHostTests
         Assert.Equal(100, response.Deserialize<int>());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AGeneratedClientSendsToTheSocketAndReturnsReadsIt(WebAppClient client)
     {
         var created = await client
@@ -64,7 +65,7 @@ public class AspNetCoreHostTests
         Assert.Equal("/verbs/item/3", created.Location);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task LastResponseIsWhatCameBackOverTheWire(WebAppClient client)
     {
         await client.Verbs.Emptied.DeleteAsync(cancellationToken: Token);
@@ -72,7 +73,7 @@ public class AspNetCoreHostTests
         Assert.Equal(204, LastResponse.Status);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ThreeParametersCarryThreeCredentialsOverTheWire(
         [Grants("pets:read")] WebAppClient reader,
         [Anonymous] WebAppClient nobody,
@@ -97,7 +98,7 @@ public class AspNetCoreHostTests
     /// the status unset so the request falls through, and nothing is behind Hardened in the
     /// default composition, so ASP.NET's own 404 answers: no envelope, no body.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnUnmatchedPathIsAspNetsOwn404(ITestWebApp app)
     {
         var response = await app.Get("/no/such/route");
@@ -106,7 +107,7 @@ public class AspNetCoreHostTests
         Assert.Equal(string.Empty, await response.ReadTextAsync());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task OverTheSocketAHandlersExceptionDoesNotCross(ITestWebApp app)
     {
         var response = await app.Get("/errors/server");
@@ -115,7 +116,7 @@ public class AspNetCoreHostTests
         Assert.Null(response.Failure);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     [PipelineHost]
     public async Task InProcessTheExceptionIsReported(ITestWebApp app)
     {

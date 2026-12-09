@@ -31,7 +31,7 @@ public class OpenApiDocumentTests
     /// request. <c>TestWebApp</c> sends <c>Accept-Encoding: gzip</c> on every request, so this is
     /// that path.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheDocumentIsServedCompressed(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/openapi.json");
@@ -49,7 +49,7 @@ public class OpenApiDocumentTests
     /// Both answers vary on <c>Accept-Encoding</c>, and say so once, though this fixture's
     /// application-wide compression filter runs over the document as well.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task BothAnswersVaryOnAcceptEncoding(ITestWebApp testWebApp)
     {
         var gzip = await testWebApp.Get("/openapi.json");
@@ -65,7 +65,7 @@ public class OpenApiDocumentTests
     /// <summary>
     /// A client that does not take gzip gets the document inflated rather than unreadable.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AClientThatDoesNotAcceptGZipGetsPlainJson(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get(
@@ -85,7 +85,7 @@ public class OpenApiDocumentTests
         Assert.Equal("3.2.0", document.RootElement.GetProperty("openapi").GetString());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheDocumentIsServedAsJson(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/openapi.json");
@@ -101,7 +101,7 @@ public class OpenApiDocumentTests
     /// what is asserted here is the default reaching the document rather than a value being
     /// honoured - <c>OpenApiVersionTests</c> covers that.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheDocumentIsValidOpenApi(ITestWebApp testWebApp)
     {
         using var document = await Fetch(testWebApp);
@@ -111,7 +111,7 @@ public class OpenApiDocumentTests
     }
 
     /// <summary>Routes declared with attributes appear, at the paths they are served from.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task DeclaredRoutesAppearInTheDocument(ITestWebApp testWebApp)
     {
         using var document = await Fetch(testWebApp);
@@ -129,7 +129,7 @@ public class OpenApiDocumentTests
     }
 
     /// <summary>A path token is described as a path parameter, not a query one.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ParametersCarryTheirLocation(ITestWebApp testWebApp)
     {
         using var document = await Fetch(testWebApp);
@@ -156,7 +156,7 @@ public class OpenApiDocumentTests
     /// A request body is described by a schema referencing a real component, which is the part that
     /// needed the type walked while its symbol still existed.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ABodyIsDescribedByAGeneratedSchema(ITestWebApp testWebApp)
     {
         using var document = await Fetch(testWebApp);
@@ -198,7 +198,7 @@ public class OpenApiDocumentTests
     /// A problem document's <c>type</c> is a URI reference (RFC 9457 §3.1.1), whether the schema
     /// was walked from a shipped record or is one of the framework's own envelopes.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AProblemTypeIsAUriReference(ITestWebApp testWebApp)
     {
         using var document = await Fetch(testWebApp);
@@ -220,7 +220,7 @@ public class OpenApiDocumentTests
     /// <c>Accepted&lt;T&gt;</c> returned on its own publishes the 202, its body and the
     /// <c>Location</c> it may carry, as <c>Created&lt;T&gt;</c> does the 201.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnAcceptedBodyIsDescribedAtTwoHundredAndTwo(ITestWebApp testWebApp)
     {
         using var document = await Fetch(testWebApp);
@@ -253,7 +253,7 @@ public class OpenApiDocumentTests
     /// disagreed with the name in <c>parameters</c>, which is a <c>path-params</c> error to a
     /// linter and a request for <c>/boards/%7BboardId:guid%7D</c> from a generated client.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task PathTemplatesCarryNoRoutingSyntax(ITestWebApp testWebApp)
     {
         using var document = await Fetch(testWebApp);
@@ -287,7 +287,7 @@ public class OpenApiDocumentTests
     /// <c>ConstrainedPathToken(int count)</c> as taking a string — and a typed client had no reason
     /// to reject <c>/path-constrained/abc</c> before sending it.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ParametersCarryTheirDeclaredType(ITestWebApp testWebApp)
     {
         using var document = await Fetch(testWebApp);
@@ -311,7 +311,7 @@ public class OpenApiDocumentTests
     /// list is where a tag's order is set, so a reader and a generated SDK grouped by whatever the
     /// names sorted to rather than by what the application declared.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheDocumentDeclaresItsTags(ITestWebApp testWebApp)
     {
         using var document = await Fetch(testWebApp);
@@ -356,7 +356,7 @@ public class OpenApiDocumentTests
     /// <c>RegistrationController</c> is the handler set that gets validators.
     /// </para>
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AValidatedHandlerStillDescribesItsBodyAndResponse(ITestWebApp testWebApp)
     {
         using var document = await Fetch(testWebApp);
@@ -413,7 +413,7 @@ public class OpenApiDocumentTests
     /// type, whose fall-through is <c>string</c>, so a <c>List</c> published as a string - the
     /// binder filling it from every value the request carried while the document described one.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ACollectionQueryParameterIsAnArray(ITestWebApp testWebApp)
     {
         var schema = await ParameterSchema(testWebApp, "/binding/query-list", "symbols");
@@ -423,7 +423,7 @@ public class OpenApiDocumentTests
     }
 
     /// <summary>The item type is the one the handler declared, not a default.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ACollectionParametersItemsCarryTheirOwnType(ITestWebApp testWebApp)
     {
         var schema = await ParameterSchema(testWebApp, "/binding/query-list-typed", "ids");
@@ -433,7 +433,7 @@ public class OpenApiDocumentTests
         Assert.Equal("int32", schema.GetProperty("items").GetProperty("format").GetString());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnArrayParameterIsAnArray(ITestWebApp testWebApp)
     {
         var schema = await ParameterSchema(testWebApp, "/binding/query-array", "tags");
@@ -442,7 +442,7 @@ public class OpenApiDocumentTests
         Assert.Equal("string", schema.GetProperty("items").GetProperty("type").GetString());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ACollectionHeaderParameterIsAnArray(ITestWebApp testWebApp)
     {
         var schema = await ParameterSchema(testWebApp, "/binding/header-list", "X-Tag");
@@ -451,7 +451,7 @@ public class OpenApiDocumentTests
     }
 
     /// <summary>And a scalar parameter is still a scalar.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AScalarQueryParameterIsNotAnArray(ITestWebApp testWebApp)
     {
         var schema = await ParameterSchema(testWebApp, "/binding/query-typed", "page");
@@ -483,7 +483,7 @@ public class OpenApiDocumentTests
     /// declared 422 by hand and the document carried the synthesized 400 beside it - a status the
     /// operation could no longer produce.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnOperationDeclaring422PublishesItAndNoSynthesized400(ITestWebApp testWebApp)
     {
         var statuses = await Statuses(testWebApp, "/registration/declared-422");
@@ -496,7 +496,7 @@ public class OpenApiDocumentTests
     /// And an operation that declares nothing still publishes the 400 it answers, which is what the
     /// synthesis is for.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnOperationDeclaringNothingStillPublishesThe400(ITestWebApp testWebApp)
     {
         Assert.Contains("400", await Statuses(testWebApp, "/registration/for/{tenant}"));
@@ -512,7 +512,7 @@ public class OpenApiDocumentTests
     /// registers <c>PetsOAuth</c> or lists it; the four operations naming it are the whole of what
     /// puts it here.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ASchemeAnOperationNamesIsPublished(ITestWebApp testWebApp)
     {
         using var document = await Fetch(testWebApp);
@@ -541,7 +541,7 @@ public class OpenApiDocumentTests
     /// names them; under an HTTP scheme the same operation would publish the scheme and nothing
     /// more, which is the rule the OpenAPI reader applies coming the other way.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task GrantsRequiredBesideAnOAuth2SchemeArePublishedAsScopes(ITestWebApp testWebApp)
     {
         using var document = await Fetch(testWebApp);
@@ -572,7 +572,7 @@ public class OpenApiDocumentTests
     /// handler says 401 and the document has to derive it from the requirement.
     /// <c>AuthorizationTests</c> asserts the same refusal on the wire.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnOperationWithARequirementPublishesItsChallenge(ITestWebApp testWebApp)
     {
         using var document = await Fetch(testWebApp);
@@ -600,7 +600,7 @@ public class OpenApiDocumentTests
     /// declares <c>PetsOAuth</c> and nothing else, so a requirement naming no scheme can only be met
     /// through it, and the grant is its scope.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AGrantWithNoSchemeIsPublishedUnderTheOneScheme(ITestWebApp testWebApp)
     {
         using var document = await Fetch(testWebApp);

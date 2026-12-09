@@ -59,7 +59,7 @@ public class PagingTests
         return ids;
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheFirstPageHoldsThePageSizeAndATokenForTheNext(ITestWebApp app)
     {
         var page = Read(await app.Get("/paging/staff?pageSize=2"));
@@ -72,13 +72,13 @@ public class PagingTests
     /// Members 4 and 3 share a creation time and the first page ends between them, so the second
     /// page starts at 3 only because the cursor carries the id as well.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task FollowingTheTokensVisitsEveryMemberOnceInOrder(ITestWebApp app)
     {
         Assert.Equal(new[] { 5, 4, 3, 2, 1 }, await EveryId(app));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFullLastPageCarriesNoToken(ITestWebApp app)
     {
         var page = Read(await app.Get("/paging/staff?pageSize=5"));
@@ -87,7 +87,7 @@ public class PagingTests
         Assert.Null(page.NextPageToken);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ATokenThatDoesNotDecodeIsRefusedNamingIt(ITestWebApp app)
     {
         var response = await app.Get("/paging/staff?pageToken=not.a.token");
@@ -100,7 +100,7 @@ public class PagingTests
         Assert.Equal("invalid", error.Code);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task WithoutAKeyAnUnsignedTokenIsAccepted(ITestWebApp app)
     {
         var page = Read(await app.Get("/paging/staff?pageSize=2&pageToken=" + UnsignedToken));
@@ -108,7 +108,7 @@ public class PagingTests
         Assert.Equal(new[] { 3, 2 }, page.Items.Select(member => member.Id));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     [EnvironmentValue(PageTokenConfiguration.EnvironmentVariable, Key)]
     public async Task WithAKeyTheSignedTokensPageThroughEveryMember(ITestWebApp app)
     {
@@ -116,7 +116,7 @@ public class PagingTests
     }
 
     /// <summary>The same token the test above accepts, refused once the key is set.</summary>
-    [ModuleTest]
+    [VerifyTest]
     [EnvironmentValue(PageTokenConfiguration.EnvironmentVariable, Key)]
     public async Task WithAKeyAnUnsignedTokenIsRefused(ITestWebApp app)
     {

@@ -2,7 +2,7 @@ using Hardened.IntegrationTests.WebApp.SUT.Client;
 using Hardened.IntegrationTests.WebApp.SUT.Services;
 using Hardened.Web.Runtime.Responses;
 using Microsoft.Kiota.Abstractions;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using ClientModels = Hardened.IntegrationTests.WebApp.SUT.Client.Models;
 
 namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Transport;
@@ -23,32 +23,39 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Transport;
 /// </remarks>
 public class GeneratedClientTests
 {
-    [ModuleTest]
-    public async Task APathParameterReachesTheHandler(WebAppClient client)
+    [VerifyTest]
+    public async Task APathParameterReachesTheHandler(
+        WebAppClient client,
+        CancellationToken cancellationToken
+    )
     {
-        var answer = await client
-            .Verbs.Item["42"]
-            .GetAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var answer = await client.Verbs.Item["42"].GetAsync(cancellationToken: cancellationToken);
 
         Assert.Equal("got:42", answer);
     }
 
-    [ModuleTest]
-    public async Task ABodyIsSerializedAndTheAnswerDeserialized(WebAppClient client)
+    [VerifyTest]
+    public async Task ABodyIsSerializedAndTheAnswerDeserialized(
+        WebAppClient client,
+        CancellationToken cancellationToken
+    )
     {
         var sum = await client.Int.Add.PostAsync(
             new ClientModels.MathAddModel { Values = [1, 2, 3] },
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         Assert.Equal(6, sum);
     }
 
     /// <summary>One path, three verbs, and a query parameter on the fourth: each reaches its own handler.</summary>
-    [ModuleTest]
-    public async Task EachVerbReachesItsOwnHandler(WebAppClient client)
+    [VerifyTest]
+    public async Task EachVerbReachesItsOwnHandler(
+        WebAppClient client,
+        CancellationToken cancellationToken
+    )
     {
-        var token = TestContext.Current.CancellationToken;
+        var token = cancellationToken;
 
         var deleted = await client.Verbs.Item["7"].DeleteAsync(cancellationToken: token);
         var patched = await client
@@ -70,28 +77,30 @@ public class GeneratedClientTests
     /// <summary>
     /// The client does not surface a success status; the transport keeps it for the test.
     /// </summary>
-    [ModuleTest]
-    public async Task ADeclaredStatusIsReadFromLastResponse(WebAppClient client)
+    [VerifyTest]
+    public async Task ADeclaredStatusIsReadFromLastResponse(
+        WebAppClient client,
+        CancellationToken cancellationToken
+    )
     {
-        var created = await client.Verbs.Created.PostAsync(
-            cancellationToken: TestContext.Current.CancellationToken
-        );
+        var created = await client.Verbs.Created.PostAsync(cancellationToken: cancellationToken);
 
         Assert.Equal("created", created);
         Assert.Equal(201, LastResponse.Status);
 
-        await client.Verbs.Emptied.DeleteAsync(
-            cancellationToken: TestContext.Current.CancellationToken
-        );
+        await client.Verbs.Emptied.DeleteAsync(cancellationToken: cancellationToken);
 
         Assert.Equal(204, LastResponse.Status);
     }
 
-    [ModuleTest]
-    public async Task AnEnumComesBackAsTheGeneratedMember(WebAppClient client)
+    [VerifyTest]
+    public async Task AnEnumComesBackAsTheGeneratedMember(
+        WebAppClient client,
+        CancellationToken cancellationToken
+    )
     {
         var ticket = await client.EnumVocabulary.Ticket.GetAsync(
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         Assert.Equal("Ship it", ticket!.Title);
@@ -103,13 +112,16 @@ public class GeneratedClientTests
     /// document, so Kiota generated a typed exception for it, and the refusal arrives as that type
     /// carrying the errors the filter wrote.
     /// </summary>
-    [ModuleTest]
-    public async Task ADeclaredRefusalIsTheTypedExceptionTheDocumentPromised(WebAppClient client)
+    [VerifyTest]
+    public async Task ADeclaredRefusalIsTheTypedExceptionTheDocumentPromised(
+        WebAppClient client,
+        CancellationToken cancellationToken
+    )
     {
         var refusal = await Assert.ThrowsAsync<ClientModels.RequestValidationError>(() =>
             client.Registration.Declared422.PostAsync(
                 new ClientModels.RegistrationModel { Name = "too young", Age = 5 },
-                cancellationToken: TestContext.Current.CancellationToken
+                cancellationToken: cancellationToken
             )
         );
 
@@ -121,13 +133,16 @@ public class GeneratedClientTests
     }
 
     /// <summary>The undeclared route answers the same body as a 400; the document says so, and the type follows.</summary>
-    [ModuleTest]
-    public async Task TheDefaultRefusalIsTypedToo(WebAppClient client)
+    [VerifyTest]
+    public async Task TheDefaultRefusalIsTypedToo(
+        WebAppClient client,
+        CancellationToken cancellationToken
+    )
     {
         var refusal = await Assert.ThrowsAsync<ClientModels.RequestValidationError>(() =>
             client.Registration.PostAsync(
                 new ClientModels.RegistrationModel { Name = "too young", Age = 5 },
-                cancellationToken: TestContext.Current.CancellationToken
+                cancellationToken: cancellationToken
             )
         );
 
@@ -143,13 +158,14 @@ public class GeneratedClientTests
     /// was <c>/authorization/pets-unstated</c>, until a guarded operation published its 401 whether
     /// or not it named a scheme.
     /// </remarks>
-    [ModuleTest]
-    public async Task AnUndeclaredRefusalIsABareApiException(WebAppClient client)
+    [VerifyTest]
+    public async Task AnUndeclaredRefusalIsABareApiException(
+        WebAppClient client,
+        CancellationToken cancellationToken
+    )
     {
         var refusal = await Assert.ThrowsAsync<ApiException>(() =>
-            client.Errors.BadRequest.GetAsync(
-                cancellationToken: TestContext.Current.CancellationToken
-            )
+            client.Errors.BadRequest.GetAsync(cancellationToken: cancellationToken)
         );
 
         Assert.Equal(typeof(ApiException), refusal.GetType());
@@ -160,27 +176,27 @@ public class GeneratedClientTests
     /// The other side of it: an operation naming a scheme publishes the 401 enforcing it, so the
     /// refusal arrives as the generated envelope rather than as a status with nothing on it.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnAuthenticationRefusalIsTypedWhereTheOperationNamesAScheme(
-        [Anonymous] WebAppClient nobody
+        [Anonymous] WebAppClient nobody,
+        CancellationToken cancellationToken
     )
     {
         var refusal = await Assert.ThrowsAsync<ClientModels.ErrorModel>(() =>
-            nobody.Authorization.Pets.GetAsync(
-                cancellationToken: TestContext.Current.CancellationToken
-            )
+            nobody.Authorization.Pets.GetAsync(cancellationToken: cancellationToken)
         );
 
         Assert.Equal(401, refusal.ResponseStatusCode);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     [Grants("pets:read")]
-    public async Task TheCredentialInScopeReachesAGuardedHandler(WebAppClient client)
+    public async Task TheCredentialInScopeReachesAGuardedHandler(
+        WebAppClient client,
+        CancellationToken cancellationToken
+    )
     {
-        var pets = await client.Authorization.Pets.GetAsync(
-            cancellationToken: TestContext.Current.CancellationToken
-        );
+        var pets = await client.Authorization.Pets.GetAsync(cancellationToken: cancellationToken);
 
         Assert.NotNull(pets);
         Assert.Equal(200, LastResponse.Status);
@@ -193,14 +209,15 @@ public class GeneratedClientTests
     /// can answer 403 with that envelope, and the operation's security requirement says it can
     /// answer 401 with the same one. The 401 was bare until this operation named a scheme.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ThreeGeneratedClientsCarryThreeCredentials(
         [Grants("pets:read")] WebAppClient reader,
         [Anonymous] WebAppClient nobody,
-        [Grants("pets:write")] WebAppClient writer
+        [Grants("pets:write")] WebAppClient writer,
+        CancellationToken cancellationToken
     )
     {
-        var token = TestContext.Current.CancellationToken;
+        var token = cancellationToken;
 
         var pets = await reader.Authorization.Pets.GetAsync(cancellationToken: token);
         var refused = await Assert.ThrowsAsync<ClientModels.ErrorModel>(() =>
@@ -221,14 +238,15 @@ public class GeneratedClientTests
     /// pipeline actually sends. Before a declared filter contributed its status to the document,
     /// this was Kiota's base exception carrying a number and nothing else.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     [Grants("pets:write")]
-    public async Task ADeclaredRefusalIsATypedErrorInTheGeneratedClient(WebAppClient client)
+    public async Task ADeclaredRefusalIsATypedErrorInTheGeneratedClient(
+        WebAppClient client,
+        CancellationToken cancellationToken
+    )
     {
         var forbidden = await Assert.ThrowsAsync<ClientModels.ErrorModel>(() =>
-            client.Authorization.Pets.GetAsync(
-                cancellationToken: TestContext.Current.CancellationToken
-            )
+            client.Authorization.Pets.GetAsync(cancellationToken: cancellationToken)
         );
 
         Assert.Equal(403, forbidden.ResponseStatusCode);
@@ -239,26 +257,28 @@ public class GeneratedClientTests
     /// The mock is registered into the graph the handler resolves from, so the generated client
     /// reaches it exactly as <c>app.Post</c> does.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AMockIsVisibleToAHandlerReachedThroughTheGeneratedClient(
         WebAppClient client,
-        [Mock] IMathService<int> mathService
+        [Mock] IMathService<int> mathService,
+        CancellationToken cancellationToken
     )
     {
         mathService.Add(Arg.Any<int[]>()).Returns(100);
 
         var sum = await client.Int.Add.PostAsync(
             new ClientModels.MathAddModel { Values = [1, 2] },
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         Assert.Equal(100, sum);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheHarnessAndTheGeneratedClientDriveOnePipeline(
         ITestWebApp app,
-        WebAppClient client
+        WebAppClient client,
+        CancellationToken cancellationToken
     )
     {
         var direct = await app.Post(
@@ -270,7 +290,7 @@ public class GeneratedClientTests
         );
         var viaClient = await client.Int.Add.PostAsync(
             new ClientModels.MathAddModel { Values = [10, 20, 30] },
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         direct.Assert.Ok();

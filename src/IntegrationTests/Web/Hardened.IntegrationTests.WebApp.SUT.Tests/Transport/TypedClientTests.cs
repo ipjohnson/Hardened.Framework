@@ -2,7 +2,7 @@ using System.Net;
 using Hardened.IntegrationTests.WebApp.SUT.Models;
 using Hardened.IntegrationTests.WebApp.SUT.Services;
 using Hardened.Web.Runtime.Responses;
-using NSubstitute;
+using VerificationGlue.Mocks;
 
 namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Transport;
 
@@ -11,19 +11,25 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Transport;
 /// </summary>
 public class TypedClientTests
 {
-    [ModuleTest]
-    public async Task AClientWithAnHttpClientConstructorIsInjectedWithNoFactory(ProbeClient client)
+    [VerifyTest]
+    public async Task AClientWithAnHttpClientConstructorIsInjectedWithNoFactory(
+        ProbeClient client,
+        CancellationToken cancellationToken
+    )
     {
-        using var response = await client.Pets(TestContext.Current.CancellationToken);
+        using var response = await client.Pets(cancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("http://harness/", client.Http.BaseAddress!.ToString());
     }
 
-    [ModuleTest]
-    public async Task AClientWithAnotherConstructorIsInjectedThroughItsFactory(AdaptedClient client)
+    [VerifyTest]
+    public async Task AClientWithAnotherConstructorIsInjectedThroughItsFactory(
+        AdaptedClient client,
+        CancellationToken cancellationToken
+    )
     {
-        using var response = await client.Pets(TestContext.Current.CancellationToken);
+        using var response = await client.Pets(cancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -32,7 +38,7 @@ public class TypedClientTests
     /// The factory, the two routes this assembly names and the constructor convention: a client
     /// none of them can build fails naming all of them, so the message says what to add.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public void AClientWithNoRouteFailsNamingAllOfThem(ITestWebApp app)
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>
@@ -48,10 +54,11 @@ public class TypedClientTests
     /// The mock is registered into the same graph the handler resolves from, so a client reaching
     /// the handler sees it, exactly as <c>app.Post</c> does.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AMockIsVisibleToAHandlerReachedThroughAClient(
         ProbeClient client,
-        [Mock] IMathService<int> mathService
+        [Mock] IMathService<int> mathService,
+        CancellationToken cancellationToken
     )
     {
         mathService.Add(Arg.Any<int[]>()).Returns(100);
@@ -61,14 +68,18 @@ public class TypedClientTests
             {
                 Values = new List<int> { 1, 2 },
             },
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         Assert.Equal(100, sum);
     }
 
-    [ModuleTest]
-    public async Task TheHarnessAndAClientDriveOnePipeline(ITestWebApp app, ProbeClient client)
+    [VerifyTest]
+    public async Task TheHarnessAndAClientDriveOnePipeline(
+        ITestWebApp app,
+        ProbeClient client,
+        CancellationToken cancellationToken
+    )
     {
         var direct = await app.Post(
             new MathAddModel
@@ -82,7 +93,7 @@ public class TypedClientTests
             {
                 Values = new List<int> { 10, 20, 30 },
             },
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         direct.Assert.Ok();

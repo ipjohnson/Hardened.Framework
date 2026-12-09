@@ -24,7 +24,7 @@ public class ContainerIsolationTests
     /// <summary>
     /// Two requests, two containers, so the singleton behind the second has never been used.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ARequestKeepsNothingFromTheOneBefore(ITestWebApp testWebApp)
     {
         var first = await testWebApp.Get("/response-cache/uncached");
@@ -43,7 +43,7 @@ public class ContainerIsolationTests
     /// connection held open are all this shape, and all of them are asking to model one warm
     /// environment rather than two cold ones.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task SharedPutsEveryRequestOnOneContainer([Shared] ITestWebApp testWebApp)
     {
         var first = await testWebApp.Get("/response-cache/uncached");
@@ -57,7 +57,7 @@ public class ContainerIsolationTests
     /// A client is a caller, so two of them marked shared are two callers on one environment rather
     /// than two environments.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TwoSharedClientsReachTheSameContainer(
         [Shared] ITestWebApp first,
         [Shared] ITestWebApp second
@@ -73,7 +73,7 @@ public class ContainerIsolationTests
     /// <summary>
     /// A generated client is a caller like the harness, and isolated the same way.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AGeneratedClientKeepsNothingFromTheRequestBefore(WebAppClient client)
     {
         Assert.Equal("1", await client.ResponseCache.Uncached.GetAsync(cancellationToken: Token));
@@ -84,7 +84,7 @@ public class ContainerIsolationTests
     /// <c>[Shared]</c> on a Kiota client. The Kiota route builds its client over handlers of its
     /// own, and that chain used to be composed without the mark.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ASharedGeneratedClientPutsEveryRequestOnOneContainer(
         [Shared] WebAppClient client
     )
@@ -97,7 +97,7 @@ public class ContainerIsolationTests
     /// A credential attribute on the parameter is what builds its value, so it reads
     /// <c>[Shared]</c> beside it rather than leaving it to the harness.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task SharedBesideTheParametersOwnCredentialStillShares(
         [Shared, Grants("pets:read")] WebAppClient client,
         [Shared, Subject("pia")] ITestWebApp app,
@@ -113,7 +113,7 @@ public class ContainerIsolationTests
     /// A client a shared harness builds sends to the harness's container, whether the test built
     /// it by type or took the raw <see cref="HttpClient"/>.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheClientsASharedHarnessBuildsReachItsContainer([Shared] ITestWebApp app)
     {
         await app.Get("/response-cache/uncached");
@@ -127,5 +127,6 @@ public class ContainerIsolationTests
         Assert.Equal("\"3\"", await http.GetStringAsync("/response-cache/uncached", Token));
     }
 
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private static CancellationToken Token =>
+        VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 }

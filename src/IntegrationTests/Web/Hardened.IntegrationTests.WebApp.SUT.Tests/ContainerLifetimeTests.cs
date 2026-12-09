@@ -7,7 +7,7 @@ using Hardened.Web.Kestrel.Runtime;
 using Hardened.Web.Runtime.Responses;
 
 [assembly: TrackContainers]
-[assembly: AssemblyFixture(typeof(ContainerLeakGuard))]
+[assembly: Fixture<ContainerLeakGuard>]
 
 namespace Hardened.IntegrationTests.WebApp.SUT.Tests;
 
@@ -33,11 +33,11 @@ public class ContainerLifetimeTests
 {
     private static readonly ConcurrentBag<IServiceProvider> Earlier = new();
 
-    [ModuleTest]
+    [VerifyTest]
     public void TheContainerOfATestThatHasRunIsDisposed(IServiceProvider provider) =>
         Check(provider);
 
-    [ModuleTest]
+    [VerifyTest]
     public void WhicheverOfTheTwoRanFirst(IServiceProvider provider) => Check(provider);
 
     private static void Check(IServiceProvider current)
@@ -59,15 +59,15 @@ public class SocketLifetimeTests
 {
     private static readonly ConcurrentBag<int> EarlierPorts = new();
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ThePortOfATestThatHasRunIsClosed(ITestWebApp app) => await Check(app);
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task WhicheverOfTheTwoRanFirst(ITestWebApp app) => await Check(app);
 
     private static async Task Check(ITestWebApp app)
     {
-        var token = TestContext.Current.CancellationToken;
+        var token = VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 
         foreach (var port in EarlierPorts)
         {
@@ -100,13 +100,17 @@ public sealed class TrackContainersAttribute : Attribute, ITestStartupAttribute
 
 /// <summary>
 /// At the end of the run, every container a test built has been disposed. The probe that found
-/// the defect, turned into a guard over the whole assembly rather than one class's pair.
+/// the defect, turned into a guard over the whole assembly rather than one class's pair. The
+/// assembly scope disposes it after the last test and after the assembly's containers.
 /// </summary>
-public sealed class ContainerLeakGuard : IAsyncDisposable
+public sealed class ContainerLeakGuard : ITestFixture<ContainerLeakGuard>
 {
     private static readonly ConcurrentBag<IServiceProvider> Containers = new();
 
     public static void Track(IServiceProvider provider) => Containers.Add(provider);
+
+    public static ValueTask<ContainerLeakGuard> StartAsync(TestFixtureContext context) =>
+        ValueTask.FromResult(new ContainerLeakGuard());
 
     public ValueTask DisposeAsync()
     {

@@ -30,7 +30,7 @@ public class RegistrationValidationTests
     /// <c>[ValidateNever]</c> on the parameter binds the model and skips its constraints. The same
     /// body at <c>/registration</c> is refused twice over.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AParameterMarkedValidateNeverIsBoundUnvalidated(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(BreaksBothRules, "/registration/unvalidated");
@@ -41,7 +41,7 @@ public class RegistrationValidationTests
         (await testWebApp.Post(BreaksBothRules, "/registration")).Assert.BadRequest();
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AHandlerMarkedValidateNeverValidatesNothing(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(BreaksBothRules, "/registration/unvalidated-handler");
@@ -56,7 +56,7 @@ public class RegistrationValidationTests
     /// 1.2.0 a timed-out match counts as a failed one, so a crafted value answers 400 rather than a
     /// 500 that a client would retry into the same timeout.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task APatternPastItsTimeoutRefusesTheValue(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get(
@@ -70,7 +70,7 @@ public class RegistrationValidationTests
         );
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AValueThePatternMatchesIsAccepted(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/registration/nested?value=aaaa");
@@ -80,19 +80,19 @@ public class RegistrationValidationTests
     }
 
     /// <summary>Binding still refuses a body that does not deserialize.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnUnvalidatedRouteStillRefusesAMalformedBody(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post("{\"name\":", "/registration/unvalidated");
 
-        response.Assert.BadRequest();
+        response.StatusCode.Should().Be(400);
     }
 
     /// <summary>
     /// A route declaring <c>[ValidationMode(StopOnFirstError)]</c> reports the first rule the body
     /// breaks, where the same body at <c>/registration</c> reports both.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFirstErrorRouteReportsOnlyTheFirstFailure(ITestWebApp testWebApp)
     {
         const string body = """{"name":"x","age":5}""";
@@ -120,7 +120,7 @@ public class RegistrationValidationTests
     /// object has no way to leave one out. The field is reported under the handler's own parameter
     /// name, which is what every other error in this file does.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnAbsentMemberDeclaredPresentByItsTypeIsRefused(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post("{}", "/registration/member");
@@ -146,7 +146,7 @@ public class RegistrationValidationTests
     /// payload of the set that was not a 400, where <c>5</c>, <c>"text"</c>, <c>[]</c>, a truncated
     /// object and an absent body were all refused properly.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ANullBodyIsRefusedRatherThanDereferenced(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post("null", "/registration/member");
@@ -170,7 +170,7 @@ public class RegistrationValidationTests
     /// JSON tokens. Expected the input to start with a valid JSON token, when isFinalBlock is
     /// true."</c> - which describes the framework's parser rather than the caller's mistake.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEmptyBodyIsRefusedTheSameWay(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post("", "/registration/member");
@@ -191,7 +191,7 @@ public class RegistrationValidationTests
     /// reader had reached when the text ran out - <c>request.memberId</c> here, a member that is
     /// present and correct as far as it goes.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AMalformedBodyIsRefusedAgainstTheBody(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post("""{"memberId":""", "/registration/member");
@@ -205,7 +205,7 @@ public class RegistrationValidationTests
     }
 
     /// <summary>Sent is sent, whatever else is wrong with it.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheSameMemberSentIsAccepted(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post("""{"memberId":"M-0001"}""", "/registration/member");
@@ -215,7 +215,7 @@ public class RegistrationValidationTests
         Assert.Equal("M-0001", response.Deserialize<string>());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task MissingRequiredField_Returns400(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(new { Name = "", Age = 30 }, "/registration");
@@ -233,7 +233,7 @@ public class RegistrationValidationTests
     /// A DataAnnotations constraint and a ValidationModules one on the same model, failing in the
     /// same request. Neither the response nor the field path says which vocabulary declared it.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task BothConstraintVocabulariesReportTheSameWay(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(new { Name = "ab", Age = 7 }, "/registration");
@@ -250,7 +250,7 @@ public class RegistrationValidationTests
     /// Nesting, which is what the parameters validator does rather than checks itself: it descends
     /// into the body and calls the validator emitted for that model, which descends again.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task NestedModelFailuresCarryTheirPath(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -278,7 +278,7 @@ public class RegistrationValidationTests
     /// The body is pathed under the parameter it arrived as, so a body field and a route token that
     /// share a name stay distinguishable - the same reason the spec path reports <c>body.name</c>.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task BodyErrorsArePathedUnderTheParameterName(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(new { Name = "", Age = 30 }, "/registration/for/acme");
@@ -294,7 +294,7 @@ public class RegistrationValidationTests
     /// The other half of the contract. A filter that rejected everything would pass every test
     /// above.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ValidRequestStillSucceeds(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -307,19 +307,19 @@ public class RegistrationValidationTests
             "/registration"
         );
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
     /// <summary>
     /// Absent optional structure is not a failure: <c>Address</c> is unconstrained on its own, and
     /// the constraints inside it apply to an address that was sent.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task OmittingAnOptionalNestedModelIsFine(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(new { Name = "Whiskers", Age = 30 }, "/registration");
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
     /// <summary>
@@ -327,7 +327,7 @@ public class RegistrationValidationTests
     /// is per-handler rather than blanket - a filter on every handler would put validation's cost
     /// on requests with nothing to validate.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnUnconstrainedHandlerIsUnaffected(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -335,7 +335,7 @@ public class RegistrationValidationTests
             "/registration/anonymous"
         );
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
     #region a body the harness sends as it is
@@ -345,7 +345,7 @@ public class RegistrationValidationTests
     /// was serialized - so a body that is not text at all could only be exercised against a live
     /// socket. Bytes go as themselves now.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ABodySentAsBytesGoesOnTheWireAsItself(ITestWebApp testWebApp)
     {
         var body = System.Text.Encoding.UTF8.GetBytes(
@@ -362,7 +362,7 @@ public class RegistrationValidationTests
     /// And a malformed one is refused rather than serialized into something well formed, which is
     /// what makes the JSON-reader refusal testable in process.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task MalformedBytesReachTheDeserializerAsMalformed(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -392,7 +392,7 @@ public class RegistrationValidationTests
     /// The handler has already put that status in the document; reading the same declaration for
     /// the runtime is what closes the gap without a second source of truth on a verb attribute.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AConstraintFailureAnswersTheDeclaredStatus(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -408,7 +408,7 @@ public class RegistrationValidationTests
     }
 
     /// <summary>A handler validating by hand reaches the same status.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AThrownValidationExceptionAnswersTheDeclaredStatus(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -423,7 +423,7 @@ public class RegistrationValidationTests
     /// And so does a body the deserializer refuses, which is the half that split the status in two
     /// on every spec-first operation declaring 422 until the converter looked it up.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ABodyTheDeserializerRefusesAnswersTheDeclaredStatus(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -442,12 +442,12 @@ public class RegistrationValidationTests
     /// The control. An operation that declares nothing still answers the stock 400, so the
     /// derivation reaches the operation that asked for it and no other.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnOperationDeclaringNothingStillAnswers400(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(new { Name = "", Age = 30 }, "/registration");
 
-        response.Assert.BadRequest();
+        response.StatusCode.Should().Be(400);
     }
 
     #endregion

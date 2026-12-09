@@ -14,11 +14,11 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests;
 [KestrelRuntime]
 public class HealthCheckOverASocketTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public Task BothProbesSendTheirBody(ITestWebApp testWebApp) => Probe(testWebApp);
 
     /// <summary>ASP.NET Core refuses a synchronous write the same way.</summary>
-    [ModuleTest]
+    [VerifyTest]
     [AspNetCoreRuntime]
     public Task BothProbesSendTheirBodyThroughAspNetCore(ITestWebApp testWebApp) =>
         Probe(testWebApp);
