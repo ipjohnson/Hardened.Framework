@@ -45,10 +45,8 @@ public sealed class StaticContentTraversalTests : IDisposable
         catch (IOException) { }
     }
 
-    public static TheoryData<string, string, bool> Traversals()
+    public static IEnumerable<(string, string, bool)> Traversals()
     {
-        var data = new TheoryData<string, string, bool>();
-
         string[] paths =
         [
             "/%2E%2E/secret.txt",
@@ -61,20 +59,18 @@ public sealed class StaticContentTraversalTests : IDisposable
         {
             foreach (var path in paths)
             {
-                data.Add(frontDoor, path, false);
-                data.Add(frontDoor, path, true);
+                yield return (frontDoor, path, false);
+                yield return (frontDoor, path, true);
             }
         }
-
-        return data;
     }
 
     /// <summary>
     /// With hidden files refused, <c>..</c> is refused as a hidden segment. With them served, the
     /// check that the resolved file is under the root refuses it.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(Traversals))]
+    [VerifyTest]
+    [RowSource(nameof(Traversals), DeterministicReplay = true)]
     public void ADecodedDotDotReadsNothingOutsideTheRoot(
         string frontDoor,
         string rawPath,
@@ -87,11 +83,11 @@ public sealed class StaticContentTraversalTests : IDisposable
         Assert.Null(Source(serveHiddenFiles).Locate(path));
     }
 
-    [Theory]
-    [InlineData("function URL")]
-    [InlineData("REST API")]
-    [InlineData("load balancer")]
-    [InlineData("1.0")]
+    [VerifyTest]
+    [Row("function URL")]
+    [Row("REST API")]
+    [Row("load balancer")]
+    [Row("1.0")]
     public async Task AFileInsideTheRootIsServed(string frontDoor)
     {
         var source = Source(serveHiddenFiles: false);

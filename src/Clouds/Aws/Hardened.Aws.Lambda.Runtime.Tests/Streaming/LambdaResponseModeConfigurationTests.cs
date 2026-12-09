@@ -12,18 +12,18 @@ namespace Hardened.Aws.Lambda.Runtime.Tests.Streaming;
 /// </summary>
 public class LambdaResponseModeConfigurationTests
 {
-    [Theory]
-    [InlineData(null, LambdaResponseMode.Buffered)]
-    [InlineData("", LambdaResponseMode.Buffered)]
-    [InlineData("   ", LambdaResponseMode.Buffered)]
-    [InlineData("buffered", LambdaResponseMode.Buffered)]
-    [InlineData("Buffered", LambdaResponseMode.Buffered)]
-    [InlineData("stream", LambdaResponseMode.Stream)]
-    [InlineData("STREAM", LambdaResponseMode.Stream)]
-    [InlineData(" stream ", LambdaResponseMode.Stream)]
-    [InlineData("mixed", LambdaResponseMode.Mixed)]
-    [InlineData("MIXED", LambdaResponseMode.Mixed)]
-    [InlineData(" mixed ", LambdaResponseMode.Mixed)]
+    [VerifyTest]
+    [Row(null, LambdaResponseMode.Buffered)]
+    [Row("", LambdaResponseMode.Buffered)]
+    [Row("   ", LambdaResponseMode.Buffered)]
+    [Row("buffered", LambdaResponseMode.Buffered)]
+    [Row("Buffered", LambdaResponseMode.Buffered)]
+    [Row("stream", LambdaResponseMode.Stream)]
+    [Row("STREAM", LambdaResponseMode.Stream)]
+    [Row(" stream ", LambdaResponseMode.Stream)]
+    [Row("mixed", LambdaResponseMode.Mixed)]
+    [Row("MIXED", LambdaResponseMode.Mixed)]
+    [Row(" mixed ", LambdaResponseMode.Mixed)]
     public void TheSettingParsesCaseInsensitivelyWithBufferedAsTheDefault(
         string? value,
         LambdaResponseMode expected
@@ -37,10 +37,10 @@ public class LambdaResponseModeConfigurationTests
     /// run buffered behind a front door expecting the prelude, and every response would be a 500
     /// with nothing in the logs to say why.
     /// </summary>
-    [Theory]
-    [InlineData("streaming")]
-    [InlineData("RESPONSE_STREAM")]
-    [InlineData("true")]
+    [VerifyTest]
+    [Row("streaming")]
+    [Row("RESPONSE_STREAM")]
+    [Row("true")]
     public void AnUnrecognisedValueFailsNamingTheVariableAndTheChoices(string value)
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>
@@ -58,10 +58,10 @@ public class LambdaResponseModeConfigurationTests
     /// What the CDK writes is what the application reads, by construction rather than by two
     /// string literals that happen to agree.
     /// </summary>
-    [Theory]
-    [InlineData(LambdaResponseMode.Buffered)]
-    [InlineData(LambdaResponseMode.Stream)]
-    [InlineData(LambdaResponseMode.Mixed)]
+    [VerifyTest]
+    [Row(LambdaResponseMode.Buffered)]
+    [Row(LambdaResponseMode.Stream)]
+    [Row(LambdaResponseMode.Mixed)]
     public void TheWrittenValueParsesBackToTheMode(LambdaResponseMode mode)
     {
         Assert.Equal(
@@ -70,7 +70,7 @@ public class LambdaResponseModeConfigurationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheEnvironmentVariableSetsTheMode()
     {
         var environment = new EnvironmentImpl(
@@ -86,7 +86,7 @@ public class LambdaResponseModeConfigurationTests
         Assert.Equal(LambdaResponseMode.Stream, configuration.Mode);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEnvironmentWithoutTheVariableIsBuffered()
     {
         var configuration = new LambdaResponseModeConfiguration();
@@ -99,7 +99,7 @@ public class LambdaResponseModeConfigurationTests
         Assert.Equal(LambdaResponseMode.Buffered, configuration.Mode);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFreshConfigurationIsBuffered()
     {
         Assert.Equal(LambdaResponseMode.Buffered, new LambdaResponseModeConfiguration().Mode);
@@ -113,7 +113,7 @@ public class LambdaResponseModeConfigurationTests
     /// ever deployed behind a streaming function URL can say so in code rather than depending on a
     /// variable being set correctly in every stack that creates it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ConfigureLambdaResponseModeWinsOverTheEnvironment()
     {
         var services = new ServiceCollection();

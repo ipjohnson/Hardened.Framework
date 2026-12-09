@@ -16,7 +16,7 @@ public class LambdaHttpTransportTests
 {
     // ------------------------------------------------------------------ transport info
 
-    [Fact]
+    [VerifyTest]
     public void PublishesWhatTheEventDescribes()
     {
         var info = new LambdaHttpTransportInfo(
@@ -29,7 +29,7 @@ public class LambdaHttpTransportTests
         Assert.Equal("https", info.Get(KnownTransportKeys.UrlScheme));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AProtocolWithNoSlashIsTheVersion()
     {
         var info = new LambdaHttpTransportInfo(Proxy(protocol: "2"));
@@ -37,9 +37,9 @@ public class LambdaHttpTransportTests
         Assert.Equal("2", info.Get(KnownTransportKeys.NetworkProtocolVersion));
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("")]
     public void AnAbsentOrEmptyValueIsNull(string? value)
     {
         var info = new LambdaHttpTransportInfo(
@@ -51,7 +51,7 @@ public class LambdaHttpTransportTests
         Assert.Null(info.Get(KnownTransportKeys.NetworkProtocolVersion));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEventWithNoRequestContextAnswersNull()
     {
         var info = new LambdaHttpTransportInfo(new APIGatewayHttpApiV2ProxyRequest());
@@ -62,7 +62,7 @@ public class LambdaHttpTransportTests
         Assert.Equal("https", info.Get(KnownTransportKeys.UrlScheme));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheNetworkPeerIsNotPublished()
     {
         var info = new LambdaHttpTransportInfo(Proxy(sourceIp: "203.0.113.7"));
@@ -72,7 +72,7 @@ public class LambdaHttpTransportTests
         Assert.Equal(5, info.Keys.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFunctionUrlAnswersItsRawPathAsTheTarget()
     {
         var proxy = Proxy(domainName: "abcdefgh.lambda-url.us-east-1.on.aws");
@@ -87,10 +87,10 @@ public class LambdaHttpTransportTests
     /// API Gateway decoded <c>rawPath</c> before the function ran, so it is not what the client
     /// sent.
     /// </summary>
-    [Theory]
-    [InlineData("abcdefgh.execute-api.us-east-1.amazonaws.com")]
-    [InlineData("api.example.com")]
-    [InlineData(null)]
+    [VerifyTest]
+    [Row("abcdefgh.execute-api.us-east-1.amazonaws.com")]
+    [Row("api.example.com")]
+    [Row(null)]
     public void AnHttpApiAnswersNoTarget(string? domainName)
     {
         var proxy = Proxy(domainName: domainName);
@@ -102,7 +102,7 @@ public class LambdaHttpTransportTests
         Assert.Contains(KnownTransportKeys.RequestTargetPath, info.Keys);
     }
 
-    [Fact]
+    [VerifyTest]
     public void APayloadFormatOneTransportAnswersTheTargetItWasGiven()
     {
         var info = new LambdaProxyTransportInfo(null, null, null, null, "/notices/a%2Fb");
@@ -111,9 +111,9 @@ public class LambdaHttpTransportTests
         Assert.Contains(KnownTransportKeys.RequestTargetPath, info.Keys);
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("")]
     public void APayloadFormatOneTransportWithNoTargetAnswersNull(string? target)
     {
         var info = new LambdaProxyTransportInfo(null, null, null, null, target);
@@ -123,7 +123,7 @@ public class LambdaHttpTransportTests
 
     // ------------------------------------------------------------------ request clone
 
-    [Fact]
+    [VerifyTest]
     public void ARequestClonedBeforeItsHeadersAreReadReadsTheEventsHeaders()
     {
         var proxy = Proxy();
@@ -135,7 +135,7 @@ public class LambdaHttpTransportTests
         Assert.Equal("abc", (string?)clone.Headers["x-trace"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHeaderSetOnAClonedRequestDoesNotReachTheOriginal()
     {
         var proxy = Proxy();
@@ -152,7 +152,7 @@ public class LambdaHttpTransportTests
 
     // ------------------------------------------------------------------ response clone
 
-    [Fact]
+    [VerifyTest]
     public void AResponseCloneCarriesItsState()
     {
         Func<IExecutionContext, IHardenedResponseOutput> factory = _ =>
@@ -178,7 +178,7 @@ public class LambdaHttpTransportTests
         Assert.False(clone.Headers.ContainsKey("x-original"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AResponseCloneTakesTheSuppliedHeaders()
     {
         var response = new LambdaHttpResponse(new MemoryStream()) { ContentType = "text/plain" };
@@ -192,7 +192,7 @@ public class LambdaHttpTransportTests
         Assert.Equal("text/plain", response.ContentType);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AStatusSetOnAResponseCloneDoesNotReachTheOriginal()
     {
         var response = new LambdaHttpResponse(new MemoryStream()) { Status = 200 };

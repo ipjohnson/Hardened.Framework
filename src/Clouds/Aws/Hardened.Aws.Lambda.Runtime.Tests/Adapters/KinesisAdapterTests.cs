@@ -32,14 +32,14 @@ public class KinesisAdapterTests
         return reader.ReadToEnd();
     }
 
-    [Theory]
-    [InlineData("arn:aws:kinesis:us-east-1:123456789012:stream/clickstream", "clickstream")]
-    [InlineData("not-an-arn", "not-an-arn")]
-    [InlineData(null, "")]
+    [VerifyTest]
+    [Row("arn:aws:kinesis:us-east-1:123456789012:stream/clickstream", "clickstream")]
+    [Row("not-an-arn", "not-an-arn")]
+    [Row(null, "")]
     public void TheStreamNameComesFromTheArn(string? arn, string expected) =>
         Assert.Equal(expected, KinesisAdapter.StreamName(arn));
 
-    [Fact]
+    [VerifyTest]
     public void TheBatchRoutesOnTheStreamAndTheStreamScheme()
     {
         var request = Request();
@@ -52,7 +52,7 @@ public class KinesisAdapterTests
     /// A shard is a log, so the run stops at the first failure rather than attempting records that
     /// are being redelivered anyway.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeliveryReportsByCheckpoint() =>
         Assert.Equal(BatchFailureMode.Checkpoint, Request().FailureMode);
 
@@ -64,14 +64,14 @@ public class KinesisAdapterTests
     /// there is no image to flatten and no serializer context to carry - which is also why this
     /// adapter takes no Amazon event package.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ARecordBindsItsDecodedData() =>
         Assert.Equal("""{"id":"a-1","quantity":7}""", Body(Request().ForItem(0)));
 
     /// <summary>
     /// Each fork carries its own record, in the order the shard delivered them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EachRecordKeepsItsOwnDataAndItsOrder()
     {
         var request = Request();
@@ -88,7 +88,7 @@ public class KinesisAdapterTests
     /// The arrival time is carried as the text the envelope held. It is epoch seconds with a
     /// fraction, which is exactly the shape that throws when a model types the field as a DateTime.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ARecordCarriesItsEnvelopeAsHeaders()
     {
         var headers = Request().ForItem(0).Headers;
@@ -114,7 +114,7 @@ public class KinesisAdapterTests
     /// from. Hardened.Amz shipped that mistake on the DynamoDB side and silently re-drove the whole
     /// batch for it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AFailureIsReportedBySequenceNumber()
     {
         var adapter = new KinesisAdapter(reportsItemFailures: true);
@@ -136,7 +136,7 @@ public class KinesisAdapterTests
         Assert.Equal("49591", failures[0].GetProperty("itemIdentifier").GetString());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ABatchWithNoFailureReportsAnEmptyList()
     {
         var adapter = new KinesisAdapter();
@@ -162,7 +162,7 @@ public class KinesisAdapterTests
     /// Kinesis will not produce one. If something does, the handler rejecting it is a reportable
     /// item failure, where a throw inside the adapter would take every other record with it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnUndecodableRecordGivesAnEmptyBody()
     {
         var json = Infrastructure.Payloads.KinesisJson.Replace(

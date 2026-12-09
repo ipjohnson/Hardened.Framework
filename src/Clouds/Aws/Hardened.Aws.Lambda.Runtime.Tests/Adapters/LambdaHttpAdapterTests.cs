@@ -27,7 +27,7 @@ public class LambdaHttpAdapterTests
 
     // ------------------------------------------------------------------ the peek
 
-    [Fact]
+    [VerifyTest]
     public void RecognisesPayloadFormatTwo()
     {
         Assert.True(
@@ -39,13 +39,13 @@ public class LambdaHttpAdapterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void RecognisesPayloadFormatOne()
     {
         Assert.True(Handles(Payloads.RestJson));
     }
 
-    [Fact]
+    [VerifyTest]
     public void RecognisesALoadBalancer()
     {
         Assert.True(Handles(Payloads.AlbJson));
@@ -54,18 +54,18 @@ public class LambdaHttpAdapterTests
     /// <summary>
     /// A caller's own payload that happens to name a method, with no front door's context around it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DeclinesAnHttpMethodWithoutARequestContext()
     {
         Assert.False(Handles("""{"httpMethod":"GET","path":"/orders"}"""));
     }
 
-    [Theory]
-    [InlineData("""{"Records":[{"eventSource":"aws:sqs","body":"{}"}]}""")]
-    [InlineData("""{"Records":[{"EventSource":"aws:sns"}]}""")]
-    [InlineData("""{"widgetContext":{"widgetId":"w1"}}""")]
-    [InlineData("""{"orderId":"abc","quantity":2}""")]
-    [InlineData("{}")]
+    [VerifyTest]
+    [Row("""{"Records":[{"eventSource":"aws:sqs","body":"{}"}]}""")]
+    [Row("""{"Records":[{"EventSource":"aws:sns"}]}""")]
+    [Row("""{"widgetContext":{"widgetId":"w1"}}""")]
+    [Row("""{"orderId":"abc","quantity":2}""")]
+    [Row("{}")]
     public void DeclinesEverythingElse(string json)
     {
         Assert.False(Handles(json));
@@ -75,11 +75,11 @@ public class LambdaHttpAdapterTests
     /// A payload that is not an object at all. Nothing sends one, but the lookup has to answer
     /// rather than throw, because the adapter is asked before anything has vouched for the shape.
     /// </summary>
-    [Theory]
-    [InlineData("[]")]
-    [InlineData("\"a string\"")]
-    [InlineData("42")]
-    [InlineData("null")]
+    [VerifyTest]
+    [Row("[]")]
+    [Row("\"a string\"")]
+    [Row("42")]
+    [Row("null")]
     public void DeclinesAPayloadThatIsNotAnObject(string json)
     {
         Assert.False(Handles(json));
@@ -89,7 +89,7 @@ public class LambdaHttpAdapterTests
     /// A caller's own payload with a requestContext of its own, but no http inside it. Declining is
     /// what sends it to the direct-invoke adapter, where it belongs.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DeclinesARequestContextThatIsNotTheGatewaysOwn()
     {
         Assert.False(Handles("""{"requestContext":{"correlationId":"abc","source":"billing"}}"""));
@@ -99,7 +99,7 @@ public class LambdaHttpAdapterTests
     /// An "http" nested deeper inside the caller's own requestContext is not the front door's.
     /// Only a direct property of requestContext counts, which is what the depth check is for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DeclinesAnHttpBuriedDeeperInsideSomeoneElsesContext()
     {
         Assert.False(
@@ -111,7 +111,7 @@ public class LambdaHttpAdapterTests
 
     // ------------------------------------------------------------------ the request
 
-    [Fact]
+    [VerifyTest]
     public void DecodesABase64Body()
     {
         var request = _adapter.CreateRequest(
@@ -124,7 +124,7 @@ public class LambdaHttpAdapterTests
         Assert.Equal("""{"id":1}""", reader.ReadToEnd());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReadsAPlainBodyAsItStands()
     {
         var request = _adapter.CreateRequest(
@@ -137,7 +137,7 @@ public class LambdaHttpAdapterTests
         Assert.Equal("""{"id":1}""", reader.ReadToEnd());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAbsentBodyIsEmptyRatherThanNull()
     {
         var request = _adapter.CreateRequest(Event(), TestLambdaContext.Instance);
@@ -148,7 +148,7 @@ public class LambdaHttpAdapterTests
 
     // ------------------------------------------------------------------ payload format 1.0
 
-    [Fact]
+    [VerifyTest]
     public void AGatewayEventReadsItsMethodPathAndHeaders()
     {
         var request = _adapter.CreateRequest(
@@ -166,7 +166,7 @@ public class LambdaHttpAdapterTests
     /// API Gateway decodes the query string for 1.0 as it does for 2.0, so a "+" in a timestamp
     /// arrives as itself.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AGatewayEventsQueryStringIsNotDecodedTwice()
     {
         var request = _adapter.CreateRequest(
@@ -177,7 +177,7 @@ public class LambdaHttpAdapterTests
         Assert.Equal("2026-01-01T00:00:00+01:00", request.QueryString.Get("at").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGatewayEventsCookiesComeFromTheCookieHeader()
     {
         var request = _adapter.CreateRequest(
@@ -188,7 +188,7 @@ public class LambdaHttpAdapterTests
         Assert.Equal(["session=abc123", "theme=dark"], request.Cookies);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGatewayEventsCallerIsTheSourceIp()
     {
         var request = _adapter.CreateRequest(
@@ -204,7 +204,7 @@ public class LambdaHttpAdapterTests
     /// <summary>
     /// A REST API's path excludes the stage, so a resource named like the stage is left alone.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARestApiPathKeepsASegmentNamedLikeTheStage()
     {
         var request = _adapter.CreateRequest(
@@ -223,7 +223,7 @@ public class LambdaHttpAdapterTests
     /// <summary>
     /// An HTTP API integration set to 1.0 states the version, and its path starts with the stage.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnHttpApiFormatOnePathLosesItsStage()
     {
         var request = _adapter.CreateRequest(
@@ -242,7 +242,7 @@ public class LambdaHttpAdapterTests
     /// <summary>
     /// A load balancer passes the query string on encoded, so it is decoded here, once.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ALoadBalancersQueryStringIsDecoded()
     {
         var request = _adapter.CreateRequest(
@@ -257,7 +257,7 @@ public class LambdaHttpAdapterTests
     /// The last X-Forwarded-For entry is the one the load balancer appended. The first is whatever
     /// the caller sent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ALoadBalancersCallerIsTheAddressItAppended()
     {
         var request = _adapter.CreateRequest(
@@ -273,7 +273,7 @@ public class LambdaHttpAdapterTests
         Assert.Equal("http", request.Transport.Get(KnownTransportKeys.UrlScheme));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABase64FormatOneBodyIsDecoded()
     {
         var request = _adapter.CreateRequest(
@@ -291,7 +291,7 @@ public class LambdaHttpAdapterTests
         Assert.Equal("""{"id":1}""", reader.ReadToEnd());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEventFromNoFrontDoorSaysWhichItServes()
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>
@@ -311,12 +311,12 @@ public class LambdaHttpAdapterTests
     /// The stage is removed only as a whole segment. The stage "todo" once routed "/todos/1" as
     /// "s/1".
     /// </summary>
-    [Theory]
-    [InlineData("/todo/todos/1", "todo", "/todos/1")]
-    [InlineData("/todos/1", "todo", "/todos/1")]
-    [InlineData("/todo", "todo", "/")]
-    [InlineData("/orders", "$default", "/orders")]
-    [InlineData("/orders", null, "/orders")]
+    [VerifyTest]
+    [Row("/todo/todos/1", "todo", "/todos/1")]
+    [Row("/todos/1", "todo", "/todos/1")]
+    [Row("/todo", "todo", "/")]
+    [Row("/orders", "$default", "/orders")]
+    [Row("/orders", null, "/orders")]
     public void TheStageIsRemovedOnlyAsAWholeSegment(string path, string? stage, string expected)
     {
         Assert.Equal(expected, LambdaHttpRequest.StripStagePath(path, stage));
@@ -335,10 +335,10 @@ public class LambdaHttpAdapterTests
             }
             """;
 
-    [Theory]
-    [InlineData("/notices/caf%C3%A9", "/notices/café")]
-    [InlineData("/notices/a%20b", "/notices/a b")]
-    [InlineData("/notices/a%2Fb", "/notices/a%2Fb")]
+    [VerifyTest]
+    [Row("/notices/caf%C3%A9", "/notices/café")]
+    [Row("/notices/a%20b", "/notices/a b")]
+    [Row("/notices/a%2Fb", "/notices/a%2Fb")]
     public void AFunctionUrlsPathIsDecoded(string rawPath, string expected)
     {
         Assert.Equal(expected, PathOf(FormatTwo("abcdefgh.lambda-url.us-east-1.on.aws", rawPath)));
@@ -348,9 +348,9 @@ public class LambdaHttpAdapterTests
     /// What API Gateway delivered reaches the router unchanged. The <c>%41</c> is what a client's
     /// <c>%2541</c> arrives as, and a second decode would make it <c>A</c>.
     /// </summary>
-    [Theory]
-    [InlineData("abcdefgh.execute-api.us-east-1.amazonaws.com")]
-    [InlineData("api.example.com")]
+    [VerifyTest]
+    [Row("abcdefgh.execute-api.us-east-1.amazonaws.com")]
+    [Row("api.example.com")]
     public void AnHttpApisPathIsLeftAsItArrived(string domainName)
     {
         Assert.Equal("/notices/%41", PathOf(FormatTwo(domainName, "/notices/%41")));
@@ -360,7 +360,7 @@ public class LambdaHttpAdapterTests
     /// <summary>
     /// The stage comes off the form API Gateway delivered, with nothing decoded.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnHttpApisStageIsRemovedFromThePathAsItArrived()
     {
         Assert.Equal(
@@ -369,9 +369,9 @@ public class LambdaHttpAdapterTests
         );
     }
 
-    [Theory]
-    [InlineData("/notices/caf%C3%A9", "/notices/café")]
-    [InlineData("/notices/a%20b", "/notices/a b")]
+    [VerifyTest]
+    [Row("/notices/caf%C3%A9", "/notices/café")]
+    [Row("/notices/a%20b", "/notices/a b")]
     public void ARestApisPathIsDecoded(string path, string expected)
     {
         Assert.Equal(
@@ -384,9 +384,9 @@ public class LambdaHttpAdapterTests
         );
     }
 
-    [Theory]
-    [InlineData("/notices/caf%C3%A9", "/notices/café")]
-    [InlineData("/notices/a%20b", "/notices/a b")]
+    [VerifyTest]
+    [Row("/notices/caf%C3%A9", "/notices/café")]
+    [Row("/notices/a%20b", "/notices/a b")]
     public void ALoadBalancersPathIsDecoded(string path, string expected)
     {
         Assert.Equal(
@@ -404,7 +404,7 @@ public class LambdaHttpAdapterTests
     /// Unmeasured, and treated as encoded because AWS's Lambda Test Tool sends it encoded. The
     /// stage comes off first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnHttpApiFormatOnePathIsDecodedAfterItsStageIsRemoved()
     {
         Assert.Equal(
@@ -418,18 +418,18 @@ public class LambdaHttpAdapterTests
         );
     }
 
-    [Theory]
-    [InlineData("abcdefgh.lambda-url.us-east-1.on.aws", true)]
-    [InlineData("ABCDEFGH.LAMBDA-URL.EU-WEST-1.ON.AWS", true)]
-    [InlineData("abcdefgh.execute-api.us-east-1.amazonaws.com", false)]
-    [InlineData("lambda-url.us-east-1.on.aws", false)]
-    [InlineData(".lambda-url.us-east-1.on.aws", false)]
-    [InlineData("abcdefgh.lambda-url..on.aws", false)]
-    [InlineData("abcdefgh.lambda-url.on.aws", false)]
-    [InlineData("abcdefgh.lambda-url.us-east-1.on.aws.example.com", false)]
-    [InlineData("on.aws", false)]
-    [InlineData("", false)]
-    [InlineData(null, false)]
+    [VerifyTest]
+    [Row("abcdefgh.lambda-url.us-east-1.on.aws", true)]
+    [Row("ABCDEFGH.LAMBDA-URL.EU-WEST-1.ON.AWS", true)]
+    [Row("abcdefgh.execute-api.us-east-1.amazonaws.com", false)]
+    [Row("lambda-url.us-east-1.on.aws", false)]
+    [Row(".lambda-url.us-east-1.on.aws", false)]
+    [Row("abcdefgh.lambda-url..on.aws", false)]
+    [Row("abcdefgh.lambda-url.on.aws", false)]
+    [Row("abcdefgh.lambda-url.us-east-1.on.aws.example.com", false)]
+    [Row("on.aws", false)]
+    [Row("", false)]
+    [Row(null, false)]
     public void AFunctionUrlIsToldByItsHost(string? domainName, bool expected)
     {
         Assert.Equal(expected, LambdaHttpRequest.IsFunctionUrl(domainName));
@@ -437,7 +437,7 @@ public class LambdaHttpAdapterTests
 
     // ------------------------------------------------------------------ the response
 
-    [Fact]
+    [VerifyTest]
     public async Task AnUnsetStatusBecomesTwoHundred()
     {
         Assert.Equal(200, (await Answer(_ => { })).StatusCode);
@@ -448,13 +448,13 @@ public class LambdaHttpAdapterTests
     /// not-found handler never found it unset, and every unmatched path came back as an empty 200 -
     /// while the streaming transport returned 404 for the same application.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AStatusTheHandlerSetSurvives()
     {
         Assert.Equal(404, (await Answer(r => r.Status = 404)).StatusCode);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task HeadersReachTheGateway()
     {
         var proxy = await Answer(r => r.Headers.Set("X-Trace", "abc"));
@@ -462,7 +462,7 @@ public class LambdaHttpAdapterTests
         Assert.Equal("abc", proxy.Headers["X-Trace"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task CookiesGoInTheirOwnArrayRatherThanAHeader()
     {
         var proxy = await Answer(r => r.Cookies.Append("session", "abc123"));
@@ -474,13 +474,13 @@ public class LambdaHttpAdapterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task NoCookiesMeansAnEmptyArray()
     {
         Assert.Empty((await Answer(_ => { })).Cookies);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ABinaryBodyIsBase64Encoded()
     {
         var proxy = await Answer(r =>
@@ -504,7 +504,7 @@ public class LambdaHttpAdapterTests
     /// that writes a stray byte without setting IsBinary still answers rather than failing the
     /// invocation.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task InvalidUtf8InATextBodyIsReplacedRatherThanThrown()
     {
         var proxy = await Answer(r => r.Body.Write([0x41, 0xFF, 0x42]));
@@ -512,7 +512,7 @@ public class LambdaHttpAdapterTests
         Assert.Equal("A\uFFFDB", proxy.Body);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ATextBodyIsNotEncoded()
     {
         var proxy = await Answer(r => r.Body.Write("""{"ok":true}"""u8));
@@ -527,7 +527,7 @@ public class LambdaHttpAdapterTests
     /// Payload format 1.0 has no cookies array, so each Set-Cookie is its own value in
     /// multiValueHeaders.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AGatewayAnswerCarriesEachCookieAsItsOwnHeaderValue()
     {
         var answer = await AnswerFormatOne(
@@ -556,7 +556,7 @@ public class LambdaHttpAdapterTests
     /// A load balancer needs a statusDescription, and reads single-valued headers when the event
     /// came with them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ALoadBalancerAnswerHasAStatusDescriptionAndSingleValuedHeaders()
     {
         var answer = await AnswerFormatOne(
@@ -578,7 +578,7 @@ public class LambdaHttpAdapterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ALoadBalancerWithMultiValueHeadersIsAnsweredWithThem()
     {
         var answer = await AnswerFormatOne(

@@ -11,7 +11,7 @@ namespace Hardened.Aws.Lambda.Runtime.Tests.Streaming;
 /// </summary>
 public class RuntimeResponseStreamFactoryTests
 {
-    [Fact]
+    [VerifyTest]
     public void OutsideABootstrapInvocationAPlainStreamCannotBeOpened()
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>
@@ -21,7 +21,7 @@ public class RuntimeResponseStreamFactoryTests
         Assert.Contains("not initialized", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void OutsideABootstrapInvocationAnHttpStreamCannotBeOpened()
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>

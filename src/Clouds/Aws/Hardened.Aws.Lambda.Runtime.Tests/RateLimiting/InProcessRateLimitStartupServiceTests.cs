@@ -12,7 +12,7 @@ namespace Hardened.Aws.Lambda.Runtime.Tests.RateLimiting;
 /// </summary>
 public class InProcessRateLimitStartupServiceTests
 {
-    [Fact]
+    [VerifyTest]
     public async Task LimitedHandlersCountedInProcessWarnAndAreNamed()
     {
         var log = await Run(inProcess: true, "GET /quotes", "POST /quotes");
@@ -26,7 +26,7 @@ public class InProcessRateLimitStartupServiceTests
     }
 
     /// <summary>A store of the application's own counts somewhere shared, as the guide says to.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AStoreOfTheApplicationsOwnIsSilent()
     {
         var log = await Run(inProcess: false, "GET /quotes");
@@ -37,7 +37,7 @@ public class InProcessRateLimitStartupServiceTests
     /// <summary>
     /// The ordinary function. The routing generator emits no manifest when no handler is limited.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task NoLimitedHandlerIsSilent()
     {
         var log = await Run(inProcess: true);

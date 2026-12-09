@@ -59,7 +59,7 @@ public class ResponseStreamTests
 
     private static byte[] Bytes(string text) => Encoding.UTF8.GetBytes(text);
 
-    [Fact]
+    [VerifyTest]
     public void TheStreamIsWriteOnly()
     {
         var stream = new ResponseStream(new Opener().Open);
@@ -69,7 +69,7 @@ public class ResponseStreamTests
         Assert.False(stream.CanSeek);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANewStreamHasWrittenNothingAndOpenedNothing()
     {
         var opener = new Opener();
@@ -85,13 +85,13 @@ public class ResponseStreamTests
     /// The Lambda stream opens at the first byte and not before. Opening earlier would commit the
     /// prelude before the pipeline had finished deciding the status and headers.
     /// </summary>
-    [Fact]
-    public async Task TheFirstWriteOpensTheLambdaStream()
+    [VerifyTest]
+    public async Task TheFirstWriteOpensTheLambdaStream(CancellationToken cancellationToken)
     {
         var opener = new Opener();
         var stream = new ResponseStream(opener.Open);
 
-        await stream.WriteAsync(Bytes("x"), TestContext.Current.CancellationToken);
+        await stream.WriteAsync(Bytes("x"), cancellationToken);
 
         Assert.True(stream.HasResponseStarted);
         Assert.Equal(1, opener.Opened);
@@ -101,16 +101,16 @@ public class ResponseStreamTests
     /// The bootstrap allows one stream per invocation and throws on a second, so however many
     /// writes and flushes follow, the opener runs once.
     /// </summary>
-    [Fact]
-    public async Task TheLambdaStreamOpensOnce()
+    [VerifyTest]
+    public async Task TheLambdaStreamOpensOnce(CancellationToken cancellationToken)
     {
         var opener = new Opener();
         var stream = new ResponseStream(opener.Open);
 
-        await stream.WriteAsync(Bytes("a"), TestContext.Current.CancellationToken);
+        await stream.WriteAsync(Bytes("a"), cancellationToken);
         stream.Write(Bytes("b"), 0, 1);
         stream.WriteByte((byte)'c');
-        await stream.FlushAsync(TestContext.Current.CancellationToken);
+        await stream.FlushAsync(cancellationToken);
         await stream.CompleteAsync();
 
         Assert.Equal(1, opener.Opened);
@@ -122,17 +122,16 @@ public class ResponseStreamTests
     /// as the pipe hands it over, with no timer in between. The hand-rolled host coalesced on a
     /// 100 ms clock.
     /// </summary>
-    [Fact]
-    public async Task AnAsyncWriteReachesTheLambdaStreamWithoutWaitingForCompletion()
+    [VerifyTest]
+    public async Task AnAsyncWriteReachesTheLambdaStreamWithoutWaitingForCompletion(
+        CancellationToken cancellationToken
+    )
     {
         var opener = new Opener();
         var stream = new ResponseStream(opener.Open);
 
-        await stream.WriteAsync(Bytes("first item"), TestContext.Current.CancellationToken);
-        await opener.Target.FirstWrite.WaitAsync(
-            TimeSpan.FromSeconds(5),
-            TestContext.Current.CancellationToken
-        );
+        await stream.WriteAsync(Bytes("first item"), cancellationToken);
+        await opener.Target.FirstWrite.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
 
         Assert.Equal("first item", opener.Target.Text);
     }
@@ -141,7 +140,7 @@ public class ResponseStreamTests
     /// Synchronous writes sit in the pipe until something flushes. Completion is that something for
     /// a serializer that never does.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task SynchronousWritesReachTheLambdaStreamAtCompletion()
     {
         var opener = new Opener();
@@ -158,18 +157,17 @@ public class ResponseStreamTests
         Assert.Equal("hello!", opener.Target.Text);
     }
 
-    [Fact]
-    public async Task AnAsynchronousFlushSendsWhatSynchronousWritesLeftInThePipe()
+    [VerifyTest]
+    public async Task AnAsynchronousFlushSendsWhatSynchronousWritesLeftInThePipe(
+        CancellationToken cancellationToken
+    )
     {
         var opener = new Opener();
         var stream = new ResponseStream(opener.Open);
 
         stream.Write(Bytes("sync"), 0, 4);
-        await stream.FlushAsync(TestContext.Current.CancellationToken);
-        await opener.Target.FirstWrite.WaitAsync(
-            TimeSpan.FromSeconds(5),
-            TestContext.Current.CancellationToken
-        );
+        await stream.FlushAsync(cancellationToken);
+        await opener.Target.FirstWrite.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
 
         Assert.Equal("sync", opener.Target.Text);
     }
@@ -178,13 +176,15 @@ public class ResponseStreamTests
     /// A flush with nothing written opens the stream: it is how a handler sends the status and
     /// headers ahead of a slow body.
     /// </summary>
-    [Fact]
-    public async Task AFlushWithNothingWrittenOpensTheLambdaStream()
+    [VerifyTest]
+    public async Task AFlushWithNothingWrittenOpensTheLambdaStream(
+        CancellationToken cancellationToken
+    )
     {
         var opener = new Opener();
         var stream = new ResponseStream(opener.Open);
 
-        await stream.FlushAsync(TestContext.Current.CancellationToken);
+        await stream.FlushAsync(cancellationToken);
 
         Assert.True(stream.HasResponseStarted);
         Assert.Equal(1, opener.Opened);
@@ -194,7 +194,7 @@ public class ResponseStreamTests
     /// The synchronous flush cannot wait on the pump without blocking the thread the pump needs,
     /// so it does nothing - and in particular does not open the stream.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSynchronousFlushDoesNothing()
     {
         var opener = new Opener();
@@ -210,7 +210,7 @@ public class ResponseStreamTests
     /// A response that never wrote has no stream to close; completing it must not open one, or a
     /// buffered function would stream an empty body on every invocation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task CompletingAStreamThatNeverStartedOpensNothing()
     {
         var opener = new Opener();
@@ -227,15 +227,15 @@ public class ResponseStreamTests
     /// bootstrap writes the terminator the moment the handler returns, and a write still in the
     /// pipe at that point would corrupt the chunked body.
     /// </summary>
-    [Fact]
-    public async Task CompletionWaitsForEveryByte()
+    [VerifyTest]
+    public async Task CompletionWaitsForEveryByte(CancellationToken cancellationToken)
     {
         var opener = new Opener();
         var stream = new ResponseStream(opener.Open);
         var large = new byte[1_000_000];
         Random.Shared.NextBytes(large);
 
-        await stream.WriteAsync(large, TestContext.Current.CancellationToken);
+        await stream.WriteAsync(large, cancellationToken);
         stream.Write(large, 0, large.Length);
         await stream.CompleteAsync();
 
@@ -244,13 +244,13 @@ public class ResponseStreamTests
         Assert.Equal(large, opener.Target.ToArray().Skip(1_000_000));
     }
 
-    [Fact]
-    public async Task SuccessiveWritesAccumulateInTheLength()
+    [VerifyTest]
+    public async Task SuccessiveWritesAccumulateInTheLength(CancellationToken cancellationToken)
     {
         var stream = new ResponseStream(new Opener().Open);
 
-        await stream.WriteAsync(new byte[10], TestContext.Current.CancellationToken);
-        await stream.WriteAsync(new byte[20].AsMemory(), TestContext.Current.CancellationToken);
+        await stream.WriteAsync(new byte[10], cancellationToken);
+        await stream.WriteAsync(new byte[20].AsMemory(), cancellationToken);
         stream.Write(new byte[5], 0, 5);
 
         Assert.Equal(35, stream.Length);
@@ -261,8 +261,10 @@ public class ResponseStreamTests
     /// The runtime refusing a write - a connection reset, a stream already failed - is the
     /// invocation's failure, surfaced where the host waits for the bytes.
     /// </summary>
-    [Fact]
-    public async Task AWriteTheLambdaStreamRefusesSurfacesFromCompletion()
+    [VerifyTest]
+    public async Task AWriteTheLambdaStreamRefusesSurfacesFromCompletion(
+        CancellationToken cancellationToken
+    )
     {
         var opener = new Opener
         {
@@ -270,7 +272,7 @@ public class ResponseStreamTests
         };
         var stream = new ResponseStream(opener.Open);
 
-        await stream.WriteAsync(Bytes("x"), TestContext.Current.CancellationToken);
+        await stream.WriteAsync(Bytes("x"), cancellationToken);
 
         var failure = await Assert.ThrowsAsync<IOException>(stream.CompleteAsync);
 
@@ -280,7 +282,7 @@ public class ResponseStreamTests
     /// <summary>
     /// Position is how many bytes have gone out, not a cursor. Bytes already sent cannot be unsent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePositionCannotBeMoved()
     {
         var stream = new ResponseStream(new Opener().Open);
@@ -290,7 +292,7 @@ public class ResponseStreamTests
         Assert.Throws<NotSupportedException>(() => stream.SetLength(100));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReadingIsNotSupported()
     {
         Assert.Throws<NotSupportedException>(() =>

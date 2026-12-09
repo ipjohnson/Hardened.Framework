@@ -107,7 +107,7 @@ public class LambdaInvocationHandlerTests
     /// One adapter is used without being asked, which is what keeps the HTTP and invoke families
     /// from ever parsing a payload to find out what they already know.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task OneAdapterIsNotAsked()
     {
         var adapter = new CountingAdapter(new InvokeAdapter());
@@ -119,7 +119,7 @@ public class LambdaInvocationHandlerTests
         Assert.Equal(0, adapter.Asked);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task SeveralAdaptersAreAskedUntilOneClaims()
     {
         var (handler, executor) = Build(
@@ -138,7 +138,7 @@ public class LambdaInvocationHandlerTests
     /// The deployment and the code have diverged, and guessing would hand an event to code written
     /// for a different shape. The message names what the function was built for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task APayloadNothingClaimsIsAnError()
     {
         var (handler, _) = Build(new SqsAdapter(), new SnsAdapter());
@@ -151,7 +151,7 @@ public class LambdaInvocationHandlerTests
         Assert.Contains("SnsAdapter", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AFunctionWithNoAdapterSaysSo()
     {
         var (handler, _) = Build();
@@ -165,7 +165,7 @@ public class LambdaInvocationHandlerTests
 
     // ------------------------------------------------------------------ the policy
 
-    [Fact]
+    [VerifyTest]
     public async Task AWebAdapterAsksForTheFailureToBeAnswered()
     {
         var (handler, executor) = Build(new LambdaHttpAdapter());
@@ -175,7 +175,7 @@ public class LambdaInvocationHandlerTests
         Assert.Equal(HostFailurePolicy.Answer500, executor.Policy);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnEventAdapterAsksForTheFailureToBeRethrown()
     {
         var (handler, executor) = Build(new SqsAdapter());
@@ -191,7 +191,7 @@ public class LambdaInvocationHandlerTests
     /// The adapter writes the output, not the host: a proxy response here, a batch failure report
     /// for SQS, nothing at all for SNS.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheAdapterWritesTheAnswer()
     {
         var (handler, executor) = Build(new LambdaHttpAdapter());
@@ -213,7 +213,7 @@ public class LambdaInvocationHandlerTests
     /// <c>Handles</c> first. It failed with a NullReferenceException on every invocation, because the
     /// adapter bound it as payload format 2.0.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task APayloadFormatOneEventIsAnsweredInItsOwnFormat()
     {
         var (handler, executor) = Build(new LambdaHttpAdapter());
@@ -237,7 +237,7 @@ public class LambdaInvocationHandlerTests
         Assert.DoesNotContain("\"cookies\"", answer);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ASourceThatReadsNoResponseWritesNothing()
     {
         var (handler, _) = Build(new SnsAdapter());
@@ -250,7 +250,7 @@ public class LambdaInvocationHandlerTests
     /// <summary>
     /// The stream is handed back positioned at zero, because the bootstrap reads it straight out.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheAnswerIsRewound()
     {
         var (handler, _) = Build(new SqsAdapter());
@@ -266,7 +266,7 @@ public class LambdaInvocationHandlerTests
     /// Lambda kills a function at its deadline, so a handler that only finds out then has no time
     /// to log, flush or report. The token trips before that.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheDeadlineBecomesACancellationToken()
     {
         var (handler, executor) = Build(new SqsAdapter());
@@ -284,7 +284,7 @@ public class LambdaInvocationHandlerTests
     /// Already inside the margin. Cancelled from the start is the honest answer: there is no time
     /// to do the work, and starting it would be killed halfway.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnInvocationWithNoTimeLeftStartsCancelled()
     {
         var (handler, executor) = Build(new SqsAdapter());
@@ -302,7 +302,7 @@ public class LambdaInvocationHandlerTests
     /// Lambda never sends one, but a local Runtime API stub can, and <c>CancelAfter</c> throws for
     /// it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ADeadlinePastTheTimerLimitIsNeverCancelled()
     {
         var (handler, executor) = Build(new SqsAdapter());
@@ -323,7 +323,7 @@ public class LambdaInvocationHandlerTests
     /// handler instance, so appending per invocation would put a second copy of dispatch in the
     /// chain on the second message and run every handler twice.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task DispatchIsInstalledOnlyOnce()
     {
         var (handler, _) = Build(new SqsAdapter());
@@ -366,7 +366,7 @@ public class LambdaInvocationHandlerTests
     /// An application whose handlers compiled to two kinds of dispatch. Ordering them cannot help -
     /// web dispatch answers 404 for anything its table misses - so the host refuses and names both.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TwoKindsOfDispatchAreRefused()
     {
         var services = new ServiceCollection();
@@ -398,7 +398,7 @@ public class LambdaInvocationHandlerTests
     /// response, which is what an application with no routing generator referenced would otherwise
     /// do forever.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task NoDispatchAtAllIsRefused()
     {
         var services = new ServiceCollection();

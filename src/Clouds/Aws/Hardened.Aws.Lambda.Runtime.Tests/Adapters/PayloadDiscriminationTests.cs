@@ -39,23 +39,23 @@ public class PayloadDiscriminationTests
         ("http", new LambdaHttpAdapter()),
     ];
 
-    public static TheoryData<string, string> Payloads() =>
-        new()
+    public static IEnumerable<(string, string)> Payloads() =>
+        new List<(string, string)>()
         {
-            { "sqs", Infrastructure.Payloads.SqsJson },
-            { "sns", Infrastructure.Payloads.SnsJson },
-            { "dynamodb", Infrastructure.Payloads.DynamoDbJson },
-            { "kinesis", Infrastructure.Payloads.KinesisJson },
-            { "s3", Infrastructure.Payloads.S3Json },
-            { "eventbridge", Infrastructure.Payloads.EventBridgeJson },
-            { "eventbridge", Infrastructure.Payloads.ScheduledJson },
-            { "http", Infrastructure.Payloads.HttpJson },
-            { "http", Infrastructure.Payloads.RestJson },
-            { "http", Infrastructure.Payloads.AlbJson },
+            ("sqs", Infrastructure.Payloads.SqsJson),
+            ("sns", Infrastructure.Payloads.SnsJson),
+            ("dynamodb", Infrastructure.Payloads.DynamoDbJson),
+            ("kinesis", Infrastructure.Payloads.KinesisJson),
+            ("s3", Infrastructure.Payloads.S3Json),
+            ("eventbridge", Infrastructure.Payloads.EventBridgeJson),
+            ("eventbridge", Infrastructure.Payloads.ScheduledJson),
+            ("http", Infrastructure.Payloads.HttpJson),
+            ("http", Infrastructure.Payloads.RestJson),
+            ("http", Infrastructure.Payloads.AlbJson),
         };
 
-    [Theory]
-    [MemberData(nameof(Payloads))]
+    [VerifyTest]
+    [RowSource(nameof(Payloads), DeterministicReplay = true)]
     public void ExactlyOneAdapterClaimsEachPayload(string expected, string json)
     {
         using var payload = Infrastructure.Payloads.Payload(json);
@@ -80,8 +80,8 @@ public class PayloadDiscriminationTests
     /// and it is not a Records array at all - it is a synchronous transform, which is why it needs
     /// its own trigger rather than an adapter under [Stream].
     /// </remarks>
-    [Theory]
-    [InlineData("firehose")]
+    [VerifyTest]
+    [Row("firehose")]
     public void NothingClaimsASourceWithNoAdapter(string source)
     {
         var json = source switch
@@ -98,14 +98,14 @@ public class PayloadDiscriminationTests
     /// A caller's own payload, which is what a direct invocation carries. Nothing may claim it,
     /// which is what sends it to the invoke adapter - and why invoke gets a function of its own.
     /// </summary>
-    [Theory]
-    [InlineData("""{"orderId":"abc","quantity":2}""")]
-    [InlineData("{}")]
-    [InlineData("""{"Records":[]}""")]
-    [InlineData("""{"Records":[{"eventSource":"acme:custom"}]}""")]
-    [InlineData("""{"source":"com.acme.orders"}""")]
-    [InlineData("[]")]
-    [InlineData("42")]
+    [VerifyTest]
+    [Row("""{"orderId":"abc","quantity":2}""")]
+    [Row("{}")]
+    [Row("""{"Records":[]}""")]
+    [Row("""{"Records":[{"eventSource":"acme:custom"}]}""")]
+    [Row("""{"source":"com.acme.orders"}""")]
+    [Row("[]")]
+    [Row("42")]
     public void NothingClaimsAnApplicationsOwnPayload(string json)
     {
         using var payload = Infrastructure.Payloads.Payload(json);
