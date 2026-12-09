@@ -2,15 +2,15 @@
 
     <PropertyGroup>
         <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
+        <HardenedTestRunner>VerificationGlue</HardenedTestRunner>
     </PropertyGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\Hardened.Refit.Testing\Hardened.Refit.Testing.csproj" />
-          <!-- [ModuleTest] and the running-test seam, for xunit.v3 4.x. -->
-      <ProjectReference Include="$(DependencyModulesRoot)\src\DependencyModules.xUnit4\DependencyModules.xUnit4.csproj"
-                        Condition="'$(UseLocalDependencyModules)' == 'true'"/>
-      <PackageReference Include="DependencyModules.xUnit4"
-                        Condition="'$(UseLocalDependencyModules)' != 'true'"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\Hardened.Kiota.Testing.Tests\RunnerSeam.cs" Link="RunnerSeam.cs" />
     </ItemGroup>
 
 </Project>

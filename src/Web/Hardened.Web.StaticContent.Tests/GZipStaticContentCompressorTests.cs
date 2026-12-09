@@ -13,7 +13,7 @@ public class GZipStaticContentCompressorTests
         _compressor = new GZipStaticContentCompressor(new MemoryStreamPool());
     }
 
-    [Fact]
+    [VerifyTest]
     public void CompressedOutput_CanBeDecompressed_ToOriginalContent()
     {
         var original = "Hello, World! This is a test of GZip compression."u8.ToArray();
@@ -28,7 +28,7 @@ public class GZipStaticContentCompressorTests
         Assert.Equal(original, resultStream.ToArray());
     }
 
-    [Fact]
+    [VerifyTest]
     public void EmptyInput_ProducesValidGzipOutput()
     {
         var compressed = _compressor.CompressContent(Array.Empty<byte>(), CompressionLevel.Fastest);
@@ -41,10 +41,10 @@ public class GZipStaticContentCompressorTests
         Assert.Empty(resultStream.ToArray());
     }
 
-    [Theory]
-    [InlineData(CompressionLevel.Fastest)]
-    [InlineData(CompressionLevel.Optimal)]
-    [InlineData(CompressionLevel.SmallestSize)]
+    [VerifyTest]
+    [Row(CompressionLevel.Fastest)]
+    [Row(CompressionLevel.Optimal)]
+    [Row(CompressionLevel.SmallestSize)]
     public void DifferentCompressionLevels_ProduceValidOutput(CompressionLevel level)
     {
         var original = "Test content for compression level validation."u8.ToArray();

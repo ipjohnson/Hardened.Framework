@@ -8,7 +8,7 @@ namespace Hardened.CloudEvents.Tests;
 /// </summary>
 public class CloudEventHeadersTests
 {
-    [Fact]
+    [VerifyTest]
     public void TheRequiredAttributesAreAlwaysWritten()
     {
         var headers = new Dictionary<string, StringValues>(StringComparer.OrdinalIgnoreCase);
@@ -23,7 +23,7 @@ public class CloudEventHeadersTests
         Assert.False(headers.ContainsKey("ce-time"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheOptionalAttributesAndExtensionsAreWrittenWhenSet()
     {
         var headers = new Dictionary<string, StringValues>(StringComparer.OrdinalIgnoreCase);
@@ -46,7 +46,7 @@ public class CloudEventHeadersTests
     }
 
     /// <summary>Written and read back through the binary reader, the event is the same.</summary>
-    [Fact]
+    [VerifyTest]
     public void WhatIsWrittenIsWhatTheBinaryReaderReads()
     {
         var original = new CloudEvent("1.0", "1", "/s", "t")

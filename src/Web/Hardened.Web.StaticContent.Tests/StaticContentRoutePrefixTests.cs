@@ -110,9 +110,9 @@ public class StaticContentRoutePrefixTests : IDisposable
 
     #region the directory source
 
-    [Theory]
-    [InlineData("/static/small.json", "small.json")]
-    [InlineData("/static/nested/page.html", "nested/page.html")]
+    [VerifyTest]
+    [Row("/static/small.json", "small.json")]
+    [Row("/static/nested/page.html", "nested/page.html")]
     public void APathUnderThePrefixIsServedFromTheDirectory(string path, string file)
     {
         Assert.Equal(OnDisk(file), Source("/static").Locate(path)?.FilePath);
@@ -122,34 +122,34 @@ public class StaticContentRoutePrefixTests : IDisposable
     /// Declined, so something else answers. That includes a path that only starts with the same
     /// letters, and one that differs in case.
     /// </summary>
-    [Theory]
-    [InlineData("/small.json")]
-    [InlineData("/other/small.json")]
-    [InlineData("/staticfiles/small.json")]
-    [InlineData("/Static/small.json")]
-    [InlineData("/stat")]
-    [InlineData("/")]
+    [VerifyTest]
+    [Row("/small.json")]
+    [Row("/other/small.json")]
+    [Row("/staticfiles/small.json")]
+    [Row("/Static/small.json")]
+    [Row("/stat")]
+    [Row("/")]
     public void APathOutsideThePrefixIsDeclined(string path)
     {
         Assert.Null(Source("/static").Locate(path));
     }
 
     /// <summary>Both spellings serve the default document, as the manifest's aliases do.</summary>
-    [Theory]
-    [InlineData("/static")]
-    [InlineData("/static/")]
+    [VerifyTest]
+    [Row("/static")]
+    [Row("/static/")]
     public void ThePrefixItselfServesTheDefaultDocument(string path)
     {
         Assert.Equal(OnDisk("index.html"), Source("/static").Locate(path)?.FilePath);
     }
 
     /// <summary>The slashes are settled by the rules the build task applies to an item's prefix.</summary>
-    [Theory]
-    [InlineData("static")]
-    [InlineData("/static")]
-    [InlineData("static/")]
-    [InlineData("/static/")]
-    [InlineData(" /static ")]
+    [VerifyTest]
+    [Row("static")]
+    [Row("/static")]
+    [Row("static/")]
+    [Row("/static/")]
+    [Row(" /static ")]
     public void ThePrefixIsReadWithOrWithoutItsSlashes(string routePrefix)
     {
         var source = Source(routePrefix);
@@ -158,7 +158,7 @@ public class StaticContentRoutePrefixTests : IDisposable
         Assert.Null(source.Locate("/small.json"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void APrefixOfSeveralSegmentsIsRemovedWhole()
     {
         var source = Source("/assets/v1");
@@ -167,10 +167,10 @@ public class StaticContentRoutePrefixTests : IDisposable
         Assert.Null(source.Locate("/assets/small.json"));
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("/")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("")]
+    [Row("/")]
     public void ARootPrefixServesEveryPath(string? routePrefix)
     {
         Assert.Equal(OnDisk("small.json"), Source(routePrefix).Locate("/small.json")?.FilePath);
@@ -181,7 +181,7 @@ public class StaticContentRoutePrefixTests : IDisposable
     /// single-page application under <c>/app</c> would otherwise answer <c>/api/typo</c> with its
     /// shell.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheFallBackFileAnswersOnlyUnderThePrefix()
     {
         var source = Source("/app", fallBackFile: "/index.html");
@@ -198,15 +198,15 @@ public class StaticContentRoutePrefixTests : IDisposable
     /// here, so the containment check is what refuses these. <c>..</c> is otherwise refused as a
     /// hidden segment first.
     /// </summary>
-    [Theory]
-    [InlineData("/static/../secret.txt")]
-    [InlineData("/static/nested/../../secret.txt")]
+    [VerifyTest]
+    [Row("/static/../secret.txt")]
+    [Row("/static/nested/../../secret.txt")]
     public void ATraversalAfterThePrefixIsRefused(string path)
     {
         Assert.Null(Source("/static", serveHiddenFiles: true).Locate(path));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHiddenFileUnderThePrefixIsNotServed()
     {
         File.WriteAllText(OnDisk(".env"), "SECRET=1");
@@ -218,7 +218,7 @@ public class StaticContentRoutePrefixTests : IDisposable
 
     #region configuration
 
-    [Fact]
+    [VerifyTest]
     public void TheAttributeSetsThePrefix()
     {
         var module = new HardenedStaticContentAttribute { RoutePrefix = "/static" }.GetModule();
@@ -226,7 +226,7 @@ public class StaticContentRoutePrefixTests : IDisposable
         Assert.Equal("/static", Configured((HardenedStaticContent)module).RoutePrefix);
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithoutOneTheFilesAreServedAtTheRoot()
     {
         var module = new HardenedStaticContentAttribute().GetModule();
@@ -238,7 +238,7 @@ public class StaticContentRoutePrefixTests : IDisposable
     /// Where a prefix goes when the directory comes from configuration, and it runs after the
     /// attribute.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ConfigureStaticContentSetsThePrefix()
     {
         Assert.Equal(
@@ -257,10 +257,10 @@ public class StaticContentRoutePrefixTests : IDisposable
     /// <summary>
     /// The build fixed a manifest's routes, so a run-time prefix is ignored, and a warning says so.
     /// </summary>
-    [Theory]
-    [InlineData("/static", true)]
-    [InlineData("/", false)]
-    [InlineData("", false)]
+    [VerifyTest]
+    [Row("/static", true)]
+    [Row("/", false)]
+    [Row("", false)]
     public void AManifestReportsThatItIgnoresARunTimePrefix(string routePrefix, bool reported)
     {
         var warnings = new List<string>();

@@ -101,7 +101,7 @@ public class BuildStaticContentManifestTests : IDisposable
 
     #region what it writes
 
-    [Fact]
+    [VerifyTest]
     public void ASuccessfulRunWritesTheManifest()
     {
         Write("app.js", "console.log('hi');");
@@ -120,7 +120,7 @@ public class BuildStaticContentManifestTests : IDisposable
     }
 
     /// <summary>The output directory is created rather than assumed.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheOutputDirectoryIsCreated()
     {
         Write("app.js", "x");
@@ -134,7 +134,7 @@ public class BuildStaticContentManifestTests : IDisposable
     /// An unchanged tree leaves the file alone. It is an input to the compilation, so rewriting it
     /// with identical bytes moves its timestamp and makes the next build a full rebuild.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnchangedTreeDoesNotTouchTheFile()
     {
         Write("app.js", "console.log('hi');");
@@ -154,7 +154,7 @@ public class BuildStaticContentManifestTests : IDisposable
     }
 
     /// <summary>And a changed tree does rewrite it.</summary>
-    [Fact]
+    [VerifyTest]
     public void AChangedTreeRewritesTheFile()
     {
         Write("app.js", "console.log('hi');");
@@ -177,7 +177,7 @@ public class BuildStaticContentManifestTests : IDisposable
     /// A missing directory fails the build rather than emitting a manifest with nothing in it,
     /// which would read as an application that serves no files and is meant to.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMissingContentDirectoryFailsTheBuild()
     {
         var (result, engine, _) = Run(contentDirectory: Path.Combine(_root, "no-such-directory"));
@@ -191,7 +191,7 @@ public class BuildStaticContentManifestTests : IDisposable
     /// A fall back file that is not there fails the build. At run time it was an exception raised
     /// on every unknown path, forever - so a typo turned every 404 into a 500 in production.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMissingFallBackFileFailsTheBuild()
     {
         Write("app.js", "console.log('hi');");
@@ -203,7 +203,7 @@ public class BuildStaticContentManifestTests : IDisposable
     }
 
     /// <summary>Nothing is written when the build is going to fail.</summary>
-    [Fact]
+    [VerifyTest]
     public void AFailedRunWritesNothing()
     {
         Write("app.js", "console.log('hi');");
@@ -216,7 +216,7 @@ public class BuildStaticContentManifestTests : IDisposable
     /// A directory the scan cannot even look at fails the build with a code, rather than escaping
     /// as an unhandled exception with an MSBuild stack trace in it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADirectoryThatCannotBeReadFailsWithACode()
     {
         var (result, engine, _) = Run(contentDirectory: "");
@@ -233,7 +233,7 @@ public class BuildStaticContentManifestTests : IDisposable
     /// A secret-looking file is a warning and not an error, so the build continues and the file is
     /// still served. It is a prompt to look, not a policy.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASecretLookingFileIsAWarningAndTheBuildContinues()
     {
         Write("app.js", "x");
@@ -247,7 +247,7 @@ public class BuildStaticContentManifestTests : IDisposable
         Assert.True(File.Exists(_output));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyDirectoryIsAWarningAndTheBuildContinues()
     {
         var (result, engine, _) = Run();
@@ -261,7 +261,7 @@ public class BuildStaticContentManifestTests : IDisposable
     /// The threshold reaches the scan, so a project can decide what travels in the assembly and
     /// what stays beside it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheEmbedThresholdIsHonoured()
     {
         Write("big.bin", new string('a', 5000));

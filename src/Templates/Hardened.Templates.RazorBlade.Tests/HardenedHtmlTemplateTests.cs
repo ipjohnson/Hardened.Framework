@@ -40,7 +40,7 @@ public class HardenedHtmlTemplateTests
     /// is created by a generated factory that cannot know the model type, so the model is read from
     /// where the handler left it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheModelIsReadFromTheResponseAndRendered()
     {
         var context = Pipeline.Context(out var body);
@@ -59,7 +59,7 @@ public class HardenedHtmlTemplateTests
     /// RazorBlade's inherited <c>RenderAsync</c> is what <c>WriteOutput</c> calls, with no adapter
     /// written anywhere.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARazorBladeTemplateIsAnOutput()
     {
         Assert.IsAssignableFrom<IHardenedResponseOutput>(new Views.AttachedFortunes());
@@ -70,7 +70,7 @@ public class HardenedHtmlTemplateTests
     /// The content type follows from the base class rather than from a file extension or a
     /// registry, and it is what the view writes onto the response.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheContentTypeComesFromTheBase()
     {
         var context = Pipeline.Context(out _);
@@ -91,15 +91,15 @@ public class HardenedHtmlTemplateTests
     /// answer meant refusing every call from a generated client, which pins
     /// <c>application/json</c> on every method a document generator writes.
     /// </remarks>
-    [Theory]
-    [InlineData("text/html")]
-    [InlineData("text/html; charset=utf-8")]
-    [InlineData("text/*")]
-    [InlineData("*/*")]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("application/json")]
-    [InlineData("application/xml, text/csv")]
+    [VerifyTest]
+    [Row("text/html")]
+    [Row("text/html; charset=utf-8")]
+    [Row("text/*")]
+    [Row("*/*")]
+    [Row(null)]
+    [Row("")]
+    [Row("application/json")]
+    [Row("application/xml, text/csv")]
     public async Task AViewRendersWhateverTheClientAskedFor(string? accept)
     {
         var context = Pipeline.Context(out var body, accept);
@@ -117,7 +117,7 @@ public class HardenedHtmlTemplateTests
     /// bare cast exception from inside the base, naming nothing - and a handler returning null on
     /// an error path is ordinary, so this is the likely failure rather than an exotic one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ANullModelForAValueTypeNamesTheTemplate()
     {
         var context = Pipeline.Context(out _);
@@ -133,7 +133,7 @@ public class HardenedHtmlTemplateTests
     }
 
     /// <summary>And a model of the wrong type says which type it got.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMismatchedModelNamesBothTypes()
     {
         var context = Pipeline.Context(out _);
@@ -175,7 +175,7 @@ public class HardenedHtmlTemplateTests
     /// is actually applied, which compiling alone does not say.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AViewRendersInsideTheLayoutItNames()
     {
         var context = Pipeline.Context(out var body);

@@ -127,7 +127,7 @@ public class FileSystemSourceParityTests : IDisposable
     /// <c>Path.GetFullPath</c> does not follow links - so without resolving it the file is simply
     /// served, and anything that populates the directory can create one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ALinkOutOfTheRootIsNotServed()
     {
         File.WriteAllText(Path.Combine(_tempRoot, "secret.txt"), "SECRET");
@@ -148,7 +148,7 @@ public class FileSystemSourceParityTests : IDisposable
     }
 
     /// <summary>A link that stays inside is fine - it is escaping that is the problem.</summary>
-    [Fact]
+    [VerifyTest]
     public void ALinkInsideTheRootIsServed()
     {
         Write("real.txt", "content");
@@ -174,7 +174,7 @@ public class FileSystemSourceParityTests : IDisposable
     /// path: <c>ResolveLinkTarget</c> raises for a path that is not there, and <c>/app.js</c>
     /// served by <c>app.js.gz</c> is exactly that.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APathServedByASiblingStillResolves()
     {
         File.WriteAllBytes(Path.Combine(_staticRoot, "app.js.gz"), [0x1f, 0x8b, 0x08, 0x00]);
@@ -192,9 +192,9 @@ public class FileSystemSourceParityTests : IDisposable
     /// segment, and the hidden-file check would otherwise refuse the path before containment is
     /// checked.
     /// </summary>
-    [Theory]
-    [InlineData("/../secret.txt")]
-    [InlineData("/assets/../../secret.txt")]
+    [VerifyTest]
+    [Row("/../secret.txt")]
+    [Row("/assets/../../secret.txt")]
     public void ATraversalOutOfTheRootIsRefused(string path)
     {
         File.WriteAllText(Path.Combine(_tempRoot, "secret.txt"), "SECRET");
@@ -206,7 +206,7 @@ public class FileSystemSourceParityTests : IDisposable
     /// A root that is the whole filesystem is served, and said so. Nothing escapes a root that
     /// contains everything, so the containment check cannot object - which is the reason to warn.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFilesystemRootIsUsableAndReported()
     {
         var warnings = new List<string>();
@@ -218,7 +218,7 @@ public class FileSystemSourceParityTests : IDisposable
     }
 
     /// <summary>And a root that is the application's own directory, which serves its settings.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheApplicationsOwnDirectoryIsReported()
     {
         var warnings = new List<string>();
@@ -232,11 +232,11 @@ public class FileSystemSourceParityTests : IDisposable
 
     #region hidden files
 
-    [Theory]
-    [InlineData("/.env")]
-    [InlineData("/.git/config")]
-    [InlineData("/nested/.htpasswd")]
-    [InlineData("/.npmrc")]
+    [VerifyTest]
+    [Row("/.env")]
+    [Row("/.git/config")]
+    [Row("/nested/.htpasswd")]
+    [Row("/.npmrc")]
     public void AHiddenPathIsNotServed(string path)
     {
         Write(path.TrimStart('/').Replace('/', Path.DirectorySeparatorChar), "secret");
@@ -249,7 +249,7 @@ public class FileSystemSourceParityTests : IDisposable
     /// refusing every hidden path without it breaks certificate renewal in a way nobody connects
     /// back to a static content setting.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void WellKnownIsServedDespiteBeingHidden()
     {
         Write(Path.Combine(".well-known", "acme-challenge", "token"), "challenge-response");
@@ -258,7 +258,7 @@ public class FileSystemSourceParityTests : IDisposable
     }
 
     /// <summary>An application that means to serve them says so.</summary>
-    [Fact]
+    [VerifyTest]
     public void HiddenFilesAreServedWhenTheMountAsksForIt()
     {
         Write(".env", "SECRET_KEY=abc");
@@ -267,9 +267,9 @@ public class FileSystemSourceParityTests : IDisposable
     }
 
     /// <summary>A dot inside a name is not a hidden file.</summary>
-    [Theory]
-    [InlineData("/app.min.js")]
-    [InlineData("/v1.2.3/app.js")]
+    [VerifyTest]
+    [Row("/app.min.js")]
+    [Row("/v1.2.3/app.js")]
     public void AnOrdinaryDottedNameIsUnaffected(string path)
     {
         Write(path.TrimStart('/').Replace('/', Path.DirectorySeparatorChar), "content");
@@ -286,10 +286,10 @@ public class FileSystemSourceParityTests : IDisposable
     /// anything at <c>/</c> was the single-page fall back, which then answered every unknown path
     /// too - so a plain static site was not expressible.
     /// </summary>
-    [Theory]
-    [InlineData("/")]
-    [InlineData("/assets")]
-    [InlineData("/assets/")]
+    [VerifyTest]
+    [Row("/")]
+    [Row("/assets")]
+    [Row("/assets/")]
     public void ADirectoryAnswersWithItsIndex(string path)
     {
         Write("index.html", "<html>root</html>");
@@ -299,7 +299,7 @@ public class FileSystemSourceParityTests : IDisposable
     }
 
     /// <summary>And a directory with no index does not answer.</summary>
-    [Fact]
+    [VerifyTest]
     public void ADirectoryWithNoIndexDoesNotAnswer()
     {
         Write(Path.Combine("assets", "app.js"), "console.log('hi');");
@@ -315,7 +315,7 @@ public class FileSystemSourceParityTests : IDisposable
     /// A fall back file that is not there is disabled rather than raised on every request. It used
     /// to throw, forever, so a typo turned every 404 into a 500.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMissingFallBackFileIsDisabledRatherThanThrown()
     {
         Write("app.js", "console.log('hi');");
@@ -326,7 +326,7 @@ public class FileSystemSourceParityTests : IDisposable
         Assert.NotNull(Key(source, "/app.js"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFallBackFileThatIsThereAnswersUnknownPaths()
     {
         Write("index.html", "<html>shell</html>");
@@ -349,7 +349,7 @@ public class FileSystemSourceParityTests : IDisposable
     /// <c>Lazy</c> every request arriving before the first finished did the whole job again - at
     /// the compression level that produces the smallest result, which is the slowest there is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ConcurrentFirstRequestsReadTheFileOnce()
     {
         Write("hot.txt", new string('z', 4000));
@@ -404,13 +404,13 @@ public class FileSystemSourceParityTests : IDisposable
     /// <c>immutable</c> did before, so a mount could not say <c>private</c> at all - which is what
     /// an authorized mount needs, since <c>public</c> invites a shared cache to keep it.
     /// </summary>
-    [Theory]
-    [InlineData(CacheControlEnum.MaxAge | CacheControlEnum.Public, "public, max-age=60")]
-    [InlineData(CacheControlEnum.MaxAge | CacheControlEnum.Private, "private, max-age=60")]
-    [InlineData(CacheControlEnum.MaxAge | CacheControlEnum.NoCache, "no-cache, max-age=60")]
-    [InlineData(CacheControlEnum.MaxAge | CacheControlEnum.NoStore, "no-store, max-age=60")]
-    [InlineData(CacheControlEnum.MaxAge, "max-age=60")]
-    [InlineData(
+    [VerifyTest]
+    [Row(CacheControlEnum.MaxAge | CacheControlEnum.Public, "public, max-age=60")]
+    [Row(CacheControlEnum.MaxAge | CacheControlEnum.Private, "private, max-age=60")]
+    [Row(CacheControlEnum.MaxAge | CacheControlEnum.NoCache, "no-cache, max-age=60")]
+    [Row(CacheControlEnum.MaxAge | CacheControlEnum.NoStore, "no-store, max-age=60")]
+    [Row(CacheControlEnum.MaxAge, "max-age=60")]
+    [Row(
         CacheControlEnum.MaxAge | CacheControlEnum.Private | CacheControlEnum.NoTransform,
         "private, max-age=60, no-transform"
     )]
@@ -429,7 +429,7 @@ public class FileSystemSourceParityTests : IDisposable
     /// No max age means the mount says nothing about caching, which is the contract that shipped.
     /// Rendering the rest would put <c>public</c> on a response whose author configured no caching.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NoMaxAgeSendsNoHeaderAtAll()
     {
         var configuration = Substitute.For<IStaticContentConfiguration>();

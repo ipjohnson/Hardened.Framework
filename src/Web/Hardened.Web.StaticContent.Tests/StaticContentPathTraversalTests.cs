@@ -110,7 +110,7 @@ public class StaticContentPathTraversalTests : IDisposable
         return (context, body);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ServesAFileInsideTheConfiguredRoot()
     {
         var (context, body) = Context("/public.txt");
@@ -121,7 +121,7 @@ public class StaticContentPathTraversalTests : IDisposable
         Assert.Equal("public content", System.Text.Encoding.UTF8.GetString(body.ToArray()));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task DoesNotHandleAMissingFile()
     {
         var (context, _) = Context("/does-not-exist.txt");
@@ -134,7 +134,7 @@ public class StaticContentPathTraversalTests : IDisposable
     /// fails, an unnormalised request path is able to read arbitrary files the process can
     /// see.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TraversalOutsideTheRootIsNotServed()
     {
         var (context, body) = Context("/../secret.txt");
@@ -146,7 +146,7 @@ public class StaticContentPathTraversalTests : IDisposable
         Assert.DoesNotContain("SECRET-CONTENT", served);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task DeepTraversalOutsideTheRootIsNotServed()
     {
         var (context, body) = Context("/assets/../../secret.txt");

@@ -37,7 +37,7 @@ public class KiotaReaderTests
 
     #region refusals, read off the thrown model
 
-    [Fact]
+    [VerifyTest]
     public async Task ARefusalIsTheThrownModelAtTheDeclaredStatus()
     {
         var thrown = new Problem { ResponseStatusCode = 404, Detail = "No todo has id 9999." };
@@ -48,7 +48,7 @@ public class KiotaReaderTests
         Assert.Equal("No todo has id 9999.", refused.Body.Detail);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ARefusalAtAnotherStatusFailsNamingBoth()
     {
         var thrown = new Problem { ResponseStatusCode = 409 };
@@ -66,7 +66,7 @@ public class KiotaReaderTests
     /// was nothing to deserialise into - which the failure says, rather than only that the body is
     /// missing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnUntypedRefusalSaysWhyThereIsNoBody()
     {
         var thrown = new ApiException("refused") { ResponseStatusCode = 404 };
@@ -79,7 +79,8 @@ public class KiotaReaderTests
         Assert.Contains("bare ApiException", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
+    [AllowNoChecks]
     public async Task AnUntypedRefusalStillAnswersItsStatus()
     {
         var thrown = new ApiException("refused") { ResponseStatusCode = 404 };
@@ -87,7 +88,7 @@ public class KiotaReaderTests
         await Task.FromException<Todo>(thrown).ReturnsStatus<NotFound>();
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AStatusMismatchOnReturnsStatusNamesBothAndTheAbsentBody()
     {
         var thrown = new ApiException("refused") { ResponseStatusCode = 409 };
@@ -104,7 +105,7 @@ public class KiotaReaderTests
     /// The headers a refusal carries are read off the thrown model, because that is what the
     /// client surfaced - a client that dropped them fails here, whatever the transport saw.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARefusalReadsItsHeadersOffTheThrownModel()
     {
         var thrown = new Problem { ResponseStatusCode = 429 };
@@ -115,7 +116,7 @@ public class KiotaReaderTests
         Assert.Equal(TimeSpan.FromSeconds(30), limited.RetryAfter);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AMultiValuedHeaderIsReadAsOneLine()
     {
         var thrown = new Problem { ResponseStatusCode = 405 };
@@ -127,7 +128,7 @@ public class KiotaReaderTests
     }
 
     /// <summary>A failure that is not the client refusing is not an answer, and is not caught.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnExceptionThatIsNotARefusalPropagates()
     {
         await Assert.ThrowsAsync<TimeoutException>(() =>
@@ -139,7 +140,7 @@ public class KiotaReaderTests
 
     #region successes, read off what the client received
 
-    [Fact]
+    [VerifyTest]
     public async Task ASuccessReadsItsStatusAndHeadersFromWhatTheClientReceived()
     {
         await Receive(201, ("Location", "/todos/7"));
@@ -151,7 +152,8 @@ public class KiotaReaderTests
     }
 
     /// <summary>A generated delete completes with no value, which is not a body of nothing.</summary>
-    [Fact]
+    [VerifyTest]
+    [AllowNoChecks]
     public async Task AMethodReturningNothingIsNotABody()
     {
         await Receive(204);
@@ -159,7 +161,7 @@ public class KiotaReaderTests
         await Deleted().Returns<NoContent>();
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ASuccessAtAnotherStatusFailsNamingBoth()
     {
         await Receive(200);
@@ -173,7 +175,7 @@ public class KiotaReaderTests
     }
 
     /// <summary>Content headers are headers too; only the transport draws the line between them.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task ContentHeadersAreReadWithTheRest()
     {
         await Receive(200, ("ETag", "\"abc\""));
@@ -188,7 +190,7 @@ public class KiotaReaderTests
     /// A success with nothing recorded is not this route's to read, and the failure says what a
     /// recorded client is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WithNothingReceivedASuccessCannotBeRead()
     {
         var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -199,7 +201,8 @@ public class KiotaReaderTests
         Assert.Contains("[assembly: KiotaTesting]", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
+    [AllowNoChecks]
     public async Task ReturnsStatusReadsASuccessTheSameWay()
     {
         await Receive(204);
@@ -208,13 +211,15 @@ public class KiotaReaderTests
     }
 
     /// <summary>Within one test the recording is the most recent call, which is the one being asserted.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheMostRecentCallIsTheOneRead()
     {
         await Receive(201, ("Location", "/todos/1"));
         await Receive(204);
 
-        await Deleted().Returns<NoContent>();
+        var answer = await Deleted().Returns<NoContent>();
+
+        answer.Headers.Should().NotContainKey("Location");
     }
 
     private static async Task Deleted() => await Task.Yield();
@@ -234,7 +239,7 @@ public class KiotaReaderTests
 
         using var response = await http.GetAsync(
             "/anything",
-            TestContext.Current.CancellationToken
+            VerificationGlue.Tests.TestContext.Current!.CancellationToken
         );
     }
 

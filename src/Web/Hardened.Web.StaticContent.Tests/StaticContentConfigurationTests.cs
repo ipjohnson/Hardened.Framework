@@ -16,25 +16,25 @@ namespace Hardened.Web.StaticContent.Tests;
 /// </summary>
 public class StaticContentConfigurationTests
 {
-    [Fact]
+    [VerifyTest]
     public void FilesAreServedFromWwwrootByDefault()
     {
         Assert.Equal("wwwroot", new StaticContentConfiguration().Path);
     }
 
-    [Fact]
+    [VerifyTest]
     public void FilesAreServedAtTheRootByDefault()
     {
         Assert.Equal("/", new StaticContentConfiguration().RoutePrefix);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TextContentIsCompressedByDefault()
     {
         Assert.True(new StaticContentConfiguration().CompressTextContent);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ETagsAreEnabledByDefault()
     {
         Assert.True(new StaticContentConfiguration().EnableETag);
@@ -44,7 +44,7 @@ public class StaticContentConfigurationTests
     /// There is no fallback file by default, so an unknown path is a 404 rather than the
     /// application shell. Single-page applications opt in.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThereIsNoFallbackFileByDefault()
     {
         Assert.Null(new StaticContentConfiguration().FallBackFile);
@@ -55,19 +55,19 @@ public class StaticContentConfigurationTests
     /// default rather than no header at all, and content is revalidated rather than cached
     /// indefinitely by a heuristic.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDefaultMaxAgeIsZeroRatherThanAbsent()
     {
         Assert.Equal(0, new StaticContentConfiguration().CacheMaxAge);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ContentIsNotImmutableByDefault()
     {
         Assert.False(new StaticContentConfiguration().Immutable);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheDefaultCacheControlTypeIsAPublicMaxAge()
     {
         Assert.Equal(
@@ -76,7 +76,7 @@ public class StaticContentConfigurationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ThereIsNoPrepareResponseCallbackByDefault()
     {
         Assert.Null(new StaticContentConfiguration().OnPrepareResponse);
@@ -87,7 +87,7 @@ public class StaticContentConfigurationTests
     /// takes <c>IOptions&lt;IStaticContentConfiguration&gt;</c>, so a property the concrete class
     /// sets but the interface does not expose is unreachable.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryConfiguredValueIsVisibleThroughTheInterface()
     {
         Action<IExecutionContext> callback = _ => { };
