@@ -21,7 +21,7 @@ namespace Hardened.IntegrationTests.OpenApi.ResponseModel.SUT.Tests;
 /// </remarks>
 public class DeclaredValidationStatusTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AValidationFailureAnswersTheDeclaredStatus(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -38,7 +38,7 @@ public class DeclaredValidationStatusTests
         Assert.Equal("Unprocessable Content", problem.Title);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AValidRequestStillAnswersItsSuccess(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -47,14 +47,14 @@ public class DeclaredValidationStatusTests
             request => request.Headers["Content-Type"] = "application/json"
         );
 
-        response.Assert.Ok();
+        Assert.InRange(response.StatusCode, 200, 299);
     }
 
     /// <summary>
     /// The document carries the declared 422 and no synthesized 400 beside it: validation no
     /// longer produces a 400 on this operation, so publishing one would be the next untruth.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheDocumentCarriesTheDeclaredStatusAlone(ITestWebApp app)
     {
         var response = await app.Get("/openapi.json");

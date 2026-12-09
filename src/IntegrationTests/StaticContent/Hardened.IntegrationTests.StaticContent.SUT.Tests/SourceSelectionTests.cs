@@ -9,7 +9,7 @@ namespace Hardened.IntegrationTests.StaticContent.SUT.Tests;
 /// </summary>
 public class SourceSelectionTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public void AnApplicationWithoutAManifestServesFromItsDirectory(ITestWebApp app)
     {
         Assert.Null(app.RootServiceProvider.GetService<IStaticContentManifest>());

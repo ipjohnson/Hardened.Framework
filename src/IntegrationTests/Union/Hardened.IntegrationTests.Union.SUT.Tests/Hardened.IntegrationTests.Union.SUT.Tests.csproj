@@ -4,6 +4,7 @@
          net8.0 and resolve here the ordinary way. -->
     <PropertyGroup>
         <TargetFramework>net11.0</TargetFramework>
+        <HardenedTestRunner>VerificationGlue</HardenedTestRunner>
         <NoWarn>$(NoWarn);NETSDK1057</NoWarn>
     </PropertyGroup>
 
@@ -16,11 +17,6 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\Web\Hardened.Web.Testing\Hardened.Web.Testing.csproj" />
         <ProjectReference Include="..\Hardened.IntegrationTests.Union.SUT\Hardened.IntegrationTests.Union.SUT.csproj" />
-          <!-- [ModuleTest] and the running-test seam, for xunit.v3 4.x. -->
-      <ProjectReference Include="$(DependencyModulesRoot)\src\DependencyModules.xUnit4\DependencyModules.xUnit4.csproj"
-                        Condition="'$(UseLocalDependencyModules)' == 'true'"/>
-      <PackageReference Include="DependencyModules.xUnit4"
-                        Condition="'$(UseLocalDependencyModules)' != 'true'"/>
     </ItemGroup>
 
 </Project>
