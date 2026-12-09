@@ -12,7 +12,7 @@ namespace Hardened.Aws.DynamoDbClient.Tests;
 /// </summary>
 public class DynamoDbClientProviderTests
 {
-    [Fact]
+    [VerifyTest]
     public void ANamedFactoryDecidesEverythingAboutItsClient()
     {
         var expected = Substitute.For<IAmazonDynamoDB>();
@@ -22,7 +22,7 @@ public class DynamoDbClientProviderTests
         Assert.Same(expected, provider.GetClient("audit"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void NamedClientsAreIndependent()
     {
         var audit = Substitute.For<IAmazonDynamoDB>();
@@ -38,7 +38,7 @@ public class DynamoDbClientProviderTests
         Assert.Same(billing, provider.GetClient("billing"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnknownNameFailsLoudlyAndSaysWhatIsConfigured()
     {
         var provider = Build(options =>
@@ -51,7 +51,7 @@ public class DynamoDbClientProviderTests
         Assert.Contains("'audit'", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFactoryRunsOnceAndTheClientIsReused()
     {
         // AmazonDynamoDBClient owns a connection pool, so building one per call is how sockets run
@@ -72,7 +72,7 @@ public class DynamoDbClientProviderTests
         Assert.Equal(1, built);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFactoryIsNotRunUntilItsClientIsAsked()
     {
         var built = false;
@@ -88,7 +88,7 @@ public class DynamoDbClientProviderTests
         Assert.False(built, "constructing the provider should not construct any client");
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheDefaultClientCanBeReplacedWholesale()
     {
         var expected = Substitute.For<IAmazonDynamoDB>();
@@ -102,7 +102,7 @@ public class DynamoDbClientProviderTests
     /// The provider owns every client it built, so nothing else can close them. Before it was
     /// IDisposable they lived until the process exited, holding their connection pools open.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DisposingClosesEveryClientItBuilt()
     {
         var audit = Substitute.For<IAmazonDynamoDB>();
@@ -126,7 +126,7 @@ public class DynamoDbClientProviderTests
     /// A client never asked for was never built, so there is nothing to close and asking for one
     /// during teardown would be the opposite of what disposal is for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DisposingDoesNotBuildClientsNobodyAskedFor()
     {
         var built = false;
@@ -148,7 +148,7 @@ public class DynamoDbClientProviderTests
     /// Dispose has to be idempotent — a container disposing a singleton it also owns a reference to
     /// is ordinary — and it is the cache being cleared that makes it so.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DisposingTwiceClosesEachClientOnce()
     {
         var client = Substitute.For<IAmazonDynamoDB>();

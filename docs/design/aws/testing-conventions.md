@@ -9,8 +9,9 @@ They apply to this repository unchanged. Two points matter more here than in the
 - **Partial batch responses are asserted by identifier, not count.** The count being right while
   the identifiers are wrong is the actual failure mode — every message redelivers while the poison
   one is deleted.
-- **Docker-dependent tests fail rather than skip** on a machine without a daemon. A silently
-  skipped data test is worse than a failing one.
+- **Docker-dependent tests skip with a reason** on a machine without a daemon, through
+  `[SkipWhen<NoDockerDaemon>]`. CI fails a run with any skipped test, so the skip is never silent
+  there.
 
 `scripts/coverage-gate.py` and `build/coverage-baseline.json` work exactly as they do in the framework.
 

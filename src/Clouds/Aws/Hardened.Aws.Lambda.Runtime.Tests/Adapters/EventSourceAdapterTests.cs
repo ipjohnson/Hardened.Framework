@@ -34,7 +34,7 @@ public class EventSourceAdapterTests
     /// capitalised, which no naming policy produces from <c>EventSourceArn</c> - so this fails if
     /// the DTO stops carrying its own property name, and the route would silently become "/".
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void SqsRoutesOnTheQueueName()
     {
         using var payload = Payloads.Payload(Payloads.SqsJson);
@@ -45,7 +45,7 @@ public class EventSourceAdapterTests
         Assert.Equal("/orders-new", request.Path);
     }
 
-    [Fact]
+    [VerifyTest]
     public void SqsSurfacesTheBatchForForking()
     {
         using var payload = Payloads.Payload(Payloads.SqsJson);
@@ -62,7 +62,7 @@ public class EventSourceAdapterTests
     /// <summary>
     /// A fork is one message: its body is the message body, not the batch.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASqsForkCarriesTheMessageRatherThanTheBatch()
     {
         using var payload = Payloads.Payload(Payloads.SqsJson);
@@ -75,7 +75,7 @@ public class EventSourceAdapterTests
         Assert.Equal("/orders-new", fork.Path);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASqsForkCarriesMessageAttributesAsHeaders()
     {
         using var payload = Payloads.Payload(Payloads.SqsJson);
@@ -98,7 +98,7 @@ public class EventSourceAdapterTests
     /// A message attribute cannot shadow the message id, which is why the three SQS facts are
     /// prefixed and a user's attributes are not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AUserAttributeCannotShadowTheMessageId()
     {
         using var payload = Payloads.Sqs(
@@ -128,7 +128,7 @@ public class EventSourceAdapterTests
     /// Every message succeeded, which is the only report an invocation reaching here can make: the
     /// event family rethrows, so a failed handler fails the invocation instead.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task SqsReportsAnEmptyFailureList()
     {
         using var payload = Payloads.Payload(Payloads.SqsJson);
@@ -153,7 +153,7 @@ public class EventSourceAdapterTests
     /// <summary>
     /// The ids the filter recorded reach the report, keyed the way SQS expects.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFailedMessageIsNamedInTheReport()
     {
         using var payload = Payloads.Sqs(
@@ -194,7 +194,7 @@ public class EventSourceAdapterTests
     /// ReportBatchItemFailures is discarded and every failed message is marked handled, so the
     /// default has to be the one that fails the invocation instead.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void PartialBatchFailuresAreOffUnlessAskedFor()
     {
         using var payload = Payloads.Payload(Payloads.SqsJson);
@@ -220,7 +220,7 @@ public class EventSourceAdapterTests
     /// SNS has no per-notification report, so a failure there must fail the invocation. Recording
     /// one is a programming error rather than a silent no-op.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SnsRefusesToRecordAnItemFailure()
     {
         using var payload = Payloads.Payload(Payloads.SnsJson);
@@ -232,7 +232,7 @@ public class EventSourceAdapterTests
         Assert.Throws<NotSupportedException>(() => delivery.RecordFailure(0, new Exception()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMalformedArnBecomesARouteNobodyDeclared()
     {
         Assert.Equal("notanarn", SqsAdapter.QueueName("notanarn"));
@@ -242,7 +242,7 @@ public class EventSourceAdapterTests
 
     // ------------------------------------------------------------------ SNS
 
-    [Fact]
+    [VerifyTest]
     public void SnsRoutesOnTheTopicName()
     {
         using var payload = Payloads.Payload(Payloads.SnsJson);
@@ -258,7 +258,7 @@ public class EventSourceAdapterTests
     /// further segment holding the subscription id, so reading it would route every subscriber to a
     /// different path.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SnsRoutesOnTheTopicNotTheSubscription()
     {
         using var payload = Payloads.Payload(Payloads.SnsJson);
@@ -268,7 +268,7 @@ public class EventSourceAdapterTests
         Assert.DoesNotContain("0b6941f8", request.Path);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnSnsForkCarriesThePublishedMessageRatherThanTheEnvelope()
     {
         using var payload = Payloads.Payload(Payloads.SnsJson);
@@ -283,7 +283,7 @@ public class EventSourceAdapterTests
 
     // ------------------------------------------------------------------ EventBridge
 
-    [Fact]
+    [VerifyTest]
     public void AnEventRoutesOnItsSourceAndDetailType()
     {
         using var payload = Payloads.Payload(Payloads.EventBridgeJson);
@@ -298,7 +298,7 @@ public class EventSourceAdapterTests
     /// A schedule is the same envelope with AWS's own source, and it routes on the rule rather than
     /// on "aws.events/Scheduled Event" - which every schedule in the account would share.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AScheduleRoutesOnTheRuleName()
     {
         using var payload = Payloads.Payload(Payloads.ScheduledJson);
@@ -314,7 +314,7 @@ public class EventSourceAdapterTests
     /// wrapped it in. This is the reason the adapter binds no DTO: the detail's type is the
     /// handler's to choose.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDetailIsTheBody()
     {
         using var payload = Payloads.Payload(Payloads.EventBridgeJson);
@@ -324,7 +324,7 @@ public class EventSourceAdapterTests
         Assert.Equal("""{"id":1,"total":42}""", Read(request.Body));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheEnvelopeIsSurfacedAsHeaders()
     {
         using var payload = Payloads.Payload(Payloads.EventBridgeJson);

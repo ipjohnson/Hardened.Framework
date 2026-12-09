@@ -166,9 +166,10 @@ A repro pinned to a defect belongs in the same change as the fix, so it runs. If
 cannot run on a runner, delete it and open an issue — a permanent `Skip` is a comment that costs a
 test run.
 
-Tests needing Docker (`[LocalDynamoDb]`, Testcontainers) are the exception locally: they fail
-rather than skip on a machine without a daemon, which is deliberate. A silently skipped data test
-is worse than a failing one.
+Tests needing Docker (`[LocalDynamoDb]`, Testcontainers) are the exception locally. A
+VerificationGlue test that needs a daemon carries `[SkipWhen<NoDockerDaemon>]`, as
+`LocalDynamoDbTests` in `Hardened.Aws.DynamoDbClient.Tests` does, and a machine without one reports
+it as skipped with the reason. The skip is never silent in CI, because the workflow fails on it.
 
 ## 11. Ownership while the workstreams run
 

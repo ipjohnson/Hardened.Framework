@@ -43,18 +43,15 @@ public class DynamoDbAdapterTests
     /// the way the SQS one does would route every table to a different path each time its stream
     /// was turned off and on.
     /// </remarks>
-    [Theory]
-    [InlineData(
-        "arn:aws:dynamodb:us-east-1:1:table/orders/stream/2026-01-01T00:00:00.000",
-        "orders"
-    )]
-    [InlineData("arn:aws:dynamodb:eu-west-2:1:table/orders", "orders")]
-    [InlineData("not-an-arn", "not-an-arn")]
-    [InlineData(null, "")]
+    [VerifyTest]
+    [Row("arn:aws:dynamodb:us-east-1:1:table/orders/stream/2026-01-01T00:00:00.000", "orders")]
+    [Row("arn:aws:dynamodb:eu-west-2:1:table/orders", "orders")]
+    [Row("not-an-arn", "not-an-arn")]
+    [Row(null, "")]
     public void TheTableNameComesFromTheStreamArn(string? arn, string expected) =>
         Assert.Equal(expected, DynamoDbAdapter.TableName(arn));
 
-    [Fact]
+    [VerifyTest]
     public void TheBatchRoutesOnTheTableAndTheChangeScheme()
     {
         var request = Request();
@@ -67,7 +64,7 @@ public class DynamoDbAdapterTests
     /// A shard is a log, so the run stops at the first failure rather than attempting records that
     /// are being redelivered anyway.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeliveryReportsByCheckpoint() =>
         Assert.Equal(BatchFailureMode.Checkpoint, Request().FailureMode);
 
@@ -78,7 +75,7 @@ public class DynamoDbAdapterTests
     /// The point of the adapter. Without this a handler declares
     /// <c>Dictionary&lt;string, AttributeValue&gt;</c> and reads <c>item["total"].N</c> as a string.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AChangeBindsTheNewImageAsPlainJson()
     {
         var body = Body(Request().ForItem(0));
@@ -98,7 +95,7 @@ public class DynamoDbAdapterTests
     /// <summary>
     /// A list keeps its members' own types rather than becoming strings.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AListBindsItsMembersByTheirOwnTypes()
     {
         var lines = Body(Request().ForItem(0)).GetProperty("lines").EnumerateArray().ToArray();
@@ -114,7 +111,7 @@ public class DynamoDbAdapterTests
     /// DynamoDB stores every number as a decimal string with 38 digits of precision. Writing one
     /// back through a double would round it here, before the handler's own type ever saw it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ANumberKeepsThePrecisionDynamoDbStored()
     {
         var json = Infrastructure.Payloads.DynamoDbJson.Replace(
@@ -136,7 +133,7 @@ public class DynamoDbAdapterTests
     /// The envelope becomes headers, so a handler can tell an insert from an update without
     /// binding the record.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheChangeCarriesItsEnvelopeAsHeaders()
     {
         var headers = Request().ForItem(0).Headers;
@@ -156,7 +153,7 @@ public class DynamoDbAdapterTests
     /// Both images stay reachable on the fork, which is what <c>[NewImage]</c> and
     /// <c>[OldImage]</c> read.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AChangeKeepsBothImagesOnTheRequest()
     {
         var change = Assert.IsType<DynamoDbChange>(Request().ForItem(0));
@@ -173,7 +170,7 @@ public class DynamoDbAdapterTests
     /// position in the shard, so Lambda could resolve no checkpoint from it and silently re-drove
     /// the whole batch - which is the outcome partial batch reporting exists to avoid.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AFailureIsReportedBySequenceNumber()
     {
         var adapter = new DynamoDbAdapter(reportsItemFailures: true);
@@ -198,7 +195,7 @@ public class DynamoDbAdapterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ABatchWithNoFailureReportsAnEmptyList()
     {
         var adapter = new DynamoDbAdapter();

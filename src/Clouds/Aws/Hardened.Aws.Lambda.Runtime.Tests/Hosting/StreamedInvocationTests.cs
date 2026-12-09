@@ -36,7 +36,7 @@ public class StreamedInvocationTests
     /// <summary>
     /// The whole of the mode's effect on a web-shaped function: a stream, not an envelope.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task StreamModeOpensAResponseStream()
     {
         var (handler, executor, streams) = Build(
@@ -58,7 +58,7 @@ public class StreamedInvocationTests
     /// <summary>
     /// The default, and what every function that names no variable runs under.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task BufferedModeWritesTheEnvelopeAndOpensNoStream()
     {
         var (handler, executor, streams) = Build(
@@ -82,7 +82,7 @@ public class StreamedInvocationTests
     /// break a deployment that sets the variable account-wide for its HTTP functions and shares the
     /// setting with its queues.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AnAdapterThatCannotStreamStaysBufferedUnderStreamMode()
     {
         var (handler, _, streams) = Build(LambdaResponseMode.Stream, new SqsAdapter());
@@ -97,7 +97,7 @@ public class StreamedInvocationTests
     /// <summary>
     /// Status, headers and cookies as they stood at the first byte.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ThePreludeCarriesTheStatusHeadersAndCookies()
     {
         var (handler, executor, streams) = Build(
@@ -136,7 +136,7 @@ public class StreamedInvocationTests
     /// after a write, it is too late and the prelude has gone - which is the documented cost and
     /// what the 204 rule in the SSE contract exists for.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AStatusSetBeforeTheFirstByteReachesThePrelude()
     {
         var (handler, executor, streams) = Build(
@@ -166,7 +166,7 @@ public class StreamedInvocationTests
     /// A zero-byte streamed body is not delivered promptly - CloudFront and a function URL both sit
     /// waiting on data that never arrives - so a reader blocks until the invocation times out.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AnEmptyResponseStillOpensTheStream()
     {
         var (handler, _, streams) = Build(LambdaResponseMode.Stream, new LambdaHttpAdapter());
@@ -185,7 +185,7 @@ public class StreamedInvocationTests
     /// The bootstrap writes the failure as trailers and records the invocation as failed, which is
     /// what a truncated stream should be.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AThrowAfterTheFirstByteKeepsWhatWasWritten()
     {
         var (handler, executor, streams) = Build(
@@ -212,7 +212,7 @@ public class StreamedInvocationTests
     /// A throw before the first byte opens no stream at all, so the failure is a complete response
     /// rather than an empty one with a 200 already on it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AThrowBeforeTheFirstByteOpensNoStream()
     {
         var (handler, executor, streams) = Build(
@@ -231,10 +231,10 @@ public class StreamedInvocationTests
 
     // ------------------------------------------------------------------ mixed mode
 
-    [Theory]
-    [InlineData(KnownContentType.EventStream, "data: 1\n\n")]
-    [InlineData(KnownContentType.NdJson, "{\"id\":1}\n")]
-    [InlineData("text/event-stream; charset=utf-8", "data: 1\n\n")]
+    [VerifyTest]
+    [Row(KnownContentType.EventStream, "data: 1\n\n")]
+    [Row(KnownContentType.NdJson, "{\"id\":1}\n")]
+    [Row("text/event-stream; charset=utf-8", "data: 1\n\n")]
     public async Task MixedModeStreamsAStream(string contentType, string body)
     {
         var (handler, executor, streams) = Build(LambdaResponseMode.Mixed, new LambdaHttpAdapter());
@@ -251,7 +251,7 @@ public class StreamedInvocationTests
     /// <summary>
     /// Any other answer is the envelope buffered mode writes, and opens nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task MixedModeSendsAnyOtherAnswerAsOnePayload()
     {
         var (handler, executor, streams) = Build(LambdaResponseMode.Mixed, new LambdaHttpAdapter());
@@ -269,7 +269,7 @@ public class StreamedInvocationTests
     /// An answer that writes nothing is never decided, so it goes back as one payload without the
     /// newline stream mode sends.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task MixedModeSendsAnAnswerWithNoBodyWithoutANewline()
     {
         var (handler, executor, streams) = Build(LambdaResponseMode.Mixed, new LambdaHttpAdapter());
@@ -292,7 +292,7 @@ public class StreamedInvocationTests
     /// Decided at the first byte. A stream's content type set after that does not move the answer
     /// onto a stream, because the bytes before it are already in the payload.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task MixedModeDecidesAtTheFirstByte()
     {
         var (handler, executor, streams) = Build(LambdaResponseMode.Mixed, new LambdaHttpAdapter());
@@ -316,7 +316,7 @@ public class StreamedInvocationTests
     /// A handler writing its own event stream can flush before its first event to send the headers.
     /// That opens the stream, and a stream that then writes nothing still ends with a newline.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task MixedModeOpensAStreamAtAFlushAndEndsAnEmptyOneWithANewline()
     {
         var (handler, executor, streams) = Build(LambdaResponseMode.Mixed, new LambdaHttpAdapter());
@@ -334,7 +334,7 @@ public class StreamedInvocationTests
         Assert.Equal("\n", streams.Target.Text);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task MixedModeKeepsWhatAStreamWroteBeforeAThrow()
     {
         var (handler, executor, streams) = Build(LambdaResponseMode.Mixed, new LambdaHttpAdapter());
@@ -355,7 +355,7 @@ public class StreamedInvocationTests
         Assert.Equal("data: 1\n\n", streams.Target.Text);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task MixedModeOpensNoStreamForAThrowBeforeTheFirstByte()
     {
         var (handler, executor, streams) = Build(LambdaResponseMode.Mixed, new LambdaHttpAdapter());
@@ -369,7 +369,7 @@ public class StreamedInvocationTests
         Assert.Empty(streams.Preludes);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnAdapterThatCannotStreamStaysBufferedUnderMixedMode()
     {
         var (handler, _, streams) = Build(LambdaResponseMode.Mixed, new SqsAdapter());
@@ -404,7 +404,9 @@ public class StreamedInvocationTests
     {
         using var reader = new StreamReader(output);
 
-        return await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
+        return await reader.ReadToEndAsync(
+            VerificationGlue.Tests.TestContext.Current!.CancellationToken
+        );
     }
 
     private static (

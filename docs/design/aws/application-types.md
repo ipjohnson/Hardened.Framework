@@ -324,7 +324,8 @@ dotnet build Hardened.slnx -p:ContinuousIntegrationBuild=true
 
 That turns warnings into errors. Local builds do not.
 
-The DynamoDB client tests need a running Docker daemon. They fail rather than skip without one.
+The container tests in `Hardened.Aws.DynamoDbClient.Tests` need a running Docker daemon. Without
+one they are skipped, and CI fails a run with a skipped test.
 
 ## Failures
 

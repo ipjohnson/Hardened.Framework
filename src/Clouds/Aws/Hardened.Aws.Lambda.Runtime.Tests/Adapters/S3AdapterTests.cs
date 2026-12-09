@@ -38,12 +38,12 @@ public class S3AdapterTests
     /// the raw value back to GetObject asks for a key that does not exist, and the failure looks
     /// like a missing object rather than a decoding bug.
     /// </remarks>
-    [Theory]
-    [InlineData("my+report.pdf", "my report.pdf")]
-    [InlineData("folder/sub+dir/a+b.txt", "folder/sub dir/a b.txt")]
-    [InlineData("caf%C3%A9.txt", "café.txt")]
-    [InlineData("plain.txt", "plain.txt")]
-    [InlineData("", "")]
+    [VerifyTest]
+    [Row("my+report.pdf", "my report.pdf")]
+    [Row("folder/sub+dir/a+b.txt", "folder/sub dir/a b.txt")]
+    [Row("caf%C3%A9.txt", "café.txt")]
+    [Row("plain.txt", "plain.txt")]
+    [Row("", "")]
     public void TheKeyIsDecoded(string encoded, string expected) =>
         Assert.Equal(expected, S3Adapter.DecodeKey(encoded));
 
@@ -54,11 +54,11 @@ public class S3AdapterTests
     /// The case that makes UnescapeDataString the wrong tool and UrlDecode alone the wrong tool
     /// too: one leaves the plus that meant a space, the other would eat a plus that meant a plus.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void APlusInTheKeyItselfSurvives() =>
         Assert.Equal("c++notes.txt", S3Adapter.DecodeKey("c%2B%2Bnotes.txt"));
 
-    [Fact]
+    [VerifyTest]
     public void TheBatchRoutesOnTheBucketAndTheBlobScheme()
     {
         var request = Request();
@@ -70,14 +70,14 @@ public class S3AdapterTests
     /// <summary>
     /// Independent notifications, so a queue's failure shape rather than a shard's.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeliveryReportsPerItem() =>
         Assert.Equal(BatchFailureMode.PerItem, Request().FailureMode);
 
     /// <summary>
     /// S3 reads no response, so nothing can be reported and saying so is better than pretending.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnIndividualFailureCannotBeReported()
     {
         var request = Request();
@@ -91,7 +91,7 @@ public class S3AdapterTests
     /// <summary>
     /// The handler binds the notification, because the object is not in it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANotificationBindsAsAFlatRecord()
     {
         var body = Body(Request().ForItem(0));
@@ -109,7 +109,7 @@ public class S3AdapterTests
     /// <remarks>
     /// Zero would be indistinguishable from an empty object, which is a thing S3 lets you create.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ADeleteCarriesNoSize()
     {
         var request = Request();
@@ -124,7 +124,7 @@ public class S3AdapterTests
     /// The envelope becomes headers, including the sequencer a handler needs to order two
     /// notifications for one key.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANotificationCarriesItsEnvelopeAsHeaders()
     {
         var headers = Request().ForItem(0).Headers;
@@ -138,7 +138,7 @@ public class S3AdapterTests
     /// <summary>
     /// Nothing is written back, because nothing reads it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task NothingIsWrittenToTheResponse()
     {
         var adapter = new S3Adapter();

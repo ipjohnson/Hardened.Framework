@@ -29,7 +29,7 @@ public class DefaultClientSettingsTests
     /// </summary>
     private const string AsTheSdkStoresIt = LocalUrl + "/";
 
-    [Fact]
+    [VerifyTest]
     public void WithNothingConfiguredEverythingIsLeftToTheSdk()
     {
         var (config, credentials) = Settings(new DynamoDbOptions());
@@ -39,7 +39,7 @@ public class DefaultClientSettingsTests
         Assert.Null(config.ServiceURL);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARegionIsParsedIntoAnEndpoint()
     {
         var (config, _) = Settings(new DynamoDbOptions { Region = "eu-west-1" });
@@ -51,9 +51,9 @@ public class DefaultClientSettingsTests
     /// The region arrives from an environment variable, so an unset one shows up as empty rather
     /// than absent. That has to mean "the SDK decides", not "the region is the empty string".
     /// </summary>
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
+    [VerifyTest]
+    [Row("")]
+    [Row("   ")]
     public void AnEmptyRegionIsLeftToTheSdk(string region)
     {
         var (config, _) = Settings(new DynamoDbOptions { Region = region });
@@ -61,7 +61,7 @@ public class DefaultClientSettingsTests
         Assert.Equal(TheSdksOwnRegion(), config.RegionEndpoint?.SystemName);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AServiceUrlPointsTheClientAtIt()
     {
         var (config, _) = Settings(new DynamoDbOptions { ServiceUrl = LocalUrl });
@@ -73,7 +73,7 @@ public class DefaultClientSettingsTests
     /// The whole reason the branch exists. DynamoDB Local checks no credentials, but the SDK refuses
     /// to send a request it cannot sign, so credentials that mean nothing still have to be there.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AServiceUrlSuppliesCredentialsBecauseTheSdkSignsEveryRequest()
     {
         var (_, credentials) = Settings(new DynamoDbOptions { ServiceUrl = LocalUrl });
@@ -88,7 +88,7 @@ public class DefaultClientSettingsTests
     /// ordinary local-development shape — silently signed as <c>us-east-1</c> whatever its region
     /// said. It is carried as the signing region instead.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARegionGivenAlongsideAServiceUrlSurvivesAsTheSigningRegion()
     {
         var (config, credentials) = Settings(
@@ -103,9 +103,9 @@ public class DefaultClientSettingsTests
         Assert.Null(config.RegionEndpoint);
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
+    [VerifyTest]
+    [Row("")]
+    [Row("   ")]
     public void AnEmptyServiceUrlMeansDeployed(string serviceUrl)
     {
         var (config, credentials) = Settings(
@@ -120,7 +120,7 @@ public class DefaultClientSettingsTests
     /// The settings above are only worth anything if the default client is actually built from them,
     /// so this goes through the provider rather than the helper.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDefaultClientIsBuiltFromTheOptions()
     {
         var options = new DynamoDbOptions { ServiceUrl = LocalUrl, Region = "us-west-2" };
@@ -142,7 +142,7 @@ public class DefaultClientSettingsTests
     /// consuming application's entry point, so renaming one here compiles, packs and publishes
     /// cleanly, and then silently stops configuring anything.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheEnvironmentVariableNamesAreFixed()
     {
         Assert.Equal("DYNAMODB_SERVICE_URL", EnvironmentVariableBehind("_serviceUrl"));

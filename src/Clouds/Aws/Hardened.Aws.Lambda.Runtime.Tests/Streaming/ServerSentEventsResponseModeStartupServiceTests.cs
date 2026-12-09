@@ -15,7 +15,7 @@ namespace Hardened.Aws.Lambda.Runtime.Tests.Streaming;
 /// </summary>
 public class ServerSentEventsResponseModeStartupServiceTests
 {
-    [Fact]
+    [VerifyTest]
     public async Task BufferedWithEventHandlersWarnsAndNamesThem()
     {
         var log = await Run(LambdaResponseMode.Buffered, "GET /orders/live", "GET /prices/live");
@@ -34,7 +34,7 @@ public class ServerSentEventsResponseModeStartupServiceTests
     /// Each placeholder once. The JSON log writer emits one property per pair in the state, so a
     /// repeated placeholder is a repeated name in one record.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EachStructuredValueIsNamedOnce()
     {
         var log = await Run(LambdaResponseMode.Buffered, "GET /orders/live");
@@ -49,9 +49,9 @@ public class ServerSentEventsResponseModeStartupServiceTests
     /// The combination the warning exists to catch is the only one it fires on. Both streaming
     /// modes send an event stream as it is written.
     /// </summary>
-    [Theory]
-    [InlineData(LambdaResponseMode.Stream)]
-    [InlineData(LambdaResponseMode.Mixed)]
+    [VerifyTest]
+    [Row(LambdaResponseMode.Stream)]
+    [Row(LambdaResponseMode.Mixed)]
     public async Task AStreamingModeWithEventHandlersIsSilent(LambdaResponseMode mode)
     {
         var log = await Run(mode, "GET /orders/live");
@@ -63,7 +63,7 @@ public class ServerSentEventsResponseModeStartupServiceTests
     /// The ordinary application. The routing generator emits no manifest when no handler is framed
     /// as events, so there is nothing registered and nothing to say.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task BufferedWithNoEventHandlersIsSilent()
     {
         var log = await Run(LambdaResponseMode.Buffered);
@@ -74,7 +74,7 @@ public class ServerSentEventsResponseModeStartupServiceTests
     /// <summary>
     /// Two tables in one application, which is what a library contributing routes looks like.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task HandlersFromEveryManifestAreNamed()
     {
         var services = Services(LambdaResponseMode.Buffered);
@@ -99,7 +99,7 @@ public class ServerSentEventsResponseModeStartupServiceTests
     /// An event stream can come from a contract, which has no attribute to remove, so the advice
     /// names both.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheAdviceCoversAStreamFromAContract()
     {
         var services = Services(LambdaResponseMode.Buffered);
@@ -121,7 +121,7 @@ public class ServerSentEventsResponseModeStartupServiceTests
     /// <summary>
     /// Startup does not depend on there being somewhere to log to.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnApplicationWithNoLoggerStillStarts()
     {
         var services = Services(LambdaResponseMode.Buffered);

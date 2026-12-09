@@ -36,10 +36,8 @@ public class EncodedTokenBindingTests
 {
     private const string Route = "/notices/{id}/dismiss";
 
-    public static TheoryData<string, string?, string, string> SentByTheClient()
+    public static IEnumerable<(string, string?, string, string)> SentByTheClient()
     {
-        var data = new TheoryData<string, string?, string, string>();
-
         (string Sent, string Bound)[] tokens =
         [
             ("a%2Fb", "a/b"),
@@ -64,19 +62,17 @@ public class EncodedTokenBindingTests
         {
             foreach (var (sent, bound) in tokens)
             {
-                data.Add(frontDoor, stage, sent, bound);
+                yield return (frontDoor, stage, sent, bound);
             }
         }
-
-        return data;
     }
 
     /// <summary>
     /// The front doors whose event holds the path as the client sent it bind the client's text,
     /// decoded once, whatever stage is in front of it.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(SentByTheClient))]
+    [VerifyTest]
+    [RowSource(nameof(SentByTheClient), DeterministicReplay = true)]
     public async Task ATokenIsTheClientsTextDecodedOnce(
         string frontDoor,
         string? stage,
@@ -97,13 +93,13 @@ public class EncodedTokenBindingTests
     /// removed. Were the stage left on, the target would not decode to <c>Path</c> and the token
     /// would keep <c>a%2Fb</c>.
     /// </summary>
-    [Theory]
-    [InlineData("function URL", null)]
-    [InlineData("function URL", "prod")]
-    [InlineData("REST API", "prod")]
-    [InlineData("load balancer", null)]
-    [InlineData("HTTP API 1.0", null)]
-    [InlineData("HTTP API 1.0", "prod")]
+    [VerifyTest]
+    [Row("function URL", null)]
+    [Row("function URL", "prod")]
+    [Row("REST API", "prod")]
+    [Row("load balancer", null)]
+    [Row("HTTP API 1.0", null)]
+    [Row("HTTP API 1.0", "prod")]
     public void TheTransportAnswersTheEventsPathWithoutItsStage(string frontDoor, string? stage)
     {
         var request = Request(Event(frontDoor, stage, "/notices/a%252Fb/dismiss"));
@@ -130,12 +126,12 @@ public class EncodedTokenBindingTests
     /// AWS does not document what <c>rawPath</c> holds.
     /// </para>
     /// </remarks>
-    [Theory]
-    [InlineData(null, "/notices/a%2Fb/dismiss", "a%2Fb")]
-    [InlineData("prod", "/notices/a%2Fb/dismiss", "a%2Fb")]
-    [InlineData(null, "/notices/a%b/dismiss", "a%b")]
-    [InlineData(null, "/notices/café/dismiss", "café")]
-    [InlineData("prod", "/notices/café/dismiss", "café")]
+    [VerifyTest]
+    [Row(null, "/notices/a%2Fb/dismiss", "a%2Fb")]
+    [Row("prod", "/notices/a%2Fb/dismiss", "a%2Fb")]
+    [Row(null, "/notices/a%b/dismiss", "a%b")]
+    [Row(null, "/notices/café/dismiss", "café")]
+    [Row("prod", "/notices/café/dismiss", "café")]
     public async Task AnHttpApisTokenIsWhatApiGatewayDelivered(
         string? stage,
         string delivered,
@@ -154,9 +150,9 @@ public class EncodedTokenBindingTests
     /// A client's <c>a%2Fb</c> reaches the function as <c>a/b</c>, two segments, so the route
     /// answers 404.
     /// </summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("prod")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("prod")]
     public async Task AnEscapedSeparatorOnAnHttpApiIsTwoSegments(string? stage)
     {
         var fixture = new Fixture();
@@ -167,9 +163,9 @@ public class EncodedTokenBindingTests
         Assert.True(fixture.NotFound);
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("prod")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("prod")]
     public void AnHttpApisTransportHasNoTarget(string? stage)
     {
         var request = Request(Event("HTTP API 2.0", stage, "/notices/a%2Fb/dismiss"));
@@ -265,7 +261,7 @@ public class EncodedTokenBindingTests
                 new StubKnownServices(),
                 Request(json),
                 new TestExecutionResponse(new MemoryStream()),
-                TestContext.Current.CancellationToken
+                VerificationGlue.Tests.TestContext.Current!.CancellationToken
             );
 
             var chain = Substitute.For<IExecutionChain>();

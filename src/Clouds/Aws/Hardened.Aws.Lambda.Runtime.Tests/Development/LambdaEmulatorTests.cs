@@ -26,7 +26,7 @@ public class LambdaEmulatorTests
         return variables;
     }
 
-    [Fact]
+    [VerifyTest]
     public void ALocalRunLogsJson()
     {
         var variables = Point(new Dictionary<string, string?>());
@@ -35,7 +35,7 @@ public class LambdaEmulatorTests
         Assert.Equal("JSON", variables[LambdaEmulator.LogFormatVariable]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ALogFormatAlreadySetIsKept()
     {
         var variables = Point(
