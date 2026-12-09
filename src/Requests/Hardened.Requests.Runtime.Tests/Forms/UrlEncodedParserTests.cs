@@ -9,7 +9,7 @@ public class UrlEncodedParserTests
     private static string Fields(int count, Func<int, string> name) =>
         string.Join("&", Enumerable.Range(0, count).Select(i => name(i) + "=" + i));
 
-    [Fact]
+    [VerifyTest]
     public void FieldsAreDecoded()
     {
         var form = UrlEncodedParser.Parse("name=Ada+Lovelace&email=ada%40example.com&sum=1%2B1");
@@ -19,7 +19,7 @@ public class UrlEncodedParserTests
         Assert.Equal("1+1", form.Get("sum").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFieldWithoutAnEqualsSignHasAnEmptyValue()
     {
         var form = UrlEncodedParser.Parse("flag&a=1");
@@ -28,7 +28,7 @@ public class UrlEncodedParserTests
         Assert.Equal("1", form.Get("a").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void EmptyPairsAreSkipped()
     {
         var form = UrlEncodedParser.Parse("&&a=1&&b=2&");
@@ -38,13 +38,13 @@ public class UrlEncodedParserTests
         Assert.Equal("2", form.Get("b").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABodyOfSeparatorsIsAnEmptyForm()
     {
         Assert.Same(EmptyFormCollection.Instance, UrlEncodedParser.Parse("&&&"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void RepeatedNamesAccumulate()
     {
         var form = UrlEncodedParser.Parse("tag=a&tag=b&tag=c");
@@ -52,7 +52,7 @@ public class UrlEncodedParserTests
         Assert.Equal(new[] { "a", "b", "c" }, form.Get("tag").ToArray());
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheCapIsRead()
     {
         var form = UrlEncodedParser.Parse(Fields(UrlEncodedParser.MaxFields, i => "f" + i));
@@ -60,7 +60,7 @@ public class UrlEncodedParserTests
         Assert.Equal(UrlEncodedParser.MaxFields, form.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void OneFieldPastTheCapIsRefused()
     {
         var exception = Assert.Throws<FormatException>(() =>
@@ -74,7 +74,7 @@ public class UrlEncodedParserTests
     /// Each repeat counts, because the cost is in the values: every repeat of a name grows one
     /// <c>StringValues</c> by a copy.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RepeatsOfOneNameCountTowardTheCap()
     {
         Assert.Throws<FormatException>(() =>
@@ -82,7 +82,7 @@ public class UrlEncodedParserTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EmptyPairsDoNotCountTowardTheCap()
     {
         var body = string.Join(

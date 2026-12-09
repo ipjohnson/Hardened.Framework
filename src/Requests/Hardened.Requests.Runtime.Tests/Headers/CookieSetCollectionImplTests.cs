@@ -16,7 +16,7 @@ namespace Hardened.Requests.Runtime.Tests.Headers;
 /// </remarks>
 public class CookieSetCollectionImplTests
 {
-    [Fact]
+    [VerifyTest]
     public void AnAppendedCookieIsReadableByName()
     {
         var collection = new CookieSetCollectionImpl();
@@ -32,7 +32,7 @@ public class CookieSetCollectionImplTests
     /// Omitting options must not leave a null on the entry — <c>AppendSettings</c> is called on it
     /// unconditionally when the header is rendered.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAppendWithoutOptionsGetsTheEmptyOptions()
     {
         var collection = new CookieSetCollectionImpl();
@@ -44,7 +44,7 @@ public class CookieSetCollectionImplTests
         Assert.Same(CookieSetOptions.Empty, options);
     }
 
-    [Fact]
+    [VerifyTest]
     public void SuppliedOptionsAreKept()
     {
         var collection = new CookieSetCollectionImpl();
@@ -55,7 +55,7 @@ public class CookieSetCollectionImplTests
         Assert.Same(options, collection.Cookies["session"].Item2);
     }
 
-    [Fact]
+    [VerifyTest]
     public void SeveralNamesAreAllKept()
     {
         var collection = new CookieSetCollectionImpl();
@@ -71,7 +71,7 @@ public class CookieSetCollectionImplTests
     /// <summary>
     /// Appending the same name twice replaces rather than accumulating.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AppendingTheSameNameTwiceKeepsTheLastValue()
     {
         var collection = new CookieSetCollectionImpl();
@@ -87,7 +87,7 @@ public class CookieSetCollectionImplTests
     /// Replacing a value must replace its options too, or a cookie re-issued without a
     /// <c>Path</c> silently keeps the earlier one's scope.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AppendingTheSameNameTwiceReplacesTheOptionsAsWell()
     {
         var collection = new CookieSetCollectionImpl();
@@ -98,7 +98,7 @@ public class CookieSetCollectionImplTests
         Assert.Same(CookieSetOptions.Empty, collection.Cookies["session"].Item2);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CookieNamesAreCaseSensitive()
     {
         var collection = new CookieSetCollectionImpl();
@@ -109,7 +109,7 @@ public class CookieSetCollectionImplTests
         Assert.Equal(2, collection.Cookies.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFreshCollectionHasNoCookies()
     {
         Assert.Empty(new CookieSetCollectionImpl().Cookies);

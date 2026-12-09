@@ -78,10 +78,10 @@ public class FormReaderTests
     /// <summary>
     /// jQuery and axios send the charset as a parameter, and a form sent that way read as empty.
     /// </summary>
-    [Theory]
-    [InlineData("application/x-www-form-urlencoded")]
-    [InlineData("application/x-www-form-urlencoded; charset=UTF-8")]
-    [InlineData("Application/X-WWW-Form-UrlEncoded ;charset=utf-8")]
+    [VerifyTest]
+    [Row("application/x-www-form-urlencoded")]
+    [Row("application/x-www-form-urlencoded; charset=UTF-8")]
+    [Row("Application/X-WWW-Form-UrlEncoded ;charset=utf-8")]
     public async Task AUrlEncodedBodyIsReadWhateverItsParameters(string contentType)
     {
         var form = await Read(
@@ -92,7 +92,7 @@ public class FormReaderTests
         Assert.Equal("two words", form.Get("b").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ABodyWithNoContentTypeReadsAsUrlEncoded()
     {
         var form = await Read(Context(null, new MemoryStream("a=1"u8.ToArray())));
@@ -100,7 +100,7 @@ public class FormReaderTests
         Assert.Equal("1", form.Get("a").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnotherContentTypeReadsAsAnEmptyForm()
     {
         var form = await Read(Context("application/json", new MemoryStream("{}"u8.ToArray())));
@@ -112,7 +112,7 @@ public class FormReaderTests
     /// Forward-only, because four of the hosts hand over a stream that cannot seek or report its
     /// length.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMultipartBodyIsReadFromAStreamThatCannotSeek()
     {
         var form = await Read(Context(Multipart, new ForwardOnlyStream(RequestBench())));
@@ -122,7 +122,7 @@ public class FormReaderTests
     }
 
     /// <summary>A body larger than the first buffer is read past it.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task ALargeFileIsReadWhole()
     {
         var large = Enumerable.Range(0, 200_000).Select(i => (byte)(i % 251)).ToArray();
@@ -140,7 +140,7 @@ public class FormReaderTests
     /// The form is read once per request. A second reader gets the first reading, rather than an
     /// empty form from a stream that has already been consumed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ASecondReadReturnsTheFirst()
     {
         var context = Context(Multipart, new ForwardOnlyStream(RequestBench()));
@@ -151,7 +151,7 @@ public class FormReaderTests
         Assert.Same(first, second);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AUrlEncodedFormIsKeptForTheRequestToo()
     {
         var context = Context(
@@ -163,7 +163,7 @@ public class FormReaderTests
     }
 
     /// <summary>Without a request scope to keep it in, the form is still read.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFormIsReadWithoutACache()
     {
         var form = await Read(Context(Multipart, new MemoryStream(RequestBench()), cached: false));
@@ -171,7 +171,7 @@ public class FormReaderTests
         Assert.Equal("qwertyuiopas", form.Get("tenant").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ABodyPastTheCapIsA413()
     {
         var exception = await Assert.ThrowsAsync<FormBodyTooLargeException>(async () =>
@@ -183,7 +183,7 @@ public class FormReaderTests
         Assert.Contains("100 bytes", exception.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ABodyPastTheCapIsA413WithoutACacheToo()
     {
         await Assert.ThrowsAsync<FormBodyTooLargeException>(async () =>
@@ -191,7 +191,7 @@ public class FormReaderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AUrlEncodedBodyPastTheCapIsA413()
     {
         var body = new ForwardOnlyStream(Encoding.UTF8.GetBytes("a=" + new string('x', 200)));
@@ -205,7 +205,7 @@ public class FormReaderTests
     }
 
     /// <summary>A body with no content type reads as url-encoded, so the cap holds for it too.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task ABodyWithNoContentTypePastTheCapIsA413()
     {
         await Assert.ThrowsAsync<FormBodyTooLargeException>(async () =>
@@ -213,7 +213,7 @@ public class FormReaderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AUrlEncodedBodyExactlyAtTheCapIsRead()
     {
         var body = new ForwardOnlyStream(Encoding.UTF8.GetBytes("a=" + new string('x', 98)));
@@ -223,7 +223,7 @@ public class FormReaderTests
         Assert.Equal(new string('x', 98), form.Get("a").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AUrlEncodedBodyWithTooManyFieldsIsAnInvalidBody()
     {
         var fields = string.Join("&", Enumerable.Range(0, 1025).Select(i => "f" + i + "=1"));
@@ -240,7 +240,7 @@ public class FormReaderTests
         Assert.IsType<FormatException>(exception.InnerException);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AByteOrderMarkIsNotPartOfTheFirstName()
     {
         var body = Encoding.UTF8.Preamble.ToArray().Concat("a=1"u8.ToArray()).ToArray();
@@ -253,7 +253,7 @@ public class FormReaderTests
     /// <summary>
     /// Read from the start, and put back there for a filter that reads the body after the binder.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ASeekableUrlEncodedBodyIsReadFromTheStartAndPutBack()
     {
         var body = new MemoryStream("a=1"u8.ToArray()) { Position = 3 };
@@ -268,7 +268,7 @@ public class FormReaderTests
     /// The refusal a malformed JSON body gets, so a malformed form reads the same however it was
     /// caught.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMalformedBodyIsAnInvalidBody()
     {
         var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
@@ -282,7 +282,7 @@ public class FormReaderTests
         Assert.IsType<FormatException>(exception.InnerException);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AMalformedBodyIsAnInvalidBodyWithoutACacheToo()
     {
         await Assert.ThrowsAsync<ValidationException>(async () =>
@@ -290,7 +290,7 @@ public class FormReaderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AMultipartBodyWithNoBoundaryIsAnInvalidBody()
     {
         var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
@@ -303,7 +303,7 @@ public class FormReaderTests
     /// <summary>
     /// From the start, because a filter ahead of the binder may have read a seekable body.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ASeekableBodyIsReadFromTheStart()
     {
         var body = new MemoryStream(RequestBench());
@@ -318,7 +318,7 @@ public class FormReaderTests
     /// <summary>
     /// The reader is a singleton, so the cap it reads on the first request holds for the next.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task OneReaderServesManyRequests()
     {
         var reader = new FormReader();
@@ -334,7 +334,7 @@ public class FormReaderTests
     }
 
     /// <summary>The scope ending gives the buffer back and forgets the form.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheCacheIsClearedWhenTheScopeEnds()
     {
         var context = Context(Multipart, new MemoryStream(RequestBench()));

@@ -81,7 +81,7 @@ public class RateLimitFilterTests
         Window: TimeSpan.FromMinutes(1)
     );
 
-    [Fact]
+    [VerifyTest]
     public async Task Execute_LetsAnAllowedRequestThrough()
     {
         var store = new FixedStore(RateLimitDecision.Allow(10, 9));
@@ -109,7 +109,7 @@ public class RateLimitFilterTests
     /// A client is told its allowance before it runs out, so it can pace itself rather than
     /// discover the limit by being refused.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_ReportsTheAllowanceOnAnAllowedRequest()
     {
         var context = Context(new FixedStore(RateLimitDecision.Allow(10, 7)));
@@ -127,7 +127,7 @@ public class RateLimitFilterTests
     }
 
     /// <summary>Behind the serialization filter, refusing means not continuing.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_StopsTheChainWhenRefusingBehindSerialization()
     {
         var context = Context(
@@ -157,7 +157,7 @@ public class RateLimitFilterTests
     /// otherwise nothing downstream runs to turn it into a body, and the caller gets a 429 with
     /// nothing in it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_ContinuesTheChainWhenRefusingAheadOfSerialization()
     {
         var context = Context(
@@ -186,7 +186,7 @@ public class RateLimitFilterTests
     /// A limiter with no store configured is not a limiter, and must not be a wall. Failing closed
     /// here would take an application down on a registration mistake.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_PassesThroughWhenNoStoreIsRegistered()
     {
         var context = Context(store: null);
@@ -209,7 +209,7 @@ public class RateLimitFilterTests
         Assert.Null(context.Response.ExceptionValue);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task Execute_AsksTheStoreAboutThePartitionerSPartition()
     {
         var store = new FixedStore(RateLimitDecision.Allow(10, 9));
@@ -234,7 +234,7 @@ public class RateLimitFilterTests
     /// A 429 is not well-formed without <c>Retry-After</c>, which is why the refusal is an
     /// <see cref="IStatusCodeException"/> - the pipeline asks it for its headers before writing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RateLimitExceededException_CarriesRetryAfterAndTheAllowance()
     {
         var exception = new RateLimitExceededException(
@@ -259,7 +259,7 @@ public class RateLimitFilterTests
     /// <c>RateLimit-Reset</c> is the time until a permit returns, as the store reports it, not the
     /// length of the window.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_ReportsWhenAPermitReturnsOnAnAllowedRequest()
     {
         var context = Context(
@@ -286,7 +286,7 @@ public class RateLimitFilterTests
     /// A store written before the decision carried a reset still gets a header, and the whole window
     /// is the latest a permit can return.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_ReportsTheWindowWhenTheStoreGivesNoReset()
     {
         var context = Context(new FixedStore(RateLimitDecision.Allow(10, 7)));
@@ -306,7 +306,7 @@ public class RateLimitFilterTests
     /// The current draft's fields are lists keyed by the limit's name. A second limit adds an item,
     /// and a refusal replaces the item its own limit wrote.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ApplyRateLimitHeaders_KeepsOneItemPerLimitName()
     {
         var headers = new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>();
@@ -338,7 +338,7 @@ public class RateLimitFilterTests
     }
 
     /// <summary>A name is written as a structured field string, quotes and commas included.</summary>
-    [Fact]
+    [VerifyTest]
     public void ApplyRateLimitHeaders_QuotesTheName()
     {
         var headers = new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>();
@@ -364,10 +364,10 @@ public class RateLimitFilterTests
     /// Rounded up, and never to zero. Rounding down invites the caller back a moment before the
     /// allowance exists, which produces a second 429 and a client that believes the header lies.
     /// </summary>
-    [Theory]
-    [InlineData(0.1, "1")]
-    [InlineData(1.2, "2")]
-    [InlineData(30.0, "30")]
+    [VerifyTest]
+    [Row(0.1, "1")]
+    [Row(1.2, "2")]
+    [Row(30.0, "30")]
     public void RateLimitExceededException_RoundsRetryAfterUp(double seconds, string expected)
     {
         var exception = new RateLimitExceededException(
@@ -388,7 +388,7 @@ public class RateLimitFilterTests
     /// A transport-keyed limit runs ahead of authentication, and therefore ahead of serialization -
     /// so it refuses without the request body having been read.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RateLimitAttribute_OrdersATransportLimitAheadOfAuthenticationAndSerialization()
     {
         var info = Assert.Single(
@@ -401,7 +401,7 @@ public class RateLimitFilterTests
     }
 
     /// <summary>A principal-keyed limit runs after authentication, because it needs a caller.</summary>
-    [Fact]
+    [VerifyTest]
     public void RateLimitAttribute_OrdersAPrincipalLimitAfterAuthentication()
     {
         var info = Assert.Single(
@@ -418,7 +418,7 @@ public class RateLimitFilterTests
     /// relative position, and for anything straddling serialization that decides whether a body is
     /// written.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RateLimitAttribute_UsesOrdersNothingElseClaims()
     {
         var taken = new[]
@@ -445,7 +445,7 @@ public class RateLimitFilterTests
     /// Two limits on one handler - a burst limit and an hourly one - are named apart so they do not
     /// share a counter.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RateLimitAttribute_AllowsMoreThanOnePerHandler()
     {
         var usage = (AttributeUsageAttribute)
@@ -457,7 +457,7 @@ public class RateLimitFilterTests
         Assert.True(usage.AllowMultiple);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task RateLimitAttribute_PassesItsConfigurationToThePolicy()
     {
         var attribute = new RateLimitAttribute

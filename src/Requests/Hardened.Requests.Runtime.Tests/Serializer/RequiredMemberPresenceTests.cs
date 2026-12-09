@@ -42,7 +42,7 @@ public class RequiredMemberPresenceTests
 
     private record Todo(string Title);
 
-    [Fact]
+    [VerifyTest]
     public void ANonNullableReferenceMemberMustBeSent()
     {
         Assert.Contains("title", Refused<Todo>("{}").Message);
@@ -54,7 +54,7 @@ public class RequiredMemberPresenceTests
     /// </summary>
     private record Quote(string AccountId, string Origin, string Destination);
 
-    [Fact]
+    [VerifyTest]
     public void EveryMissingMemberIsNamedAtOnce()
     {
         var message = Refused<Quote>("""{"origin":"SEA"}""").Message;
@@ -68,7 +68,7 @@ public class RequiredMemberPresenceTests
     /// Sent is sent. A <c>null</c> satisfies this rule and is <c>[Required]</c>'s to refuse - which
     /// is the split: presence is the reader's question, content is the validator's.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnExplicitNullIsNotAbsence()
     {
         Assert.Null(Accepted<Todo>("""{"title":null}""").Title);
@@ -78,7 +78,7 @@ public class RequiredMemberPresenceTests
 
     private record Optional(string? Title);
 
-    [Fact]
+    [VerifyTest]
     public void ANullableReferenceMemberMayBeOmitted()
     {
         Assert.Null(Accepted<Optional>("{}").Title);
@@ -92,7 +92,7 @@ public class RequiredMemberPresenceTests
     /// </summary>
     private record Weighed(int Grams, bool Fragile);
 
-    [Fact]
+    [VerifyTest]
     public void AValueTypeMemberIsLeftAlone()
     {
         Assert.Equal(0, Accepted<Weighed>("{}").Grams);
@@ -101,7 +101,7 @@ public class RequiredMemberPresenceTests
     /// <summary>The server fills it in, so the caller may leave it out. The document agrees.</summary>
     private record Paged(string Cursor = "");
 
-    [Fact]
+    [VerifyTest]
     public void AMemberWithAConstructorDefaultMayBeOmitted()
     {
         Assert.Equal("", Accepted<Paged>("{}").Cursor);
@@ -121,7 +121,7 @@ public class RequiredMemberPresenceTests
         public List<string> Records { get; set; } = [];
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASettablePropertyIsNotDemanded()
     {
         var accepted = Accepted<Manifest>("{}");
@@ -136,7 +136,7 @@ public class RequiredMemberPresenceTests
     /// </summary>
     private record Assigned([property: ResponseOnly] string Id, string Title);
 
-    [Fact]
+    [VerifyTest]
     public void AResponseOnlyMemberIsNotDemanded()
     {
         var accepted = Accepted<Assigned>("""{"title":"t"}""");
@@ -154,7 +154,7 @@ public class RequiredMemberPresenceTests
         public string Slug => Title.ToLowerInvariant();
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGetOnlyMemberWithNoConstructorParameterIsNotDemanded()
     {
         Assert.Equal("t", Accepted<Computed>("""{"title":"t"}""").Title);
@@ -165,7 +165,7 @@ public class RequiredMemberPresenceTests
     /// declaration. The document says the same: it writes <c>required</c> from the annotation, and
     /// there is none.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMemberWithNoNullableAnnotationIsNotDemanded()
     {
         Assert.Null(Accepted<Unannotated>("{}").Title);
@@ -177,7 +177,7 @@ public class RequiredMemberPresenceTests
     /// </summary>
     private record Explicit([property: JsonRequired] int Grams);
 
-    [Fact]
+    [VerifyTest]
     public void AMemberAlreadyRequiredStaysRequired()
     {
         Assert.Contains("grams", Refused<Explicit>("{}").Message);

@@ -45,7 +45,7 @@ public class DeclaredContentTypeNegotiationTests
         params IResponseSerializer[] serializers
     ) => new(Array.Empty<IRequestDeserializer>(), serializers, new ContentNegotiationPolicy(mode));
 
-    [Fact]
+    [VerifyTest]
     public void AnAbsentAcceptTakesTheFirstDeclaredType()
     {
         var json = Serializer("application/json", isDefault: true);
@@ -61,7 +61,7 @@ public class DeclaredContentTypeNegotiationTests
     /// The defect in one assertion: <c>*/*</c> used to reach whichever serializer answered first,
     /// which is JSON, for an operation that declares plain text and nothing else.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnyMediaTypeTakesTheFirstDeclaredType()
     {
         var json = Serializer("application/json", isDefault: true);
@@ -74,7 +74,7 @@ public class DeclaredContentTypeNegotiationTests
     }
 
     /// <summary>Document order is the server's preference, and decides what <c>*/*</c> gets.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheFirstDeclaredTypeIsTheDocumentsOrderNotTheSerializers()
     {
         var json = Serializer("application/json", isDefault: true);
@@ -86,7 +86,7 @@ public class DeclaredContentTypeNegotiationTests
         Assert.Same(text, chosen);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnExplicitAcceptWithinTheSetIsHonoured()
     {
         var json = Serializer("application/json", isDefault: true);
@@ -102,7 +102,7 @@ public class DeclaredContentTypeNegotiationTests
     /// A client listing several gets the overlap, not a refusal - the case that keeps strict mode
     /// from refusing clients that said outright they could read the answer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AClientListingSeveralGetsTheOverlap()
     {
         var json = Serializer("application/json", isDefault: true);
@@ -114,7 +114,7 @@ public class DeclaredContentTypeNegotiationTests
         Assert.Same(text, chosen);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoOverlapIsNotAcceptableUnderStrict()
     {
         var json = Serializer("application/json", isDefault: true);
@@ -128,7 +128,7 @@ public class DeclaredContentTypeNegotiationTests
     }
 
     /// <summary>And the refusal names what the operation can produce.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheRefusalNamesWhatIsOnOffer()
     {
         var locator = Locator(
@@ -146,7 +146,7 @@ public class DeclaredContentTypeNegotiationTests
     }
 
     /// <summary>The escape hatch, for a service whose clients ask badly and must be served anyway.</summary>
-    [Fact]
+    [VerifyTest]
     public void NoOverlapFallsBackToTheDefaultUnderLenient()
     {
         var json = Serializer("application/json", isDefault: true);
@@ -166,7 +166,7 @@ public class DeclaredContentTypeNegotiationTests
     /// answer 406 to every request and make a misconfigured service look like a misbehaving client.
     /// The committed-content-type tier throws for exactly this, and so does this one.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredTypeNothingCanWriteIsAConfigurationFault()
     {
         var locator = Locator(
@@ -184,7 +184,7 @@ public class DeclaredContentTypeNegotiationTests
     /// <summary>
     /// An operation declaring nothing negotiates exactly as it did before any of this existed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationDeclaringNothingIsUnaffected()
     {
         var json = Serializer("application/json", isDefault: true);
@@ -198,7 +198,7 @@ public class DeclaredContentTypeNegotiationTests
     /// <summary>
     /// The default is strict, so a service that registers no policy still refuses cleanly.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDefaultPolicyIsStrict()
     {
         var locator = new SerializationLocatorService(

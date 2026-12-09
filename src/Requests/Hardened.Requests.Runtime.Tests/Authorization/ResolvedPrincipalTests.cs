@@ -122,31 +122,31 @@ public class ResolvedPrincipalTests
     /// The wrapper is the same caller. A requirement reading the subject on its second walk must
     /// not see a different one than it saw on its first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheResolvedPrincipalKeepsTheSubject()
     {
         Assert.Equal("user-1", (await Standard()).Subject);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheResolvedPrincipalKeepsTheIssuer()
     {
         Assert.Equal("https://issuer.test", (await Standard()).Issuer);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheResolvedPrincipalKeepsTheAuthenticationScheme()
     {
         Assert.Equal("bearer", (await Standard()).AuthenticationScheme);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheResolvedPrincipalIsStillAuthenticated()
     {
         Assert.True((await Standard()).IsAuthenticated);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ClaimsStillResolveThroughTheWrapper()
     {
         var caller = new CallerPrincipal(
@@ -161,7 +161,7 @@ public class ResolvedPrincipalTests
         Assert.Equal("acme", tenant);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AClaimTheCallerDoesNotHaveIsStillAbsent()
     {
         Assert.False((await Standard()).TryGetClaim("nope", out _));
@@ -171,19 +171,19 @@ public class ResolvedPrincipalTests
 
     #region the union of held and resolved grants
 
-    [Fact]
+    [VerifyTest]
     public async Task TheUnionContainsTheGrantTheCredentialCarried()
     {
         Assert.Contains("pets:read", (await Standard()).Grants);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheUnionContainsTheResolvedGrant()
     {
         Assert.Contains("pets:write", (await Standard()).Grants);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheUnionHoldsNothingElse()
     {
         Assert.DoesNotContain("pets:delete", (await Standard()).Grants);
@@ -193,7 +193,7 @@ public class ResolvedPrincipalTests
     /// Enumeration is what a requirement rendering a description walks, and the two sets may
     /// overlap — the same grant held and resolved must appear once.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EnumeratingTheUnionYieldsEachGrantOnce()
     {
         var resolved = await Resolved(
@@ -209,7 +209,7 @@ public class ResolvedPrincipalTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheCountDoesNotDoubleCountAnOverlap()
     {
         var resolved = await Resolved(
@@ -222,7 +222,7 @@ public class ResolvedPrincipalTests
         Assert.Equal(2, resolved.Grants.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheCountIsTheSizeOfTheUnion()
     {
         Assert.Equal(2, (await Standard()).Grants.Count);
@@ -232,7 +232,7 @@ public class ResolvedPrincipalTests
 
     #region set algebra
 
-    [Fact]
+    [VerifyTest]
     public async Task SetEqualsMatchesTheUnion()
     {
         var grants = (await Standard()).Grants;
@@ -241,7 +241,7 @@ public class ResolvedPrincipalTests
         Assert.False(grants.SetEquals(["pets:read"]));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task OverlapsFindsASharedGrant()
     {
         var grants = (await Standard()).Grants;
@@ -250,7 +250,7 @@ public class ResolvedPrincipalTests
         Assert.False(grants.Overlaps(["pets:delete"]));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task IsSubsetOfComparesAgainstAWiderSet()
     {
         var grants = (await Standard()).Grants;
@@ -260,7 +260,7 @@ public class ResolvedPrincipalTests
         Assert.False(grants.IsSubsetOf(["pets:read"]));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task IsProperSubsetOfExcludesTheEqualCase()
     {
         var grants = (await Standard()).Grants;
@@ -269,7 +269,7 @@ public class ResolvedPrincipalTests
         Assert.False(grants.IsProperSubsetOf(["pets:read", "pets:write"]));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task IsSupersetOfComparesAgainstANarrowerSet()
     {
         var grants = (await Standard()).Grants;
@@ -279,7 +279,7 @@ public class ResolvedPrincipalTests
         Assert.False(grants.IsSupersetOf(["pets:read", "pets:delete"]));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task IsProperSupersetOfExcludesTheEqualCase()
     {
         var grants = (await Standard()).Grants;
@@ -292,7 +292,7 @@ public class ResolvedPrincipalTests
     /// Grants are compared ordinally everywhere else, and the union has to agree — a set that
     /// matched case-insensitively would admit a caller holding <c>PETS:READ</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheUnionComparesGrantsOrdinally()
     {
         var grants = (await Standard()).Grants;
@@ -309,7 +309,7 @@ public class ResolvedPrincipalTests
     /// <c>AuthorizationFilterTests.ResolvedGrantsDoNotStayOnThePrincipal</c>; this is the other
     /// half, that the wrapper handed to the re-walk is not the context's principal.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheWrapperIsNotInstalledOnTheContext()
     {
         var caller = Holding("pets:read");

@@ -56,27 +56,27 @@ public class FormBindingTests
         );
     }
 
-    [Theory]
-    [InlineData("application/x-www-form-urlencoded")]
-    [InlineData("application/x-www-form-urlencoded; charset=UTF-8")]
-    [InlineData("multipart/form-data; boundary=xyz")]
-    [InlineData("Multipart/Form-Data; boundary=xyz")]
+    [VerifyTest]
+    [Row("application/x-www-form-urlencoded")]
+    [Row("application/x-www-form-urlencoded; charset=UTF-8")]
+    [Row("multipart/form-data; boundary=xyz")]
+    [Row("Multipart/Form-Data; boundary=xyz")]
     public async Task AFormIsReadThroughTheReader(string contentType)
     {
         Assert.Same(Form, await FormBinding.Read(Context(contentType)));
     }
 
     /// <summary>No content type reads as url-encoded, as it does in the reader.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task ABodyWithNoContentTypeIsRead()
     {
         Assert.Same(Form, await FormBinding.Read(Context(null)));
     }
 
-    [Theory]
-    [InlineData("application/json")]
-    [InlineData("text/plain; charset=utf-8")]
-    [InlineData("application/x-www-form-urlencoded-extra")]
+    [VerifyTest]
+    [Row("application/json")]
+    [Row("text/plain; charset=utf-8")]
+    [Row("application/x-www-form-urlencoded-extra")]
     public async Task AnotherContentTypeIsA415(string contentType)
     {
         var exception = await Assert.ThrowsAsync<UnsupportedContentTypeException>(async () =>
@@ -89,7 +89,7 @@ public class FormBindingTests
     }
 
     /// <summary>The body is not read at all when the content type already refuses it.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task A415DoesNotReadTheBody()
     {
         var context = Context("application/json");
@@ -101,7 +101,7 @@ public class FormBindingTests
         Assert.Empty(context.KnownServices.FormReader.ReceivedCalls());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task The415NamesWhatWasSentAndWhatIsRead()
     {
         var exception = await Assert.ThrowsAsync<UnsupportedContentTypeException>(async () =>
@@ -116,7 +116,7 @@ public class FormBindingTests
     }
 
     /// <summary>RFC 9110 suggests an Accept header naming what would have been read.</summary>
-    [Fact]
+    [VerifyTest]
     public void The415CarriesAnAcceptHeader()
     {
         var headers = new Dictionary<string, StringValues>();

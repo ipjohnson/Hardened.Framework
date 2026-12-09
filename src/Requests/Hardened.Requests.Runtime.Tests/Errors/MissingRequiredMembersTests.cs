@@ -82,7 +82,7 @@ public class MissingRequiredMembersTests
     /// path. Spelled <c>"body.unitPriceCents is required."</c> it read as though the caller had sent
     /// a member called <c>body.unitPriceCents</c>.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AMissingMemberIsReportedAsARequiredFieldError()
     {
         var error = Assert.Single(Convert(Missing("""{"sku":"A","category":1}""")).Errors!);
@@ -96,7 +96,7 @@ public class MissingRequiredMembersTests
     /// Every missing member, not the first. System.Text.Json aggregates, so the caller can fix
     /// their request in one pass rather than one round trip per field.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryMissingMemberIsReported()
     {
         var errors = Convert(Missing("""{"sku":"A"}""")).Errors!;
@@ -114,7 +114,7 @@ public class MissingRequiredMembersTests
     /// validators use - "body" was hardcoded, so the filter and the deserializer disagreed about
     /// the same member's path on any handler that named its parameter something else.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheFieldPrefixIsTheHandlersBodyParameter()
     {
         var context = Context();
@@ -142,7 +142,7 @@ public class MissingRequiredMembersTests
     /// <c>body.lines[0].sku</c>, which is the path the validator reports for the same member and the
     /// only one a caller with fifty lines can act on - the exception's <c>Path</c> is that object.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMissingMemberOfANestedObjectIsReportedUnderItsOwnPath()
     {
         var exception = Assert.Throws<JsonException>(() =>
@@ -166,12 +166,12 @@ public class MissingRequiredMembersTests
     /// Any other <c>JsonException</c> keeps the general body-read answer. Malformed JSON is not a
     /// missing member, and claiming otherwise would name fields the caller never wrote.
     /// </summary>
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "The JSON value could not be converted to Category. Path: $.category | LineNumber: 0 | BytePositionInLine: 29."
     )]
-    [InlineData("'x' is an invalid start of a value.")]
-    [InlineData("JSON deserialization for type 'Product' failed for some other reason")]
+    [Row("'x' is an invalid start of a value.")]
+    [Row("JSON deserialization for type 'Product' failed for some other reason")]
     public void AnyOtherFailureKeepsTheGeneralAnswer(string message)
     {
         var error = Assert.Single(Convert(new JsonException(message)).Errors!);
@@ -215,7 +215,7 @@ public class MissingRequiredMembersMessageTests
     /// <summary>
     /// The prefix and marker the converter matches on, and the ": " the member list follows.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMessageStillCarriesThePrefixTheConverterMatches()
     {
         var message = Deserialize("""{"sku":"A"}""").Message;
@@ -228,7 +228,7 @@ public class MissingRequiredMembersMessageTests
     /// <summary>
     /// Still aggregated, and still by wire name rather than by C# member name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryMissingMemberIsStillNamedByItsWireName()
     {
         var message = Deserialize("""{"sku":"A"}""").Message;
@@ -242,7 +242,7 @@ public class MissingRequiredMembersMessageTests
     /// Still the object, not the member. This is why the member list cannot be read off
     /// <c>Path</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePathIsStillTheObject()
     {
         Assert.Equal("$", Deserialize("""{"sku":"A"}""").Path);

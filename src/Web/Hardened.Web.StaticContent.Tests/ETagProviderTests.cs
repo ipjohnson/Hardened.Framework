@@ -12,7 +12,7 @@ public class ETagProviderTests
 {
     private static ETagProvider Provider() => new(new TestHashPool());
 
-    [Fact]
+    [VerifyTest]
     public void TheSameContentAlwaysProducesTheSameETag()
     {
         var content = "the same bytes"u8.ToArray();
@@ -24,7 +24,7 @@ public class ETagProviderTests
     /// Two provider instances agree. The MD5 instances come from a pool and are reused across
     /// requests, so a hash left dirty by the previous caller would show up here.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSameProviderInstanceProducesTheSameETagForRepeatedContent()
     {
         var provider = Provider();
@@ -42,7 +42,7 @@ public class ETagProviderTests
     /// Different content produces a different tag. An ETag that did not change when the file did
     /// would serve a 304 for content the client has never seen.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DifferentContentProducesADifferentETag()
     {
         var provider = Provider();
@@ -54,7 +54,7 @@ public class ETagProviderTests
     }
 
     /// <summary>A one-byte difference is enough.</summary>
-    [Fact]
+    [VerifyTest]
     public void ASingleByteChangeChangesTheETag()
     {
         var provider = Provider();
@@ -66,7 +66,7 @@ public class ETagProviderTests
     }
 
     /// <summary>An empty file still gets a tag rather than an empty string.</summary>
-    [Fact]
+    [VerifyTest]
     public void EmptyContentStillProducesAnETag()
     {
         Assert.NotEmpty(Provider().GenerateETag([]));
@@ -82,7 +82,7 @@ public class ETagProviderTests
     /// take the static content path down on its first request rather than degrade.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheETagIsBase64OfTheThirtyTwoByteHash()
     {
         var etag = Provider().GenerateETag("content"u8.ToArray());

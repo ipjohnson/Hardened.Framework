@@ -16,11 +16,11 @@ public class RawOutputHelperTests
     private static string Body(IExecutionContext context) =>
         Encoding.UTF8.GetString(((MemoryStream)context.Response.Body).ToArray());
 
-    [Theory]
-    [InlineData("text/plain")]
-    [InlineData("text/html")]
-    [InlineData("text/csv")]
-    [InlineData("application/octet-stream")]
+    [VerifyTest]
+    [Row("text/plain")]
+    [Row("text/html")]
+    [Row("text/csv")]
+    [Row("application/octet-stream")]
     public async Task TheConfiguredContentTypeIsWhatTheResponseAdvertises(string contentType)
     {
         var context = Pipeline.Context();
@@ -31,7 +31,7 @@ public class RawOutputHelperTests
         Assert.Equal(contentType, context.Response.ContentType);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AStringIsWrittenAsUtf8Text()
     {
         var context = Pipeline.Context();
@@ -46,7 +46,7 @@ public class RawOutputHelperTests
     /// Non-ASCII text survives the write, which it would not if the helper narrowed each char
     /// to a byte.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task NonAsciiTextIsWrittenAsUtf8RatherThanNarrowed()
     {
         var context = Pipeline.Context();
@@ -57,7 +57,7 @@ public class RawOutputHelperTests
         Assert.Equal("café — 日本語", Body(context));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AByteArrayIsWrittenVerbatim()
     {
         var context = Pipeline.Context();
@@ -70,7 +70,7 @@ public class RawOutputHelperTests
         Assert.Equal(payload, ((MemoryStream)context.Response.Body).ToArray());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AStreamIsCopiedIntoTheResponseBody()
     {
         var context = Pipeline.Context();
@@ -85,7 +85,7 @@ public class RawOutputHelperTests
     /// An empty string is a legitimate raw response and writes nothing rather than failing the
     /// type check.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnEmptyStringWritesAnEmptyBody()
     {
         var context = Pipeline.Context();
@@ -100,7 +100,7 @@ public class RawOutputHelperTests
     /// A handler that returned nothing closes the body rather than leaving the transport
     /// waiting for bytes that are not coming.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ANullResponseValueClosesTheBody()
     {
         var context = Pipeline.Context();
@@ -127,8 +127,8 @@ public class RawOutputHelperTests
             new(new { Name = "an anonymous type" }),
         ];
 
-    [Theory]
-    [MemberData(nameof(UnsupportedRawValues))]
+    [VerifyTest]
+    [RowSource(nameof(UnsupportedRawValues), DeterministicReplay = true)]
     public async Task AnUnsupportedRawValueIsRefused(object value)
     {
         var context = Pipeline.Context();

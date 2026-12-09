@@ -24,7 +24,7 @@ public class RequestDeadlineTests
 
     private static readonly IRequestDeadline Accessor = new RequestDeadline();
 
-    [Fact]
+    [VerifyTest]
     public async Task ABoundedHandlerReadsWhenItsBudgetRunsOut()
     {
         var context = Pipeline.Context();
@@ -53,7 +53,7 @@ public class RequestDeadlineTests
     /// The budget is what the handler reads, not the request's whole elapsed time. A deadline
     /// measured from anywhere but the <c>CancelAfter</c> would disagree with the token enforcing it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheDeadlineIsAheadWhileTheBudgetHolds()
     {
         var context = Pipeline.Context();
@@ -80,7 +80,7 @@ public class RequestDeadlineTests
     /// The opt-out. Nothing else about the budget changes; only the publication is skipped, which
     /// is the <c>AsyncLocal</c> write and the execution-context copies after it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task DeadlineFalsePublishesNothing()
     {
         var context = Pipeline.Context();
@@ -111,7 +111,7 @@ public class RequestDeadlineTests
         Assert.True(bounded.CanBeCanceled);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerNoBudgetAppliesToReadsNothing()
     {
         Assert.Null(Accessor.Deadline);
@@ -123,7 +123,7 @@ public class RequestDeadlineTests
     /// it to an upstream call is what makes the deadline reach that call, so a token that merely
     /// looks cancellable would be the wrong one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ThePublishedTokenIsTheOneTheBudgetCancels()
     {
         using var transport = new CancellationTokenSource();
@@ -155,7 +155,7 @@ public class RequestDeadlineTests
     /// The whole point of carrying the token: work started on it is abandoned when the budget runs
     /// out, for a handler that reached it through the accessor rather than a parameter.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WorkStartedOnThePublishedTokenIsCancelledByTheBudget()
     {
         var context = Pipeline.Context();
@@ -175,7 +175,7 @@ public class RequestDeadlineTests
     /// The restore, for the same reason <c>CancellationScope</c> has one: whatever runs after the
     /// filter must not read a deadline from a request that has finished.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheDeadlineIsGoneWhenTheFilterReturns()
     {
         var context = Pipeline.Context();
@@ -190,7 +190,7 @@ public class RequestDeadlineTests
     /// Nested budgets nest. An inner <c>[Timeout]</c> is what the handler inside it reads, and the
     /// outer one is what is visible again afterwards.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnInnerBudgetIsWhatTheHandlerReadsAndTheOuterComesBack()
     {
         var context = Pipeline.Context();

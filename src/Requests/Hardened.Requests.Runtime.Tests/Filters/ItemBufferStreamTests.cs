@@ -27,7 +27,7 @@ public class ItemBufferStreamTests
     /// <summary>An event written in its three parts, the way <c>SseFraming</c> writes it.</summary>
     private static async Task WriteItem(Stream body)
     {
-        var token = TestContext.Current.CancellationToken;
+        var token = VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 
         await body.WriteAsync(Prefix, 0, Prefix.Length, token);
         await body.WriteAsync(Payload.AsMemory(), token);
@@ -35,7 +35,7 @@ public class ItemBufferStreamTests
         await body.FlushAsync(token);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnItemReachesTheTransportAsOneWrite()
     {
         var transport = new RecordingTransport();
@@ -47,7 +47,7 @@ public class ItemBufferStreamTests
         Assert.Equal("data: {\"id\":1}\n\n", Assert.Single(transport.Writes));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheStreamGoesBackToThePoolOnceTheItemIsWritten()
     {
         var pool = new CountingStreamPool();
@@ -65,7 +65,7 @@ public class ItemBufferStreamTests
     /// Each item borrows a stream of its own, so the pool lends one per item rather than holding
     /// one for the length of the response.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EachItemBorrowsAStreamOfItsOwn()
     {
         var pool = new CountingStreamPool();
@@ -86,7 +86,7 @@ public class ItemBufferStreamTests
     /// A compressing transport reads the bytes across its awaits, so the stream they are in cannot
     /// go back to the pool before the transport's write has finished.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheStreamIsHeldUntilTheTransportsWriteFinishes()
     {
         var pool = new CountingStreamPool();
@@ -107,7 +107,7 @@ public class ItemBufferStreamTests
         Assert.Equal(0, pool.Outstanding);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheStreamGoesBackWhenTheTransportFails()
     {
         var pool = new CountingStreamPool();
@@ -121,10 +121,13 @@ public class ItemBufferStreamTests
         Assert.Equal(0, pool.Outstanding);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task AFlushWithNothingWrittenBorrowsNothingAndFlushesTheTransport(bool async)
+    [VerifyTest]
+    [Row(true)]
+    [Row(false)]
+    public async Task AFlushWithNothingWrittenBorrowsNothingAndFlushesTheTransport(
+        bool async,
+        CancellationToken cancellationToken
+    )
     {
         var pool = new CountingStreamPool();
         var transport = new RecordingTransport();
@@ -133,7 +136,7 @@ public class ItemBufferStreamTests
 
         if (async)
         {
-            await body.FlushAsync(TestContext.Current.CancellationToken);
+            await body.FlushAsync(cancellationToken);
         }
         else
         {
@@ -145,7 +148,7 @@ public class ItemBufferStreamTests
         Assert.Equal(0, pool.Lent);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASynchronousFlushHandsTheItemOverAsOneWrite()
     {
         var pool = new CountingStreamPool();
@@ -163,8 +166,10 @@ public class ItemBufferStreamTests
         Assert.Equal(0, pool.Outstanding);
     }
 
-    [Fact]
-    public async Task AnItemLargerThanThePooledStreamGoesOutWhole()
+    [VerifyTest]
+    public async Task AnItemLargerThanThePooledStreamGoesOutWhole(
+        CancellationToken cancellationToken
+    )
     {
         var transport = new RecordingTransport();
         var large = new byte[10_000];
@@ -173,16 +178,16 @@ public class ItemBufferStreamTests
 
         using var body = ItemBufferStream.Install(Response(transport), new CountingStreamPool());
 
-        await body.WriteAsync(Prefix, 0, Prefix.Length, TestContext.Current.CancellationToken);
-        await body.WriteAsync(large.AsMemory(), TestContext.Current.CancellationToken);
-        await body.FlushAsync(TestContext.Current.CancellationToken);
+        await body.WriteAsync(Prefix, 0, Prefix.Length, cancellationToken);
+        await body.WriteAsync(large.AsMemory(), cancellationToken);
+        await body.FlushAsync(cancellationToken);
 
         Assert.Equal(Prefix.Length + large.Length, Assert.Single(transport.Writes).Length);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [VerifyTest]
+    [Row(true)]
+    [Row(false)]
     public async Task AWriteWithACancelledTokenBorrowsNothing(bool memory)
     {
         var pool = new CountingStreamPool();
@@ -210,20 +215,20 @@ public class ItemBufferStreamTests
     /// position, so bytes written here count before they reach the transport, as they would have
     /// counted written straight to it.
     /// </summary>
-    [Fact]
-    public async Task HeldBytesCountTowardsThePosition()
+    [VerifyTest]
+    public async Task HeldBytesCountTowardsThePosition(CancellationToken cancellationToken)
     {
         var transport = new RecordingTransport();
 
         using var body = ItemBufferStream.Install(Response(transport), new CountingStreamPool());
 
-        await body.WriteAsync(Prefix, 0, Prefix.Length, TestContext.Current.CancellationToken);
-        await body.WriteAsync(Payload.AsMemory(), TestContext.Current.CancellationToken);
+        await body.WriteAsync(Prefix, 0, Prefix.Length, cancellationToken);
+        await body.WriteAsync(Payload.AsMemory(), cancellationToken);
 
         Assert.Equal(0, transport.Position);
         Assert.Equal(Prefix.Length + Payload.Length, body.Position);
 
-        await body.FlushAsync(TestContext.Current.CancellationToken);
+        await body.FlushAsync(cancellationToken);
 
         Assert.Equal(transport.Position, body.Position);
     }
@@ -236,7 +241,7 @@ public class ItemBufferStreamTests
     /// every host that reads the position. <c>ResponseCompressionFilterTests</c> caught it before
     /// it merged.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task BytesBeingHandedOverNoLongerCount()
     {
         long? positionDuringHandover = null;
@@ -256,7 +261,7 @@ public class ItemBufferStreamTests
         Assert.Equal(0, positionDuringHandover);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DisposingPutsTheTransportBack()
     {
         var transport = new RecordingTransport();
@@ -271,14 +276,14 @@ public class ItemBufferStreamTests
         Assert.Same(transport, response.Body);
     }
 
-    [Fact]
-    public async Task DisposingReturnsAStreamStillHeld()
+    [VerifyTest]
+    public async Task DisposingReturnsAStreamStillHeld(CancellationToken cancellationToken)
     {
         var pool = new CountingStreamPool();
 
         var body = ItemBufferStream.Install(Response(new RecordingTransport()), pool);
 
-        await body.WriteAsync(Prefix, 0, Prefix.Length, TestContext.Current.CancellationToken);
+        await body.WriteAsync(Prefix, 0, Prefix.Length, cancellationToken);
 
         body.Dispose();
 
@@ -290,14 +295,14 @@ public class ItemBufferStreamTests
     /// <c>ItemPool</c> does not guard against a second return, and a stream returned twice is lent
     /// to the next two callers at once. The stream clears its reference before returning it.
     /// </summary>
-    [Fact]
-    public async Task DisposingTwiceReturnsTheStreamOnce()
+    [VerifyTest]
+    public async Task DisposingTwiceReturnsTheStreamOnce(CancellationToken cancellationToken)
     {
         var pool = new CountingStreamPool();
 
         var body = ItemBufferStream.Install(Response(new RecordingTransport()), pool);
 
-        await body.WriteAsync(Prefix, 0, Prefix.Length, TestContext.Current.CancellationToken);
+        await body.WriteAsync(Prefix, 0, Prefix.Length, cancellationToken);
 
         body.Dispose();
         body.Dispose();
@@ -310,17 +315,20 @@ public class ItemBufferStreamTests
     /// A caller that kept the body writes after the stream has ended. Refusing it keeps the write
     /// out of a stream the pool may have lent to another request.
     /// </summary>
-    [Theory]
-    [InlineData("Write")]
-    [InlineData("WriteSpan")]
-    [InlineData("WriteAsync")]
-    [InlineData("WriteAsyncMemory")]
-    [InlineData("Flush")]
-    [InlineData("FlushAsync")]
-    public async Task AnythingAfterDisposalIsRefused(string operation)
+    [VerifyTest]
+    [Row("Write")]
+    [Row("WriteSpan")]
+    [Row("WriteAsync")]
+    [Row("WriteAsyncMemory")]
+    [Row("Flush")]
+    [Row("FlushAsync")]
+    public async Task AnythingAfterDisposalIsRefused(
+        string operation,
+        CancellationToken cancellationToken
+    )
     {
         var pool = new CountingStreamPool();
-        var token = TestContext.Current.CancellationToken;
+        var token = cancellationToken;
 
         var body = ItemBufferStream.Install(Response(new RecordingTransport()), pool);
 
@@ -354,7 +362,7 @@ public class ItemBufferStreamTests
         Assert.Equal(0, pool.Lent);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheStreamIsWriteOnly()
     {
         using var body = ItemBufferStream.Install(

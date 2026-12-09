@@ -71,7 +71,7 @@ public class BodyValueErrorTests
     /// The member is named, and the message says what goes there. It used to name
     /// <c>System.Int32</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AValueOfTheWrongTypeSaysWhatKindOfValueGoesThere()
     {
         var error = Refused<Quote>("""{"weightKg":"heavy"}""");
@@ -80,17 +80,17 @@ public class BodyValueErrorTests
         Assert.Equal("The value is not an integer this field can hold.", error.Message);
     }
 
-    [Theory]
-    [InlineData("System.Boolean", "The value is not true or false.")]
-    [InlineData("System.Guid", "The value is not a UUID.")]
-    [InlineData("System.Decimal", "The value is not a number this field can hold.")]
-    [InlineData(
+    [VerifyTest]
+    [Row("System.Boolean", "The value is not true or false.")]
+    [Row("System.Guid", "The value is not a UUID.")]
+    [Row("System.Decimal", "The value is not a number this field can hold.")]
+    [Row(
         "System.DateTimeOffset",
         "The value is not an RFC 3339 date-time, such as 2030-01-01T00:00:00Z."
     )]
-    [InlineData("System.DateOnly", "The value is not a date in the form YYYY-MM-DD.")]
-    [InlineData("System.String[]", "The value is not an array.")]
-    [InlineData("Todos.NewTodo", "The value is not of the type this field takes.")]
+    [Row("System.DateOnly", "The value is not a date in the form YYYY-MM-DD.")]
+    [Row("System.String[]", "The value is not an array.")]
+    [Row("Todos.NewTodo", "The value is not of the type this field takes.")]
     public void TheConversionMessageNamesTheKindOfValue(string type, string expected)
     {
         var (_, model) = Converter.ConvertExceptionToModel(
@@ -112,7 +112,7 @@ public class BodyValueErrorTests
     }
 
     /// <summary>A converter's own sentence is kept, such as a generated enum's.</summary>
-    [Fact]
+    [VerifyTest]
     public void AConvertersOwnMessageIsKept()
     {
         var (_, model) = Converter.ConvertExceptionToModel(
@@ -129,10 +129,10 @@ public class BodyValueErrorTests
     /// <summary>
     /// A date-time with no offset is refused, where it was read as the server's local time.
     /// </summary>
-    [Theory]
-    [InlineData("2030-01-01T00:00:00")]
-    [InlineData("2030-01-01T00:00:00.123")]
-    [InlineData("2030-01-01")]
+    [VerifyTest]
+    [Row("2030-01-01T00:00:00")]
+    [Row("2030-01-01T00:00:00.123")]
+    [Row("2030-01-01")]
     public void ADateTimeWithNoOffsetIsRefused(string value)
     {
         var error = Refused<Window>("{\"endsAt\":\"" + value + "\"}");
@@ -144,10 +144,10 @@ public class BodyValueErrorTests
         );
     }
 
-    [Theory]
-    [InlineData("2030-01-01T00:00:00Z", 0)]
-    [InlineData("2030-01-01T00:00:00+01:00", 60)]
-    [InlineData("2030-01-01T00:00:00.5-05:30", -330)]
+    [VerifyTest]
+    [Row("2030-01-01T00:00:00Z", 0)]
+    [Row("2030-01-01T00:00:00+01:00", 60)]
+    [Row("2030-01-01T00:00:00.5-05:30", -330)]
     public void ADateTimeWithAnOffsetIsReadWithIt(string value, int offsetMinutes)
     {
         var window = JsonSerializer.Deserialize<Window>(
@@ -159,7 +159,7 @@ public class BodyValueErrorTests
     }
 
     /// <summary>A value that is not a date-time at all gets the serializer's own message.</summary>
-    [Fact]
+    [VerifyTest]
     public void ANumberWhereADateTimeGoesSaysSo()
     {
         var error = Refused<Window>("""{"endsAt":42}""");
@@ -171,7 +171,7 @@ public class BodyValueErrorTests
     }
 
     /// <summary>A response is written as the serializer writes it, offset and all.</summary>
-    [Fact]
+    [VerifyTest]
     public void AResponseIsWrittenUnchanged()
     {
         var value = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.FromHours(1));

@@ -89,7 +89,7 @@ public class RetryFilterTests
     /// A failure recorded on the response is a failure. This is the case the previous
     /// implementation could not see at all, and the reason it never retried anything.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_RetriesAFailureRecordedOnTheResponse()
     {
         var downstream = new FailsViaResponse(failuresBeforeSuccess: 2);
@@ -102,7 +102,7 @@ public class RetryFilterTests
     }
 
     /// <summary>A thrown failure is retried on the same terms.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_RetriesAThrownFailure()
     {
         var downstream = new FailsByThrowing(failuresBeforeSuccess: 2);
@@ -115,7 +115,7 @@ public class RetryFilterTests
     }
 
     /// <summary>A handler that works is run once.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_RunsOnceWhenTheFirstAttemptSucceeds()
     {
         var downstream = new FailsViaResponse(failuresBeforeSuccess: 0);
@@ -131,10 +131,10 @@ public class RetryFilterTests
     /// The filter at <c>FilterOrder.Serialization</c> is what turns it into a body, and it reads it
     /// from there - a rethrow would go past it to the transport.
     /// </summary>
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(5)]
+    [VerifyTest]
+    [Row(1)]
+    [Row(2)]
+    [Row(5)]
     public async Task Execute_LeavesTheFinalFailureOnTheResponseWhenAttemptsRunOut(int attempts)
     {
         var downstream = new FailsViaResponse(failuresBeforeSuccess: int.MaxValue);
@@ -151,9 +151,9 @@ public class RetryFilterTests
     /// times for a count of zero and reported success, which is the one configuration that
     /// produced no response at all.
     /// </summary>
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
+    [VerifyTest]
+    [Row(0)]
+    [Row(1)]
     public async Task Execute_RunsExactlyOnceWhenNoRetriesAreConfigured(int attempts)
     {
         var downstream = new FailsViaResponse(failuresBeforeSuccess: int.MaxValue);
@@ -169,10 +169,10 @@ public class RetryFilterTests
     /// A client error is not retried. A 400 does not become a 200 by being asked again, and the
     /// caller would pay the whole backoff to be told what the first attempt already knew.
     /// </summary>
-    [Theory]
-    [InlineData(typeof(BadRequestException))]
-    [InlineData(typeof(FormatException))]
-    [InlineData(typeof(OperationCanceledException))]
+    [VerifyTest]
+    [Row(typeof(BadRequestException))]
+    [Row(typeof(FormatException))]
+    [Row(typeof(OperationCanceledException))]
     public async Task Execute_DoesNotRetryAClientError(Type exceptionType)
     {
         var downstream = new FailsViaResponse(
@@ -194,10 +194,10 @@ public class RetryFilterTests
     /// An exception naming a 4xx is declined by status rather than by type, so an application's own
     /// exception is covered without deriving from anything in particular. A 5xx is retried.
     /// </summary>
-    [Theory]
-    [InlineData(404, 1)]
-    [InlineData(409, 1)]
-    [InlineData(503, 3)]
+    [VerifyTest]
+    [Row(404, 1)]
+    [Row(409, 1)]
+    [Row(503, 3)]
     public async Task Execute_DecidesOnStatusCodeExceptionsByTheirStatus(int status, int expected)
     {
         var downstream = new FailsViaResponse(
@@ -213,7 +213,7 @@ public class RetryFilterTests
     }
 
     /// <summary>A supplied predicate replaces the default entirely.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_UsesTheSuppliedPredicateInsteadOfTheDefault()
     {
         var downstream = new FailsViaResponse(
@@ -234,13 +234,13 @@ public class RetryFilterTests
     /// A non-idempotent verb is not retried unless the handler author said it may be. A retried
     /// POST is a second write, and nothing here can know whether that is acceptable.
     /// </summary>
-    [Theory]
-    [InlineData("POST", 1)]
-    [InlineData("PATCH", 1)]
-    [InlineData("GET", 3)]
-    [InlineData("PUT", 3)]
-    [InlineData("DELETE", 3)]
-    [InlineData("HEAD", 3)]
+    [VerifyTest]
+    [Row("POST", 1)]
+    [Row("PATCH", 1)]
+    [Row("GET", 3)]
+    [Row("PUT", 3)]
+    [Row("DELETE", 3)]
+    [Row("HEAD", 3)]
     public async Task Execute_OnlyRetriesIdempotentVerbsByDefault(string method, int expected)
     {
         var downstream = new FailsViaResponse(failuresBeforeSuccess: int.MaxValue);
@@ -254,7 +254,7 @@ public class RetryFilterTests
     }
 
     /// <summary>Opting in retries the write verbs too.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_RetriesANonIdempotentVerbWhenExplicitlyAllowed()
     {
         var downstream = new FailsViaResponse(failuresBeforeSuccess: int.MaxValue);
@@ -271,7 +271,7 @@ public class RetryFilterTests
     /// The failure from an attempt does not survive into the next one. A handler that succeeds on
     /// its second try must not report the first try's exception.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_ClearsAFailedAttemptsExceptionBeforeTheNextAttempt()
     {
         var seen = new List<Exception?>();
@@ -301,7 +301,7 @@ public class RetryFilterTests
     /// reporting the failed one's status. The previous implementation left both in place and its
     /// tests pinned that as intended.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_RollsBackStatusAndResponseValueBetweenAttempts()
     {
         var observed = new List<(int? Status, object? Value)>();
@@ -334,7 +334,7 @@ public class RetryFilterTests
     /// A seekable body is rewound between attempts, so a handler reading the stream directly sees
     /// the whole request rather than whatever the failed attempt left unread.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_RewindsASeekableBodyBetweenAttempts()
     {
         var reads = new List<string>();
@@ -364,7 +364,7 @@ public class RetryFilterTests
     /// The guard is for a handler or a filter that writes to the body itself; a streaming handler
     /// never trips it, because its enumeration runs outside the fork.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_DoesNotAttemptAgainOnceTheResponseHasStarted()
     {
         var attempts = 0;
@@ -392,7 +392,7 @@ public class RetryFilterTests
     /// <summary>
     /// The budget stops the attempts even when the count has not been reached.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_StopsAttemptingOnceTheTotalBudgetIsSpent()
     {
         var downstream = new FailsViaResponse(failuresBeforeSuccess: int.MaxValue);
@@ -410,7 +410,7 @@ public class RetryFilterTests
     /// A cancelled request stops attempting rather than working through the remaining budget for a
     /// caller who is no longer there.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_StopsAttemptingWhenTheRequestIsCancelled()
     {
         using var cancellation = new CancellationTokenSource();

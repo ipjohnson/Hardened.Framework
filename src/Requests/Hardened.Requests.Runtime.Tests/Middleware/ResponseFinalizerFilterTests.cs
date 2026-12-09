@@ -61,7 +61,7 @@ public class ResponseFinalizerFilterTests
     /// A middleware that answered with a value gets that value written. This is the whole point of
     /// the filter.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_SerializesAValueSetByAShortCircuitingMiddleware()
     {
         var written = new List<object?>();
@@ -86,7 +86,7 @@ public class ResponseFinalizerFilterTests
     }
 
     /// <summary>A recorded exception is written on the same terms.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_SerializesAnExceptionSetByAShortCircuitingMiddleware()
     {
         var written = new List<object?>();
@@ -113,7 +113,7 @@ public class ResponseFinalizerFilterTests
     /// A response already written is not written again. The handler chain's own serializer clears
     /// <c>ShouldSerialize</c> on its way out, and that is what this reads.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_DoesNotSerializeAResponseSomethingElseAlreadyWrote()
     {
         var written = new List<object?>();
@@ -142,10 +142,10 @@ public class ResponseFinalizerFilterTests
     /// handler, which assigns a status by verb - so an unmatched POST would come back 200, which is
     /// the defect this must not reintroduce one layer up.
     /// </summary>
-    [Theory]
-    [InlineData("GET")]
-    [InlineData("POST")]
-    [InlineData("DELETE")]
+    [VerifyTest]
+    [Row("GET")]
+    [Row("POST")]
+    [Row("DELETE")]
     public async Task Execute_LeavesARequestNothingAnsweredAlone(string method)
     {
         var written = new List<object?>();
@@ -167,7 +167,7 @@ public class ResponseFinalizerFilterTests
     /// A status with no body - a 204, a 405, a redirect - is left alone. Those responses are the
     /// status and their headers, and there is nothing to negotiate a representation for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_LeavesAStatusOnlyResponseAlone()
     {
         var written = new List<object?>();
@@ -195,7 +195,7 @@ public class ResponseFinalizerFilterTests
     /// test pipelines have no <see cref="IContextSerializationService"/> registered at all, and
     /// throwing there would break them for a response they were never going to write.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_DoesNotThrowWhenNoSerializationServiceIsRegistered()
     {
         var context = Context(serialization: null);
@@ -220,7 +220,7 @@ public class ResponseFinalizerFilterTests
     /// The filter runs the rest of the chain before doing anything, so a middleware ordered after
     /// it still gets to answer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_RunsTheRestOfTheChainFirst()
     {
         var log = new List<string>();
@@ -242,7 +242,7 @@ public class ResponseFinalizerFilterTests
     /// The finalizer is seeded into every middleware chain rather than added by each host, because
     /// there are five hosts and one that forgot would answer refusals with an empty body.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task GetExecutionChain_IncludesTheFinalizerWithoutAnyHostRegisteringIt()
     {
         var log = new List<string>();
@@ -265,7 +265,7 @@ public class ResponseFinalizerFilterTests
     /// End to end through a real middleware service: a short-circuiting middleware produces a body,
     /// where before it produced a status and nothing else.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task GetExecutionChain_AShortCircuitingMiddlewareNowProducesABody()
     {
         var serialization = Substitute.For<IContextSerializationService>();

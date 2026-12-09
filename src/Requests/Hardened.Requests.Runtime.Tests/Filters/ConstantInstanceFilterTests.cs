@@ -16,7 +16,7 @@ namespace Hardened.Requests.Runtime.Tests.Filters;
 /// </remarks>
 public class ConstantInstanceFilterTests
 {
-    [Fact]
+    [VerifyTest]
     public async Task TheSuppliedValueReachesTheContext()
     {
         var context = Pipeline.Context();
@@ -31,7 +31,7 @@ public class ConstantInstanceFilterTests
     /// Nothing is resolved and nothing can fail, which is the whole difference from
     /// <c>InstanceFilter&lt;T&gt;</c>: there is no container call to refuse.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task NothingIsResolved()
     {
         var context = Pipeline.Context();
@@ -41,7 +41,7 @@ public class ConstantInstanceFilterTests
         Assert.Null(context.Response.ExceptionValue);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheSameValueIsGivenToEveryRequest()
     {
         var handler = new object();

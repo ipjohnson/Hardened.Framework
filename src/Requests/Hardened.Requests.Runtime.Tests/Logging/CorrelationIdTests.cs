@@ -48,7 +48,7 @@ public class CorrelationIdTests
     // ------------------------------------------------------------ the value
 
     /// <summary>Always present, whatever else is or is not configured.</summary>
-    [Fact]
+    [VerifyTest]
     public void CorrelationId_IsNeverEmpty()
     {
         Assert.False(string.IsNullOrEmpty(Pipeline.Context().CorrelationId));
@@ -58,7 +58,7 @@ public class CorrelationIdTests
     /// Stable across reads. A property that minted a new value each time would put a different id
     /// on every log line of the same request.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CorrelationId_IsTheSameOnEveryRead()
     {
         var context = Pipeline.Context();
@@ -67,7 +67,7 @@ public class CorrelationIdTests
     }
 
     /// <summary>Two requests are two ids.</summary>
-    [Fact]
+    [VerifyTest]
     public void CorrelationId_DiffersBetweenRequests()
     {
         Assert.NotEqual(Pipeline.Context().CorrelationId, Pipeline.Context().CorrelationId);
@@ -77,7 +77,7 @@ public class CorrelationIdTests
     /// Thirteen base64 characters when nothing is tracing, rather than the 32 hex ones a trace id
     /// would have been.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CorrelationId_IsThirteenBase64CharactersWhenNothingIsTracing()
     {
         var id = Pipeline.Context().CorrelationId;
@@ -91,7 +91,7 @@ public class CorrelationIdTests
     /// spends over half its length on. Decoded here rather than trusted, because a field that is
     /// off by an epoch or written out backwards still looks like a plausible id.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CorrelationId_LeadsWithTheMillisecondTheRequestStarted()
     {
         var before = DateTimeOffset.UtcNow;
@@ -107,12 +107,14 @@ public class CorrelationIdTests
     /// That leading field is the clock and not more counter, so it advances with elapsed time
     /// rather than with the number of ids issued.
     /// </summary>
-    [Fact]
-    public async Task CorrelationId_LeadsWithTheClockRatherThanMoreCounter()
+    [VerifyTest]
+    public async Task CorrelationId_LeadsWithTheClockRatherThanMoreCounter(
+        CancellationToken cancellationToken
+    )
     {
         var first = CorrelationIdentifier.ForCurrentTrace();
 
-        await Task.Delay(25, TestContext.Current.CancellationToken);
+        await Task.Delay(25, cancellationToken);
 
         var second = CorrelationIdentifier.ForCurrentTrace();
 
@@ -123,7 +125,7 @@ public class CorrelationIdTests
     /// With a collector attached, the correlation id <em>is</em> the trace id - so a log line and
     /// the span for the same request carry the same string and nobody has to join two identifiers.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CorrelationId_IsTheTraceIdWhenSomethingIsTracing()
     {
         using var listener = Listening();
@@ -144,7 +146,7 @@ public class CorrelationIdTests
     /// <summary>
     /// And with nothing listening there is still an id. This is the case the trace id cannot cover.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CorrelationId_IsStillIssuedWhenNothingIsTracing()
     {
         var context = Pipeline.Context();
@@ -161,7 +163,7 @@ public class CorrelationIdTests
     /// A fork is the same request. <c>Clone</c> carries the id for the same reason it carries the
     /// caller - a retried or forked chain reporting a second id would split one request's logs.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CorrelationId_SurvivesClone()
     {
         var context = Pipeline.Context();
@@ -170,7 +172,7 @@ public class CorrelationIdTests
     }
 
     /// <summary>Including when the clone replaces the request and response.</summary>
-    [Fact]
+    [VerifyTest]
     public void CorrelationId_SurvivesCloneThatReplacesRequestAndResponse()
     {
         var context = Pipeline.Context();
@@ -185,7 +187,7 @@ public class CorrelationIdTests
     /// Every line written while the request runs carries the id, including lines this class knows
     /// nothing about - which is the point of using a scope rather than a message parameter.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RequestBegin_PutsTheCorrelationIdInScopeForEveryLogLine()
     {
         var provider = new ScopeCapturingProvider();
@@ -208,7 +210,7 @@ public class CorrelationIdTests
     /// The scope closes when the request ends, so the id does not leak onto whatever the thread
     /// does next.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RequestEnd_ClosesTheScope()
     {
         var provider = new ScopeCapturingProvider();
@@ -229,7 +231,7 @@ public class CorrelationIdTests
     /// Closed on the uninstrumented path too. The end used to return early when there was no span,
     /// and a request with no span is precisely the one that has a scope worth closing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RequestEnd_ClosesTheScopeEvenWithNoSpan()
     {
         var provider = new ScopeCapturingProvider();
@@ -250,7 +252,7 @@ public class CorrelationIdTests
     // ------------------------------------------------------------ the header
 
     /// <summary>The caller gets the id back, so they can quote it.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task CorrelationHeaderFilter_PutsTheIdOnTheResponse()
     {
         var context = Pipeline.Context();
@@ -268,7 +270,7 @@ public class CorrelationIdTests
     /// limiter's 429, a rejected preflight - still comes back with an id. Those are the responses
     /// somebody is most likely to ask about.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task CorrelationHeaderFilter_SetsTheHeaderEvenWhenTheRequestIsRefused()
     {
         var context = Pipeline.Context();
@@ -294,7 +296,7 @@ public class CorrelationIdTests
     }
 
     /// <summary>The header name is configurable for a deployment that already has a convention.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task CorrelationHeaderFilter_HonoursAConfiguredHeaderName()
     {
         var context = Pipeline.Context();
@@ -308,7 +310,7 @@ public class CorrelationIdTests
     /// Seeded into every middleware chain, so no host has to remember - the same reason the
     /// response finalizer is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task MiddlewareService_ReturnsTheIdWithoutAnyHostRegisteringTheFilter()
     {
         var context = Pipeline.Context();
@@ -328,7 +330,7 @@ public class CorrelationIdTests
     /// Outside any activity the generator issues a fresh id rather than the all-zero trace id an
     /// absent activity would otherwise imply.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ForCurrentTrace_DoesNotIssueTheZeroTraceId()
     {
         var zero = default(ActivityTraceId).ToHexString();
@@ -341,7 +343,7 @@ public class CorrelationIdTests
     /// block of the counter to spend locally, and a block handed to two threads at once is the one
     /// way this can go wrong, so it is worth taking enough ids to catch it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ForCurrentTrace_IssuesNoDuplicatesAcrossThreads()
     {
         const int threads = 8;
@@ -376,7 +378,7 @@ public class CorrelationIdTests
     /// ASCII order. Two hundred of them crosses several block boundaries, which is where an
     /// off-by-one in the refill would show up as a repeat or a jump backwards.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ForCurrentTrace_AscendsOnOneThread()
     {
         var issued = Enumerable

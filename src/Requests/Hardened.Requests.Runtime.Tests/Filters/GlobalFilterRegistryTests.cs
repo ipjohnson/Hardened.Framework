@@ -28,7 +28,7 @@ public class GlobalFilterRegistryTests
     /// An application that registers nothing gets nothing, rather than a null the caller has
     /// to guard.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptyRegistryReturnsAnEmptyFilterList()
     {
         Assert.Empty(Registry().GetFilters(Handler()));
@@ -37,10 +37,10 @@ public class GlobalFilterRegistryTests
     /// <summary>
     /// The instance overload applies its filter to every handler, whatever the route.
     /// </summary>
-    [Theory]
-    [InlineData("/orders", "GET")]
-    [InlineData("/orders/{id}", "DELETE")]
-    [InlineData("/", "POST")]
+    [VerifyTest]
+    [Row("/orders", "GET")]
+    [Row("/orders/{id}", "DELETE")]
+    [Row("/", "POST")]
     public void AFilterRegisteredByInstanceAppliesToEveryHandler(string path, string method)
     {
         var filter = Substitute.For<IExecutionFilter>();
@@ -57,7 +57,7 @@ public class GlobalFilterRegistryTests
     /// The instance overload defaults to <see cref="FilterOrder.DefaultValue"/>, which puts
     /// the filter after serialization and before the handler.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFilterRegisteredWithoutAnOrderTakesTheDefaultOrder()
     {
         var registry = Registry();
@@ -67,13 +67,13 @@ public class GlobalFilterRegistryTests
         Assert.Equal(FilterOrder.DefaultValue, Assert.Single(registry.GetFilters(Handler())).Order);
     }
 
-    [Theory]
-    [InlineData(FilterOrder.HandlerCreation)]
-    [InlineData(FilterOrder.Authentication)]
-    [InlineData(FilterOrder.Serialization)]
-    [InlineData(FilterOrder.Validation)]
-    [InlineData(FilterOrder.Before + FilterOrder.Serialization)]
-    [InlineData(FilterOrder.DefaultValue)]
+    [VerifyTest]
+    [Row(FilterOrder.HandlerCreation)]
+    [Row(FilterOrder.Authentication)]
+    [Row(FilterOrder.Serialization)]
+    [Row(FilterOrder.Validation)]
+    [Row(FilterOrder.Before + FilterOrder.Serialization)]
+    [Row(FilterOrder.DefaultValue)]
     public void AnExplicitOrderIsCarriedThroughToTheFilterInfo(int order)
     {
         var registry = Registry();
@@ -88,7 +88,7 @@ public class GlobalFilterRegistryTests
     /// across requests and must be stateless. Pinned because the alternative - a fresh
     /// instance per request - would make per-request state look safe.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFilterRegisteredByInstanceIsSharedAcrossRequests()
     {
         var filter = Substitute.For<IExecutionFilter>();
@@ -105,7 +105,7 @@ public class GlobalFilterRegistryTests
     /// The per-handler overload is asked about each handler in turn and sees that handler's
     /// info, which is what lets it decide by route, verb or metadata.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePerHandlerOverloadSeesTheHandlerItIsBeingAskedAbout()
     {
         var seen = new List<string>();
@@ -128,7 +128,7 @@ public class GlobalFilterRegistryTests
     /// Returning null is how the per-handler overload declines: the handler gets no filter at
     /// all rather than a filter that has to check whether it applies on every request.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePerHandlerOverloadDeclinesByReturningNull()
     {
         var registry = Registry();
@@ -143,7 +143,7 @@ public class GlobalFilterRegistryTests
     /// some not. A skip that leaked a null into the filter list would fail at chain
     /// construction for every handler that opted out.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePerHandlerOverloadCanFilterOneHandlerAndSkipAnother()
     {
         var filter = Substitute.For<IExecutionFilter>();
@@ -161,7 +161,7 @@ public class GlobalFilterRegistryTests
     /// Registrations accumulate. Two calls mean two filters, not the second replacing the
     /// first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryRegistrationContributesItsOwnFilter()
     {
         var registry = Registry();
@@ -181,7 +181,7 @@ public class GlobalFilterRegistryTests
     /// <see cref="IRequestFilterProvider"/> registrations - are queried alongside anything
     /// registered afterwards.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ProvidersSuppliedAtConstructionAreQueriedToo()
     {
         var constructed = Substitute.For<IRequestFilterProvider>();
@@ -199,7 +199,7 @@ public class GlobalFilterRegistryTests
     /// <summary>
     /// A provider may contribute several filters for one handler, and all of them are kept.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AProviderContributingSeveralFiltersHasAllOfThemKept()
     {
         var provider = Substitute.For<IRequestFilterProvider>();
@@ -222,7 +222,7 @@ public class GlobalFilterRegistryTests
     /// the three pipeline filters to it - a shared list would accumulate them once per handler
     /// in the application.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EachCallReturnsAFreshListTheCallerCanAddTo()
     {
         var registry = Registry();
@@ -240,7 +240,7 @@ public class GlobalFilterRegistryTests
     /// The per-handler function is consulted on every request-handler pair rather than
     /// memoised, so a registration that decides on mutable application state stays live.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePerHandlerFunctionIsConsultedEveryTime()
     {
         var calls = 0;

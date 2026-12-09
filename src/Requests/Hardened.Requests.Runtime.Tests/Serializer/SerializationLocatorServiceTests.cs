@@ -66,7 +66,7 @@ public class SerializationLocatorServiceTests
 
     // ── negotiation ────────────────────────────────────────────────────
 
-    [Fact]
+    [VerifyTest]
     public void TheSerializerThatProducesTheRequestedTypeIsChosen()
     {
         var declines = Response(isDefault: false, produces: "text/csv");
@@ -95,7 +95,7 @@ public class SerializationLocatorServiceTests
     /// <c>text/html</c> is, and where the html serializer was registered never comes into it.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheClientsFirstPreferenceWinsOverRegistrationOrder()
     {
         var html = Response(isDefault: false, produces: "text/html");
@@ -112,7 +112,7 @@ public class SerializationLocatorServiceTests
     }
 
     /// <summary>And the same two serializers resolve the other way for a browser.</summary>
-    [Fact]
+    [VerifyTest]
     public void AClientPreferringHtmlGetsTheHtmlSerializer()
     {
         var html = Response(isDefault: false, produces: "text/html");
@@ -139,7 +139,7 @@ public class SerializationLocatorServiceTests
     /// application's own registration still beats the framework's, which is the case that mattered,
     /// and an operation that declares what it produces never reaches this loop at all.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheLastRegistrationDecidesWithinOneAcceptPosition()
     {
         var first = Response(isDefault: true, produces: "application/json");
@@ -155,7 +155,7 @@ public class SerializationLocatorServiceTests
     /// A request with no Accept header accepts anything, exactly as <c>*/*</c> does. It used to be
     /// declined by every serializer and rescued by the default.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NoAcceptHeaderIsTreatedAsAnything()
     {
         var json = Response(isDefault: false, produces: "application/json");
@@ -167,7 +167,7 @@ public class SerializationLocatorServiceTests
     }
 
     /// <summary>A subtype wildcard matches within its type and not outside it.</summary>
-    [Fact]
+    [VerifyTest]
     public void ASubtypeWildcardMatchesWithinItsType()
     {
         var json = Response(isDefault: false, produces: "application/json");
@@ -184,7 +184,7 @@ public class SerializationLocatorServiceTests
     /// Serializers sharing a preference position and an order keep the reverse-registration
     /// relationship, so an application's own still beats the framework's. The sort has to be stable.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void WithinOneOrderTheLaterRegistrationIsTestedFirst()
     {
         var framework = Response(isDefault: true, produces: "application/json");
@@ -202,7 +202,7 @@ public class SerializationLocatorServiceTests
     /// Nothing producing what was asked for falls back rather than failing, so a request with an
     /// unfamiliar Accept still gets an answer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADefaultSerializerIsTheFallbackWhenNothingProducesWhatWasAsked()
     {
         var specialist = Response(isDefault: false, produces: "text/csv");
@@ -218,7 +218,7 @@ public class SerializationLocatorServiceTests
     /// A default does not shadow a serializer that actually produces what was asked for, however
     /// they were registered.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADefaultDoesNotShadowASerializerThatProducesTheRequestedType()
     {
         var specialist = Response(isDefault: false, produces: "text/csv");
@@ -230,7 +230,7 @@ public class SerializationLocatorServiceTests
         Assert.Same(specialist, chosen);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoProducerAndNoDefaultIsAnError()
     {
         var locator = Locator(
@@ -242,7 +242,7 @@ public class SerializationLocatorServiceTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoSerializerRegisteredAtAllIsAnError()
     {
         Assert.Throws<Exception>(() => Locator().FindResponseSerializer(Pipeline.Context()));
@@ -255,7 +255,7 @@ public class SerializationLocatorServiceTests
     /// get to overrule it. This is what <c>[RawResponse]</c> means: a handler returning a PDF
     /// returns a PDF whatever the request asked for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACommittedContentTypeSkipsNegotiation()
     {
         var csv = Response(isDefault: false, produces: "text/csv");
@@ -271,7 +271,7 @@ public class SerializationLocatorServiceTests
     /// Committing to something nothing can write is a configuration problem, and quietly answering
     /// with JSON instead would hide it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACommittedContentTypeNothingCanProduceIsAnError()
     {
         var json = Response(isDefault: true, produces: "application/json");
@@ -290,7 +290,7 @@ public class SerializationLocatorServiceTests
 
     // ── request side, unchanged ────────────────────────────────────────
 
-    [Fact]
+    [VerifyTest]
     public void TheDeserializerThatClaimsTheContextIsChosen()
     {
         var declines = Request(canProcess: false, isDefault: false);
@@ -302,7 +302,7 @@ public class SerializationLocatorServiceTests
         Assert.Same(claims, chosen);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADefaultDeserializerIsTheFallbackWhenNothingClaimsTheContext()
     {
         var specialist = Request(canProcess: false, isDefault: false);
@@ -319,7 +319,7 @@ public class SerializationLocatorServiceTests
     /// <c>text/plain</c> body read as JSON answered 201, and a text/plain POST is one a browser sends
     /// cross-site without a preflight.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABodyWhoseContentTypeNothingReadsIs415()
     {
         var json = Request(canProcess: false, isDefault: true, "application/json");
@@ -341,7 +341,7 @@ public class SerializationLocatorServiceTests
     /// A body that names no type is read by the default, as a form body with none reads as
     /// url-encoded.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABodyWithNoContentTypeIsReadByTheDefault()
     {
         var fallback = Request(canProcess: false, isDefault: true, "application/json");
@@ -352,24 +352,24 @@ public class SerializationLocatorServiceTests
         );
     }
 
-    [Theory]
-    [InlineData("application/json", true)]
-    [InlineData("application/json; charset=utf-8", true)]
-    [InlineData("APPLICATION/JSON", true)]
-    [InlineData("text/json", true)]
-    [InlineData("application/merge-patch+json", true)]
-    [InlineData("application/vnd.api+json; charset=utf-8", true)]
-    [InlineData("text/plain", false)]
-    [InlineData("application/jsonp", false)]
-    [InlineData("multipart/form-data; boundary=x", false)]
-    [InlineData("", false)]
-    [InlineData(null, false)]
+    [VerifyTest]
+    [Row("application/json", true)]
+    [Row("application/json; charset=utf-8", true)]
+    [Row("APPLICATION/JSON", true)]
+    [Row("text/json", true)]
+    [Row("application/merge-patch+json", true)]
+    [Row("application/vnd.api+json; charset=utf-8", true)]
+    [Row("text/plain", false)]
+    [Row("application/jsonp", false)]
+    [Row("multipart/form-data; boundary=x", false)]
+    [Row("", false)]
+    [Row(null, false)]
     public void IsJsonReadsTheMediaTypeWithoutItsParameters(string? contentType, bool json)
     {
         Assert.Equal(json, MediaType.IsJson(contentType));
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoDeserializerAtAllIsAnError()
     {
         var locator = Locator(
@@ -385,7 +385,7 @@ public class SerializationLocatorServiceTests
     /// one - the asymmetry went when the fallback became its own pass rather than a variable
     /// overwritten while walking.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDefaultDeserializerFallbackIsTheLastRegisteredOne()
     {
         var first = Request(canProcess: false, isDefault: true);
@@ -397,7 +397,7 @@ public class SerializationLocatorServiceTests
         Assert.Same(second, chosen);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheDefaultResponseSerializerFallbackIsAlsoTheLastRegisteredOne()
     {
         var first = Response(isDefault: true, produces: "application/json");

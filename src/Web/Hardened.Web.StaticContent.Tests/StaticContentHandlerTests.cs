@@ -163,7 +163,7 @@ public class StaticContentHandlerTests : IDisposable
     /// throwing on every request or letting a traversal resolve against a directory that is not
     /// there.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHandlerWhoseRootDoesNotExistServesNothing()
     {
         var (context, _, _, _) = Context("/anything.txt");
@@ -177,7 +177,7 @@ public class StaticContentHandlerTests : IDisposable
     /// A path the operating system cannot express at all is refused the same way one that escapes
     /// the root is — quietly, before the filesystem is touched.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMalformedRequestPathIsRefusedRatherThanThrown()
     {
         WriteFile("public.txt", "public");
@@ -191,7 +191,7 @@ public class StaticContentHandlerTests : IDisposable
     /// The second request for a file is answered from the in-process cache. Deleting the file
     /// between the two is how the test tells the cache apart from a second read.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ASecondRequestIsAnsweredFromTheCacheRatherThanTheFilesystem()
     {
         WriteFile("cached.txt", "cached content");
@@ -215,8 +215,10 @@ public class StaticContentHandlerTests : IDisposable
     /// A build step that ships <c>app.js.gz</c> beside nothing else still serves <c>/app.js</c>.
     /// The client asked for the uncompressed name and the handler has to find the sibling.
     /// </summary>
-    [Fact]
-    public async Task APreCompressedGZipSiblingIsServedForTheUncompressedName()
+    [VerifyTest]
+    public async Task APreCompressedGZipSiblingIsServedForTheUncompressedName(
+        CancellationToken cancellationToken
+    )
     {
         WriteGZipFile("app.js.gz", "console.log('hi');");
 
@@ -233,7 +235,7 @@ public class StaticContentHandlerTests : IDisposable
         using var gzip = new GZipStream(compressed, CompressionMode.Decompress);
         using var inflated = new MemoryStream();
 
-        await gzip.CopyToAsync(inflated, TestContext.Current.CancellationToken);
+        await gzip.CopyToAsync(inflated, cancellationToken);
 
         Assert.Equal("console.log('hi');", Encoding.UTF8.GetString(inflated.ToArray()));
     }
@@ -242,7 +244,7 @@ public class StaticContentHandlerTests : IDisposable
     /// A client that did not offer gzip gets the file decompressed on the way out rather than a
     /// body it cannot read. This is the branch that makes a pre-compressed asset safe to ship.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AGZipSiblingIsDecompressedForAClientThatDidNotAskForIt()
     {
         WriteGZipFile("app.js.gz", "console.log('hi');");
@@ -255,7 +257,7 @@ public class StaticContentHandlerTests : IDisposable
     }
 
     /// <summary>Brotli siblings are found the same way, and decompressed the same way.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task ABrotliSiblingIsDecompressedForAClientThatDidNotAskForIt()
     {
         WriteBrotliFile("styles.css.br", "body { color: red; }");
@@ -272,8 +274,10 @@ public class StaticContentHandlerTests : IDisposable
     /// Brotli bytes it could not decode - and shipping <c>.br</c> siblings therefore broke for
     /// precisely the clients able to use them.
     /// </summary>
-    [Fact]
-    public async Task ABrotliSiblingIsServedCompressedToAClientThatAskedForIt()
+    [VerifyTest]
+    public async Task ABrotliSiblingIsServedCompressedToAClientThatAskedForIt(
+        CancellationToken cancellationToken
+    )
     {
         WriteBrotliFile("styles.css.br", "body { color: red; }");
 
@@ -289,7 +293,7 @@ public class StaticContentHandlerTests : IDisposable
         using var brotli = new BrotliStream(compressed, CompressionMode.Decompress);
         using var inflated = new MemoryStream();
 
-        await brotli.CopyToAsync(inflated, TestContext.Current.CancellationToken);
+        await brotli.CopyToAsync(inflated, cancellationToken);
 
         Assert.Equal("body { color: red; }", Encoding.UTF8.GetString(inflated.ToArray()));
     }
@@ -300,11 +304,14 @@ public class StaticContentHandlerTests : IDisposable
     /// received a pre-compressed asset: every one of them took the inflate-per-request path
     /// instead, which is the most expensive branch available.
     /// </summary>
-    [Theory]
-    [InlineData("gzip, deflate, br, zstd")]
-    [InlineData("gzip, deflate")]
-    [InlineData("gzip")]
-    public async Task ABrowserAcceptEncodingHeaderGetsTheStoredBytes(string acceptEncoding)
+    [VerifyTest]
+    [Row("gzip, deflate, br, zstd")]
+    [Row("gzip, deflate")]
+    [Row("gzip")]
+    public async Task ABrowserAcceptEncodingHeaderGetsTheStoredBytes(
+        string acceptEncoding,
+        CancellationToken cancellationToken
+    )
     {
         WriteGZipFile("app.js.gz", "console.log('hi');");
 
@@ -320,7 +327,7 @@ public class StaticContentHandlerTests : IDisposable
         using var gzip = new GZipStream(compressed, CompressionMode.Decompress);
         using var inflated = new MemoryStream();
 
-        await gzip.CopyToAsync(inflated, TestContext.Current.CancellationToken);
+        await gzip.CopyToAsync(inflated, cancellationToken);
 
         Assert.Equal("console.log('hi');", Encoding.UTF8.GetString(inflated.ToArray()));
     }
@@ -329,7 +336,7 @@ public class StaticContentHandlerTests : IDisposable
     /// A compressed representation declares its length like any other. It used to declare none,
     /// so the same file reported a size or did not depending on what the client offered.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnEncodedResponseDeclaresItsLength()
     {
         WriteGZipFile("app.js.gz", "console.log('hi');");
@@ -347,7 +354,7 @@ public class StaticContentHandlerTests : IDisposable
     /// A request for a path with no file behind it falls back to the configured file. This is what
     /// makes client-side routing work: every unknown path serves the application shell.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnUnknownPathServesTheConfiguredFallbackFile()
     {
         WriteFile("index.html", "<html>shell</html>");
@@ -371,7 +378,7 @@ public class StaticContentHandlerTests : IDisposable
     /// task raises when it cannot find the file.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFallbackFileThatDoesNotExistIsDisabledRatherThanThrown()
     {
         WriteFile("real.txt", "real");
@@ -400,7 +407,7 @@ public class StaticContentHandlerTests : IDisposable
     /// could ever reach the branch.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMatchingIfNoneMatchIsAnsweredWith304AndNoBody()
     {
         WriteFile("logo.txt", "image bytes");
@@ -428,7 +435,7 @@ public class StaticContentHandlerTests : IDisposable
     /// ETags off means no validator and no conditional answer - the one thing the configuration
     /// property claims to do, and did not do at all until the handler started reading it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ETagsCanBeTurnedOff()
     {
         WriteFile("logo.txt", "image bytes");
@@ -454,7 +461,7 @@ public class StaticContentHandlerTests : IDisposable
     }
 
     /// <summary>A conditional request whose ETag does not match gets the file.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task ANonMatchingIfNoneMatchGetsTheFile()
     {
         WriteFile("logo.txt", "image bytes");
@@ -474,7 +481,7 @@ public class StaticContentHandlerTests : IDisposable
     /// A configured max age reaches the response as a Cache-Control header. Without it the browser
     /// revalidates every asset on every navigation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AConfiguredMaxAgeIsSentAsCacheControl()
     {
         WriteFile("asset.txt", "asset");
@@ -491,7 +498,7 @@ public class StaticContentHandlerTests : IDisposable
     /// <c>Immutable</c> is appended to the same header rather than replacing it — a fingerprinted
     /// asset is both cacheable for a long time and never revalidated.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnImmutableAssetSaysSoAlongsideItsMaxAge()
     {
         WriteFile("asset.txt", "asset");
@@ -512,7 +519,7 @@ public class StaticContentHandlerTests : IDisposable
     }
 
     /// <summary>No configured max age means no Cache-Control header at all, not an empty one.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task NoConfiguredMaxAgeSendsNoCacheControlHeader()
     {
         WriteFile("asset.txt", "asset");
@@ -527,7 +534,7 @@ public class StaticContentHandlerTests : IDisposable
     /// The response callback is the only hook an application has into a static response, so it
     /// runs for a served file.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ThePrepareResponseCallbackRunsForAServedFile()
     {
         WriteFile("asset.txt", "asset");
@@ -549,7 +556,7 @@ public class StaticContentHandlerTests : IDisposable
     /// header from this callback needs it on both answers or the header disappears the moment a
     /// client starts caching.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ThePrepareResponseCallbackRunsForANotModifiedResponse()
     {
         WriteFile("asset.txt", "asset");
@@ -579,7 +586,7 @@ public class StaticContentHandlerTests : IDisposable
     /// Text content over the size threshold is compressed on first read and stored compressed, so
     /// every later request is served from the compressed copy.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task LargeTextContentIsCompressedOnTheWayIntoTheCache()
     {
         var large = new string('a', 2000);
@@ -602,7 +609,7 @@ public class StaticContentHandlerTests : IDisposable
     /// Text content under the threshold is left alone. Compressing a 20-byte file costs more than
     /// it saves, and the header would make the client inflate it for nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task SmallTextContentIsNotCompressed()
     {
         WriteFile("small.txt", "small");
@@ -623,7 +630,7 @@ public class StaticContentHandlerTests : IDisposable
     /// Binary content is never compressed however large it is — a JPEG re-compressed with gzip
     /// grows.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task LargeBinaryContentIsNotCompressed()
     {
         WriteFile("large.bin", new string('a', 2000));
@@ -666,7 +673,7 @@ public class StaticContentHandlerTests : IDisposable
     /// The content type comes from the mime helper and reaches the response, and the length of
     /// what was written is declared. A transport that streams the body relies on the header.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AServedFileDeclaresItsContentTypeAndLength()
     {
         WriteFile("page.txt", "0123456789");
@@ -686,7 +693,7 @@ public class StaticContentHandlerTests : IDisposable
     /// nothing for a client to put in <c>If-None-Match</c>, so the handler's whole conditional
     /// path was unreachable from a browser however correct the comparison was.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AServedFileCarriesAQuotedETag()
     {
         WriteFile("logo.txt", "image bytes");
@@ -707,7 +714,7 @@ public class StaticContentHandlerTests : IDisposable
     /// shared cache that did not know would hand a client that cannot inflate them the bytes that
     /// need it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ACompressedRepresentationSaysItVariesOnAcceptEncoding()
     {
         WriteGZipFile("app.js.gz", "console.log('hi');");
@@ -731,7 +738,7 @@ public class StaticContentHandlerTests : IDisposable
     /// The CORS filter runs before the file is written and says <c>Origin</c>. The file adds to
     /// that rather than replacing it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ACompressedRepresentationKeepsTheVaryAFilterWrote()
     {
         WriteGZipFile("app.js.gz", "console.log('hi');");
@@ -751,7 +758,7 @@ public class StaticContentHandlerTests : IDisposable
     /// A resource stored one way does not vary, and says so by omission. Declaring it anyway would
     /// have a CDN store a copy per coding of a file that is byte-identical for all of them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnUncompressedResourceDoesNotSayItVaries()
     {
         WriteFile("small.txt", "small");
@@ -770,7 +777,7 @@ public class StaticContentHandlerTests : IDisposable
     /// cache holding both that they are interchangeable, and it will hand a client the wrong body
     /// on the strength of it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheCompressedAndInflatedRepresentationsHaveDifferentETags()
     {
         WriteGZipFile("app.js.gz", "console.log('hi');");
@@ -800,7 +807,7 @@ public class StaticContentHandlerTests : IDisposable
     /// <c>immutable</c> was revalidated on every request after the first, the one thing marking it
     /// immutable exists to prevent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ANotModifiedResponseRepeatsTheCacheHeaders()
     {
         WriteGZipFile("app.js.gz", "console.log('hi');");
@@ -843,7 +850,7 @@ public class StaticContentHandlerTests : IDisposable
     /// The three shapes of <c>If-None-Match</c> that are not a lone strong tag. Compared with
     /// string equality all three miss, and the client is sent a body it already holds.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheOtherShapesOfIfNoneMatchAreHonoured()
     {
         WriteFile("logo.txt", "image bytes");
@@ -886,7 +893,7 @@ public class StaticContentHandlerTests : IDisposable
     /// to read.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EveryUrlTheFallbackAnswersSharesOneCacheEntry()
     {
         WriteFile("index.html", "<html>shell</html>");
@@ -910,7 +917,7 @@ public class StaticContentHandlerTests : IDisposable
     /// And the fall back file is cached under its own name, which keying on the request path meant
     /// it never was - a request for it directly always went back to disk.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheFallbackFileIsCachedUnderItsOwnName()
     {
         WriteFile("index.html", "<html>shell</html>");

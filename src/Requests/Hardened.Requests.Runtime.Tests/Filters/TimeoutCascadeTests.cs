@@ -118,7 +118,7 @@ public class TimeoutCascadeTests
     /// An application that declares nothing is bounded by nothing, and pays for no timer. This is
     /// the rule the whole feature is opt-in for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerNothingDeclaresIsNotBounded()
     {
         var setup = Compose();
@@ -127,7 +127,7 @@ public class TimeoutCascadeTests
         Assert.DoesNotContain(setup.Filters, filter => filter(null!) is TimeoutFilter);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADeclaredBudgetInstallsExactlyOneFilter()
     {
         var setup = Compose([new TimeoutAttribute { Milliseconds = 2000 }]);
@@ -137,7 +137,7 @@ public class TimeoutCascadeTests
 
     // ------------------------------------------------------------------ the rungs
 
-    [Fact]
+    [VerifyTest]
     public void TheOperationsOwnDeclarationIsTheBudget()
     {
         Assert.Equal(2000, Budget(Compose([new TimeoutAttribute { Milliseconds = 2000 }])));
@@ -151,7 +151,7 @@ public class TimeoutCascadeTests
     /// Loosening is the case worth pinning. A tightest-wins rule would pass every other test in
     /// this file and quietly make this one impossible to express.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnOperationBeatsItsClassEvenWhenItLoosens()
     {
         var setup = Compose([
@@ -165,7 +165,7 @@ public class TimeoutCascadeTests
     /// <summary>
     /// The entry point's default is the outermost rung, so anything the handler carries beats it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclarationBeatsTheEntryPointsDefault()
     {
         var setup = Compose(
@@ -176,7 +176,7 @@ public class TimeoutCascadeTests
         Assert.Equal(2000, Budget(setup));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheEntryPointsDefaultBoundsAHandlerThatDeclaredNothing()
     {
         var setup = Compose(configureServices: services =>
@@ -193,7 +193,7 @@ public class TimeoutCascadeTests
     /// an application that wrote both a defined answer rather than whichever the container returned
     /// last.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoEntryPointDefaultsResolveToTheTighter()
     {
         var setup = Compose(configureServices: services =>
@@ -207,7 +207,7 @@ public class TimeoutCascadeTests
 
     // ------------------------------------------------------------------ conventions
 
-    [Fact]
+    [VerifyTest]
     public void AConventionBoundsAHandlerThatDeclaredNothing()
     {
         var setup = Compose(configureServices: services =>
@@ -217,7 +217,7 @@ public class TimeoutCascadeTests
         Assert.Equal(2000, Budget(setup));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AConventionTightensADeclarationThatWasTooLoose()
     {
         var setup = Compose(
@@ -233,7 +233,7 @@ public class TimeoutCascadeTests
     /// where a rule written far from the handler is likelier to be wrong than the handler is, so an
     /// operation that asked for two seconds cannot be handed a minute by something it cannot see.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConventionCannotLoosenADeclaration()
     {
         var setup = Compose(
@@ -245,7 +245,7 @@ public class TimeoutCascadeTests
         Assert.Equal(2000, Budget(setup));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AConventionWithNothingToSayLeavesTheBudgetAlone()
     {
         var setup = Compose(
@@ -256,7 +256,7 @@ public class TimeoutCascadeTests
         Assert.Equal(2000, Budget(setup));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AConventionThatSaysNothingAboutAnUnboundedHandlerLeavesItUnbounded()
     {
         var setup = Compose(configureServices: services =>
@@ -273,9 +273,9 @@ public class TimeoutCascadeTests
     /// <c>CancelAfter</c> on the first request. Both fail as the chain is composed instead, naming
     /// the handler and the rung, which is once at startup rather than once a request.
     /// </summary>
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
+    [VerifyTest]
+    [Row(0)]
+    [Row(-1)]
     public void ABudgetThatCannotMeanAnythingFailsNamingItsHandler(int milliseconds)
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>
@@ -286,7 +286,7 @@ public class TimeoutCascadeTests
         Assert.Contains("operation or its class", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABadBudgetFromAConventionNamesTheConvention()
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>
@@ -306,7 +306,7 @@ public class TimeoutCascadeTests
     /// application-wide default and there is nowhere on <c>[Enable&lt;T&gt;]</c> for a number to
     /// ride.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EnableInstallsTheDefaultBudget()
     {
         Assert.Equal(TimeoutPolicy.DefaultMilliseconds, new RequestTimeouts().Milliseconds);
@@ -323,7 +323,7 @@ public class TimeoutCascadeTests
     /// argument, because the null guard it is copied under is one a value type always passes.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheGeneratedAttributeCarriesTheNumberToTheModule()
     {
         var module = new RequestTimeoutsAttribute(5000).GetModule();
@@ -331,13 +331,13 @@ public class TimeoutCascadeTests
         Assert.Equal(5000, Assert.IsType<RequestTimeouts>(module).Milliseconds);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheGeneratedAttributeIsAModuleProvider()
     {
         Assert.IsAssignableFrom<IDependencyModuleProvider>(new RequestTimeoutsAttribute(5000));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoInstallsOfTheSameBudgetAreOneInstall()
     {
         Assert.Equal(new RequestTimeouts(5000), new RequestTimeouts(5000));
@@ -354,7 +354,7 @@ public class TimeoutCascadeTests
     /// installs one filter per handler from whatever it resolved, so there is nothing to stand down
     /// for a handler that declared its own.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheModuleRegistersAPolicyRatherThanAGlobalFilter()
     {
         var services = new ServiceCollection();
@@ -371,7 +371,7 @@ public class TimeoutCascadeTests
     /// A linked source and a timer per request is a per-request cost, so an application that
     /// declares nothing is bounded by nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRequestModuleBoundsNothingWithoutADeclaration()
     {
         var services = new ServiceCollection();

@@ -51,7 +51,7 @@ public class BearerPrincipalSourceTests
         return (principal, validator);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AValidTokenIsTheValidatorsPrincipal()
     {
         var (principal, validator) = await Authenticate("Bearer abc.def", Ada);
@@ -63,10 +63,10 @@ public class BearerPrincipalSourceTests
     /// <summary>
     /// RFC 9110 compares an authentication scheme without case.
     /// </summary>
-    [Theory]
-    [InlineData("bearer abc")]
-    [InlineData("BEARER abc")]
-    [InlineData("  Bearer   abc  ")]
+    [VerifyTest]
+    [Row("bearer abc")]
+    [Row("BEARER abc")]
+    [Row("  Bearer   abc  ")]
     public async Task TheSchemeWordIsReadWithoutCaseAndTheTokenTrimmed(string authorization)
     {
         var (_, validator) = await Authenticate(authorization, Ada);
@@ -78,7 +78,7 @@ public class BearerPrincipalSourceTests
     /// A refused token is the source's to answer. The request continues anonymously, and a
     /// requirement answers it with <c>error="invalid_token"</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARefusedTokenIsARejectedAnonymousCaller()
     {
         var (principal, _) = await Authenticate("Bearer expired", answer: null);
@@ -91,7 +91,7 @@ public class BearerPrincipalSourceTests
         Assert.Null(rejected.RejectionDescription);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AValidatorThatSaysWhyKeepsItsReason()
     {
         var (principal, _) = await Authenticate(
@@ -108,12 +108,12 @@ public class BearerPrincipalSourceTests
     /// A request carrying no bearer token is not this source's, so the next source is asked and
     /// the validator is not called.
     /// </summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("Basic YWRhOnNlY3JldA==")]
-    [InlineData("Bearer")]
-    [InlineData("Bearer   ")]
-    [InlineData("Bearerabc")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("Basic YWRhOnNlY3JldA==")]
+    [Row("Bearer")]
+    [Row("Bearer   ")]
+    [Row("Bearerabc")]
     public async Task ARequestWithoutABearerTokenIsNotThisSources(string? authorization)
     {
         var (principal, validator) = await Authenticate(authorization, Ada);

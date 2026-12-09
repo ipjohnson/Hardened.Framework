@@ -25,7 +25,7 @@ public class TimeoutFilterTests
     /// <summary>Longer than any test here takes, so the deadline never fires on its own.</summary>
     private const int LongBudget = 60_000;
 
-    [Fact]
+    [VerifyTest]
     public async Task TheChainRunsOnADeadlineTokenRatherThanTheTransports()
     {
         using var transport = new CancellationTokenSource();
@@ -56,7 +56,7 @@ public class TimeoutFilterTests
     /// <c>CancellationToken</c> parameter is handed this same token as the request is bound, which
     /// is why the filter has to sit ahead of serialization.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WorkThatOutlivesTheBudgetIsCancelled()
     {
         var context = Pipeline.Context();
@@ -78,7 +78,7 @@ public class TimeoutFilterTests
     /// <c>context.CancellationToken</c> - so a request that spent its whole budget must not leave a
     /// cancelled token behind for them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheTransportTokenIsBackWhenTheFilterReturns()
     {
         using var transport = new CancellationTokenSource();
@@ -90,7 +90,7 @@ public class TimeoutFilterTests
         Assert.Equal(transport.Token, context.CancellationToken);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheTransportTokenIsBackAfterTheDeadlineFired()
     {
         using var transport = new CancellationTokenSource();
@@ -111,7 +111,7 @@ public class TimeoutFilterTests
         Assert.False(context.CancellationToken.IsCancellationRequested);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheTransportTokenIsBackAfterTheChainThrew()
     {
         using var transport = new CancellationTokenSource();
@@ -134,7 +134,7 @@ public class TimeoutFilterTests
     /// transport's token instead of linking from it would make a disconnect unobservable for
     /// exactly the operations that declared a budget.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheTransportsOwnCancellationStillReachesTheChain()
     {
         using var transport = new CancellationTokenSource();
@@ -155,7 +155,7 @@ public class TimeoutFilterTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => chain.Next());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ADeadlineThatFiredIsCounted()
     {
         var metrics = Substitute.For<IMetricLogger>();
@@ -179,7 +179,7 @@ public class TimeoutFilterTests
     /// here would report the slow handler this metric exists to find every time somebody navigated
     /// away.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AClientDisconnectIsNotCountedAsATimeout()
     {
         using var transport = new CancellationTokenSource();
@@ -203,7 +203,7 @@ public class TimeoutFilterTests
         metrics.DidNotReceive().Record(RequestMetrics.RequestTimedOut, Arg.Any<double>());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ARequestThatFinishedInTimeRecordsNothing()
     {
         var metrics = Substitute.For<IMetricLogger>();

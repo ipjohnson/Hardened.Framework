@@ -19,7 +19,7 @@ namespace Hardened.Requests.Runtime.Tests.Diagnostics;
 /// are a contract with every trace backend that reads them, and a constant shared between the two
 /// would let a rename pass this file while breaking every consumer.
 /// </remarks>
-[Collection(DiagnosticsListenerCollection.Name)]
+[ScheduleGroup(DiagnosticsListenerCollection.Name, MaxParallel = 1, Exclusive = true)]
 public class RequestLoggerSpanTests
 {
     private static RequestLogger Logger() => new(NullLogger<RequestLogger>.Instance);
@@ -98,7 +98,7 @@ public class RequestLoggerSpanTests
     /// The instrumentation is unconditional, so the uninstrumented path has to cost nothing. A
     /// begin with no listener produces no span and stores nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NoSpanIsStartedWhenNothingIsListening()
     {
         Logger().RequestBegin(Context());
@@ -106,7 +106,7 @@ public class RequestLoggerSpanTests
         Assert.Null(Activity.Current);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABeginStartsAServerSpan()
     {
         using var listening = new Listening();
@@ -123,7 +123,7 @@ public class RequestLoggerSpanTests
     /// explicit that a raw path must never become a span name — one span per order id is a trace
     /// backend's worst case.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSpanIsNamedForTheMethodBeforeRoutingHasRun()
     {
         using var listening = new Listening();
@@ -133,7 +133,7 @@ public class RequestLoggerSpanTests
         Assert.Equal("GET", Assert.Single(listening.Started).DisplayName);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheSpanCarriesTheMethodAndPath()
     {
         using var listening = new Listening();
@@ -150,7 +150,7 @@ public class RequestLoggerSpanTests
     /// The route template, not the path that arrived — <c>http.route</c> is the low-cardinality
     /// dimension every latency chart groups by, and <c>/orders/42</c> would make it useless.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MappingAttachesTheRouteTemplateRatherThanThePath()
     {
         using var listening = new Listening();
@@ -168,7 +168,7 @@ public class RequestLoggerSpanTests
     /// And the span is renamed the moment routing decides, which is before the handler runs. ASP.NET
     /// has to go back and rename its span at the end of the request instead.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MappingRenamesTheSpanToMethodAndRoute()
     {
         using var listening = new Listening();
@@ -182,7 +182,7 @@ public class RequestLoggerSpanTests
         Assert.Equal("GET /orders/{id}", Assert.Single(listening.Started).DisplayName);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EndStopsTheSpanAndRecordsTheStatusCode()
     {
         using var listening = new Listening();
@@ -204,7 +204,7 @@ public class RequestLoggerSpanTests
     /// tag off for that case would strip a required attribute from every successful span, which is
     /// what an integration test through a real host caught and the unit tests here did not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequestThatSetNoStatusIsRecordedAsTwoHundred()
     {
         using var listening = new Listening();
@@ -221,7 +221,7 @@ public class RequestLoggerSpanTests
     /// <summary>
     /// 5xx is the server failing, and shows up in a backend's error rate.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AServerErrorMarksTheSpanErrored()
     {
         using var listening = new Listening();
@@ -239,10 +239,10 @@ public class RequestLoggerSpanTests
     /// 4xx is the caller's mistake and is deliberately left Unset, so that an error rate means "this
     /// service is failing" rather than "someone requested something that is not there".
     /// </summary>
-    [Theory]
-    [InlineData(400)]
-    [InlineData(404)]
-    [InlineData(422)]
+    [VerifyTest]
+    [Row(400)]
+    [Row(404)]
+    [Row(422)]
     public void AClientErrorLeavesTheSpanUnset(int status)
     {
         using var listening = new Listening();
@@ -256,7 +256,7 @@ public class RequestLoggerSpanTests
         Assert.Equal(ActivityStatusCode.Unset, Assert.Single(listening.Stopped).Status);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFailureRecordsTheExceptionTypeAndMarksTheSpanErrored()
     {
         using var listening = new Listening();
@@ -277,7 +277,7 @@ public class RequestLoggerSpanTests
     /// A request cancelled on its own token is not this service failing, so its span is not marked
     /// as an error. <c>RequestEnd</c> still marks it from the status.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACancelledRequestsSpanIsNotMarkedAsAnError()
     {
         using var listening = new Listening();
@@ -303,7 +303,7 @@ public class RequestLoggerSpanTests
     /// retained separately, so a span that says only "it failed" sends whoever is reading it looking
     /// for a log line that may no longer exist.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFailureCarriesTheStackOnAnExceptionEvent()
     {
         using var listening = new Listening();
@@ -335,7 +335,7 @@ public class RequestLoggerSpanTests
     /// Each request gets its own span, keyed by its own context. Taking the span from
     /// <c>Activity.Current</c> instead would hand the second request the first one's.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoRequestsGetTwoSpans()
     {
         using var listening = new Listening();
@@ -368,7 +368,7 @@ public class RequestLoggerSpanTests
     /// bridge makes it a histogram dimension, and EMF promotes nothing unless the application opted
     /// the tag in, since a CloudWatch dimension is billed per distinct value.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheDimensionsAreTaggedWithNothingListening()
     {
         var logger = Logger();
@@ -383,7 +383,7 @@ public class RequestLoggerSpanTests
         context.RequestMetrics.Received(1).Tag("http.response.status_code", 201);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARequestThatSetNoStatusIsTaggedAsTwoHundred()
     {
         var logger = Logger();
@@ -418,7 +418,7 @@ public class RequestLoggerSpanTests
     /// <summary>
     /// The span joins the caller's trace rather than starting a second one that looks unrelated.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASpanJoinsTheTraceItsCallerSent()
     {
         using var listening = new Listening();
@@ -435,10 +435,10 @@ public class RequestLoggerSpanTests
     /// Header names are case-insensitive and no two transports spell them alike, so the lookup has to
     /// be too — API Gateway lowercases, and a hand-written client may not.
     /// </summary>
-    [Theory]
-    [InlineData("traceparent")]
-    [InlineData("Traceparent")]
-    [InlineData("TRACEPARENT")]
+    [VerifyTest]
+    [Row("traceparent")]
+    [Row("Traceparent")]
+    [Row("TRACEPARENT")]
     public void TheTraceparentIsFoundUnderAnySpelling(string spelling)
     {
         using var listening = new Listening();
@@ -448,7 +448,7 @@ public class RequestLoggerSpanTests
         Assert.Equal(CallerTraceId, Assert.Single(listening.Started).TraceId.ToHexString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void TracestateRidesAlongUnparsed()
     {
         using var listening = new Listening();
@@ -470,7 +470,7 @@ public class RequestLoggerSpanTests
     /// A caller that sends nothing gets a root span, which is the ordinary case for a public
     /// endpoint.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NoTraceparentStartsANewTrace()
     {
         using var listening = new Listening();
@@ -487,12 +487,12 @@ public class RequestLoggerSpanTests
     /// trusts, so a span never claims a parent it does not have — anything else would attach this
     /// request to a trace that does not exist, or to somebody else's.
     /// </summary>
-    [Theory]
-    [InlineData("")]
-    [InlineData("not-a-traceparent")]
-    [InlineData("00-0af7651916cd43dd8448eb211c80319c")]
-    [InlineData("00-00000000000000000000000000000000-b7ad6b7169203331-01")]
-    [InlineData("ff-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")]
+    [VerifyTest]
+    [Row("")]
+    [Row("not-a-traceparent")]
+    [Row("00-0af7651916cd43dd8448eb211c80319c")]
+    [Row("00-00000000000000000000000000000000-b7ad6b7169203331-01")]
+    [Row("ff-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")]
     public void AMalformedTraceparentStartsANewTrace(string traceparent)
     {
         using var listening = new Listening();
@@ -512,7 +512,7 @@ public class RequestLoggerSpanTests
     /// assertion because the obvious reading is that an unknown version is malformed, and dropping
     /// the parent would quietly break tracing against any future caller.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFutureTraceContextVersionIsStillHonoured()
     {
         using var listening = new Listening();

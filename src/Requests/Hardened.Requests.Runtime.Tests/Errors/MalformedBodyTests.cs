@@ -65,11 +65,11 @@ public class MalformedBodyTests
     /// A document that does not parse is the body's fault, whatever the reader's path says. The
     /// path here is <c>$.accountId</c>, which is where the text ran out.
     /// </summary>
-    [Theory]
-    [InlineData("""{"accountId":""")]
-    [InlineData("""{"accountId":"A""")]
-    [InlineData("""{"accountId":"A","weightKg":1""")]
-    [InlineData("x")]
+    [VerifyTest]
+    [Row("""{"accountId":""")]
+    [Row("""{"accountId":"A""")]
+    [Row("""{"accountId":"A","weightKg":1""")]
+    [Row("x")]
     public void AMalformedDocumentIsReportedAgainstTheBody(string json)
     {
         var error = Refused(json);
@@ -82,7 +82,7 @@ public class MalformedBodyTests
     /// A value the reader understood and could not convert keeps its own name: that path is the
     /// field at fault, and naming it is the whole use of the answer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AValueOfTheWrongTypeIsReportedAgainstItsOwnMember()
     {
         var error = Refused("""{"accountId":"A","weightKg":"heavy"}""");
@@ -97,7 +97,7 @@ public class MalformedBodyTests
     /// handed the reader's diagnostics instead: <c>"The input does not contain any JSON tokens.
     /// Expected the input to start with a valid JSON token, when isFinalBlock is true."</c>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptyBodyIsReportedAsMissingRatherThanMalformed()
     {
         var error = Refused("");
@@ -108,7 +108,7 @@ public class MalformedBodyTests
     }
 
     /// <summary>The prefix is the handler's own body parameter identifier wherever it appears.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheFieldIsTheHandlersBodyParameter()
     {
         var context = Context();
@@ -149,7 +149,7 @@ public class MalformedBodyTests
 /// </remarks>
 public class RequestBodyTests
 {
-    [Fact]
+    [VerifyTest]
     public void ANullBodyIsRefusedAsRequired()
     {
         var exception = Assert.Throws<ValidationException>(() =>
@@ -163,7 +163,7 @@ public class RequestBodyTests
         Assert.Equal("request is required.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABodyThatArrivedIsHandedBack()
     {
         Assert.Equal("sent", RequestBody.Required("sent", "request"));
@@ -195,17 +195,17 @@ public class MalformedBodyMessageTests
             )
         );
 
-    [Theory]
-    [InlineData("""{"accountId":""")]
-    [InlineData("x")]
-    [InlineData("")]
+    [VerifyTest]
+    [Row("""{"accountId":""")]
+    [Row("x")]
+    [Row("")]
     public void AReaderFailureIsStillWrappedInAJsonReaderException(string json)
     {
         Assert.Equal("JsonReaderException", Deserialize(json).InnerException?.GetType().Name);
     }
 
     /// <summary>A conversion failure is not, which is what makes the type a signal.</summary>
-    [Fact]
+    [VerifyTest]
     public void AConversionFailureIsStillNotAReaderException()
     {
         Assert.NotEqual(
@@ -215,7 +215,7 @@ public class MalformedBodyMessageTests
     }
 
     /// <summary>The sentence an empty payload is still told apart by.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptyPayloadStillSaysItCarriesNoTokens()
     {
         Assert.StartsWith("The input does not contain any JSON tokens", Deserialize("").Message);

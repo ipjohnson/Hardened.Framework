@@ -67,7 +67,7 @@ public class RequestLoggerTests
     private static void Started(Abstract.Execution.IExecutionContext context) =>
         context.Response.Body.WriteByte((byte)'{');
 
-    [Fact]
+    [VerifyTest]
     public void ARefusalIsOneWarningLineWithoutAStack()
     {
         var (logger, log) = Logger();
@@ -89,7 +89,7 @@ public class RequestLoggerTests
     }
 
     /// <summary>A throws-mode 404 is a refusal too, however it was raised.</summary>
-    [Fact]
+    [VerifyTest]
     public void AThrownNotFoundIsAWarning()
     {
         var (logger, log) = Logger();
@@ -102,7 +102,7 @@ public class RequestLoggerTests
         Assert.Equal(LogLevel.Warning, Assert.Single(log.Lines).Level);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AServerFaultIsAnErrorWithTheException()
     {
         var (logger, log) = Logger();
@@ -120,7 +120,7 @@ public class RequestLoggerTests
     }
 
     /// <summary>The hosts log an escaped exception before any status is assigned; that is a fault.</summary>
-    [Fact]
+    [VerifyTest]
     public void AFailureWithNoStatusIsAnError()
     {
         var (logger, log) = Logger();
@@ -134,9 +134,9 @@ public class RequestLoggerTests
     /// A budget the operation declared, answered with the status it declared, is not a fault and
     /// not a stack ending in Task.Delay: it is one line saying how long the operation was given.
     /// </summary>
-    [Theory]
-    [InlineData(504)]
-    [InlineData(503)]
+    [VerifyTest]
+    [Row(504)]
+    [Row(503)]
     public void ADeclaredDeadlineIsOneWarningLineNamingTheBudget(int status)
     {
         var (logger, log) = Logger();
@@ -162,7 +162,7 @@ public class RequestLoggerTests
     }
 
     /// <summary>A cancellation on a handler nothing bounded is whatever the converter made of it.</summary>
-    [Fact]
+    [VerifyTest]
     public void ACancellationWithNoBudgetIsAnError()
     {
         var (logger, log) = Logger();
@@ -180,7 +180,7 @@ public class RequestLoggerTests
     /// request, not a fault. A client that walked away from a stream used to leave an Error line
     /// with a stack through the heartbeat's delay.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACancellationOfTheRequestsOwnTokenIsOneInformationLine()
     {
         var (logger, log) = Logger();
@@ -204,7 +204,7 @@ public class RequestLoggerTests
     /// After the response has started the status on it is the one already sent, whatever it says,
     /// and a failure past that point tore the body: a fault.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFailureAfterTheResponseStartedIsAnErrorWhateverTheStatus()
     {
         var (logger, log) = Logger();
@@ -222,7 +222,7 @@ public class RequestLoggerTests
     /// The bind line is the detail behind the one RequestFailed writes once the status is known,
     /// not a second Error with the same stack.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABindFailureIsLoggedAtDebug()
     {
         var (logger, log) = Logger();
@@ -237,7 +237,7 @@ public class RequestLoggerTests
     /// finished line used to leave <c>{statusCode}</c> unfilled for it, and carried the duration
     /// as a <see cref="TimeSpan"/> under a field named <c>durationMs</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFinishedRequestWithNoStatusLogs200AndMilliseconds()
     {
         var (logger, log) = Logger();
@@ -254,7 +254,7 @@ public class RequestLoggerTests
         Assert.IsType<double>(line.Fields["durationMs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFinishedRequestLogsTheStatusItWasGiven()
     {
         var (logger, log) = Logger();

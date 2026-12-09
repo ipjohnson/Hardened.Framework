@@ -129,7 +129,7 @@ public class BatchExecutionFilterTests
         return handler;
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task EveryItemRunsTheRestOfTheChain()
     {
         var handler = await Run(new Delivery(3), new Handler());
@@ -141,7 +141,7 @@ public class BatchExecutionFilterTests
     /// The filter is registered globally, so every request in an application meets it. One that is
     /// not a batch has to pass straight through.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARequestThatIsNotABatchRunsTheChainOnce()
     {
         var request = new TestExecutionRequest(
@@ -162,7 +162,7 @@ public class BatchExecutionFilterTests
     /// <summary>
     /// Not an error. Nothing was delivered, so nothing is handled and nothing is reported.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnEmptyDeliveryRunsTheChainOnceAndReportsNothing()
     {
         var delivery = new Delivery(0);
@@ -177,7 +177,7 @@ public class BatchExecutionFilterTests
     /// returns normally, which is what the invoke filters do - a filter reading only exceptions
     /// would collect an empty list and SQS would mark every failed message handled.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFailureRecordedOnTheResponseIsCollected()
     {
         var delivery = new Delivery(3);
@@ -190,7 +190,7 @@ public class BatchExecutionFilterTests
         Assert.Equal([1], delivery.FailedItems);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AFailureThrownIsCollected()
     {
         var delivery = new Delivery(3);
@@ -210,7 +210,7 @@ public class BatchExecutionFilterTests
     /// Stopping at the first failure would leave the rest unhandled and unreported, so the
     /// transport would treat them as delivered and drop them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EveryItemIsAttemptedAfterOneFails()
     {
         var delivery = new Delivery(4);
@@ -234,7 +234,7 @@ public class BatchExecutionFilterTests
     /// or not they ran, so running them here is a duplicate write for any handler that is not
     /// idempotent, and it applies item 3 before the replay of item 0.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task ACheckpointDeliveryStopsAtTheFirstFailure()
     {
         var delivery = new Delivery(4, failureMode: BatchFailureMode.Checkpoint);
@@ -255,7 +255,7 @@ public class BatchExecutionFilterTests
     /// A checkpoint batch that stopped without recording anything would be answered as wholly
     /// successful, which advances the shard past the item that failed and loses it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task ACheckpointDeliveryRunsUpToTheFailureAndReportsIt()
     {
         var delivery = new Delivery(5, failureMode: BatchFailureMode.Checkpoint);
@@ -272,7 +272,7 @@ public class BatchExecutionFilterTests
     /// <summary>
     /// A checkpoint delivery that fails nothing is not stopped early.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ACheckpointDeliveryRunsEveryItemWhenNoneFail()
     {
         var delivery = new Delivery(3, failureMode: BatchFailureMode.Checkpoint);
@@ -287,7 +287,7 @@ public class BatchExecutionFilterTests
     /// The mode is not consulted where the transport cannot report, because there is nothing to
     /// stop for: the first failure fails the invocation and the whole batch is redelivered.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ACheckpointDeliveryStillRethrowsWhenItCannotReportItemFailures()
     {
         var delivery = new Delivery(
@@ -310,7 +310,7 @@ public class BatchExecutionFilterTests
     /// A transport with no per-item report has to fail the invocation, because that is the only
     /// thing that makes it redeliver. Recording the failure and returning would lose the message.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFailureIsRethrownWhenTheTransportCannotReportItemFailures()
     {
         var delivery = new Delivery(3, reportsItemFailures: false);
@@ -330,7 +330,7 @@ public class BatchExecutionFilterTests
     /// One item's answer must not be readable as another's, which is why each fork gets its own
     /// response rather than sharing the delivery's.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnItemDoesNotSeeTheFailureOfTheItemBeforeIt()
     {
         var seen = new List<Exception?>();
@@ -357,7 +357,7 @@ public class BatchExecutionFilterTests
     /// where the request is a single item rather than a batch, so it must pass through rather than
     /// fan out again.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ASecondCopyOfTheFilterDoesNotFanOutTwice()
     {
         var handler = await Run(new Delivery(2), new Handler(), new BatchExecutionFilter());

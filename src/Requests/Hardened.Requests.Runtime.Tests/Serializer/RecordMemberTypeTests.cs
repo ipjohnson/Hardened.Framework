@@ -50,8 +50,12 @@ public class RecordMemberTypeTests
             _ => throw new ArgumentOutOfRangeException(nameof(name), name, "unknown deserializer"),
         };
 
-    public static TheoryData<string> DeserializerNames =>
-        new() { nameof(SystemTextJsonRequestDeserializer), nameof(AotRequestDeserializer) };
+    public static IEnumerable<string> DeserializerNames =>
+        new List<string>()
+        {
+            nameof(SystemTextJsonRequestDeserializer),
+            nameof(AotRequestDeserializer),
+        };
 
     private static async Task<RequestValidationFieldError> Refused<T>(
         string deserializerName,
@@ -76,8 +80,8 @@ public class RecordMemberTypeTests
         return Assert.Single(Assert.IsType<RequestValidationError>(model).Errors!);
     }
 
-    [Theory]
-    [MemberData(nameof(DeserializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(DeserializerNames), DeterministicReplay = true)]
     public async Task ADateNamesItsForm(string deserializerName)
     {
         var error = await Refused<Expense>(
@@ -89,8 +93,8 @@ public class RecordMemberTypeTests
         Assert.Equal("The value is not a date in the form YYYY-MM-DD.", error.Message);
     }
 
-    [Theory]
-    [MemberData(nameof(DeserializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(DeserializerNames), DeterministicReplay = true)]
     public async Task ANumberSaysItIsANumber(string deserializerName)
     {
         var error = await Refused<Expense>(
@@ -102,8 +106,8 @@ public class RecordMemberTypeTests
         Assert.Equal("The value is not a number this field can hold.", error.Message);
     }
 
-    [Theory]
-    [MemberData(nameof(DeserializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(DeserializerNames), DeterministicReplay = true)]
     public async Task ANullableMemberNamesTheTypeItHolds(string deserializerName)
     {
         var error = await Refused<Expense>(
@@ -114,8 +118,8 @@ public class RecordMemberTypeTests
         Assert.Equal("The value is not an integer this field can hold.", error.Message);
     }
 
-    [Theory]
-    [MemberData(nameof(DeserializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(DeserializerNames), DeterministicReplay = true)]
     public async Task AMemberOfAnArrayElementNamesItsType(string deserializerName)
     {
         var error = await Refused<Ledger>(
@@ -127,8 +131,8 @@ public class RecordMemberTypeTests
         Assert.Equal("The value is not a number this field can hold.", error.Message);
     }
 
-    [Theory]
-    [MemberData(nameof(DeserializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(DeserializerNames), DeterministicReplay = true)]
     public async Task AMemberOfADictionaryValueNamesItsType(string deserializerName)
     {
         var error = await Refused<Ledger>(
@@ -139,8 +143,8 @@ public class RecordMemberTypeTests
         Assert.Equal("The value is not a date in the form YYYY-MM-DD.", error.Message);
     }
 
-    [Theory]
-    [MemberData(nameof(DeserializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(DeserializerNames), DeterministicReplay = true)]
     public async Task ARecordWhereAnArrayGoesSaysSo(string deserializerName)
     {
         var error = await Refused<Ledger>(

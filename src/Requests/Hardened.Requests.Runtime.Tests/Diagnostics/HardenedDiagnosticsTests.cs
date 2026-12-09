@@ -7,7 +7,7 @@ namespace Hardened.Requests.Runtime.Tests.Diagnostics;
 /// <summary>
 /// The two objects the request pipeline reports through, and the one string that reaches them.
 /// </summary>
-[Collection(DiagnosticsListenerCollection.Name)]
+[ScheduleGroup(DiagnosticsListenerCollection.Name, MaxParallel = 1, Exclusive = true)]
 public class HardenedDiagnosticsTests
 {
     /// <summary>
@@ -16,7 +16,7 @@ public class HardenedDiagnosticsTests
     /// silently stops collection for everyone who already configured it. Asserting the value is the
     /// only thing that turns that into a failure someone sees.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSourceNameIsTheStringApplicationsSubscribeTo()
     {
         Assert.Equal("Hardened.Requests", HardenedDiagnostics.SourceName);
@@ -26,7 +26,7 @@ public class HardenedDiagnosticsTests
     /// One name for both signals, so an application configures traces and metrics with the same
     /// literal rather than discovering that one of the two was spelled differently.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMeterAndTheActivitySourceShareThatName()
     {
         Assert.Equal(HardenedDiagnostics.SourceName, HardenedDiagnostics.ActivitySource.Name);
@@ -39,7 +39,7 @@ public class HardenedDiagnosticsTests
     /// instrument unconditionally, in the runtime, rather than behind a flag or an opt-in package —
     /// so it is worth an assertion rather than a comment.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NothingIsProducedWhenNothingIsListening()
     {
         Assert.Null(HardenedDiagnostics.ActivitySource.StartActivity("GET /orders"));
@@ -50,7 +50,7 @@ public class HardenedDiagnosticsTests
     /// involved — <c>ActivityListener</c> is in the base class library, which is the same reason the
     /// instrumented side needs no package either.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AListenerSubscribedByNameSeesActivities()
     {
         var started = new List<Activity>();

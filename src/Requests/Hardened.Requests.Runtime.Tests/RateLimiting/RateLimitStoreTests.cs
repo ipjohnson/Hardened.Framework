@@ -22,7 +22,7 @@ public class RateLimitStoreTests
         Window: TimeSpan.FromMinutes(5)
     );
 
-    [Fact]
+    [VerifyTest]
     public async Task Acquire_AllowsUpToTheLimit()
     {
         var store = Store();
@@ -35,7 +35,7 @@ public class RateLimitStoreTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task Acquire_RefusesPastTheLimit()
     {
         var store = Store();
@@ -53,7 +53,7 @@ public class RateLimitStoreTests
     }
 
     /// <summary>One caller exhausting its allowance does not refuse anybody else.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task Acquire_CountsEachPartitionSeparately()
     {
         var store = Store();
@@ -71,7 +71,7 @@ public class RateLimitStoreTests
     /// Two named policies on one partition are two allowances - a burst limit and an hourly limit
     /// on the same caller must not spend each other's permits.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Acquire_CountsEachNamedPolicySeparately()
     {
         var store = Store();
@@ -93,7 +93,7 @@ public class RateLimitStoreTests
     /// mint partition keys deny service to everyone by filling the table, turning a memory bound
     /// into an outage.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Acquire_FailsOpenOnceThePartitionCapIsReached()
     {
         var store = Store(new RateLimitConfiguration { MaxTrackedPartitions = 2 });
@@ -109,7 +109,7 @@ public class RateLimitStoreTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task Acquire_ReportsWhatIsLeftOfTheAllowance()
     {
         var store = Store();
@@ -138,7 +138,7 @@ public class RateLimitStoreTests
     /// The reset is how long until the oldest spent permit returns, which shortens as the window
     /// slides past it. It was the window's length on every response.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Acquire_ReportsWhenTheOldestSpentPermitReturns()
     {
         var clock = new Clock();
@@ -161,7 +161,7 @@ public class RateLimitStoreTests
     /// A refusal says how long until a permit returns, not the whole window. With the BCL limiter
     /// the store had no answer and sent the window every time.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Acquire_RefusesWithTheTimeUntilAPermitReturns()
     {
         var clock = new Clock();
@@ -187,7 +187,7 @@ public class RateLimitStoreTests
     /// A permit returns when the window has slid past the segment it was spent in, and the reset
     /// then points at the next oldest.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Acquire_ReturnsAPermitOnceTheWindowSlidesPastIt()
     {
         var clock = new Clock();
@@ -210,7 +210,7 @@ public class RateLimitStoreTests
     }
 
     /// <summary>A caller idle for longer than the window starts again with the whole allowance.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task Acquire_ForgetsEverythingAfterAnIdleWindow()
     {
         var clock = new Clock();
@@ -237,7 +237,7 @@ public class RateLimitStoreTests
     /// own wins - which is the entire mechanism for pointing this at Redis or DynamoDB without a
     /// framework change.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDefaultStoreIsRegisteredSoAnApplicationCanReplaceIt()
     {
         var attribute = (SingletonServiceAttribute)
@@ -253,7 +253,7 @@ public class RateLimitStoreTests
     /// What replacing it looks like from the application side, both ways round, because module load
     /// order is not something an application controls.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnApplicationsOwnStoreWinsWhicheverOrderTheModulesLoadIn()
     {
         var frameworkFirst = new ServiceCollection();
@@ -281,7 +281,7 @@ public class RateLimitStoreTests
     /// descriptor registered as well - harmless for a singly-resolved store, but it means the
     /// default is still constructed by anything that enumerates.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ReplaceLeavesExactlyOneRegistration()
     {
         var services = new ServiceCollection();
@@ -308,7 +308,7 @@ public class RateLimitStoreTests
     // ----------------------------------------------------------- partitioner
 
     /// <summary>An authenticated caller is counted as themselves.</summary>
-    [Fact]
+    [VerifyTest]
     public void Partition_UsesTheAuthenticatedSubject()
     {
         var principal = Substitute.For<ICallerPrincipal>();
@@ -330,7 +330,7 @@ public class RateLimitStoreTests
     /// An unauthenticated caller is counted by a configured header, so a proxy that identifies
     /// callers can partition them without this needing a remote address it does not have.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Partition_FallsBackToTheConfiguredHeader()
     {
         var context = Pipeline.Context();
@@ -349,7 +349,7 @@ public class RateLimitStoreTests
     /// than getting one of its own. A partition per anonymous caller is not a limit, it is a memory
     /// leak wearing a limiter's name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Partition_PutsEveryUnattributableRequestInOneBucket()
     {
         var partitioner = new DefaultRateLimitPartitioner(new RateLimitConfiguration());
@@ -368,7 +368,7 @@ public class RateLimitStoreTests
     /// A configured header that the request does not carry is not a partition - it falls back to
     /// the shared bucket rather than to an empty key that every such caller would share silently.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Partition_FallsBackWhenTheConfiguredHeaderIsAbsent()
     {
         var partitioner = new DefaultRateLimitPartitioner(

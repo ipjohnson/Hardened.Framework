@@ -18,7 +18,7 @@ public class TestTransportInfoTests
     private static TestExecutionRequest Request() =>
         new("GET", "/", null, new SimpleQueryStringCollection((IDictionary<string, string>?)null));
 
-    [Fact]
+    [VerifyTest]
     public void AStatedValueIsReturned()
     {
         var info = new TestTransportInfo(
@@ -30,7 +30,7 @@ public class TestTransportInfoTests
         Assert.Equal("https", info.Get(KnownTransportKeys.UrlScheme));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnstatedValueIsNull()
     {
         var info = new TestTransportInfo((KnownTransportKeys.ClientAddress, "203.0.113.7"));
@@ -39,7 +39,7 @@ public class TestTransportInfoTests
     }
 
     /// <summary>Only what the test stated is published.</summary>
-    [Fact]
+    [VerifyTest]
     public void KeysAreWhatWasStated()
     {
         var info = new TestTransportInfo((KnownTransportKeys.ClientAddress, "203.0.113.7"));
@@ -54,7 +54,7 @@ public class TestTransportInfoTests
     /// Which is nearly every test. The default is empty rather than null so that a test never has
     /// to set a transport it does not care about.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheDefaultIsEmptyRatherThanNull()
     {
         var request = Request();
@@ -72,7 +72,7 @@ public class TestTransportInfoTests
     /// what a filter test forks, and a fork that lost its transport would make a rate limiter's
     /// partition depend on whether something happened to fork the chain.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ACloneKeepsTheTransport()
     {
         var request = Request();

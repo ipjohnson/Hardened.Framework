@@ -61,11 +61,11 @@ public class ErrorBodyPolicyTests
         return context;
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFailureAnswersJsonUnderTheJsonFormat() =>
         Assert.Same(Json, Locator(ErrorBodyFormat.Json).FindResponseSerializer(Failing(404)));
 
-    [Fact]
+    [VerifyTest]
     public void AServerFailureAnswersJsonToo() =>
         Assert.Same(Json, Locator(ErrorBodyFormat.Json).FindResponseSerializer(Failing(500)));
 
@@ -73,7 +73,7 @@ public class ErrorBodyPolicyTests
     /// A success is untouched: this decides what a <em>failure</em> is written as, and a service
     /// whose whole point is a binary success body would be a strange thing to break.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASuccessStillNegotiates() =>
         Assert.Same(
             MessagePack,
@@ -83,9 +83,9 @@ public class ErrorBodyPolicyTests
     /// <summary>
     /// The boundary. 399 is not a failure and 400 is.
     /// </summary>
-    [Theory]
-    [InlineData(399, false)]
-    [InlineData(400, true)]
+    [VerifyTest]
+    [Row(399, false)]
+    [Row(400, true)]
     public void FourHundredIsWhereItStarts(int status, bool json) =>
         Assert.Same(
             json ? Json : MessagePack,
@@ -96,9 +96,9 @@ public class ErrorBodyPolicyTests
     /// The default, which is what every service that says nothing gets: an operation declaring
     /// MessagePack answers its refusals as MessagePack, exactly as it did.
     /// </summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData(ErrorBodyFormat.Negotiated)]
+    [VerifyTest]
+    [Row(null)]
+    [Row(ErrorBodyFormat.Negotiated)]
     public void AFailureNegotiatesByDefault(ErrorBodyFormat? format) =>
         Assert.Same(MessagePack, Locator(format).FindResponseSerializer(Failing(404)));
 
@@ -107,7 +107,7 @@ public class ErrorBodyPolicyTests
     /// <c>image/png</c> and then failed has no PNG to send, and its error model is not one either -
     /// so the commitment is the thing that has to give.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACommittedContentTypeDoesNotSurviveAFailure()
     {
         var context = Failing(500);
@@ -122,7 +122,7 @@ public class ErrorBodyPolicyTests
     /// the JSON serializer with one under another tag has said something about what it writes, and
     /// this setting is not the place to overrule it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ItFallsThroughWhenNothingWritesJson()
     {
         var locator = new SerializationLocatorService(

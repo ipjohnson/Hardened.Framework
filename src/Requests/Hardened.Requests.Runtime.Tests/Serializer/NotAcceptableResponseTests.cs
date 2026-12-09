@@ -80,7 +80,7 @@ public class NotAcceptableResponseTests
     private static string Body(IExecutionContext context) =>
         Encoding.UTF8.GetString(((MemoryStream)context.Response.Body).ToArray());
 
-    [Fact]
+    [VerifyTest]
     public async Task AnApplicationsOwnConverterDecidesThe406()
     {
         var converter = Substitute.For<IExceptionToModelConverter>();
@@ -101,7 +101,7 @@ public class NotAcceptableResponseTests
     /// <summary>
     /// With the stock converter the 406 still names what the operation produces.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheStockConverterNamesWhatIsProduced()
     {
         var context = Context();
@@ -129,7 +129,7 @@ public class NotAcceptableResponseTests
     /// The 0.42 trial's B-19: the 406 said "This operation produces application/json,
     /// application/problem+json.", because the negotiated set carries the failures' media type.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task TheStockConverterLeavesFailureMediaTypesOut()
     {
         var context = Context(

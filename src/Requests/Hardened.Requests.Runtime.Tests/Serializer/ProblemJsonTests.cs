@@ -101,7 +101,7 @@ public class ProblemJsonTests
 
     // ---------------------------------------------------------------- what is a problem
 
-    [Fact]
+    [VerifyTest]
     public void AFailureWhoseBodyIsAProblemIsLabelledAsOne()
     {
         var context = Context("*/*", 404, new Missing("No product."));
@@ -109,7 +109,7 @@ public class ProblemJsonTests
         Assert.Equal(KnownContentType.ProblemJson, ProblemJson.ContentTypeFor(context));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFailureWhoseBodyIsNotAProblemIsJson()
     {
         var context = Context("*/*", 404, new ApiError("missing"));
@@ -121,7 +121,7 @@ public class ProblemJsonTests
     /// A problem only ever labels a failure. A success whose body happens to implement the interface
     /// is the representation the client asked for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASuccessIsNeverLabelledAsAProblem()
     {
         var context = Context("*/*", 200, new Missing());
@@ -129,7 +129,7 @@ public class ProblemJsonTests
         Assert.Equal(KnownContentType.Json, ProblemJson.ContentTypeFor(context));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFailureCommittedToProblemJsonStaysThere()
     {
         var context = Context("*/*", 404, new ApiError("missing"));
@@ -139,7 +139,7 @@ public class ProblemJsonTests
         Assert.Equal(KnownContentType.ProblemJson, ProblemJson.ContentTypeFor(context));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheJsonSerializerProducesProblemJsonForAFailureAndNothingElse()
     {
         var serializer = Json();
@@ -164,7 +164,7 @@ public class ProblemJsonTests
     /// B-01: a failure declared only as <c>application/problem+json</c> answered 500, because no
     /// registered serializer produced it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFailureDeclaredOnlyAsProblemJsonIsWrittenAsIt()
     {
         var context = Context(
@@ -185,12 +185,12 @@ public class ProblemJsonTests
     /// B-02: with JSON declared for the success, a failure declared as a problem went out as JSON
     /// for <c>*/*</c>, which is what curl and most clients send.
     /// </summary>
-    [Theory]
-    [InlineData("*/*")]
-    [InlineData(null)]
-    [InlineData("application/problem+json")]
-    [InlineData("application/json")]
-    [InlineData("application/json, application/problem+json")]
+    [VerifyTest]
+    [Row("*/*")]
+    [Row(null)]
+    [Row("application/problem+json")]
+    [Row("application/json")]
+    [Row("application/json, application/problem+json")]
     public async Task AFailureDeclaredApartIsNegotiatedWithinItsOwnTypes(string? accept)
     {
         var context = Context(
@@ -209,7 +209,7 @@ public class ProblemJsonTests
     /// The problem document is a fallback for a client asking for JSON, not a preference over what
     /// it named.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AClientNamingJsonGetsJsonWhereTheFailureDeclaresBoth()
     {
         var context = Context(
@@ -229,7 +229,7 @@ public class ProblemJsonTests
     /// serializer: without the failure check, <c>Accept: application/problem+json</c> got a 200
     /// labelled as a problem.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASuccessIsNotNegotiatedIntoProblemJson()
     {
         var context = Context(
@@ -249,7 +249,7 @@ public class ProblemJsonTests
     /// A code-first failure whose body is a problem record: nothing declared the media type, the
     /// JSON serializer writes it, and the body decides the label.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AProblemRecordFromAnOperationDeclaringNothingIsLabelledAsOne()
     {
         var context = Context("application/json", 404, new Missing("No product."));
@@ -257,7 +257,7 @@ public class ProblemJsonTests
         Assert.Equal(KnownContentType.ProblemJson, await Written(context));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ASuccessFromAnOperationDeclaringNothingIsJson()
     {
         var context = Context("*/*", 200, new Product("1"));

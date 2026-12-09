@@ -28,7 +28,7 @@ public class StructuredCloudEventTests
     private static CloudEvent Read(string json) =>
         CloudEventReader.ReadStructured(Encoding.UTF8.GetBytes(json));
 
-    [Fact]
+    [VerifyTest]
     public void TheContextAttributesAreRead()
     {
         var cloudEvent = Read(Full);
@@ -43,7 +43,7 @@ public class StructuredCloudEventTests
         Assert.Equal("https://example.test/order.json", cloudEvent.DataSchema);
     }
 
-    [Fact]
+    [VerifyTest]
     public void JsonDataIsTheDocumentAsBytes()
     {
         var cloudEvent = Read(Full);
@@ -52,7 +52,7 @@ public class StructuredCloudEventTests
     }
 
     /// <summary>Extensions are strings whatever the JSON carried, so the two forms read alike.</summary>
-    [Fact]
+    [VerifyTest]
     public void ExtensionsAreKeptAsText()
     {
         var cloudEvent = Read(Full);
@@ -65,7 +65,7 @@ public class StructuredCloudEventTests
         Assert.False(cloudEvent.Extensions.ContainsKey("data"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Base64DataIsDecoded()
     {
         var cloudEvent = Read(
@@ -79,7 +79,7 @@ public class StructuredCloudEventTests
     }
 
     /// <summary>A string under a non-JSON content type is the text itself, not a JSON document about a string.</summary>
-    [Fact]
+    [VerifyTest]
     public void TextDataUnderATextContentTypeIsTheTextItself()
     {
         var cloudEvent = Read(
@@ -91,7 +91,7 @@ public class StructuredCloudEventTests
         Assert.Equal("hello", Encoding.UTF8.GetString(cloudEvent.Data.Span));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AStringUnderAJsonContentTypeStaysQuoted()
     {
         var cloudEvent = Read(
@@ -103,7 +103,7 @@ public class StructuredCloudEventTests
         Assert.Equal("\"hello\"", Encoding.UTF8.GetString(cloudEvent.Data.Span));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEventWithoutDataHasEmptyData()
     {
         var cloudEvent = Read("""{"specversion":"1.0","id":"1","source":"/s","type":"t"}""");
@@ -113,11 +113,11 @@ public class StructuredCloudEventTests
         Assert.Empty(cloudEvent.Extensions);
     }
 
-    [Theory]
-    [InlineData("""{"id":"1","source":"/s","type":"t"}""", "specversion")]
-    [InlineData("""{"specversion":"1.0","source":"/s","type":"t"}""", "id")]
-    [InlineData("""{"specversion":"1.0","id":"1","type":"t"}""", "source")]
-    [InlineData("""{"specversion":"1.0","id":"1","source":"/s"}""", "type")]
+    [VerifyTest]
+    [Row("""{"id":"1","source":"/s","type":"t"}""", "specversion")]
+    [Row("""{"specversion":"1.0","source":"/s","type":"t"}""", "id")]
+    [Row("""{"specversion":"1.0","id":"1","type":"t"}""", "source")]
+    [Row("""{"specversion":"1.0","id":"1","source":"/s"}""", "type")]
     public void AMissingRequiredAttributeIsNamed(string json, string attribute)
     {
         var failure = Assert.Throws<CloudEventFormatException>(() => Read(json));
@@ -125,18 +125,18 @@ public class StructuredCloudEventTests
         Assert.Contains(attribute, failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABodyThatIsNotJsonIsRefused()
     {
         Assert.Throws<CloudEventFormatException>(() => Read("not json"));
     }
 
-    [Theory]
-    [InlineData("application/cloudevents+json", true)]
-    [InlineData("application/cloudevents+json; charset=utf-8", true)]
-    [InlineData("APPLICATION/CLOUDEVENTS+JSON", true)]
-    [InlineData("application/json", false)]
-    [InlineData(null, false)]
+    [VerifyTest]
+    [Row("application/cloudevents+json", true)]
+    [Row("application/cloudevents+json; charset=utf-8", true)]
+    [Row("APPLICATION/CLOUDEVENTS+JSON", true)]
+    [Row("application/json", false)]
+    [Row(null, false)]
     public void TheStructuredFormIsRecognisedByItsContentType(string? contentType, bool structured)
     {
         Assert.Equal(structured, CloudEventReader.IsStructured(contentType));

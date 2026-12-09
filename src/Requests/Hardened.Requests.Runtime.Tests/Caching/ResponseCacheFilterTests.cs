@@ -44,7 +44,7 @@ public class ResponseCacheFilterTests
     /// <summary>
     /// Writes what the handler wrote, and keeps a copy.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMissRunsTheChainAndStoresWhatItProduced()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -62,7 +62,7 @@ public class ResponseCacheFilterTests
     /// The handler does not run at all, which is the point of sitting ahead of the IO filter rather
     /// than behind it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHitAnswersWithoutRunningTheChain()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -83,7 +83,7 @@ public class ResponseCacheFilterTests
     /// <summary>
     /// A stored response carries its status and content type back, not only its bytes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHitReplaysTheStatusAndContentType()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -115,7 +115,7 @@ public class ResponseCacheFilterTests
     /// <c>[CacheControl]</c> filter at the same position still reaches a hit - whichever of the two
     /// the sort happened to order first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHitReplaysTheHeadersTheResponseCarried()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -146,7 +146,7 @@ public class ResponseCacheFilterTests
     /// A <c>Set-Cookie</c> is about the caller rather than the representation, so it is dropped as
     /// the response is captured. Replaying one hands a second caller the first one's session.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ASetCookieIsNeverReplayed()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -176,7 +176,7 @@ public class ResponseCacheFilterTests
     /// <summary>
     /// A strategy that returns null neither looks the request up nor stores it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ANullKeyLeavesTheRequestUncached()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -199,7 +199,7 @@ public class ResponseCacheFilterTests
     /// Two strategies compose into one key rather than two lookups, and the parts appear in the
     /// order they were declared.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TwoStrategiesComposeOneKey()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -222,7 +222,7 @@ public class ResponseCacheFilterTests
     /// One part of a composite key declining leaves the whole request uncached. There is no partial
     /// key: a response varying on something a strategy could not read must not be shared.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task OneStrategyDecliningLeavesACompositeRequestUncached()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -240,7 +240,7 @@ public class ResponseCacheFilterTests
         Assert.Empty(store.Reads);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheDeclaredDurationIsWhatIsStored()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -250,7 +250,7 @@ public class ResponseCacheFilterTests
         Assert.Equal(TimeSpan.FromSeconds(300), Assert.Single(store.Writes).Duration);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task NoDeclaredDurationIsSixtySeconds()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -267,11 +267,11 @@ public class ResponseCacheFilterTests
     /// A failure is about the moment rather than the resource. Storing one serves it for a minute
     /// after whatever caused it has gone away.
     /// </summary>
-    [Theory]
-    [InlineData(404)]
-    [InlineData(500)]
-    [InlineData(302)]
-    [InlineData(304)]
+    [VerifyTest]
+    [Row(404)]
+    [Row(500)]
+    [Row(302)]
+    [Row(304)]
     public async Task OnlyA200IsStored(int status)
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -296,7 +296,7 @@ public class ResponseCacheFilterTests
     /// A handler that threw is not stored, and the response the exception path wrote still reaches
     /// the client - the buffer is copied out in a <c>finally</c>, so a failure is not an empty body.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFailedResponseIsWrittenAndNotStored()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -325,7 +325,7 @@ public class ResponseCacheFilterTests
     /// An exception out of the chain leaves the response written rather than swallowed in a buffer
     /// nobody reads.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AThrowingChainStillWritesWhatItHadWritten()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -351,7 +351,7 @@ public class ResponseCacheFilterTests
     /// Two handlers keyed the same way do not answer each other's requests, because the handler's
     /// method and path are in front of every key.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TwoHandlersKeyedAlikeDoNotShareEntries()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -381,7 +381,7 @@ public class ResponseCacheFilterTests
     /// failure into bytes, and throwing unwound past it - so this message reached the log and the
     /// caller got a 500 with Content-Length: 0.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task NoRegisteredStoreNamesTheHandler()
     {
         var context = Pipeline.Context();
@@ -400,7 +400,7 @@ public class ResponseCacheFilterTests
     /// And the chain continues, which is what lets the serialization filter write the failure as
     /// the framework's error envelope instead of a bodyless 500.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task NoRegisteredStoreStillReachesTheFilterThatWritesIt()
     {
         var reached = false;
@@ -432,15 +432,15 @@ public class ResponseCacheFilterTests
     /// a protocol error on ASP.NET Core. <c>ITestWebApp</c> has no transport, so nothing in this
     /// repository could see it.
     /// </remarks>
-    [Theory]
-    [InlineData(KnownHeaders.TransferEncoding, "chunked")]
-    [InlineData(KnownHeaders.ContentLength, "149")]
-    [InlineData(KnownHeaders.Connection, "keep-alive")]
-    [InlineData(KnownHeaders.KeepAlive, "timeout=5")]
-    [InlineData(KnownHeaders.Trailer, "Expires")]
-    [InlineData(KnownHeaders.Upgrade, "websocket")]
-    [InlineData(KnownHeaders.Date, "Wed, 03 Sep 2026 09:00:00 GMT")]
-    [InlineData(KnownHeaders.Server, "Kestrel")]
+    [VerifyTest]
+    [Row(KnownHeaders.TransferEncoding, "chunked")]
+    [Row(KnownHeaders.ContentLength, "149")]
+    [Row(KnownHeaders.Connection, "keep-alive")]
+    [Row(KnownHeaders.KeepAlive, "timeout=5")]
+    [Row(KnownHeaders.Trailer, "Expires")]
+    [Row(KnownHeaders.Upgrade, "websocket")]
+    [Row(KnownHeaders.Date, "Wed, 03 Sep 2026 09:00:00 GMT")]
+    [Row(KnownHeaders.Server, "Kestrel")]
     public async Task ATransportHeaderIsNeverStored(string name, string value)
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -477,7 +477,7 @@ public class ResponseCacheFilterTests
     /// <c>X-Correlation-Id</c> onto every later caller for the whole duration, and did the same to
     /// <c>RateLimit-Remaining</c>.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AHeaderTheChainDidNotWriteIsNotStored()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -499,7 +499,7 @@ public class ResponseCacheFilterTests
     /// <summary>
     /// A header the chain changed is stored, because a miss would have changed it the same way.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHeaderTheChainChangedIsStored()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -540,7 +540,7 @@ public class ResponseCacheFilterTests
     /// it. Replaying a stored 200 over that record answered the refused caller with an entry a
     /// permitted caller had filled.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task ARefusedRequestIsNotAnsweredFromTheStore()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -566,7 +566,7 @@ public class ResponseCacheFilterTests
     /// <summary>
     /// The refusal survives the stage, so the filter behind still has one to write.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARefusedRequestKeepsItsRefusal()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -584,7 +584,7 @@ public class ResponseCacheFilterTests
     /// A refused request continues down the chain, which is what lets the serialization filter
     /// write the refusal. Returning here instead would answer nothing at all.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARefusedRequestStillReachesTheFilterThatWritesIt()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -613,7 +613,7 @@ public class ResponseCacheFilterTests
     /// Nor does a refused request fill the store. A key computed from a request nobody was allowed
     /// to make is one the next caller would hit.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARefusedRequestIsNotStored()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -633,7 +633,7 @@ public class ResponseCacheFilterTests
     /// The key carries the caller, so the ownership check that did not run on the hit does not need
     /// to: the entry belongs to the caller it was filled for.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task PerCallerAnswersEachCallerFromTheirOwnEntry()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -650,7 +650,7 @@ public class ResponseCacheFilterTests
     /// <summary>
     /// And the same caller twice is still a hit, so the feature survives being made safe.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task PerCallerStillAnswersTheSameCallerFromTheStore()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -671,7 +671,7 @@ public class ResponseCacheFilterTests
     /// Two issuers naming the same subject are two callers. An application that accepts more than
     /// one is the application where that matters.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task PerCallerSeparatesTheSameSubjectFromTwoIssuers()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -691,7 +691,7 @@ public class ResponseCacheFilterTests
     /// A caller with no subject has nothing to key on, and the entry that would result is the
     /// shared one this scope exists to refuse. So the request is neither looked up nor stored.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task PerCallerLeavesACallerWithNoSubjectUncached()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -708,7 +708,7 @@ public class ResponseCacheFilterTests
     /// What makes an entry revalidatable. The tag goes out with the miss, so a client has it to
     /// send back, and into the entry, so a hit carries the same one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMissIsTaggedWithAValidatorOverTheBytesItStored()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -731,7 +731,7 @@ public class ResponseCacheFilterTests
     /// A tag names the bytes. The same body under two keys is one representation, and two bodies
     /// under one handler are two.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheTagFollowsTheBytes()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -766,7 +766,7 @@ public class ResponseCacheFilterTests
     /// A handler's own validator knows more than a hash does - its version changes when the
     /// resource does, not when the serializer does - so it is kept, on the miss and in the entry.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHandlerThatSetsItsOwnTagKeepsIt()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -797,9 +797,9 @@ public class ResponseCacheFilterTests
     /// A response that is not stored is not a representation anyone will revalidate, so it gets no
     /// tag either.
     /// </summary>
-    [Theory]
-    [InlineData(404)]
-    [InlineData(500)]
+    [VerifyTest]
+    [Row(404)]
+    [Row(500)]
     public async Task AResponseThatIsNotStoredIsNotTagged(int status)
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -864,7 +864,7 @@ public class ResponseCacheFilterTests
     /// Not a miss and not a 406 - a 200 carrying the other representation, under the other content
     /// type. The two features this composes, response caching and content negotiation, did not.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task TwoRepresentationsDoNotShareAnEntry()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -883,7 +883,7 @@ public class ResponseCacheFilterTests
     }
 
     /// <summary>And each representation still gets its own hit.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task EachRepresentationHitsItsOwnEntry()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -917,7 +917,7 @@ public class ResponseCacheFilterTests
     /// What keying on the negotiated type buys over keying on the header. A browser's
     /// <c>Accept</c> and a client's bare one reach the same representation and are one entry.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task HeadersReachingTheSameRepresentationShareAnEntry()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -939,9 +939,9 @@ public class ResponseCacheFilterTests
     /// A client expressing no preference is answered with the representation the operation leads
     /// with, so it shares that one's entry rather than opening a third.
     /// </summary>
-    [Theory]
-    [InlineData("*/*")]
-    [InlineData(null)]
+    [VerifyTest]
+    [Row("*/*")]
+    [Row(null)]
     public async Task NoPreferenceSharesTheLeadRepresentation(string? accept)
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -963,7 +963,7 @@ public class ResponseCacheFilterTests
     /// <c>Vary: Accept</c>, so the shared cache in front of this service keys the way the store
     /// just did. Keying correctly here settles one store and says nothing to a CDN.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ANegotiatingOperationSaysItVariesOnAccept()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -975,7 +975,7 @@ public class ResponseCacheFilterTests
     }
 
     /// <summary>And on the hit too, because it is a fact about the operation.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHitSaysItVariesOnAcceptAsWell()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -995,7 +995,7 @@ public class ResponseCacheFilterTests
     /// An operation with one representation keys and advertises exactly as it did. Vary is what a
     /// shared cache fragments on, so it is not written where nothing varies.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task OneRepresentationIsUnchanged()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -1025,7 +1025,7 @@ public class ResponseCacheFilterTests
     /// so under the strict mode the entry is never filled; this drives the filter directly, where
     /// nothing decides a status, to assert the keying rather than the status.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task NothingOnOfferIsOneEntry()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -1050,7 +1050,7 @@ public class ResponseCacheFilterTests
     /// The representation keys ahead of the strategies, so a handler that also varies on something
     /// of its own gets one entry per pair rather than one per strategy.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheRepresentationComposesWithAStrategy()
     {
         var store = new CacheTestSupport.RecordingStore();
@@ -1108,7 +1108,7 @@ public class ResponseCacheFilterTests
                 );
             }
 
-            await Task.Delay(10, TestContext.Current.CancellationToken);
+            await Task.Delay(10, VerificationGlue.Tests.TestContext.Current!.CancellationToken);
         }
     }
 
@@ -1116,8 +1116,8 @@ public class ResponseCacheFilterTests
     /// Five requests miss one key while the first is still running. The handler runs once, and the
     /// other four are answered with the entry it stored.
     /// </summary>
-    [Fact]
-    public async Task CoalescedMissesRunTheHandlerOnce()
+    [VerifyTest]
+    public async Task CoalescedMissesRunTheHandlerOnce(CancellationToken cancellationToken)
     {
         var store = new CacheTestSupport.RecordingStore();
         var filter = Coalescing();
@@ -1140,7 +1140,7 @@ public class ResponseCacheFilterTests
                                 await Write(chain.Context, "catalog");
                             }
                         ),
-                    TestContext.Current.CancellationToken
+                    cancellationToken
                 )
             )
             .ToArray();
@@ -1160,8 +1160,10 @@ public class ResponseCacheFilterTests
     /// <summary>
     /// The default, which the guide documents: each concurrent miss runs the handler.
     /// </summary>
-    [Fact]
-    public async Task WithoutCoalescingEachConcurrentMissRunsTheHandler()
+    [VerifyTest]
+    public async Task WithoutCoalescingEachConcurrentMissRunsTheHandler(
+        CancellationToken cancellationToken
+    )
     {
         var store = new CacheTestSupport.RecordingStore();
         var filter = Filter();
@@ -1184,7 +1186,7 @@ public class ResponseCacheFilterTests
                                 await Write(chain.Context, "catalog");
                             }
                         ),
-                    TestContext.Current.CancellationToken
+                    cancellationToken
                 )
             )
             .ToArray();
@@ -1202,8 +1204,10 @@ public class ResponseCacheFilterTests
     /// A 500 is not stored, so it is not handed to the requests that waited for it. Each of them
     /// runs the handler itself.
     /// </summary>
-    [Fact]
-    public async Task AWaitingRequestRunsTheHandlerWhenTheFirstStoredNothing()
+    [VerifyTest]
+    public async Task AWaitingRequestRunsTheHandlerWhenTheFirstStoredNothing(
+        CancellationToken cancellationToken
+    )
     {
         var store = new CacheTestSupport.RecordingStore();
         var filter = Coalescing();
@@ -1229,7 +1233,7 @@ public class ResponseCacheFilterTests
                                 await Write(chain.Context, "failed");
                             }
                         ),
-                    TestContext.Current.CancellationToken
+                    cancellationToken
                 )
             )
             .ToArray();
@@ -1245,8 +1249,10 @@ public class ResponseCacheFilterTests
         Assert.Empty(store.Writes);
     }
 
-    [Fact]
-    public async Task AWaitingRequestThatIsCancelledStopsWaiting()
+    [VerifyTest]
+    public async Task AWaitingRequestThatIsCancelledStopsWaiting(
+        CancellationToken cancellationToken
+    )
     {
         var store = new CacheTestSupport.RecordingStore();
         var filter = Coalescing();
@@ -1261,10 +1267,7 @@ public class ResponseCacheFilterTests
             await Write(chain.Context, "catalog");
         };
 
-        var first = Task.Run(
-            () => Request(store, filter, handler),
-            TestContext.Current.CancellationToken
-        );
+        var first = Task.Run(() => Request(store, filter, handler), cancellationToken);
 
         await Until(() => store.ReadCount == 2);
 
@@ -1276,7 +1279,7 @@ public class ResponseCacheFilterTests
         );
         var second = Task.Run(
             () => Pipeline.Chain(waiting, filter, new Pipeline.Inline(handler)).Next(),
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         await Until(() => store.ReadCount == 3);
@@ -1294,8 +1297,10 @@ public class ResponseCacheFilterTests
     /// <summary>
     /// Composed declarations share one key, so one of them asking is enough.
     /// </summary>
-    [Fact]
-    public async Task CoalescingOnOneComposedDeclarationAppliesToTheKey()
+    [VerifyTest]
+    public async Task CoalescingOnOneComposedDeclarationAppliesToTheKey(
+        CancellationToken cancellationToken
+    )
     {
         var store = new CacheTestSupport.RecordingStore();
         var declarations = new ICacheResponseDeclaration[]
@@ -1326,7 +1331,7 @@ public class ResponseCacheFilterTests
                                 await Write(chain.Context, "catalog");
                             }
                         ),
-                    TestContext.Current.CancellationToken
+                    cancellationToken
                 )
             )
             .ToArray();

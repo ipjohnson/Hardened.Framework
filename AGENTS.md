@@ -191,7 +191,7 @@ support package. `Hardened.Shared.Testing.Tests` is the first. `VerificationGlue
 1.0.0-preview.1 runs on Microsoft.Testing.Platform 2.5.3 from nuget.org. A check is a fluent
 `Should()` from `VerificationGlue.Fluent`, which `src/Directory.Build.props` adds as a global
 using. A failed check throws and ends the test; `using var scope = VerifyScope.Begin();` collects
-every failure of a test instead. Three things catch a migration out:
+every failure of a test instead. Four things catch a migration out:
 
 - VerificationGlue.Tests adds a global alias that binds a bare `[Mock]` to its own attribute. A
   parameter that DependencyModules' `TestParameterResolver` reads, rather than a `[VerifyTest]`,
@@ -207,6 +207,11 @@ every failure of a test instead. Three things catch a migration out:
   with `<Compile Include ... Link>` rather than copying it. `Hardened.Requests.Conformance.Tests`
   holds the in-memory and ASP.NET Core enrolments, which need neither. No class outside those
   projects derives from a conformance suite.
+- VerificationGlue installs DependencyModules' `CurrentTest.Provider` only in an assembly where a
+  test has a module container. `Returns<T>()`, `LastResponse` and the test logger read the running
+  test through it, so a project whose tests declare no container installs the provider itself, as
+  `RunnerSeam.cs` in `Hardened.Kiota.Testing.Tests` does. Without it those calls fail with "there
+  is none" at run time, and the build is green.
 
 **`scripts/test-migration` moves an xUnit project.** It is a console project outside `src`, so no
 `Directory.Build.props` or `Directory.Packages.props` reaches it, and it is not in `Hardened.slnx`.
@@ -240,7 +245,7 @@ VerificationGlue ones, so pass them with `--project` to an xUnit project. Every 
 references the coverage extension for the same reason.
 
 ```bash
-dotnet test --project src/Requests/Hardened.Requests.Runtime.Tests --filter "FullyQualifiedName~Filters"
+dotnet test --project src/Requests/Hardened.Requests.Conformance.Tests --filter "FullyQualifiedName~InMemory"
 ```
 
 `--filter` filters now, in xUnit and NUnit, but a project the filter leaves empty exits 8 and fails

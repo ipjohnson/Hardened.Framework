@@ -41,11 +41,11 @@ public class ExceptionResponseSerializerTests
     /// <summary>
     /// The status the converter chose is the status the caller sees.
     /// </summary>
-    [Theory]
-    [InlineData(400)]
-    [InlineData(404)]
-    [InlineData(409)]
-    [InlineData(500)]
+    [VerifyTest]
+    [Row(400)]
+    [Row(404)]
+    [Row(409)]
+    [Row(500)]
     public async Task TheConvertersStatusIsPutOnTheResponse(int status)
     {
         var fixture = new Fixture();
@@ -64,7 +64,7 @@ public class ExceptionResponseSerializerTests
     /// The error model replaces whatever the handler had produced, so a partial result is not
     /// serialized alongside the error that interrupted it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheErrorModelReplacesThePartialResponseValue()
     {
         var fixture = new Fixture();
@@ -87,7 +87,7 @@ public class ExceptionResponseSerializerTests
     /// response, so a caller that asked for a particular representation gets its errors in it
     /// too.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheErrorGoesOutThroughTheNegotiatedResponseSerializer()
     {
         var fixture = new Fixture();
@@ -107,7 +107,7 @@ public class ExceptionResponseSerializerTests
     /// The exception reaches the converter unwrapped - the converter classifies by type, so a
     /// wrapped exception would be classified as the wrapper.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheExceptionReachesTheConverterUnwrapped()
     {
         var fixture = new Fixture();
@@ -130,7 +130,7 @@ public class ExceptionResponseSerializerTests
     /// than escaping as the locator's configuration fault. This is <c>[RawResponse]</c> plus a
     /// thrown exception, which used to reach the caller as an empty 500.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ACommittedTypeThatCannotCarryTheErrorIsRecommittedToJson()
     {
         var fixture = new Fixture();
@@ -167,7 +167,7 @@ public class ExceptionResponseSerializerTests
     /// A committed type the error can travel as is honoured. Recommitting is a rescue, not a
     /// default: a caller of an XML operation still gets its errors in XML.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AProducibleCommittedTypeKeepsTheError()
     {
         var fixture = new Fixture();
@@ -189,7 +189,7 @@ public class ExceptionResponseSerializerTests
     /// A client asking for representations the operation does not have is a different refusal, and
     /// it keeps travelling to the 406 path rather than being flattened into a JSON error here.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ANotAcceptableRefusalIsNotFlattenedToJson()
     {
         var fixture = new Fixture();
@@ -226,7 +226,7 @@ public class ExceptionResponseSerializerTests
     /// them has to know about logging.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task TheFailureIsReportedToTheRequestLogger()
     {
         var fixture = new Fixture();
@@ -250,7 +250,7 @@ public class ExceptionResponseSerializerTests
     /// Ordering rather than decoration: severity follows the answer, and a logger that ran first
     /// would see whatever the response happened to carry before the converter decided.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task TheStatusIsOnTheResponseBeforeTheFailureIsReported()
     {
         var fixture = new Fixture();
@@ -276,7 +276,7 @@ public class ExceptionResponseSerializerTests
     /// Reported once. The producers no longer log, so a handler fault that reaches here produces
     /// one line rather than two.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheFailureIsReportedOnlyOnce()
     {
         var fixture = new Fixture();

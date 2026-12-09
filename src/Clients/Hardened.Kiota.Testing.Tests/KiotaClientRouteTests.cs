@@ -32,37 +32,37 @@ public class KiotaClientRouteTests
 
     private static readonly KiotaClientRoute Route = new();
 
-    [Fact]
+    [VerifyTest]
     public void AKiotaClientIsRecognisedByItsShape()
     {
         Assert.True(Route.CanBuild(typeof(GeneratedClient)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AClientOverAnHttpClientIsNotThisRoutes()
     {
         Assert.False(Route.CanBuild(typeof(HandWritten)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAbstractBuilderIsNotBuilt()
     {
         Assert.False(Route.CanBuild(typeof(AbstractBuilder)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABuilderNeedingMoreThanAnAdapterIsNotAClient()
     {
         Assert.False(Route.CanBuild(typeof(NestedBuilder)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnInterfaceIsNotAClient()
     {
         Assert.False(Route.CanBuild(typeof(IRequestAdapter)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheAttributeNamesTheRoute()
     {
         TestClientRouteAttribute attribute = new KiotaTestingAttribute();

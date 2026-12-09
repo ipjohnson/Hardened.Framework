@@ -22,49 +22,49 @@ namespace Hardened.Requests.Runtime.Tests.Execution;
 /// </remarks>
 public class EmptyParametersTests
 {
-    [Fact]
+    [VerifyTest]
     public void ParameterCountIsZero()
     {
         Assert.Equal(0, EmptyParameters.Instance.ParameterCount);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InfoIsEmptyRatherThanNull()
     {
         Assert.Empty(EmptyParameters.Instance.Info);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TryGetParameterFindsNothingAndYieldsNull()
     {
         Assert.False(EmptyParameters.Instance.TryGetParameter("anything", out var value));
         Assert.Null(value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TrySetParameterRefusesRatherThanThrowing()
     {
         Assert.False(EmptyParameters.Instance.TrySetParameter("anything", "value"));
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(-1)]
+    [VerifyTest]
+    [Row(0)]
+    [Row(1)]
+    [Row(-1)]
     public void IndexingThrowsAtEveryIndex(int index)
     {
         Assert.Throws<IndexOutOfRangeException>(() => EmptyParameters.Instance[index]);
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
+    [VerifyTest]
+    [Row(0)]
+    [Row(-1)]
     public void AssigningByIndexThrows(int index)
     {
         Assert.Throws<IndexOutOfRangeException>(() => EmptyParameters.Instance[index] = "value");
     }
 
-    [Fact]
+    [VerifyTest]
     public void InstanceIsShared()
     {
         Assert.Same(EmptyParameters.Instance, EmptyParameters.Instance);
@@ -74,7 +74,7 @@ public class EmptyParametersTests
     /// A fork clones the parameters. There is nothing to copy, so cloning must not allocate — and
     /// must not hand back something a second request could write into.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CloneIsTheSameInstance()
     {
         IExecutionRequestParameters parameters = EmptyParameters.Instance;

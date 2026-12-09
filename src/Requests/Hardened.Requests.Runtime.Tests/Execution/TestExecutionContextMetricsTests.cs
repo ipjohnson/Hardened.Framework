@@ -43,7 +43,7 @@ public class TestExecutionContextMetricsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheContextRecordsIntoTheLoggerItWasGiven()
     {
         var metricLogger = Substitute.For<IMetricLogger>();
@@ -55,13 +55,13 @@ public class TestExecutionContextMetricsTests
     /// Omitting one is still valid — most tests do not care — and gets the null sink this type
     /// used to hardcode.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OmittingALoggerFallsBackToTheNullSink()
     {
         Assert.IsType<NullMetricsLogger>(Create().RequestMetrics);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CloneKeepsTheParentsLoggerWhenGivenNone()
     {
         var metricLogger = Substitute.For<IMetricLogger>();
@@ -73,7 +73,7 @@ public class TestExecutionContextMetricsTests
     /// <summary>
     /// The one that was broken. A fork exists to be measured separately.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CloneTakesTheLoggerItIsGiven()
     {
         var parent = Substitute.For<IMetricLogger>();

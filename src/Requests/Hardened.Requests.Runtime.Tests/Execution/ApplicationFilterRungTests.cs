@@ -197,7 +197,7 @@ public class ApplicationFilterRungTests
     /// The declaration installs on a handler that carries none of its own, which is the whole
     /// point: one attribute on the module class covers the application.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ADeclarationReachesAHandlerThatCarriesNone()
     {
         var log = new List<string>();
@@ -212,7 +212,7 @@ public class ApplicationFilterRungTests
     /// declared on the handler it is being installed on - the question
     /// <c>ConditionalGetAttribute.Declares</c> asks.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ADeclarationThatReachesAHandlerIsInItsMetadata()
     {
         var log = new List<string>();
@@ -227,7 +227,7 @@ public class ApplicationFilterRungTests
     /// Nearest wins. A handler declaring the same type keeps its own and the wider one is dropped,
     /// so the filter is installed once rather than twice.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHandlerDeclaringTheSameTypeSuppressesTheWiderOne()
     {
         var log = new List<string>();
@@ -250,7 +250,7 @@ public class ApplicationFilterRungTests
     /// A requirement on the module is conjoined into the requirement of a handler that declares
     /// none, and that requirement is what the authorization filter provider guards the handler by.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AModulesRequirementGuardsAHandlerThatDeclaresNone()
     {
         var log = new List<string>();
@@ -270,7 +270,7 @@ public class ApplicationFilterRungTests
     /// <c>[AllowAnonymous]</c> on the handler cancels it, as it cancels one written on the
     /// handler's class.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHandlerThatAllowsAnonymousCallersIsNotGuardedByTheModulesRequirement()
     {
         var log = new List<string>();
@@ -290,7 +290,7 @@ public class ApplicationFilterRungTests
     /// A <c>[ValidationMode]</c> on the module reaches a handler that declares none, in the
     /// metadata the validation filter reads it from.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AModulesValidationModeReachesAHandlerThatDeclaresNone()
     {
         var log = new List<string>();
@@ -307,7 +307,7 @@ public class ApplicationFilterRungTests
     /// And a handler's own declaration beats it, so one route can put every failure back under an
     /// application that stops at the first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHandlersOwnValidationModeBeatsTheModules()
     {
         var log = new List<string>();
@@ -325,7 +325,7 @@ public class ApplicationFilterRungTests
     /// Keyed on the type rather than on the fact that something was declared, so an unrelated
     /// declaration on the handler suppresses nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ADeclarationOfAnotherTypeSuppressesNothing()
     {
         var log = new List<string>();
@@ -348,7 +348,7 @@ public class ApplicationFilterRungTests
     /// rest. <c>[ConditionalGet]</c> on a module class is this: it covers the reads and leaves the
     /// writes alone.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ADeclarationInstallsNothingOnAHandlerItDoesNotApplyTo()
     {
         var log = new List<string>();
@@ -367,7 +367,7 @@ public class ApplicationFilterRungTests
     /// the registry's - ahead of a handler's own asking for the same position. The wider
     /// declaration was written first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AWiderDeclarationRunsAheadOfTheHandlersOwnAtTheSameOrder()
     {
         var log = new List<string>();
@@ -383,7 +383,7 @@ public class ApplicationFilterRungTests
     /// Every module in the handler's own compilation contributes, rather than whichever registered
     /// last. A process composes as many modules as it references.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EveryModuleThatDeclaresSomethingContributes()
     {
         var log = new List<string>();
@@ -405,7 +405,7 @@ public class ApplicationFilterRungTests
     /// collection cannot cross that seam, and a referenced library's handlers were described in a
     /// document written before this application existed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task DeclarationsFromAnotherCompilationReachNothing()
     {
         var log = new List<string>();
@@ -423,7 +423,7 @@ public class ApplicationFilterRungTests
     /// An application whose entry point declares no filter registers nothing, and composes exactly
     /// the chain it composed before this existed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task NothingRegisteredChangesNothing()
     {
         var (ran, composed) = await Run(new List<string>(), declarations: null);

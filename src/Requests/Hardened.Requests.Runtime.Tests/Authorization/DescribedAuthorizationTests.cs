@@ -19,7 +19,7 @@ public class DescribedAuthorizationTests
     /// <summary>
     /// It is recognised the same way an attribute is - through the interface, not by type name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADescribedRequirementReachesTheHandler()
     {
         var requirement = Requirement.Grant("pets:write");
@@ -40,7 +40,7 @@ public class DescribedAuthorizationTests
     /// <c>ExecutionRequestHandlerInfo</c>: that reads <c>requirement ?? RequirementFrom(Metadata)</c>,
     /// so passing it there would have silenced the attribute instead of composing with it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ADescribedRequirementNarrowsRatherThanReplaces()
     {
         var result = IExecutionRequestHandlerInfo.RequirementFrom([
@@ -57,7 +57,7 @@ public class DescribedAuthorizationTests
     /// An alternative names every grant that would have satisfied it, so a refusal can say what it
     /// wanted rather than picking one branch arbitrarily.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAlternativeNamesEveryGrantThatWouldSatisfyIt()
     {
         var described = new DescribedAuthorization(
@@ -71,7 +71,7 @@ public class DescribedAuthorizationTests
     /// A branch that only requires a caller is a requirement, not the absence of one - which is what
     /// keeps an OR containing it from being satisfied by everybody.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AuthenticatedIsARequirementInItsOwnRight()
     {
         var anonymous = AnonymousCallerPrincipal.Instance;

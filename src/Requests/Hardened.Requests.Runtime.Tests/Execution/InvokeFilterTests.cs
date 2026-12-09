@@ -74,7 +74,7 @@ public class InvokeFilterTests
 
     // ------------------------------------------------------------------ synchronous handlers
 
-    [Fact]
+    [VerifyTest]
     public async Task ASynchronousHandlerWithNoParametersIsCalledWithItsController()
     {
         var controller = new Controller();
@@ -88,7 +88,7 @@ public class InvokeFilterTests
         Assert.Null(context.Response.ExceptionValue);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ASynchronousHandlerWithParametersReceivesBoth()
     {
         var controller = new Controller();
@@ -116,7 +116,7 @@ public class InvokeFilterTests
     /// A controller of the wrong type means the instance filter and the invoke filter disagree
     /// about the handler. It is reported on the response, naming the type that was expected.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AControllerOfTheWrongTypeIsReportedRatherThanThrown()
     {
         var logger = Substitute.For<IRequestLogger>();
@@ -134,7 +134,7 @@ public class InvokeFilterTests
     /// The same when the controller was never resolved at all - the instance filter did not
     /// run, or ran and found nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMissingControllerIsReportedRatherThanThrown()
     {
         var context = ContextWith(handlerInstance: null, Substitute.For<IRequestLogger>());
@@ -150,7 +150,7 @@ public class InvokeFilterTests
     /// Parameters that are not the shape the handler expects - a route wired to the wrong
     /// binding - are reported the same way.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ParametersOfTheWrongTypeAreReportedRatherThanThrown()
     {
         var context = ContextWith(new Controller(), Substitute.For<IRequestLogger>());
@@ -169,7 +169,7 @@ public class InvokeFilterTests
     /// An exception from inside the handler is the common case, and the one the whole
     /// arrangement exists for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnExceptionFromInsideASynchronousHandlerBecomesTheResponsesException()
     {
         var context = ContextWith(new Controller(), Substitute.For<IRequestLogger>());
@@ -182,7 +182,7 @@ public class InvokeFilterTests
         Assert.Same(failure, context.Response.ExceptionValue);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnExceptionFromASynchronousHandlerWithParametersBecomesTheResponsesException()
     {
         var context = ContextWith(new Controller(), Substitute.For<IRequestLogger>());
@@ -203,7 +203,7 @@ public class InvokeFilterTests
     /// The invoke filter is terminal: it does not call <c>Next</c>, so nothing ordered after
     /// the handler runs. See <c>FilterOrderingTests</c> for what that means for filter order.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheInvokeFilterDoesNotContinueDownTheChain()
     {
         var log = new List<string>();
@@ -222,7 +222,7 @@ public class InvokeFilterTests
 
     // ----------------------------------------------------------------------- async handlers
 
-    [Fact]
+    [VerifyTest]
     public async Task AnAsyncHandlerWithParametersIsAwaitedBeforeTheFilterReturns()
     {
         var controller = new Controller();
@@ -248,7 +248,7 @@ public class InvokeFilterTests
     /// An exception thrown after the first await still reaches the response. A filter that
     /// only caught synchronously would let it escape as a faulted task.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnExceptionThrownAfterAnAwaitStillReachesTheResponse()
     {
         var context = ContextWith(new Controller(), Substitute.For<IRequestLogger>());
@@ -270,7 +270,7 @@ public class InvokeFilterTests
         Assert.Same(failure, context.Response.ExceptionValue);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnAsyncHandlerWithTheWrongControllerTypeIsReportedRatherThanThrown()
     {
         var context = ContextWith("not a controller", Substitute.For<IRequestLogger>());
@@ -286,7 +286,7 @@ public class InvokeFilterTests
         Assert.NotNull(context.Response.ExceptionValue);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnAsyncHandlerWithTheWrongParameterTypeIsReportedRatherThanThrown()
     {
         var context = ContextWith(new Controller(), Substitute.For<IRequestLogger>());
@@ -307,7 +307,7 @@ public class InvokeFilterTests
     /// reaches it, through <see cref="ExecutionHelper"/>. Driving it that way also asserts the
     /// helper wires the right filter for an async parameterless handler.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnAsyncHandlerWithNoParametersIsAwaitedBeforeTheFilterReturns()
     {
         var controller = new Controller();
@@ -327,7 +327,7 @@ public class InvokeFilterTests
         Assert.Null(context.Response.ExceptionValue);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnExceptionFromAnAsyncParameterlessHandlerBecomesTheResponsesException()
     {
         var failure = new InvalidOperationException("failed");

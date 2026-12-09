@@ -45,7 +45,7 @@ public class SerializerRegistrationOrderTests
     /// Both JSON serializers declare <c>application/json</c>, which is what puts them in one
     /// contest at all.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BothJsonSerializersDeclareTheSameMediaType()
     {
         Assert.Equal("application/json", Aot().ContentType);
@@ -56,7 +56,7 @@ public class SerializerRegistrationOrderTests
     /// The AOT serializer answers when it registered last, which is what importing
     /// <c>[AotSerializerModule]</c> produces.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheLastRegistrationUnderAMediaTypeAnswers()
     {
         Assert.IsType<AotResponseSerializer>(
@@ -68,7 +68,7 @@ public class SerializerRegistrationOrderTests
     /// And the other way round, because the point is that the answer follows registration rather
     /// than anything either class declares about itself.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheOtherOrderResolvesTheOtherWay()
     {
         Assert.IsType<SystemTextJsonResponseSerializer>(
@@ -80,14 +80,14 @@ public class SerializerRegistrationOrderTests
     /// A media type nothing declares has no producer, which is what the build warning and
     /// <c>ContentTypeNotProducibleException</c> are both about.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMediaTypeNothingDeclaresHasNoProducer()
     {
         Assert.Null(Locator(SystemTextJson()).ProducerOf("application/vnd.msgpack"));
     }
 
     /// <summary>Matched without regard to case, as media types are compared everywhere else.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheLookupIsCaseInsensitive()
     {
         Assert.NotNull(Locator(SystemTextJson()).ProducerOf("APPLICATION/JSON"));
@@ -97,7 +97,7 @@ public class SerializerRegistrationOrderTests
     /// The default is what an operation declaring nothing is bound to, so it has to be found the
     /// same way - last registration first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDefaultSerializerIsTheLastRegisteredDefault()
     {
         Assert.IsType<AotResponseSerializer>(Locator(SystemTextJson(), Aot()).DefaultSerializer);
@@ -107,7 +107,7 @@ public class SerializerRegistrationOrderTests
     /// <c>RawResponseSerializer</c> is never the default, whenever it registered. A response value
     /// that is not already bytes is not its business.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRawWriterIsNeverTheDefault()
     {
         Assert.IsType<SystemTextJsonResponseSerializer>(
@@ -116,7 +116,7 @@ public class SerializerRegistrationOrderTests
     }
 
     /// <summary>A container with no serializers in it has no default, rather than throwing.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptyContainerHasNoDefault()
     {
         Assert.Null(Locator().DefaultSerializer);

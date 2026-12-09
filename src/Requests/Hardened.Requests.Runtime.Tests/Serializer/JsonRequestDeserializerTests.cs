@@ -56,8 +56,12 @@ public class JsonRequestDeserializerTests
             _ => throw new ArgumentOutOfRangeException(nameof(name), name, "unknown deserializer"),
         };
 
-    public static TheoryData<string> DeserializerNames =>
-        new() { nameof(SystemTextJsonRequestDeserializer), nameof(AotRequestDeserializer) };
+    public static IEnumerable<string> DeserializerNames =>
+        new List<string>()
+        {
+            nameof(SystemTextJsonRequestDeserializer),
+            nameof(AotRequestDeserializer),
+        };
 
     private const string Json = """{"name":"encoded","value":7}""";
 
@@ -91,8 +95,8 @@ public class JsonRequestDeserializerTests
         return output.ToArray();
     }
 
-    [Theory]
-    [MemberData(nameof(DeserializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(DeserializerNames), DeterministicReplay = true)]
     public async Task ABodyIsReadAsPlainJson(string deserializerName)
     {
         var payload = await DeserializerNamed(deserializerName)
@@ -108,8 +112,8 @@ public class JsonRequestDeserializerTests
     /// deserializer that still looked at <c>Content-Encoding</c> would be reading a header that
     /// describes bytes it will never see.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(DeserializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(DeserializerNames), DeterministicReplay = true)]
     public async Task ACompressedBodyIsNotDecodedByTheDeserializer(string deserializerName)
     {
         await Assert.ThrowsAnyAsync<Exception>(async () =>
@@ -118,8 +122,8 @@ public class JsonRequestDeserializerTests
         );
     }
 
-    [Theory]
-    [MemberData(nameof(DeserializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(DeserializerNames), DeterministicReplay = true)]
     public void ADeserializerHandlesAJsonContentTypeAndNothingElse(string deserializerName)
     {
         var deserializer = DeserializerNamed(deserializerName);
@@ -139,8 +143,8 @@ public class JsonRequestDeserializerTests
     /// Both are default serializers, which is what lets a request with no usable
     /// <c>Content-Type</c> still be read as JSON rather than rejected.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(DeserializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(DeserializerNames), DeterministicReplay = true)]
     public void BothDeserializersOfferThemselvesAsTheDefault(string deserializerName)
     {
         Assert.True(DeserializerNamed(deserializerName).IsDefaultSerializer);
@@ -199,8 +203,8 @@ public class JsonRequestDeserializerTests
     /// Every undeclared value is named, at its own path, and the rest of the body is read so its
     /// constraints can be checked.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(DeserializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(DeserializerNames), DeterministicReplay = true)]
     public async Task EveryUndeclaredValueIsReportedWithTheBodyReadPastIt(string deserializerName)
     {
         var failure = await Assert.ThrowsAsync<BodyBindingException>(() =>
@@ -229,8 +233,8 @@ public class JsonRequestDeserializerTests
     /// A later value of the wrong type is reported beside the undeclared one. Nothing past it was
     /// read, so there is no body to check constraints on.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(DeserializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(DeserializerNames), DeterministicReplay = true)]
     public async Task AFailureAfterAnUndeclaredValueEndsTheRead(string deserializerName)
     {
         var failure = await Assert.ThrowsAsync<BodyBindingException>(() =>
@@ -248,8 +252,8 @@ public class JsonRequestDeserializerTests
         Assert.Null(failure.Body);
     }
 
-    [Theory]
-    [MemberData(nameof(DeserializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(DeserializerNames), DeterministicReplay = true)]
     public async Task TheUndeclaredValuesReportedFromOneBodyAreBounded(string deserializerName)
     {
         var layers = string.Join(",", Enumerable.Repeat("\"pink\"", 40));
@@ -266,8 +270,8 @@ public class JsonRequestDeserializerTests
     /// <summary>
     /// A body with no undeclared value fails as it did when it was streamed.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(DeserializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(DeserializerNames), DeterministicReplay = true)]
     public async Task ABodyWithNoUndeclaredValueThrowsTheReadersException(string deserializerName)
     {
         var failure = await Assert.ThrowsAsync<JsonException>(() =>
@@ -280,8 +284,8 @@ public class JsonRequestDeserializerTests
     /// <summary>
     /// The span reader refuses a byte order mark that the stream reader skipped.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(DeserializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(DeserializerNames), DeterministicReplay = true)]
     public async Task AByteOrderMarkIsSkipped(string deserializerName)
     {
         var body = new byte[] { 0xEF, 0xBB, 0xBF }
@@ -297,8 +301,8 @@ public class JsonRequestDeserializerTests
     /// <summary>
     /// A body longer than the first buffer is read whole.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(DeserializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(DeserializerNames), DeterministicReplay = true)]
     public async Task ABodyLongerThanTheFirstBufferIsReadWhole(string deserializerName)
     {
         var name = new string('n', 10_000);
