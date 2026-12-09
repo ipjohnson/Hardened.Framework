@@ -20,14 +20,14 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Controllers;
 /// </remarks>
 public class EncodedTokenTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public Task ThroughTheHarness(ITestWebApp app) => EveryRow(app);
 
-    [ModuleTest]
+    [VerifyTest]
     [KestrelRuntime]
     public Task OverKestrel(ITestWebApp app) => EveryRow(app);
 
-    [ModuleTest]
+    [VerifyTest]
     [AspNetCoreRuntime]
     public Task ThroughAspNetCore(ITestWebApp app) => EveryRow(app);
 
@@ -36,11 +36,11 @@ public class EncodedTokenTests
     /// for <c>a/b</c> carries <c>%2F</c> and the link for <c>a%2Fb</c> carries <c>%252F</c>. Each
     /// reaches its handler with the value it was built from.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public Task ALinkReachesItsHandlerWithTheValueItWasBuiltFrom(ITestWebApp app) =>
         LinksRoundTrip(app);
 
-    [ModuleTest]
+    [VerifyTest]
     [KestrelRuntime]
     public Task ALinkReachesItsHandlerOverKestrel(ITestWebApp app) => LinksRoundTrip(app);
 

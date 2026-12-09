@@ -33,6 +33,8 @@ namespace Hardened.Web.Testing;
 /// so rather than this remark. Under xUnit it builds the container and resolves the parameters
 /// earlier, inside the test-method stage, where there is a method in scope and no test yet - a
 /// request answered there is not kept, and reading this there says no test is running.
+/// VerificationGlue runs the test from the start of its scope, so a request answered while its
+/// container is built is kept for that test.
 /// </para>
 /// <para>
 /// Reading it before anything was answered fails naming the test, because a stale response from

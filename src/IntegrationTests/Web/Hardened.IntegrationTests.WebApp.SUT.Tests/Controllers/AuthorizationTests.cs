@@ -24,20 +24,20 @@ public class AuthorizationTests
     /// The default posture. Nothing has opted in, so a handler carrying no attribute is reachable
     /// exactly as it was before any of this existed.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AHandlerWithNoAttributeIsStillPublic(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/authorization/unguarded");
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AllowAnonymousIsReachableWithoutACredential(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/authorization/open");
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
     #endregion
@@ -48,19 +48,19 @@ public class AuthorizationTests
     /// No credential at all is a 401, not a 403: the caller has not failed a permission check, it
     /// has not identified itself.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AGuardedRouteRefusesAnAnonymousCallerWith401(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/authorization/pets");
 
-        response.Assert.Unauthorized();
+        response.StatusCode.Should().Be(401);
     }
 
     /// <summary>
     /// RFC 6750 asks for the challenge, and it is the whole reason a status alone was not enough -
     /// it tells the client how to authenticate rather than only that it must.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ARefusalCarriesAChallengeHeader(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/authorization/pets");
@@ -72,7 +72,7 @@ public class AuthorizationTests
     /// <summary>
     /// Authenticated but short of grants is a 403, and the challenge names what would have worked.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnAuthenticatedCallerShortOfGrantsIsForbidden(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/authorization/pets-manage", Holding("pets:read"));
@@ -88,18 +88,18 @@ public class AuthorizationTests
 
     #region admitted
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ACallerHoldingTheGrantIsAdmitted(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/authorization/pets", Holding("pets:read"));
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
     /// <summary>
     /// Grants within one attribute are an and, so holding both admits the request.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ACallerHoldingBothGrantsIsAdmitted(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get(
@@ -107,38 +107,38 @@ public class AuthorizationTests
             Holding("pets:read pets:write")
         );
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
     /// <summary>
     /// Stacked attributes conjoin, so the caller needs everything all of them named.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task StackedAttributesAdmitOnlyTheCallerHoldingEverything(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/authorization/stacked", Holding("pets:read admin:*"));
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
     /// <summary>
     /// Holding what one of them named is not enough, which is the whole point: writing the second
     /// attribute restricted the route rather than opening it.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task StackedAttributesRefuseACallerHoldingOnlyOne(ITestWebApp testWebApp)
     {
         var viaPets = await testWebApp.Get("/authorization/stacked", Holding("pets:read"));
         var viaAdmin = await testWebApp.Get("/authorization/stacked", Holding("admin:*"));
 
-        viaPets.Assert.Forbidden();
-        viaAdmin.Assert.Forbidden();
+        viaPets.StatusCode.Should().Be(403);
+        viaAdmin.StatusCode.Should().Be(403);
     }
 
     /// <summary>
     /// An application's own attribute, deriving from <c>[AuthorizeGrants]</c>, guards its route.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ADerivedAttributeGuardsItsRoute(ITestWebApp testWebApp)
     {
         var holding = await testWebApp.Get(
@@ -147,8 +147,8 @@ public class AuthorizationTests
         );
         var lacking = await testWebApp.Get("/authorization/derived", Holding("pets:read"));
 
-        holding.Assert.Ok();
-        lacking.Assert.Forbidden();
+        holding.StatusCode.Should().BeInRange(200, 299);
+        lacking.StatusCode.Should().Be(403);
     }
 
     #endregion
@@ -158,7 +158,7 @@ public class AuthorizationTests
     /// framework's <c>ErrorModel</c>, and the document published a <c>oneOf</c> of the two. The
     /// refusal is the declared problem.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ARefusalOnAnOperationDeclaringItsOwn403AnswersIt(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get(

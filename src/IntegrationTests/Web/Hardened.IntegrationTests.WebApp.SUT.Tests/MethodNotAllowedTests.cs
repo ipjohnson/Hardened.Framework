@@ -14,7 +14,7 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests;
 /// </remarks>
 public class MethodNotAllowedTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AVerbWithNoRouteOnAKnownPathIs405(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Request("PUT", null, "/binding/path/42");
@@ -26,7 +26,7 @@ public class MethodNotAllowedTests
     /// With <c>Allow</c>. RFC 9110 requires it, and it is the only thing that makes the response
     /// actionable rather than merely correct.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task The405CarriesTheVerbsThePathDoesAnswer(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Request("PUT", null, "/verbs/item/abc123");
@@ -42,7 +42,7 @@ public class MethodNotAllowedTests
     /// <summary>
     /// HEAD is in it, because the fall-through means a client may call it.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheAllowHeaderIncludesHead(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Request("PUT", null, "/binding/path/42");
@@ -54,12 +54,12 @@ public class MethodNotAllowedTests
     /// A path nobody declared is still 404. The distinction between "no such URL" and "not with
     /// that verb" is the whole point of the change.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnUndeclaredPathIsStill404(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Request("PUT", null, "/nothing/here/at/all");
 
-        response.Assert.NotFound();
+        response.StatusCode.Should().Be(404);
     }
 
     /// <summary>
@@ -67,7 +67,7 @@ public class MethodNotAllowedTests
     /// the leaf switch answers both cases and the 405 arm runs after every other verb has been
     /// tested.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AVerbThatDoesHaveARouteStillReachesIt(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Delete("/verbs/item/abc123");
@@ -80,7 +80,7 @@ public class MethodNotAllowedTests
     /// A problem document, like every other refusal. It used to be an empty body, which was a fifth
     /// error shape for a client to handle.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task The405IsAProblemDocument(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Request("PUT", null, "/binding/path/42");
@@ -99,7 +99,7 @@ public class MethodNotAllowedTests
     /// A path nobody declared answers a problem document too, rather than an empty 404 with no
     /// <c>Content-Type</c>.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnUndeclaredPathIsAProblemDocument(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/nothing/here/at/all");
@@ -115,7 +115,7 @@ public class MethodNotAllowedTests
     /// <summary>
     /// A HEAD gets the status and no body, however the refusal would have answered a GET.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AHeadToAnUndeclaredPathHasNoBody(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Request("HEAD", null, "/nothing/here/at/all");

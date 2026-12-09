@@ -35,57 +35,52 @@ public class HeadOverASocketTests
     /// Read off the socket rather than through <c>HttpClient</c>, which reports a missing status
     /// line as a generic transport failure.
     /// </summary>
-    [Fact]
-    public async Task AHeadGetsAStatusLine()
+    [VerifyTest]
+    public async Task AHeadGetsAStatusLine(CancellationToken cancellationToken)
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        var head = await host.Probe("HEAD", Path, TestContext.Current.CancellationToken);
+        var head = await host.Probe("HEAD", Path, cancellationToken);
 
         Assert.StartsWith("HTTP/1.1 200", head);
     }
 
-    [Fact]
-    public async Task AHeadCarriesNoBody()
+    [VerifyTest]
+    public async Task AHeadCarriesNoBody(CancellationToken cancellationToken)
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        var response = await host.Send(
-            HttpMethod.Head,
-            Path,
-            TestContext.Current.CancellationToken
-        );
+        var response = await host.Send(HttpMethod.Head, Path, cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(
-            string.Empty,
-            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Equal(string.Empty, await response.Content.ReadAsStringAsync(cancellationToken));
     }
 
     /// <summary>
     /// RFC 9110: the HEAD response carries the header fields the GET would have carried.
     /// </summary>
-    [Fact]
-    public async Task AHeadReportsTheLengthTheGetWouldHaveWritten()
+    [VerifyTest]
+    public async Task AHeadReportsTheLengthTheGetWouldHaveWritten(
+        CancellationToken cancellationToken
+    )
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        var get = await host.Send(HttpMethod.Get, Path, TestContext.Current.CancellationToken);
-        var head = await host.Send(HttpMethod.Head, Path, TestContext.Current.CancellationToken);
+        var get = await host.Send(HttpMethod.Get, Path, cancellationToken);
+        var head = await host.Send(HttpMethod.Head, Path, cancellationToken);
 
-        var body = await get.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
+        var body = await get.Content.ReadAsByteArrayAsync(cancellationToken);
 
         Assert.Equal(body.Length, head.Content.Headers.ContentLength);
     }
 
-    [Fact]
-    public async Task AHeadCarriesTheContentTypeOfTheGet()
+    [VerifyTest]
+    public async Task AHeadCarriesTheContentTypeOfTheGet(CancellationToken cancellationToken)
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        var get = await host.Send(HttpMethod.Get, Path, TestContext.Current.CancellationToken);
-        var head = await host.Send(HttpMethod.Head, Path, TestContext.Current.CancellationToken);
+        var get = await host.Send(HttpMethod.Get, Path, cancellationToken);
+        var head = await host.Send(HttpMethod.Head, Path, cancellationToken);
 
         Assert.Equal(get.Content.Headers.ContentType, head.Content.Headers.ContentType);
     }
@@ -94,14 +89,14 @@ public class HeadOverASocketTests
     /// The connection survives it. A response whose framing the server could not settle is torn
     /// down, and the next request on the same connection is what notices.
     /// </summary>
-    [Fact]
-    public async Task TheConnectionIsReusableAfterAHead()
+    [VerifyTest]
+    public async Task TheConnectionIsReusableAfterAHead(CancellationToken cancellationToken)
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        await host.Send(HttpMethod.Head, Path, TestContext.Current.CancellationToken);
+        await host.Send(HttpMethod.Head, Path, cancellationToken);
 
-        var next = await host.Send(HttpMethod.Get, Path, TestContext.Current.CancellationToken);
+        var next = await host.Send(HttpMethod.Get, Path, cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, next.StatusCode);
     }
@@ -114,48 +109,40 @@ public class HeadOverASocketTests
     /// <c>HeadRequest</c> puts the original stream back when the chain returns, which drops that
     /// wrapper before its own close-out runs. The 304 half had a socket test and this half did not.
     /// </summary>
-    [Fact]
-    public async Task AHeadOnAConditionalRouteGetsAStatusLine()
+    [VerifyTest]
+    public async Task AHeadOnAConditionalRouteGetsAStatusLine(CancellationToken cancellationToken)
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        var head = await host.Probe("HEAD", ConditionalPath, TestContext.Current.CancellationToken);
+        var head = await host.Probe("HEAD", ConditionalPath, cancellationToken);
 
         Assert.StartsWith("HTTP/1.1 200", head);
     }
 
-    [Fact]
-    public async Task AHeadOnAConditionalRouteCarriesTheTagTheGetCarried()
+    [VerifyTest]
+    public async Task AHeadOnAConditionalRouteCarriesTheTagTheGetCarried(
+        CancellationToken cancellationToken
+    )
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        var get = await host.Send(
-            HttpMethod.Get,
-            ConditionalPath,
-            TestContext.Current.CancellationToken
-        );
-        var head = await host.Send(
-            HttpMethod.Head,
-            ConditionalPath,
-            TestContext.Current.CancellationToken
-        );
+        var get = await host.Send(HttpMethod.Get, ConditionalPath, cancellationToken);
+        var head = await host.Send(HttpMethod.Head, ConditionalPath, cancellationToken);
 
         Assert.NotNull(get.Headers.ETag);
         Assert.Equal(get.Headers.ETag, head.Headers.ETag);
     }
 
-    [Fact]
-    public async Task TheConnectionIsReusableAfterAHeadOnAConditionalRoute()
+    [VerifyTest]
+    public async Task TheConnectionIsReusableAfterAHeadOnAConditionalRoute(
+        CancellationToken cancellationToken
+    )
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        await host.Send(HttpMethod.Head, ConditionalPath, TestContext.Current.CancellationToken);
+        await host.Send(HttpMethod.Head, ConditionalPath, cancellationToken);
 
-        var next = await host.Send(
-            HttpMethod.Get,
-            ConditionalPath,
-            TestContext.Current.CancellationToken
-        );
+        var next = await host.Send(HttpMethod.Get, ConditionalPath, cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, next.StatusCode);
     }

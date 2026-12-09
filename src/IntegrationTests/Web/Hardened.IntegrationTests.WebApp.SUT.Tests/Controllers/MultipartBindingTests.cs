@@ -10,7 +10,7 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Controllers;
 /// </summary>
 public class MultipartBindingTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task RequestBenchsUploadAnswersAsCarterDid(ITestWebApp testWebApp)
     {
         var response = await Uploads.Post(testWebApp, "/form/upload", Uploads.RequestBench());
@@ -23,8 +23,11 @@ public class MultipartBindingTests
     /// .NET's own client quotes its boundary, leaves names bare and sends <c>filename*</c> beside
     /// <c>filename</c>, which is how Carter's tests build the request.
     /// </summary>
-    [ModuleTest]
-    public async Task DotNetsMultipartContentIsRead(ITestWebApp testWebApp)
+    [VerifyTest]
+    public async Task DotNetsMultipartContentIsRead(
+        ITestWebApp testWebApp,
+        CancellationToken cancellationToken
+    )
     {
         using var content = new MultipartFormDataContent();
 
@@ -37,7 +40,7 @@ public class MultipartBindingTests
         content.Add(file, "file", "forms.file.txt");
 
         var response = await testWebApp.Post(
-            await content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken),
+            await content.ReadAsByteArrayAsync(cancellationToken),
             "/form/upload",
             request => request.Headers["Content-Type"] = content.Headers.ContentType!.ToString()
         );
@@ -46,7 +49,7 @@ public class MultipartBindingTests
         Assert.Equal(Uploads.Answer, await response.ReadTextAsync());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task CurlsMultipartBodyIsRead(ITestWebApp testWebApp)
     {
         const string boundary = "------------------------a1b2c3d4e5f60718";
@@ -62,7 +65,7 @@ public class MultipartBindingTests
         Assert.Equal(Uploads.Answer, await response.ReadTextAsync());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AModelBindsTheFieldsAndTheFile(ITestWebApp testWebApp)
     {
         var response = await Uploads.Post(testWebApp, "/form/upload-model", Uploads.RequestBench());
@@ -72,7 +75,7 @@ public class MultipartBindingTests
     }
 
     /// <summary>A missing file is refused the way a missing field is.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AMissingFileIsRequiredByName(ITestWebApp testWebApp)
     {
         var body = Encoding.UTF8.GetBytes(
@@ -102,7 +105,7 @@ public class MultipartBindingTests
     /// <summary>
     /// A body cut off inside a part is refused the way a malformed JSON body is.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ATruncatedBodyIsAnInvalidBody(ITestWebApp testWebApp)
     {
         var whole = Uploads.RequestBench();
@@ -117,7 +120,7 @@ public class MultipartBindingTests
         Assert.Equal("invalid", error.Code);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ABodyPastTheCapIsTooLarge(ITestWebApp testWebApp)
     {
         var response = await Uploads.Post(
@@ -130,7 +133,7 @@ public class MultipartBindingTests
     }
 
     /// <summary>Every byte of a file arrives, including the ones that are not UTF-8.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFileKeepsEveryByte(ITestWebApp testWebApp)
     {
         var binary = Enumerable.Range(0, 256).Select(value => (byte)value).ToArray();
@@ -145,7 +148,7 @@ public class MultipartBindingTests
         Assert.Equal(binary, Uploads.Bytes(response));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task SeveralFilesBindUnderOneName(ITestWebApp testWebApp)
     {
         var body = Encoding.UTF8.GetBytes(
@@ -175,7 +178,7 @@ public class MultipartBindingTests
 [KestrelRuntime]
 public class MultipartOverSocketTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task RequestBenchsUploadAnswersAsCarterDid(ITestWebApp testWebApp)
     {
         var response = await Uploads.Post(testWebApp, "/form/upload", Uploads.RequestBench());
@@ -184,7 +187,7 @@ public class MultipartOverSocketTests
         Assert.Equal(Uploads.Answer, await response.ReadTextAsync());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFileKeepsEveryByte(ITestWebApp testWebApp)
     {
         var binary = Enumerable.Range(0, 256).Select(value => (byte)value).ToArray();
@@ -199,7 +202,7 @@ public class MultipartOverSocketTests
         Assert.Equal(binary, Uploads.Bytes(response));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ABodyPastTheCapIsTooLarge(ITestWebApp testWebApp)
     {
         var response = await Uploads.Post(

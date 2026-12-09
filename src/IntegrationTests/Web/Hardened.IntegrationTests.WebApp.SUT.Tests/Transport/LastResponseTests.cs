@@ -11,15 +11,18 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Transport;
 /// </summary>
 /// <remarks>
 /// This class and <see cref="LastResponseIsolationTests"/> run in parallel and read their own
-/// answers, which is the confirmation the design asked for: the DependencyModules runner leaves
-/// xUnit's <c>TestContext.Current</c> in place around the harness's startup and the test body.
+/// answers, which is the confirmation the design asked for: VerificationGlue's
+/// <c>TestContext.Current</c> is in place around the harness's startup and the test body.
 /// </remarks>
 public class LastResponseTests
 {
-    [ModuleTest]
-    public async Task AfterAClientCallItReportsWhatThePipelineAnswered(ProbeClient client)
+    [VerifyTest]
+    public async Task AfterAClientCallItReportsWhatThePipelineAnswered(
+        ProbeClient client,
+        CancellationToken cancellationToken
+    )
     {
-        using var response = await client.Pets(TestContext.Current.CancellationToken);
+        using var response = await client.Pets(cancellationToken);
 
         Assert.Equal(401, LastResponse.Status);
         Assert.True(LastResponse.Headers.ContainsKey("WWW-Authenticate"));
@@ -31,9 +34,12 @@ public class LastResponseTests
     /// here is the one it wrote: the content coding is on the header and in the bytes, and undoing
     /// it is the reader's, as it is for a client.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     [Grants("pets:read")]
-    public async Task AfterAHarnessCallItReportsTheSame(ITestWebApp app)
+    public async Task AfterAHarnessCallItReportsTheSame(
+        ITestWebApp app,
+        CancellationToken cancellationToken
+    )
     {
         var response = await app.Get("/authorization/pets");
 
@@ -48,24 +54,27 @@ public class LastResponseTests
         );
         using var reader = new StreamReader(decoded, Encoding.UTF8);
 
-        Assert.Contains("pets", await reader.ReadToEndAsync(TestContext.Current.CancellationToken));
+        Assert.Contains("pets", await reader.ReadToEndAsync(cancellationToken));
     }
 
-    [ModuleTest]
-    public async Task ACreatedStatusTheClientSwallowsIsStillReported(ITestWebApp app)
+    [VerifyTest]
+    public async Task ACreatedStatusTheClientSwallowsIsStillReported(
+        ITestWebApp app,
+        CancellationToken cancellationToken
+    )
     {
         using var client = app.CreateHttpClient();
         using var response = await client.PostAsync(
             "/verbs/created",
             new StringContent(""),
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Equal(201, LastResponse.Status);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ItIsTheLastResponseNotTheFirst(ITestWebApp app)
     {
         await app.Get("/authorization/pets");
@@ -74,7 +83,7 @@ public class LastResponseTests
         Assert.Equal(200, LastResponse.Status);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public void ReadingItBeforeAnyRequestFailsNamingTheTest()
     {
         var failure = Assert.Throws<InvalidOperationException>(() => LastResponse.Status);
@@ -84,40 +93,38 @@ public class LastResponseTests
     }
 
     /// <summary>
-    /// While the runner prepares a test - building its container and resolving its parameters -
-    /// xUnit has the test method in scope and neither a test nor a test case yet. A response
-    /// answered there is not kept, and the test body starts with nothing on record.
+    /// VerificationGlue runs a test from the start of its scope, so the test is already running
+    /// while its container is built and its parameters are resolved. A response answered there is
+    /// kept for that test, and the body reads it until it sends a request of its own.
     /// </summary>
-    [ModuleTest]
-    public async Task WhileTheTestIsPreparedNothingIsKept(
+    [VerifyTest]
+    public async Task WhileTheTestIsPreparedItsResponsesAreKept(
         [WhilePreparing] Preparation seen,
         ITestWebApp app
     )
     {
-        Assert.True(seen.TestWasAbsent);
-        Assert.True(seen.CaseWasAbsent);
-        Assert.Equal(nameof(WhileTheTestIsPreparedNothingIsKept), seen.MethodName);
-        Assert.Contains("there is no test running", seen.Message);
-        Assert.False(seen.AvailableAfterARequest);
+        Assert.True(seen.TestWasRunning);
+        Assert.Contains(nameof(WhileTheTestIsPreparedItsResponsesAreKept), seen.DisplayName);
+        Assert.Contains(nameof(WhileTheTestIsPreparedItsResponsesAreKept), seen.Message);
+        Assert.True(seen.AvailableAfterARequest);
 
-        Assert.False(LastResponse.IsAvailable);
+        Assert.Equal(401, LastResponse.Status);
 
         await app.Get("/authorization/open");
 
-        Assert.True(LastResponse.IsAvailable);
+        Assert.Equal(200, LastResponse.Status);
     }
 
     public sealed record Preparation(
-        bool TestWasAbsent,
-        bool CaseWasAbsent,
-        string MethodName,
+        bool TestWasRunning,
+        string DisplayName,
         string Message,
         bool AvailableAfterARequest
     );
 
-    /// <summary>Runs inside the runner's preparation of the test case, and reports what it saw.</summary>
+    /// <summary>Runs inside the runner's preparation of the test, and reports what it saw.</summary>
     [AttributeUsage(AttributeTargets.Parameter)]
-    private sealed class WhilePreparingAttribute
+    internal sealed class WhilePreparingAttribute
         : Attribute,
             DependencyModules.Testing.Attributes.Interfaces.ITestParameterValueProvider
     {
@@ -133,19 +140,18 @@ public class LastResponseTests
             System.Reflection.ParameterInfo parameter
         )
         {
-            var context = TestContext.Current;
+            var context = VerificationGlue.Tests.TestContext.Current;
             var message = Assert
                 .Throws<InvalidOperationException>(() => LastResponse.Status)
                 .Message;
 
             var app = serviceProvider.GetRequiredService<ITestWebApp>();
 
-            await app.Get("/authorization/open");
+            await app.Get("/authorization/pets");
 
             return new Preparation(
-                context.Test == null,
-                context.TestCase == null,
-                context.TestMethod?.MethodName ?? "",
+                context is { IsRunning: true },
+                context?.DisplayName ?? "",
                 message,
                 LastResponse.IsAvailable
             );
@@ -156,7 +162,7 @@ public class LastResponseTests
 /// <summary>Reads its own answer while <see cref="LastResponseTests"/> reads its.</summary>
 public class LastResponseIsolationTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AParallelTestSeesOnlyItsOwnResponse(ITestWebApp app)
     {
         for (var round = 0; round < 20; round++)

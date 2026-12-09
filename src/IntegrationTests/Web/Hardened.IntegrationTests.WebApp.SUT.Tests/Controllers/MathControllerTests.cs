@@ -1,12 +1,12 @@
 ﻿using Hardened.IntegrationTests.WebApp.SUT.Services;
 using Hardened.Web.Runtime.Responses;
-using NSubstitute;
+using VerificationGlue.Mocks;
 
 namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Controllers;
 
 public class MathControllerTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task MathIntAdd(ITestWebApp testWebApp)
     {
         var model = new MathAddModel
@@ -22,7 +22,7 @@ public class MathControllerTests
         Assert.Equal(60, value);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task MathIntAddMock(ITestWebApp testWebApp, [Mock] IMathService<int> mockService)
     {
         mockService.Add(Arg.Any<int[]>()).Returns(100);

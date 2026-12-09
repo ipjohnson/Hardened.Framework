@@ -10,8 +10,11 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Transport;
 /// </summary>
 public class HttpClientTransportTests
 {
-    [ModuleTest]
-    public async Task MalformedJsonThroughAnHttpClientAnswersTheValidationStatus(ITestWebApp app)
+    [VerifyTest]
+    public async Task MalformedJsonThroughAnHttpClientAnswersTheValidationStatus(
+        ITestWebApp app,
+        CancellationToken cancellationToken
+    )
     {
         using var client = app.CreateHttpClient();
         using var content = new StringContent(
@@ -19,20 +22,16 @@ public class HttpClientTransportTests
             System.Text.Encoding.UTF8,
             "application/json"
         );
-        using var response = await client.PostAsync(
-            "/registration",
-            content,
-            TestContext.Current.CancellationToken
-        );
+        using var response = await client.PostAsync("/registration", content, cancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains(
             "urn:hardened:problem:validation-failed",
-            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
+            await response.Content.ReadAsStringAsync(cancellationToken)
         );
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ARawBodyOnTheRequestAnswersTheValidationStatus(ITestWebApp app)
     {
         var response = await app.Post(
@@ -48,12 +47,12 @@ public class HttpClientTransportTests
         );
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ARawStringThroughRequestAnswersTheValidationStatus(ITestWebApp app)
     {
         var response = await app.Request("POST", "{\"name\":", "/registration");
 
-        response.Assert.BadRequest();
+        response.StatusCode.Should().Be(400);
     }
 
     /// <summary>
@@ -61,8 +60,11 @@ public class HttpClientTransportTests
     /// <c>app.Get</c>: <c>EncodedPathTests</c> holds the harness to Kestrel's table, and this holds
     /// the handler to the harness on the same rows.
     /// </summary>
-    [ModuleTest]
-    public async Task AnEncodedPathAnswersTheSameThroughTheHandlerAndTheHarness(ITestWebApp app)
+    [VerifyTest]
+    public async Task AnEncodedPathAnswersTheSameThroughTheHandlerAndTheHarness(
+        ITestWebApp app,
+        CancellationToken cancellationToken
+    )
     {
         using var client = app.CreateHttpClient();
 
@@ -82,11 +84,11 @@ public class HttpClientTransportTests
 
             using var response = await client.GetAsync(
                 "/binding/path/" + encoded,
-                TestContext.Current.CancellationToken
+                cancellationToken
             );
 
             var viaHandler = System.Text.Json.JsonSerializer.Deserialize<string>(
-                await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
+                await response.Content.ReadAsStringAsync(cancellationToken)
             );
 
             Assert.Equal(expected, direct.Deserialize<string>());

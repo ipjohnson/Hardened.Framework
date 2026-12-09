@@ -27,7 +27,7 @@ public class CorsTests
             );
         };
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ADeclaringRouteAnswersAnAllowedOrigin(ITestWebApp app)
     {
         var response = await app.Get("/cors/greeting", From(Allowed));
@@ -44,7 +44,7 @@ public class CorsTests
     /// What <c>cors.scoped</c> in RequestBench asks: an origin allowed on the declaring routes gets
     /// nothing from a route outside them.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ARouteThatDeclaresNoneAnswersWithNoCorsHeaders(ITestWebApp app)
     {
         var response = await app.Get("/", From(Allowed));
@@ -53,7 +53,7 @@ public class CorsTests
         Assert.False(response.Headers.ContainsKey(KnownHeaders.Cors.AccessControlAllowOrigin));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task APreflightForADeclaringRouteIsAnswered(ITestWebApp app)
     {
         var response = await app.Request("OPTIONS", null, "/cors/greeting", PreflightFor("GET"));
@@ -74,7 +74,7 @@ public class CorsTests
     /// only the defaults. A browser could not send a header a contract requires until it was
     /// listed a second time.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task APreflightAllowsAHeaderTheOperationReads(ITestWebApp app)
     {
         var response = await app.Request(
@@ -96,7 +96,7 @@ public class CorsTests
     }
 
     /// <summary>A route that sets no CORS headers still varies on Origin when it declares CORS.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ADeclaringRouteVariesOnOriginWithoutOne(ITestWebApp app)
     {
         var response = await app.Get("/cors/greeting");
@@ -105,7 +105,7 @@ public class CorsTests
         Assert.Contains(KnownHeaders.Origin, response.Headers[KnownHeaders.Vary].ToString());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task APreflightForARouteThatDeclaresNoneIsRefused(ITestWebApp app)
     {
         var response = await app.Request("OPTIONS", null, "/", PreflightFor("GET"));
@@ -117,7 +117,7 @@ public class CorsTests
     /// <summary>
     /// The filter runs ahead of validation, so a browser can read the 400 it is sent.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ARefusalOnADeclaringRouteCarriesTheAllowHeader(ITestWebApp app)
     {
         var response = await app.Post("""{"name":"x","age":5}""", "/cors/sign-up", From(Allowed));

@@ -60,7 +60,7 @@ public class DeclaredHeaderDocumentTests
     /// carries the header. A handler returning a plain value carries nothing, and the trial's
     /// throws-mode arm found no way to say it.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AHandlerDeclaresTheHeaderItWrites(ITestWebApp app)
     {
         var created = (await Operation(app, "/declared-header/notes", "post"))
@@ -83,7 +83,7 @@ public class DeclaredHeaderDocumentTests
     }
 
     /// <summary>And the value reaches the wire, so the document is describing something real.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheDeclaredHeaderIsTheOneTheHandlerSends(ITestWebApp app)
     {
         var response = await app.Post(new { }, "/declared-header/notes");
@@ -96,7 +96,7 @@ public class DeclaredHeaderDocumentTests
     /// <c>[ConditionalGet]</c> publishes the 304 it answers, the <c>ETag</c> it writes and the
     /// conditional headers it reads.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AConditionalGetPublishesWhatItAnswersAndReads(ITestWebApp app)
     {
         var read = await Operation(app, "/declared-header/notes", "get");
@@ -129,7 +129,7 @@ public class DeclaredHeaderDocumentTests
     /// A handler that sets <c>Last-Modified</c> and declares it publishes the header it is compared
     /// with.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AReadDeclaringLastModifiedPublishesIfModifiedSince(ITestWebApp app)
     {
         var read = await Operation(app, "/conditional/document", "get");
@@ -149,7 +149,7 @@ public class DeclaredHeaderDocumentTests
     /// class-level <c>[ConditionalGet]</c> would publish a 304 it cannot answer and a header
     /// nothing reads - which is the same defect as publishing nothing, with the sign flipped.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AWriteUnderTheSameClassPublishesNoConditionalRequest(ITestWebApp app)
     {
         var write = await Operation(app, "/declared-header/notes", "post");
@@ -168,7 +168,7 @@ public class DeclaredHeaderDocumentTests
     /// 200, 304 and 504 published <c>200, 504, 304</c>. The declared half has always been sorted;
     /// this is the other half agreeing with it.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ResponsesAreInStatusOrder(ITestWebApp app)
     {
         var response = await app.Get("/openapi.json");

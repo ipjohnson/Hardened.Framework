@@ -30,19 +30,19 @@ public class EncodedPathTests
         return response.Deserialize<string>();
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEscapedSpaceReachesTheHandlerAsASpace(ITestWebApp app)
     {
         Assert.Equal(" ", await Token(app, "%20"));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AMultiByteCharacterIsDecodedWhole(ITestWebApp app)
     {
         Assert.Equal("café", await Token(app, "caf%C3%A9"));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEscapedPercentIsAPercent(ITestWebApp app)
     {
         Assert.Equal("a%b", await Token(app, "a%25b"));
@@ -52,7 +52,7 @@ public class EncodedPathTests
     /// A separator inside a token. The path keeps <c>%2F</c>, so the route still has one segment
     /// there, and the token is read from the request target as <c>a/b</c>.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEscapedSeparatorIsASeparatorInTheToken(ITestWebApp app)
     {
         Assert.Equal("a/b", await Token(app, "a%2Fb"));
@@ -63,7 +63,7 @@ public class EncodedPathTests
     /// second time into a separator. The path holds <c>a%2Fb</c> for this and for the row above;
     /// the request target is what tells them apart.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEscapedPercentIsDecodedOnlyOnce(ITestWebApp app)
     {
         Assert.Equal("a%2Fb", await Token(app, "a%252Fb"));
@@ -73,7 +73,7 @@ public class EncodedPathTests
     /// The query and fragment delimiters decode like any other character. They were already
     /// split off the target before the path was decoded.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEscapedDelimiterIsDecoded(ITestWebApp app)
     {
         Assert.Equal("a?b", await Token(app, "a%3Fb"));
@@ -83,7 +83,7 @@ public class EncodedPathTests
     /// <summary>
     /// A byte that is not valid UTF-8 is left as written, not replaced with U+FFFD.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEscapeThatIsNotUtf8IsLeftAlone(ITestWebApp app)
     {
         Assert.Equal("%FF", await Token(app, "%FF"));
@@ -94,7 +94,7 @@ public class EncodedPathTests
     /// <c>%c3%a9</c> and leaves <c>%2f</c>, exactly as it does the capitals, and the token reads
     /// <c>%2f</c> as a separator.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheCaseOfAnEscapeDoesNotMatter(ITestWebApp app)
     {
         Assert.Equal("a/b", await Token(app, "a%2fb"));
@@ -102,14 +102,14 @@ public class EncodedPathTests
     }
 
     /// <summary>A plus is a plus in a path. Only a query string reads one as a space.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task APlusIsNotASpace(ITestWebApp app)
     {
         Assert.Equal("a+b", await Token(app, "a+b"));
     }
 
     /// <summary>Two characters that are not hex are not an escape.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task SomethingThatIsNotAnEscapeIsLeftAlone(ITestWebApp app)
     {
         Assert.Equal("a%zz", await Token(app, "a%zz"));
@@ -118,7 +118,7 @@ public class EncodedPathTests
     /// <summary>
     /// Nor are two characters that sit outside hex on the other side of it.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task DigitsBelowHexAreNotAnEscapeEither(ITestWebApp app)
     {
         Assert.Equal("a%-1b", await Token(app, "a%-1b"));
@@ -128,7 +128,7 @@ public class EncodedPathTests
     /// <summary>
     /// And neither is an escape that runs out of path before it has two digits.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEscapeWithNothingAfterItIsLeftAlone(ITestWebApp app)
     {
         Assert.Equal("a%", await Token(app, "a%"));

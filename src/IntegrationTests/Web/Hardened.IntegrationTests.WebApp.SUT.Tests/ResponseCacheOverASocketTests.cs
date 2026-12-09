@@ -38,13 +38,13 @@ public class ResponseCacheOverASocketTests
     /// The framing defect. The entry captured the host's own <c>Transfer-Encoding: chunked</c> and
     /// the hit re-declared it, then wrote the stored bytes with no chunk header and no terminator.
     /// </summary>
-    [Fact]
-    public async Task AHitCarriesTheWholeBodyTheMissCarried()
+    [VerifyTest]
+    public async Task AHitCarriesTheWholeBodyTheMissCarried(CancellationToken cancellationToken)
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        var miss = await host.Get(TestContext.Current.CancellationToken);
-        var hit = await host.Get(TestContext.Current.CancellationToken);
+        var miss = await host.Get(cancellationToken);
+        var hit = await host.Get(cancellationToken);
 
         Assert.Equal(FirstAnswer, miss);
         Assert.Equal(FirstAnswer, hit);
@@ -53,14 +53,14 @@ public class ResponseCacheOverASocketTests
     /// <summary>
     /// And the second answer was the store's, not a second run of the handler.
     /// </summary>
-    [Fact]
-    public async Task AHitIsAnsweredWithoutRunningTheHandler()
+    [VerifyTest]
+    public async Task AHitIsAnsweredWithoutRunningTheHandler(CancellationToken cancellationToken)
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        await host.Get(TestContext.Current.CancellationToken);
+        await host.Get(cancellationToken);
 
-        var repeat = await host.Get(TestContext.Current.CancellationToken);
+        var repeat = await host.Get(cancellationToken);
 
         // The counter only advances when the handler runs, so a second "-1" is the cache
         // answering and a "-2" is the handler having run twice.
@@ -75,13 +75,13 @@ public class ResponseCacheOverASocketTests
     /// ahead of the cache, so the current request's id is on the response before a hit is
     /// replayed. Storing it handed one caller's id to everyone else for the whole duration.
     /// </remarks>
-    [Fact]
-    public async Task AHitCarriesTheCallersOwnCorrelationId()
+    [VerifyTest]
+    public async Task AHitCarriesTheCallersOwnCorrelationId(CancellationToken cancellationToken)
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        var miss = await host.Response(TestContext.Current.CancellationToken);
-        var hit = await host.Response(TestContext.Current.CancellationToken);
+        var miss = await host.Response(cancellationToken);
+        var hit = await host.Response(cancellationToken);
 
         var first = miss.Headers.GetValues(CorrelationHeaderFilter.HeaderName).Single();
         var second = hit.Headers.GetValues(CorrelationHeaderFilter.HeaderName).Single();

@@ -6,7 +6,7 @@ using Hardened.Requests.Abstract.Responses;
 using Hardened.Web.Kestrel.Runtime;
 using Hardened.Web.Runtime.Responses;
 using Microsoft.Kiota.Abstractions;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using ClientModels = Hardened.IntegrationTests.WebApp.SUT.Client.Models;
 
 namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Transport;
@@ -27,9 +27,10 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Transport;
 [KestrelRuntime]
 public class KestrelHostTests
 {
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private static CancellationToken Token =>
+        VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ARequestAnswersWithWhatKestrelWrote(ITestWebApp app)
     {
         var response = await app.Get("/verbs/item/42");
@@ -49,7 +50,7 @@ public class KestrelHostTests
     /// The harness asks for gzip, and over a socket the body arrives as Kestrel sent it: encoded,
     /// with the coding named, and <c>Deserialize</c> undoes it the way it does in-process.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ACompressedBodyArrivesEncodedAndReadsDecoded(ITestWebApp app)
     {
         var response = await app.Get("/compression/readings");
@@ -59,7 +60,7 @@ public class KestrelHostTests
         Assert.Equal(20, response.Deserialize<JsonElement>().GetArrayLength());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AMockBehindARouteIsTheOneTheHandlerSees(
         ITestWebApp app,
         [Mock] IMathService<int> math
@@ -73,7 +74,7 @@ public class KestrelHostTests
         Assert.Equal(100, response.Deserialize<int>());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AGeneratedClientSendsToTheSocketAndReturnsReadsIt(WebAppClient client)
     {
         var created = await client
@@ -88,7 +89,7 @@ public class KestrelHostTests
         Assert.Equal("/verbs/item/3", created.Headers["Location"]);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ARefitInterfaceSendsToTheSocketAndReturnsReadsIt(IWebAppApi api)
     {
         var created = await api.CreateLocated(new MathAddModel { Values = [1, 2, 3] })
@@ -98,7 +99,7 @@ public class KestrelHostTests
         Assert.Equal("/verbs/item/3", created.Headers["Location"]);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task LastResponseIsWhatCameBackOverTheWire(WebAppClient client)
     {
         await client.Verbs.Emptied.DeleteAsync(cancellationToken: Token);
@@ -107,7 +108,7 @@ public class KestrelHostTests
         Assert.True(LastResponse.Headers.ContainsKey("Date"));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ThreeParametersCarryThreeCredentialsOverTheWire(
         [Grants("pets:read")] WebAppClient reader,
         [Anonymous] WebAppClient nobody,
@@ -127,28 +128,28 @@ public class KestrelHostTests
         Assert.Equal(403, forbidden.ResponseStatusCode);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     [Grants("pets:read")]
     [Claim("tenant", "acme")]
     public async Task AClaimCrossesTheWire(ITestWebApp app)
     {
-        (await app.Get("/authorization/tenants/acme")).Assert.Ok();
-        (await app.Get("/authorization/tenants/globex")).Assert.Forbidden();
+        (await app.Get("/authorization/tenants/acme")).StatusCode.Should().BeInRange(200, 299);
+        (await app.Get("/authorization/tenants/globex")).StatusCode.Should().Be(403);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnUnmatchedPathIs404(ITestWebApp app)
     {
         var response = await app.Get("/no/such/route");
 
-        response.Assert.NotFound();
+        response.StatusCode.Should().Be(404);
     }
 
     /// <summary>
     /// The half a socket takes away: the handler's exception does not cross the wire, so the
     /// envelope is all there is.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task OverTheSocketAHandlersExceptionDoesNotCross(ITestWebApp app)
     {
         var response = await app.Get("/errors/server");
@@ -161,7 +162,7 @@ public class KestrelHostTests
     /// A method opts back to the pipeline inside a socket class, and gets the half only the
     /// pipeline has.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     [PipelineHost]
     public async Task InProcessTheExceptionIsReported(ITestWebApp app)
     {
@@ -175,7 +176,7 @@ public class KestrelHostTests
     /// A handler that took over its body and threw before writing any is answered 500, rather than
     /// the 200 it had set with an empty body.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AHandlerThatTookOverItsBodyAndThrewIsAFailure(ITestWebApp app)
     {
         var response = await app.Get("/errors/took-over-then-threw");
@@ -183,7 +184,7 @@ public class KestrelHostTests
         Assert.Equal(500, response.StatusCode);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     [PipelineHost]
     public async Task InProcessAHandlerThatTookOverItsBodyAndThrewIsAFailure(ITestWebApp app)
     {
@@ -197,7 +198,7 @@ public class KestrelHostTests
     /// A stream whose budget runs out before its first item answers its timeout status over the
     /// socket too, with the body a handler that does not stream sends.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AStreamThatTimesOutBeforeItsFirstItemIs504(ITestWebApp app)
     {
         var response = await app.Get("/timeout/stream-late");

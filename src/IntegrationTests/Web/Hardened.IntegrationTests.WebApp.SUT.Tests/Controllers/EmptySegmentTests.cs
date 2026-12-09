@@ -20,42 +20,42 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Controllers;
 /// </remarks>
 public class EmptySegmentTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task ATrailingSlashDoesNotFillASingleSegmentToken(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/binding/path/");
 
-        response.Assert.NotFound();
+        response.StatusCode.Should().Be(404);
     }
 
     /// <summary>
     /// The same rule at a token that is not the last thing in the route, where the empty match
     /// came from accepting a boundary at the position the scan started from.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEmptySegmentDoesNotFillAMidRouteToken(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/binding/pair//second");
 
-        response.Assert.NotFound();
+        response.StatusCode.Should().Be(404);
     }
 
     /// <summary>
     /// A catch-all means the rest of the path, and there is no rest here.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ATrailingSlashDoesNotFillACatchAllToken(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/binding/files/");
 
-        response.Assert.NotFound();
+        response.StatusCode.Should().Be(404);
     }
 
     /// <summary>
     /// The point of the guard is to reject nothing, not to reject something — a token with a real
     /// value still binds, including a catch-all spanning separators.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ATokenWithAValueStillBinds(ITestWebApp testWebApp)
     {
         var single = await testWebApp.Get("/binding/path/abc");

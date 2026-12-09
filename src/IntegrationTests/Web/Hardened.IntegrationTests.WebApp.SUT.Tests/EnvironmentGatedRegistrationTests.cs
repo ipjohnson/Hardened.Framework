@@ -20,7 +20,7 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests;
 /// </remarks>
 public class EnvironmentGatedRegistrationTests
 {
-    [ModuleTest]
+    [VerifyTest]
     [EnvironmentName("environment-gated")]
     public void ARegistrationGatedOnTheTestsEnvironmentResolves(IApplicationRoot application)
     {
@@ -34,7 +34,7 @@ public class EnvironmentGatedRegistrationTests
     /// The gate has to hold in the other direction, or the test above passes because the
     /// registration is unconditional and the condition was never compiled in.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public void TheSameRegistrationIsAbsentUnderTheDefaultEnvironment(IApplicationRoot application)
     {
         Assert.Null(application.Provider.GetService<IEnvironmentGatedService>());

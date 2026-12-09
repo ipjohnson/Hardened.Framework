@@ -28,30 +28,29 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests;
 /// </remarks>
 public class HeaderAfterNextOverASocketTests
 {
-    [Fact]
-    public async Task TheAnswerTheHandlerWroteStillReachesTheCaller()
+    [VerifyTest]
+    public async Task TheAnswerTheHandlerWroteStillReachesTheCaller(
+        CancellationToken cancellationToken
+    )
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        var response = await host.Get(TestContext.Current.CancellationToken);
+        var response = await host.Get(cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(
-            "\"unguarded\"",
-            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Equal("\"unguarded\"", await response.Content.ReadAsStringAsync(cancellationToken));
     }
 
     /// <summary>
     /// The filter really did throw, so the test above is the framework absorbing it rather than the
     /// write having quietly succeeded.
     /// </summary>
-    [Fact]
-    public async Task TheHeaderWriteFails()
+    [VerifyTest]
+    public async Task TheHeaderWriteFails(CancellationToken cancellationToken)
     {
-        await using var host = await Host.Start(TestContext.Current.CancellationToken);
+        await using var host = await Host.Start(cancellationToken);
 
-        await host.Get(TestContext.Current.CancellationToken);
+        await host.Get(cancellationToken);
 
         Assert.NotNull(host.Filter.Failure);
     }

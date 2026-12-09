@@ -16,30 +16,33 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Transport;
 [Grants("pets:read")]
 public class CredentialTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheClassGrantReachesAGuardedHandlerThroughTheHarness(ITestWebApp app)
     {
         var response = await app.Get("/authorization/pets");
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
-    [ModuleTest]
-    public async Task TheClassGrantReachesAGuardedHandlerThroughAClient(ProbeClient client)
+    [VerifyTest]
+    public async Task TheClassGrantReachesAGuardedHandlerThroughAClient(
+        ProbeClient client,
+        CancellationToken cancellationToken
+    )
     {
-        using var response = await client.Pets(TestContext.Current.CancellationToken);
+        using var response = await client.Pets(cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    [ModuleTest]
-    public async Task TheClassGrantReachesAGuardedHandlerThroughAnHttpClient(ITestWebApp app)
+    [VerifyTest]
+    public async Task TheClassGrantReachesAGuardedHandlerThroughAnHttpClient(
+        ITestWebApp app,
+        CancellationToken cancellationToken
+    )
     {
         using var client = app.CreateHttpClient();
-        using var response = await client.GetAsync(
-            "/authorization/pets",
-            TestContext.Current.CancellationToken
-        );
+        using var response = await client.GetAsync("/authorization/pets", cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -47,69 +50,71 @@ public class CredentialTests
     /// <summary>
     /// A claim reaches a policy that reads it, beside the class's grant, and names one tenant only.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     [Claim("tenant", "acme")]
     public async Task AClaimReachesAPolicyThatReadsIt(ITestWebApp app)
     {
-        (await app.Get("/authorization/tenants/acme")).Assert.Ok();
-        (await app.Get("/authorization/tenants/globex")).Assert.Forbidden();
+        (await app.Get("/authorization/tenants/acme")).StatusCode.Should().BeInRange(200, 299);
+        (await app.Get("/authorization/tenants/globex")).StatusCode.Should().Be(403);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task WithoutTheClaimThePolicyRefuses(ITestWebApp app)
     {
-        (await app.Get("/authorization/tenants/acme")).Assert.Forbidden();
+        (await app.Get("/authorization/tenants/acme")).StatusCode.Should().Be(403);
     }
 
     /// <summary>
     /// A claim on a parameter reaches that client's requests, and a value with the header's own
     /// separators in it arrives whole.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AClaimOnAParameterReachesItsRequests(
-        [Claim("tenant", "a&b=c, d")] HttpClient client
+        [Claim("tenant", "a&b=c, d")] HttpClient client,
+        CancellationToken cancellationToken
     )
     {
         using var response = await client.GetAsync(
             "/authorization/tenants/" + Uri.EscapeDataString("a&b=c, d"),
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     /// <summary>The method's grant replaces the class's, so the class's route is refused.</summary>
-    [ModuleTest]
+    [VerifyTest]
     [Grants("pets:write")]
     public async Task TheMethodGrantBeatsTheClassGrant(ITestWebApp app)
     {
         var response = await app.Get("/authorization/pets");
 
-        response.Assert.Forbidden();
+        response.StatusCode.Should().Be(403);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     [Anonymous]
     public async Task AnonymousOnTheMethodCancelsTheClassGrant(ITestWebApp app)
     {
         var response = await app.Get("/authorization/pets");
 
-        response.Assert.Unauthorized();
+        response.StatusCode.Should().Be(401);
     }
 
     /// <summary>
     /// Two parameters of one client type with two credentials: two instances, two answers.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TwoParametersCarryTwoCredentials(
         ProbeClient reader,
         [Anonymous] ProbeClient nobody,
-        [Grants("pets:write")] ProbeClient writer
+        [Grants("pets:write")] ProbeClient writer,
+        CancellationToken cancellationToken
     )
     {
-        using var read = await reader.Pets(TestContext.Current.CancellationToken);
-        using var refused = await nobody.Pets(TestContext.Current.CancellationToken);
-        using var forbidden = await writer.Pets(TestContext.Current.CancellationToken);
+        using var read = await reader.Pets(cancellationToken);
+        using var refused = await nobody.Pets(cancellationToken);
+        using var forbidden = await writer.Pets(cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, read.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
@@ -118,18 +123,18 @@ public class CredentialTests
     }
 
     /// <summary>A grant on the harness parameter itself, for the one request that needs it.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AGrantOnTheHarnessParameterAppliesToItsRequests(
         [Grants("pets:read", "pets:write")] ITestWebApp manager
     )
     {
         var response = await manager.Get("/authorization/pets-manage");
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
     /// <summary>A header the test set in the configure callback is the test's, not the attribute's.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AHeaderSetByTheTestBeatsTheAttribute(ITestWebApp app)
     {
         var response = await app.Get(
@@ -137,12 +142,15 @@ public class CredentialTests
             request => request.Headers[TestGrantsPrincipalSource.GrantsHeader] = "-"
         );
 
-        response.Assert.Forbidden();
+        response.StatusCode.Should().Be(403);
     }
 
     /// <summary>The credential decided inside the test, on a client built inside it.</summary>
-    [ModuleTest]
-    public async Task ACredentialComputedInTheTestBuildsAClientWithIt(ITestWebApp app)
+    [VerifyTest]
+    public async Task ACredentialComputedInTheTestBuildsAClientWithIt(
+        ITestWebApp app,
+        CancellationToken cancellationToken
+    )
     {
         var writer = app.CreateClient<ProbeClient>(
             new TestCredential(new[] { "pets:read", "pets:write" })
@@ -150,7 +158,7 @@ public class CredentialTests
 
         using var response = await writer.Http.GetAsync(
             "/authorization/pets-manage",
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -163,15 +171,15 @@ public class CredentialTests
 /// </summary>
 public class AnonymousCredentialTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task NoAttributeSendsNoCredential(ITestWebApp app)
     {
         var response = await app.Get("/authorization/pets");
 
-        response.Assert.Unauthorized();
+        response.StatusCode.Should().Be(401);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheApplicationsOwnSourceStillReadsAHeaderTheTestSets(ITestWebApp app)
     {
         var response = await app.Get(
@@ -179,33 +187,39 @@ public class AnonymousCredentialTests
             request => request.Headers[TestGrantsPrincipalSource.GrantsHeader] = "pets:read"
         );
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
-    [ModuleTest]
-    public async Task NoAttributeSendsNoCredentialThroughAClient(ProbeClient client)
+    [VerifyTest]
+    public async Task NoAttributeSendsNoCredentialThroughAClient(
+        ProbeClient client,
+        CancellationToken cancellationToken
+    )
     {
-        using var response = await client.Pets(TestContext.Current.CancellationToken);
+        using var response = await client.Pets(cancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     [Grants("pets:read")]
-    public async Task AMethodGrantAppliesWithNoClassGrant(ProbeClient client)
+    public async Task AMethodGrantAppliesWithNoClassGrant(
+        ProbeClient client,
+        CancellationToken cancellationToken
+    )
     {
-        using var response = await client.Pets(TestContext.Current.CancellationToken);
+        using var response = await client.Pets(cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     [Subject("pia")]
     public async Task ASubjectAloneIsAKnownCallerHoldingNothing(ITestWebApp app)
     {
         var response = await app.Get("/authorization/pets");
 
         // Authenticated, so the refusal is a 403 rather than a 401.
-        response.Assert.Forbidden();
+        response.StatusCode.Should().Be(403);
     }
 }
