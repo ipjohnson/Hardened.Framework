@@ -8,6 +8,7 @@
       "src\\Clouds\\Azure\\Hardened.Azure.Functions.EventGrid\\Hardened.Azure.Functions.EventGrid.csproj",
       "src\\Clouds\\Azure\\Hardened.Azure.Functions.EventHubs\\Hardened.Azure.Functions.EventHubs.csproj",
       "src\\Clouds\\Azure\\Hardened.Azure.Functions.Http\\Hardened.Azure.Functions.Http.csproj",
+      "src\\Clouds\\Azure\\Hardened.Azure.Functions.Runtime.Conformance.Tests\\Hardened.Azure.Functions.Runtime.Conformance.Tests.csproj",
       "src\\Clouds\\Azure\\Hardened.Azure.Functions.Runtime.Tests\\Hardened.Azure.Functions.Runtime.Tests.csproj",
       "src\\Clouds\\Azure\\Hardened.Azure.Functions.Runtime\\Hardened.Azure.Functions.Runtime.csproj",
       "src\\Clouds\\Azure\\Hardened.Azure.Functions.ServiceBus\\Hardened.Azure.Functions.ServiceBus.csproj",

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+      The transports whose conformance adapters need nothing private: the in-memory transport of
+      Hardened.Requests.Runtime.Tests and the ASP.NET Core host of Hardened.Web.AspNetCore.Runtime.Tests.
+      A transport whose adapter needs a helper or an internal of its own test project has a
+      .Conformance.Tests project of its own beside that project.
+    -->
+    <PropertyGroup>
+        <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="NSubstitute"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Hardened.Requests.Testing\Hardened.Requests.Testing.csproj"/>
+        <ProjectReference Include="..\..\Web\Hardened.Web.AspNetCore.Runtime\Hardened.Web.AspNetCore.Runtime.csproj"/>
+    </ItemGroup>
+
+</Project>

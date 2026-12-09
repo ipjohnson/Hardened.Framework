@@ -6,6 +6,7 @@
       "src\\Clouds\\Gcp\\Hardened.Gcp.CloudRun.Firestore\\Hardened.Gcp.CloudRun.Firestore.csproj",
       "src\\Clouds\\Gcp\\Hardened.Gcp.CloudRun.Invoke\\Hardened.Gcp.CloudRun.Invoke.csproj",
       "src\\Clouds\\Gcp\\Hardened.Gcp.CloudRun.PubSub\\Hardened.Gcp.CloudRun.PubSub.csproj",
+      "src\\Clouds\\Gcp\\Hardened.Gcp.CloudRun.Runtime.Conformance.Tests\\Hardened.Gcp.CloudRun.Runtime.Conformance.Tests.csproj",
       "src\\Clouds\\Gcp\\Hardened.Gcp.CloudRun.Runtime.Tests\\Hardened.Gcp.CloudRun.Runtime.Tests.csproj",
       "src\\Clouds\\Gcp\\Hardened.Gcp.CloudRun.Runtime\\Hardened.Gcp.CloudRun.Runtime.csproj",
       "src\\Clouds\\Gcp\\Hardened.Gcp.CloudRun.Scheduler\\Hardened.Gcp.CloudRun.Scheduler.csproj",

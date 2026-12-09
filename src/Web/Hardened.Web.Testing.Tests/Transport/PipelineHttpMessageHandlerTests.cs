@@ -3,7 +3,6 @@ using System.Text;
 using Hardened.Requests.Abstract.Execution;
 using Hardened.Requests.Abstract.Headers;
 using Hardened.Web.Runtime.Responses;
-using Hardened.Web.Testing.Tests.Conformance;
 using Xunit;
 
 namespace Hardened.Web.Testing.Tests.Transport;

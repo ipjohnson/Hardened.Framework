@@ -1,3 +1,4 @@
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Hardened.Web.Testing.Conformance.Tests")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Hardened.Web.Testing.Tests")]
 namespace Hardened.Web.Testing
 {

@@ -20,6 +20,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="Hardened.Web.Testing.Tests"/>
+        <InternalsVisibleTo Include="Hardened.Web.Testing.Conformance.Tests"/>
     </ItemGroup>
 
     <ItemGroup>
