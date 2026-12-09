@@ -706,8 +706,9 @@ jobs:
       # log without them would pass this check by saying nothing, so the check first holds every
       # xUnit log to the line diagnostics add to "Discovering:".
       #
-      # A VerificationGlue.Tests project writes a log too, and the check leaves it out, because it
-      # has no xUnit runner line. Two tests with one ID there are VGT0001, which fails the build
+      # The xUnit logs are the six .Conformance.Tests projects', all in Hardened.slnx. Every other
+      # .Tests project, the simulator tier included, is on VerificationGlue. A VerificationGlue.Tests
+      # project writes a log too, and the check leaves it out, because it has no xUnit runner line. Two tests with one ID there are VGT0001, which fails the build
       # above, and a runner handed a repeated ID refuses to start the session.
       - name: Fail if any test was silently skipped
         run: |

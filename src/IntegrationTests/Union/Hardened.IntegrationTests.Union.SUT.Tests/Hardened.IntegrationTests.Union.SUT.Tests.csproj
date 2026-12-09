@@ -4,7 +4,6 @@
          net8.0 and resolve here the ordinary way. -->
     <PropertyGroup>
         <TargetFramework>net11.0</TargetFramework>
-        <HardenedTestRunner>VerificationGlue</HardenedTestRunner>
         <NoWarn>$(NoWarn);NETSDK1057</NoWarn>
     </PropertyGroup>
 
