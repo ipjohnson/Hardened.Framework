@@ -60,7 +60,7 @@ public class RequestParameterIndexerTests
     private static Parameters With(string name, object? value) =>
         new(new Dictionary<string, object?> { [name] = value });
 
-    [Fact]
+    [VerifyTest]
     public void GettingAKnownParameterReturnsIt()
     {
         IExecutionRequestParameters parameters = With("id", 42);
@@ -68,7 +68,7 @@ public class RequestParameterIndexerTests
         Assert.Equal(42, parameters["id"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void GettingAnUnknownParameterThrows()
     {
         IExecutionRequestParameters parameters = With("id", 42);
@@ -81,7 +81,7 @@ public class RequestParameterIndexerTests
     /// <summary>
     /// A parameter that exists and holds null throws too, rather than returning null.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GettingAParameterHoldingNullThrows()
     {
         IExecutionRequestParameters parameters = With("id", null);
@@ -89,7 +89,7 @@ public class RequestParameterIndexerTests
         Assert.Throws<KeyNotFoundException>(() => parameters["id"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void SettingAKnownParameterReplacesIt()
     {
         IExecutionRequestParameters parameters = With("id", 1);
@@ -99,7 +99,7 @@ public class RequestParameterIndexerTests
         Assert.Equal(2, parameters["id"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void SettingAnUnknownParameterThrows()
     {
         IExecutionRequestParameters parameters = With("id", 1);

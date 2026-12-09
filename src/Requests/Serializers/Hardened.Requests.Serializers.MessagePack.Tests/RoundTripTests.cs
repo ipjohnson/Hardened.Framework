@@ -20,7 +20,7 @@ public class RoundTripTests
         return Pipeline.BodyOf(context);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AModelGoesOutAsMessagePackAndComesBack()
     {
         var bytes = await Write(new Pipeline.Payload("first", 2));
@@ -37,8 +37,8 @@ public class RoundTripTests
     /// and a serializer that fell back to a type-keyed map or to a string would still round-trip
     /// through itself.
     /// </summary>
-    [Fact]
-    public async Task TheBytesAreMessagePack()
+    [VerifyTest]
+    public async Task TheBytesAreMessagePack(CancellationToken cancellationToken)
     {
         var bytes = await Write(new Pipeline.Payload("first", 2));
 
@@ -46,7 +46,7 @@ public class RoundTripTests
             MessagePackSerializer.Serialize(
                 new Pipeline.Payload("first", 2),
                 Pipeline.Options().Options,
-                TestContext.Current.CancellationToken
+                cancellationToken
             ),
             bytes
         );
@@ -56,7 +56,7 @@ public class RoundTripTests
     /// A model keyed by property name rather than by index, which is the other shape
     /// <c>[MessagePackObject]</c> takes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AStringKeyedModelRoundTrips()
     {
         var bytes = await Write(new Pipeline.Named("first", 2));
@@ -74,7 +74,7 @@ public class RoundTripTests
     /// type is generated and the list around it comes from <c>DynamicGenericResolver</c>, which is
     /// why the chain carries it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AListOfModelsRoundTrips()
     {
         var bytes = await Write(new List<Pipeline.Payload> { new("first", 1), new("second", 2) });
@@ -91,8 +91,8 @@ public class RoundTripTests
     /// formatter for <c>object</c> writes a type-keyed map rather than the model - which is the
     /// same trap <c>JsonTypeInfoLookup.For(options, value)</c> exists to avoid on the JSON side.
     /// </summary>
-    [Fact]
-    public async Task TheRuntimeTypeDecidesTheFormatter()
+    [VerifyTest]
+    public async Task TheRuntimeTypeDecidesTheFormatter(CancellationToken cancellationToken)
     {
         object boxed = new Pipeline.Payload("first", 2);
 
@@ -100,13 +100,13 @@ public class RoundTripTests
             MessagePackSerializer.Serialize(
                 new Pipeline.Payload("first", 2),
                 Pipeline.Options().Options,
-                TestContext.Current.CancellationToken
+                cancellationToken
             ),
             await Write(boxed)
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ANullResponseWritesNothing()
     {
         var context = Pipeline.Context();

@@ -38,14 +38,11 @@ public class JsonSerializerImplTests
 
     private static MemoryStream Json(string json) => new(Encoding.UTF8.GetBytes(json));
 
-    [Fact]
-    public async Task DeserializeReadsTheStream()
+    [VerifyTest]
+    public async Task DeserializeReadsTheStream(CancellationToken cancellationToken)
     {
         var payload = await Serializer()
-            .DeserializeAsync<Payload>(
-                Json("""{"name":"first","count":2}"""),
-                TestContext.Current.CancellationToken
-            );
+            .DeserializeAsync<Payload>(Json("""{"name":"first","count":2}"""), cancellationToken);
 
         Assert.Equal("first", payload.Name);
         Assert.Equal(2, payload.Count);
@@ -55,12 +52,12 @@ public class JsonSerializerImplTests
     /// The caller closes what the caller opened. Anything that pools or reuses a stream depends on
     /// this — see <see cref="ReturningADeserializedStreamToThePoolDoesNotThrow"/>.
     /// </summary>
-    [Fact]
-    public async Task DeserializeLeavesTheStreamOpen()
+    [VerifyTest]
+    public async Task DeserializeLeavesTheStreamOpen(CancellationToken cancellationToken)
     {
         var stream = Json("""{"name":"first","count":2}""");
 
-        await Serializer().DeserializeAsync<Payload>(stream, TestContext.Current.CancellationToken);
+        await Serializer().DeserializeAsync<Payload>(stream, cancellationToken);
 
         Assert.True(stream.CanRead, "DeserializeAsync closed a stream it was handed");
 
@@ -72,8 +69,10 @@ public class JsonSerializerImplTests
     /// pipeline deserializes it, and the caller then returns the reservation. The pool resets
     /// <c>Position</c> on return, which throws on a closed stream.
     /// </summary>
-    [Fact]
-    public async Task ReturningADeserializedStreamToThePoolDoesNotThrow()
+    [VerifyTest]
+    public async Task ReturningADeserializedStreamToThePoolDoesNotThrow(
+        CancellationToken cancellationToken
+    )
     {
         var pool = new MemoryStreamPool();
         var serializer = Serializer();
@@ -83,14 +82,14 @@ public class JsonSerializerImplTests
             await serializer.SerializeAsync(
                 reservation.Item,
                 new Payload("pooled", 1),
-                cancellationToken: TestContext.Current.CancellationToken
+                cancellationToken: cancellationToken
             );
 
             reservation.Item.Position = 0;
 
             var payload = await serializer.DeserializeAsync<Payload>(
                 reservation.Item,
-                TestContext.Current.CancellationToken
+                cancellationToken
             );
 
             Assert.Equal("pooled", payload.Name);
@@ -108,7 +107,7 @@ public class JsonSerializerImplTests
     /// floor. The method is still shipped on <see cref="IJsonSerializer"/>; it was the coverage
     /// that was incidental, not the API.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void DeserializeReadsAString()
     {
         var payload = Serializer().Deserialize<Payload>("""{"name":"from-string","count":7}""");
@@ -121,7 +120,7 @@ public class JsonSerializerImplTests
     /// A literal <c>null</c> is valid JSON that deserializes to null, which the method turns into
     /// an exception rather than handing back a null it declared non-nullable.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DeserializingALiteralNullThrows()
     {
         var exception = Assert.Throws<Exception>(() => Serializer().Deserialize<Payload>("null"));
@@ -129,8 +128,8 @@ public class JsonSerializerImplTests
         Assert.Equal("Deserialized to null instance", exception.Message);
     }
 
-    [Fact]
-    public async Task SerializeLeavesTheStreamOpen()
+    [VerifyTest]
+    public async Task SerializeLeavesTheStreamOpen(CancellationToken cancellationToken)
     {
         var stream = new MemoryStream();
 
@@ -138,7 +137,7 @@ public class JsonSerializerImplTests
             .SerializeAsync(
                 stream,
                 new Payload("written", 3),
-                cancellationToken: TestContext.Current.CancellationToken
+                cancellationToken: cancellationToken
             );
 
         Assert.True(stream.CanWrite, "SerializeAsync closed a stream it was handed");
@@ -146,8 +145,8 @@ public class JsonSerializerImplTests
     }
 
     /// <summary>Two payloads written to one stream, which only works if the first left it open.</summary>
-    [Fact]
-    public async Task AStreamCanBeReusedAcrossCalls()
+    [VerifyTest]
+    public async Task AStreamCanBeReusedAcrossCalls(CancellationToken cancellationToken)
     {
         var serializer = Serializer();
         var stream = new MemoryStream();
@@ -155,30 +154,24 @@ public class JsonSerializerImplTests
         await serializer.SerializeAsync(
             stream,
             new Payload("first", 1),
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         stream.Position = 0;
 
-        var first = await serializer.DeserializeAsync<Payload>(
-            stream,
-            TestContext.Current.CancellationToken
-        );
+        var first = await serializer.DeserializeAsync<Payload>(stream, cancellationToken);
 
         stream.SetLength(0);
 
         await serializer.SerializeAsync(
             stream,
             new Payload("second", 2),
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         stream.Position = 0;
 
-        var second = await serializer.DeserializeAsync<Payload>(
-            stream,
-            TestContext.Current.CancellationToken
-        );
+        var second = await serializer.DeserializeAsync<Payload>(stream, cancellationToken);
 
         Assert.Equal("first", first.Name);
         Assert.Equal("second", second.Name);

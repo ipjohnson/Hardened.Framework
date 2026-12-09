@@ -14,12 +14,12 @@ namespace Hardened.Shared.Runtime.Tests.Utilities;
 /// </remarks>
 public class DateTimeExtensionsTests
 {
-    [Theory]
-    [InlineData(DateTimePrecision.Millisecond)]
-    [InlineData(DateTimePrecision.Second)]
-    [InlineData(DateTimePrecision.Minute)]
-    [InlineData(DateTimePrecision.Hour)]
-    [InlineData(DateTimePrecision.Day)]
+    [VerifyTest]
+    [Row(DateTimePrecision.Millisecond)]
+    [Row(DateTimePrecision.Second)]
+    [Row(DateTimePrecision.Minute)]
+    [Row(DateTimePrecision.Hour)]
+    [Row(DateTimePrecision.Day)]
     public void FloorLeavesNoRemainderAtItsPrecision(DateTimePrecision precision)
     {
         var value = new DateTime(2026, 8, 18, 13, 47, 29, 856, DateTimeKind.Utc).AddTicks(4321);
@@ -27,7 +27,7 @@ public class DateTimeExtensionsTests
         Assert.Equal(0, value.Floor(precision).Ticks % (long)precision);
     }
 
-    [Fact]
+    [VerifyTest]
     public void FloorTruncatesRatherThanRounds()
     {
         var value = new DateTime(2026, 8, 18, 13, 47, 29, DateTimeKind.Utc).AddTicks(
@@ -40,7 +40,7 @@ public class DateTimeExtensionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void FloorOfAnAlreadyFlooredValueIsItself()
     {
         var value = new DateTime(2026, 8, 18, 13, 0, 0, DateTimeKind.Utc);
@@ -51,10 +51,10 @@ public class DateTimeExtensionsTests
     /// <summary>
     /// Dropping the kind is how a UTC timestamp becomes one the next conversion reads as local.
     /// </summary>
-    [Theory]
-    [InlineData(DateTimeKind.Utc)]
-    [InlineData(DateTimeKind.Local)]
-    [InlineData(DateTimeKind.Unspecified)]
+    [VerifyTest]
+    [Row(DateTimeKind.Utc)]
+    [Row(DateTimeKind.Local)]
+    [Row(DateTimeKind.Unspecified)]
     public void FloorPreservesTheKind(DateTimeKind kind)
     {
         var value = new DateTime(2026, 8, 18, 13, 47, 29, 856, kind);
@@ -62,13 +62,13 @@ public class DateTimeExtensionsTests
         Assert.Equal(kind, value.Floor(DateTimePrecision.Minute).Kind);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ToEpochOfTheEpochIsZero()
     {
         Assert.Equal(0, new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).ToEpoch());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ToEpochCountsWholeSeconds()
     {
         Assert.Equal(
@@ -77,13 +77,13 @@ public class DateTimeExtensionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ToEpochIsNegativeBeforeTheEpoch()
     {
         Assert.Equal(-86_400, new DateTime(1969, 12, 31, 0, 0, 0, DateTimeKind.Utc).ToEpoch());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ToEpochMillisecondsKeepsTheSubSecondPart()
     {
         Assert.Equal(
@@ -96,7 +96,7 @@ public class DateTimeExtensionsTests
     /// The two conversions have to agree, or a record written with one and read with the other
     /// lands a second apart.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ToEpochAndToEpochMillisecondsAgree()
     {
         var value = new DateTime(2026, 8, 18, 13, 47, 29, DateTimeKind.Utc);

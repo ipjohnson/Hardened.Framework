@@ -29,7 +29,7 @@ public class RequestBodySecurityTests
         return bytes;
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ADeeplyNestedBodyIsRefusedRatherThanOverflowingTheStack()
     {
         // Past UntrustedData's default MaximumObjectGraphDepth of 500. Under TrustedData this same
@@ -43,19 +43,19 @@ public class RequestBodySecurityTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheReadPathUsesUntrustedDataByDefault()
     {
         Assert.Same(MessagePackSecurity.UntrustedData, Pipeline.Options().ReadOptions.Security);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheWritePathKeepsTheStandardSecurity()
     {
         Assert.Same(MessagePackSecurity.TrustedData, Pipeline.Options().Options.Security);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnApplicationsOwnSecurityChoiceIsKeptOnTheReadPath()
     {
         // A provider that pins a non-default security. The read path must not override it.

@@ -57,7 +57,7 @@ public class AppConfigTests
     /// Documented: "<c>ProvideValue</c> supplies the implementation rather than amending the
     /// default."
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ProvideValueSuppliesTheImplementation()
     {
         var config = new AppConfig();
@@ -71,7 +71,7 @@ public class AppConfigTests
     }
 
     /// <summary>The value provider is handed the environment, so the value can depend on it.</summary>
-    [Fact]
+    [VerifyTest]
     public void ProvideValueReceivesTheEnvironment()
     {
         var config = new AppConfig();
@@ -87,7 +87,7 @@ public class AppConfigTests
         Assert.Equal(1, Resolve(config, Environment("development")).MaxAttempts);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAmenderChangesTheModelTheApplicationResolves()
     {
         var config = WithDefaultRetry();
@@ -101,7 +101,7 @@ public class AppConfigTests
     /// Documented: "all of them run, in registration order, the first time the model is resolved."
     /// Order is the whole point — the last amender is the one whose value survives.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AmendersRunInRegistrationOrder()
     {
         var config = WithDefaultRetry();
@@ -115,7 +115,7 @@ public class AppConfigTests
         Assert.Equal(["first", "second", "third"], resolved.Applied);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheLastAmenderToSetAValueWins()
     {
         var config = WithDefaultRetry();
@@ -130,7 +130,7 @@ public class AppConfigTests
     /// Documented: "Amenders run against the concrete model — <c>DynamoDbOptions</c>, not
     /// <c>IDynamoDbOptions</c> — because amending is the one place that is allowed to write."
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAmenderForAnUnrelatedTypeLeavesTheModelAlone()
     {
         var config = WithDefaultRetry();
@@ -145,7 +145,7 @@ public class AppConfigTests
     /// Documented: "<c>Amend</c> takes an environment name. Passing one restricts the amender to that
     /// environment." This is how a local-development endpoint override stays out of production.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEnvironmentScopedAmenderRunsInThatEnvironment()
     {
         var config = WithDefaultRetry();
@@ -155,7 +155,7 @@ public class AppConfigTests
         Assert.Equal(5, Resolve(config, Environment("development")).MaxAttempts);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEnvironmentScopedAmenderDoesNotRunInAnotherEnvironment()
     {
         var config = WithDefaultRetry();
@@ -166,10 +166,10 @@ public class AppConfigTests
     }
 
     /// <summary>An amender with no environment named runs everywhere, which is the default.</summary>
-    [Theory]
-    [InlineData("development")]
-    [InlineData("staging")]
-    [InlineData("production")]
+    [VerifyTest]
+    [Row("development")]
+    [Row("staging")]
+    [Row("production")]
     public void AnUnscopedAmenderRunsInEveryEnvironment(string environment)
     {
         var config = WithDefaultRetry();
@@ -183,7 +183,7 @@ public class AppConfigTests
     /// Scoped and unscoped amenders coexist, and the scoped one still runs in registration order
     /// relative to the rest rather than before or after all of them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AScopedAmenderKeepsItsPlaceInRegistrationOrder()
     {
         var config = WithDefaultRetry();
@@ -197,7 +197,7 @@ public class AppConfigTests
         Assert.Equal(["unscoped-first", "scoped", "unscoped-last"], resolved.Applied);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AScopedAmenderIsSkippedWithoutDisturbingTheOrderOfTheRest()
     {
         var config = WithDefaultRetry();
@@ -215,7 +215,7 @@ public class AppConfigTests
     /// Documented: "The overload taking a function receives the environment, for when the value
     /// itself depends on it."
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheFunctionOverloadReceivesTheEnvironment()
     {
         var config = WithDefaultRetry();
@@ -236,7 +236,7 @@ public class AppConfigTests
     /// The function overload takes its place in the same ordered list as the action overload; they
     /// are not two separate chains.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BothAmendOverloadsShareOneOrderedChain()
     {
         var config = WithDefaultRetry();
@@ -259,7 +259,7 @@ public class AppConfigTests
     /// Every registered package contributes its amenders, so an application can amend a model a
     /// library provided without either knowing about the other.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryRegisteredPackageContributesItsAmenders()
     {
         var library = new AppConfig();
@@ -284,7 +284,7 @@ public class AppConfigTests
     /// A later package's value provider replaces an earlier one for the same interface, which is how
     /// an application overrides a library's default outright.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ALaterPackageReplacesAnEarlierProviderForTheSameInterface()
     {
         var library = new AppConfig();
@@ -307,7 +307,7 @@ public class AppConfigTests
     }
 
     /// <summary>Every builder method returns the same instance, so calls chain.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheBuilderMethodsChain()
     {
         var config = new AppConfig();
@@ -322,7 +322,7 @@ public class AppConfigTests
     }
 
     /// <summary>An empty package contributes nothing and breaks nothing.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptyAppConfigContributesNothing()
     {
         IConfigurationPackage config = new AppConfig();

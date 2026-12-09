@@ -63,7 +63,7 @@ public class DeclaredEnumsFirstConverterTests
     /// The System.Text.Json behaviour the defect rests on, pinned so the fix is not mistaken for
     /// superstition. A converter in the collection wins over the attribute on the type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConverterInTheCollectionOutranksATypeAttribute()
     {
         var options = new JsonSerializerOptions { Converters = { new JsonStringEnumConverter() } };
@@ -71,7 +71,7 @@ public class DeclaredEnumsFirstConverterTests
         Assert.Equal("\"ScienceFiction\"", JsonSerializer.Serialize(Genre.ScienceFiction, options));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEnumWithItsOwnConverterKeepsIt()
     {
         Assert.Equal(
@@ -80,7 +80,7 @@ public class DeclaredEnumsFirstConverterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEnumWithItsOwnConverterReadsBack()
     {
         Assert.Equal(
@@ -92,7 +92,7 @@ public class DeclaredEnumsFirstConverterTests
     /// <summary>
     /// A round trip through the shared options alone, which is what the harness does and what threw.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEnumWithItsOwnConverterRoundTrips()
     {
         var options = Shared();
@@ -110,20 +110,20 @@ public class DeclaredEnumsFirstConverterTests
     /// generated a converter for this one, and writing <c>1</c> for it would be a different
     /// regression in the same place.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnEnumWithNoConverterOfItsOwnIsStillNamed()
     {
         Assert.Equal("\"Published\"", JsonSerializer.Serialize(Plain.Published, Shared()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEnumWithNoConverterOfItsOwnReadsItsNameBack()
     {
         Assert.Equal(Plain.Draft, JsonSerializer.Deserialize<Plain>("\"Draft\"", Shared()));
     }
 
     /// <summary>Nullable forms follow the type they wrap, in both directions.</summary>
-    [Fact]
+    [VerifyTest]
     public void ANullableEnumFollowsItsUnderlyingType()
     {
         Assert.Equal(

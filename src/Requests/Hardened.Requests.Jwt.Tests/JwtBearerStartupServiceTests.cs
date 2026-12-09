@@ -66,9 +66,9 @@ public class JwtBearerStartupServiceTests
     private static JwtBearerConfiguration Configured() =>
         new() { Issuer = TestJwtIssuer.DefaultIssuer, Audience = TestJwtIssuer.DefaultAudience };
 
-    [Theory]
-    [InlineData("JWT_ISSUER")]
-    [InlineData("JWT_AUDIENCE")]
+    [VerifyTest]
+    [Row("JWT_ISSUER")]
+    [Row("JWT_AUDIENCE")]
     public async Task AMissingIssuerOrAudienceStopsTheApplication(string variable)
     {
         var configuration = Configured();
@@ -89,7 +89,7 @@ public class JwtBearerStartupServiceTests
         Assert.Contains(variable, failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task EveryMissingSettingIsReportedInOneFailure()
     {
         var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -102,7 +102,7 @@ public class JwtBearerStartupServiceTests
         Assert.Contains("JWT_JWKS_URL", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task NowhereToReadTheKeysFromStopsTheApplication()
     {
         var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -113,7 +113,7 @@ public class JwtBearerStartupServiceTests
         Assert.Contains("JWT_JWKS_URL", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task APlainHttpKeyAddressStopsTheApplication()
     {
         var configuration = Configured();
@@ -128,7 +128,7 @@ public class JwtBearerStartupServiceTests
     /// <summary>
     /// A key source of the application's own needs no key address.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnotherKeySourceNeedsNoKeyAddress()
     {
         var configuration = Configured();
@@ -147,7 +147,7 @@ public class JwtBearerStartupServiceTests
     /// The issuer being down for a moment warns, rather than taking down the routes that need no
     /// token as well.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AKeyFetchThatFailsOnlyWarns()
     {
         var keys = Substitute.For<IJwtSigningKeySource>();
@@ -175,7 +175,7 @@ public class JwtBearerAuthenticationAttributeTests
 
     private sealed class Second : IAuthenticationScheme;
 
-    [Fact]
+    [VerifyTest]
     public void TheSchemesSourceIsRegisteredWithThePackagesServices()
     {
         var services = new ServiceCollection();
@@ -193,7 +193,7 @@ public class JwtBearerAuthenticationAttributeTests
     /// <summary>
     /// Named twice, the scheme gets one source. Two schemes get one each.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AModuleIsEqualToAnotherForTheSameScheme()
     {
         var first = new JwtBearerAuthenticationAttribute<First>().GetModule();
@@ -206,7 +206,7 @@ public class JwtBearerAuthenticationAttributeTests
         Assert.NotEqual(first, new JwtBearerAuthenticationAttribute<Second>().GetModule());
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheSourceIsTheBearerSourceForTheScheme()
     {
         var services = new ServiceCollection();

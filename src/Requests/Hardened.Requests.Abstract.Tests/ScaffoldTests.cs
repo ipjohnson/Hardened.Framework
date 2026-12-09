@@ -18,7 +18,7 @@ namespace Hardened.Requests.Abstract.Tests;
 /// </summary>
 public class ScaffoldTests
 {
-    [Fact]
+    [VerifyTest]
     public void TheAssemblyUnderTestIsReferencedAndLoadable()
     {
         var assembly = Assembly.Load("Hardened.Requests.Abstract");

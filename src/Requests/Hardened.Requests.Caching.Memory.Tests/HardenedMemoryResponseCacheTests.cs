@@ -29,7 +29,7 @@ public class HardenedMemoryResponseCacheTests
     /// The whole opt-in. Without a store the filter has nowhere to put an answer, and says so on the
     /// first request rather than caching nothing quietly.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheModuleRegistersAStore()
     {
         Assert.IsType<MemoryResponseCacheStore>(Application().GetService<IResponseCacheStore>());
@@ -39,7 +39,7 @@ public class HardenedMemoryResponseCacheTests
     /// Registered with <c>Try</c>, so a deployment that has a shared store - which is what Amz
     /// replaces this registration with - wins whichever order the modules were listed in.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStoreAlreadyRegisteredIsNotReplaced()
     {
         var services = new ServiceCollection();
@@ -54,7 +54,7 @@ public class HardenedMemoryResponseCacheTests
         Assert.Same(shared, services.BuildServiceProvider().GetService<IResponseCacheStore>());
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheDefaultLimitsAreWhatTheModuleRegisters()
     {
         var configuration = Application()
@@ -73,7 +73,7 @@ public class HardenedMemoryResponseCacheTests
     /// unwraps <c>Nullable&lt;T&gt;</c> and would copy 0 onto the module for anyone who wrote the
     /// attribute with no arguments. This is the supported route, so it has to work.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ConfiguringTheCacheChangesWhatTheStoreIsBuiltWith()
     {
         var configuration = Application(services =>
@@ -94,7 +94,7 @@ public class HardenedMemoryResponseCacheTests
     /// An amender rather than a replacement value, so two calls both apply rather than the second
     /// discarding the first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoConfigurationCallsBothApply()
     {
         var configuration = Application(services =>

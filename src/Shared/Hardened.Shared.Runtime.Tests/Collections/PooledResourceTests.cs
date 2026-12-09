@@ -15,7 +15,7 @@ public class PooledResourceTests
     /// A returned stream is rewound and emptied, so the next borrower does not inherit the previous
     /// response's bytes. Getting this wrong appends one response to another.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AReturnedMemoryStreamIsRewoundAndEmptied()
     {
         using var pool = new MemoryStreamPool();
@@ -34,7 +34,7 @@ public class PooledResourceTests
         Assert.Equal(0, stream.Position);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMemoryStreamComesBackOutOfThePool()
     {
         using var pool = new MemoryStreamPool();
@@ -54,7 +54,7 @@ public class PooledResourceTests
     /// Disposing the pool disposes the streams it holds. A pooled stream is a live buffer, and
     /// leaving it to the finaliser is what the pool exists to avoid.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DisposingTheMemoryStreamPoolDisposesItsStreams()
     {
         var pool = new MemoryStreamPool();
@@ -70,7 +70,7 @@ public class PooledResourceTests
         Assert.Throws<ObjectDisposedException>(() => stream.Position);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AReturnedStringBuilderIsCleared()
     {
         using var pool = new StringBuilderPool();
@@ -89,7 +89,7 @@ public class PooledResourceTests
     /// The sized constructor sets the builder's initial capacity. A pool sized for the work it does
     /// is the whole reason the overload exists.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASizedStringBuilderPoolBuildsBuildersOfThatCapacity()
     {
         using var pool = new StringBuilderPool(1024);
@@ -99,7 +99,7 @@ public class PooledResourceTests
     }
 
     /// <summary>The parameterless constructor is the sized one with the framework's default.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheDefaultStringBuilderPoolStillProducesUsableBuilders()
     {
         using var pool = new StringBuilderPool();
@@ -111,7 +111,7 @@ public class PooledResourceTests
     }
 
     /// <summary>Both pools satisfy the interface the rest of the framework injects.</summary>
-    [Fact]
+    [VerifyTest]
     public void ThePoolsSatisfyTheInterfacesTheyAreInjectedAs()
     {
         using var streams = new MemoryStreamPool();
@@ -127,7 +127,7 @@ public class PooledResourceTests
     /// The wrapper forwards every stream operation to the pooled stream, so a caller handed one
     /// cannot tell it apart from a stream it owns.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheWrapperForwardsReadsAndWritesToThePooledStream()
     {
         using var pool = new MemoryStreamPool();
@@ -149,7 +149,7 @@ public class PooledResourceTests
         Assert.Equal("content", Encoding.UTF8.GetString(buffer));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheWrapperReportsThePooledStreamsCapabilities()
     {
         using var pool = new MemoryStreamPool();
@@ -160,7 +160,7 @@ public class PooledResourceTests
         Assert.True(wrapper.CanWrite);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheWrapperForwardsPositionAndLengthChanges()
     {
         using var pool = new MemoryStreamPool();
@@ -177,7 +177,7 @@ public class PooledResourceTests
     /// Disposing the wrapper returns the stream to the pool rather than disposing it. This is what
     /// makes a pooled stream safe to hand to code that owns whatever stream it is given.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DisposingTheWrapperReturnsTheStreamToThePool()
     {
         using var pool = new MemoryStreamPool();

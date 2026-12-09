@@ -10,7 +10,7 @@ namespace Hardened.Requests.Serializers.MessagePack.Tests;
 /// </summary>
 public class RegistrationTests
 {
-    [Fact]
+    [VerifyTest]
     public void TheSerializerRegistersUnderTheMessagePackMediaType() =>
         Assert.Equal(
             MessagePackContentType.Value,
@@ -22,7 +22,7 @@ public class RegistrationTests
     /// and declares nothing still answers JSON, because nothing declared is the service default and
     /// this serializer does not claim to be one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ItIsNotTheDefaultSerializer() =>
         Assert.False(Pipeline.ResponseSerializer(Pipeline.Pool()).IsDefaultSerializer);
 
@@ -31,7 +31,7 @@ public class RegistrationTests
     /// path: <c>ContextSerializationService</c> calls a serializer resolved at composition
     /// directly, and only <c>SerializationLocatorService.FindDeclaredProducer</c> assigns one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task SerializingCommitsTheContentType()
     {
         var context = Pipeline.Context();
@@ -44,7 +44,7 @@ public class RegistrationTests
     }
 
     /// <summary>An empty response still says what it would have been.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task ANullResponseStillCommitsTheContentType()
     {
         var context = Pipeline.Context();
@@ -56,7 +56,7 @@ public class RegistrationTests
         Assert.Equal(MessagePackContentType.Value, context.Response.ContentType);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMessagePackBodyIsClaimed() =>
         Assert.True(
             Pipeline
@@ -68,7 +68,7 @@ public class RegistrationTests
     /// Parameters and all. A client sending <c>application/x-msgpack; charset=binary</c> is sending
     /// MessagePack.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMediaTypeWithParametersIsClaimed() =>
         Assert.True(
             Pipeline
@@ -78,7 +78,7 @@ public class RegistrationTests
                 )
         );
 
-    [Fact]
+    [VerifyTest]
     public void AJsonBodyIsLeftToTheJsonReader() =>
         Assert.False(
             Pipeline
@@ -90,7 +90,7 @@ public class RegistrationTests
     /// A body with no content type is not MessagePack. It is a JSON body from a client that did not
     /// say so, which is what the default reader is for - and this reader is not one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABodyWithNoContentTypeIsNotClaimed()
     {
         var deserializer = Pipeline.Deserializer(Pipeline.Pool());
@@ -102,7 +102,7 @@ public class RegistrationTests
     /// <summary>
     /// Ahead of the JSON readers, which is where a reader for one specific content type belongs.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ItIsAskedBeforeTheGeneralPurposeReaders() =>
         Assert.Equal(
             (int)RequestDeserializerOrder.Specialized,

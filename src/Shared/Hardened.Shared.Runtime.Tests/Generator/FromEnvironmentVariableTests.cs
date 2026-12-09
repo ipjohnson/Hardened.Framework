@@ -140,7 +140,7 @@ public class FromEnvironmentVariableTests
     /// <summary>
     /// Documented: the variable falls back to "the field's initialiser when the variable is unset".
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnsetVariableLeavesTheFieldInitialiserInPlace()
     {
         var configuration = Resolve(GeneratedAssembly("EnvUnset"), EnvironmentWith());
@@ -155,7 +155,7 @@ public class FromEnvironmentVariableTests
     /// template that always sets the variable and sometimes sets it to nothing would otherwise
     /// overwrite every default with "".
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptyVariableLeavesTheFieldInitialiserInPlace()
     {
         var configuration = Resolve(
@@ -167,7 +167,7 @@ public class FromEnvironmentVariableTests
         Assert.Equal(180, Read(configuration, "RetentionDays"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASetVariableReplacesTheFieldInitialiser()
     {
         var configuration = Resolve(
@@ -182,7 +182,7 @@ public class FromEnvironmentVariableTests
     /// Documented: "The value is converted to the field's type, so an <c>int</c> field backed by
     /// <c>RETENTION_DAYS=90</c> arrives as <c>90</c>."
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AValueIsConvertedToTheFieldsType()
     {
         var configuration = Resolve(
@@ -199,7 +199,7 @@ public class FromEnvironmentVariableTests
     /// falling back to the default. Starting with a misconfigured retention window and no error is
     /// the worse outcome.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AValueThatCannotBeConvertedThrowsNamingTheVariable()
     {
         var assembly = GeneratedAssembly("EnvBadConvert");
@@ -218,7 +218,7 @@ public class FromEnvironmentVariableTests
     /// The generated read passes the field's current value as the default, which for a nullable
     /// field makes the read's type the nullable one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANullableFieldIsRead()
     {
         var assembly = GeneratedAssembly("EnvNullable");
@@ -228,7 +228,7 @@ public class FromEnvironmentVariableTests
     }
 
     /// <summary>A field with no attribute is not touched by the environment at all.</summary>
-    [Fact]
+    [VerifyTest]
     public void AFieldWithNoAttributeIsNeverReadFromTheEnvironment()
     {
         var configuration = Resolve(
@@ -247,7 +247,7 @@ public class FromEnvironmentVariableTests
     /// the application, so a variable changed after startup is not picked up — which is what you
     /// want on Lambda, where the process outlives many invocations."
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AVariableChangedAfterTheFirstResolutionIsNotPickedUp()
     {
         var assembly = GeneratedAssembly("EnvCached");
@@ -277,7 +277,7 @@ public class FromEnvironmentVariableTests
     /// The generated provider registers under the generated interface, so asking for a type nothing
     /// registered still throws — the model being present in the assembly is not enough.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AModelTheModuleDidNotContributeIsStillUnregistered()
     {
         var assembly = GeneratedAssembly("EnvUnregistered");
