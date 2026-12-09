@@ -124,9 +124,16 @@
 
       There is no xunit.runner.json to carry. A repeated test ID is VGT0001, a build error, rather
       than a test dropped at discovery.
+
+      xunit.v3.assert keeps Assert compiling in a project scripts/test-migration moved, so a
+      migration changes the runner and not every check. It is the assertion library alone, with no
+      runner or discovery. It is at the version the xUnit test projects run, not the 3.2.2 floor
+      the shipped testing packages declare: xunit.v3.mtp-v2 pins it exactly, so a project that
+      sees an xUnit test project in its graph is NU1605 at any other version.
     -->
     <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests')) And '$(HardenedTestRunner)' == 'VerificationGlue'">
         <PackageReference Include="VerificationGlue.Tests"/>
+        <PackageReference Include="xunit.v3.assert" VersionOverride="$(HardenedXunitTestVersion)"/>
         <Using Include="VerificationGlue.Tests"/>
         <Using Include="VerificationGlue.Fluent"/>
         <Using Include="VerificationGlue.VerifySyntax" Static="true"/>

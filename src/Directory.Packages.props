@@ -12,7 +12,8 @@
       4.5.5 against 4.6.0. A single list is the only arrangement where that cannot happen quietly.
 
       Where a project genuinely needs a different version it says so with VersionOverride, in the
-      csproj, where the reason can be written next to it. Three do.
+      csproj, where the reason can be written next to it. Three do. The VerificationGlue test
+      projects take xunit.v3.assert the same way, from Directory.Build.props, which says why.
 
       Nothing here floats. Central package management rejects floating versions by default (NU1011)
       and that default is left in place: a float that stops matching anything new does not fail, it
@@ -21,6 +22,7 @@
     -->
     <PropertyGroup>
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+        <HardenedXunitTestVersion>4.0.1</HardenedXunitTestVersion>
     </PropertyGroup>
 
     <!--
@@ -222,6 +224,11 @@
       and Hardened.SourceGeneration.Testing reference them, and both ship: a floor of 3.2.2 lets a
       consumer run on either xunit.v3 major. The tests here run them on 4.x.
 
+      HardenedXunitTestVersion is that 4.x. xunit.v3.mtp-v2 pins xunit.v3.assert to exactly its own
+      version, and a VerificationGlue test project references xunit.v3.assert at the same version
+      through a VersionOverride in Directory.Build.props. A VerificationGlue project that sees an
+      xUnit test project in its graph would otherwise restore with NU1605.
+
       NUnit is the range DependencyModules.NUnit declares. It resolves to 4.2.2 for the two NUnit
       test projects.
 
@@ -248,7 +255,7 @@
         <PackageVersion Include="Testcontainers" Version="4.14.0" />
         <PackageVersion Include="Testcontainers.DynamoDb" Version="4.14.0" />
         <PackageVersion Include="VerificationGlue.Tests" Version="1.0.0-preview.1" />
-        <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.1" />
+        <PackageVersion Include="xunit.v3.mtp-v2" Version="$(HardenedXunitTestVersion)" />
         <PackageVersion Include="xunit.v3.assert" Version="3.2.2" />
         <PackageVersion Include="xunit.v3.extensibility.core" Version="3.2.2" />
     </ItemGroup>
