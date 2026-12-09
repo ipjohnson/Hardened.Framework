@@ -20,7 +20,7 @@ public class CacheResponseAttributeTests
     /// position is a correctness requirement: ahead of serialization so a hit skips the bind and the
     /// handler, and behind grant authorization so it never answers for a caller who was refused.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheFilterIsInstalledAtTheResponseCacheStage()
     {
         var attribute = new CacheResponseAttribute<CacheTestSupport.FixedKey>();
@@ -38,7 +38,7 @@ public class CacheResponseAttributeTests
     /// One filter, not three. Each attribute is asked in turn and only the first builds anything;
     /// three filters would each look the request up and each store the answer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThreeDeclarationsOnOneHandlerProduceOneFilter()
     {
         var first = new CacheResponseAttribute<CacheTestSupport.FixedKey>();
@@ -56,7 +56,7 @@ public class CacheResponseAttributeTests
     /// A globally registered instance is not in the handler's metadata, so it applies to a handler
     /// that declares nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AGlobalDeclarationAppliesToAHandlerThatDeclaresNone()
     {
         var global = new CacheResponseAttribute<CacheTestSupport.FixedKey>();
@@ -68,7 +68,7 @@ public class CacheResponseAttributeTests
     /// Explicit beats convention. The handler's own declarations compose the filter and the global
     /// one stands down, without the registration site having to say so.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AGlobalDeclarationStandsDownWhereAHandlerDeclaresItsOwn()
     {
         var global = new CacheResponseAttribute<CacheTestSupport.FixedKey>();
@@ -82,7 +82,7 @@ public class CacheResponseAttributeTests
     /// is not cached at all. ASP.NET Core ships this as a documentation note and the failure is
     /// silent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AResourceScopedHandlerIsNotCached()
     {
         var attribute = new CacheResponseAttribute<CacheTestSupport.FixedKey>();
@@ -99,7 +99,7 @@ public class CacheResponseAttributeTests
     /// A requirement over grants alone settles before serialization, which is ahead of the cache, so
     /// it is safe to cache behind one - once the declaration has said who the answer is for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AGrantOnlyHandlerIsStillCached()
     {
         var attribute = new CacheResponseAttribute<CacheTestSupport.FixedKey>
@@ -125,9 +125,9 @@ public class CacheResponseAttributeTests
     /// what a description forces, was cached and served to the next caller. Nothing on the handler
     /// distinguishes that from a shared read, so the declaration has to.
     /// </remarks>
-    [Theory]
-    [InlineData("grant")]
-    [InlineData("authenticated")]
+    [VerifyTest]
+    [Row("grant")]
+    [Row("authenticated")]
     public void AGuardedHandlerThatStatesNoScopeNamesTheHandler(string kind)
     {
         var attribute = new CacheResponseAttribute<CacheTestSupport.FixedKey>();
@@ -152,7 +152,7 @@ public class CacheResponseAttributeTests
     /// A handler that requires nothing of its caller has one audience whatever it answers, so there
     /// is nothing to decide and the ordinary public read stays free of ceremony.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnguardedHandlerNeedsNoScope()
     {
         var attribute = new CacheResponseAttribute<CacheTestSupport.FixedKey>();
@@ -164,7 +164,7 @@ public class CacheResponseAttributeTests
     /// Composed attributes share one entry, so it has one audience. Two that disagree is a mistake
     /// rather than a precedence question.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoScopesThatDisagreeNameTheHandler()
     {
         var first = new CacheResponseAttribute<CacheTestSupport.FixedKey>
@@ -192,7 +192,7 @@ public class CacheResponseAttributeTests
     /// <c>params string[]</c> cannot express "this strategy takes no values", so an argument a
     /// strategy cannot use compiles clean. The failure names the handler instead of being ignored.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStrategyHandedValuesItCannotUseNamesTheHandler()
     {
         var attribute = new CacheResponseAttribute<CacheTestSupport.Unbuildable>("culture");
@@ -206,7 +206,7 @@ public class CacheResponseAttributeTests
         Assert.IsType<ArgumentException>(exception.InnerException);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheFirstDeclaredDurationWins()
     {
         var first = new CacheResponseAttribute<CacheTestSupport.FixedKey> { Duration = 300 };
@@ -219,7 +219,7 @@ public class CacheResponseAttributeTests
     /// Composed attributes share one lifetime, so two that disagree is a mistake rather than a
     /// precedence question. It fails as the chain is built, naming the handler.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoDurationsThatDisagreeNameTheHandler()
     {
         var first = new CacheResponseAttribute<CacheTestSupport.FixedKey> { Duration = 300 };
@@ -239,7 +239,7 @@ public class CacheResponseAttributeTests
     /// <summary>
     /// Two of the same duration are not a disagreement.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TwoDurationsThatAgreeAreAccepted()
     {
         var first = new CacheResponseAttribute<CacheTestSupport.FixedKey> { Duration = 300 };
@@ -252,7 +252,7 @@ public class CacheResponseAttributeTests
     /// The tags every declaration named reach the entry, in the order they were declared, and a
     /// tag two of them named is one tag.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ComposedTagsBecomeOneSet()
     {
         var first = new CacheResponseAttribute<CacheTestSupport.FixedKey>
@@ -275,7 +275,7 @@ public class CacheResponseAttributeTests
     /// A declaration naming none is an entry nothing can invalidate by name, which is what every
     /// declaration written before tags existed is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ADeclarationWithNoTagsStoresNone()
     {
         var attribute = new CacheResponseAttribute<CacheTestSupport.FixedKey>();
@@ -287,7 +287,7 @@ public class CacheResponseAttributeTests
     /// <summary>
     /// The attribute's own values reach the strategy that was named.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePositionalArgumentsReachTheStrategy()
     {
         var attribute = new CacheResponseAttribute<RecordingProvider>("culture", "region");
@@ -332,7 +332,7 @@ public class CacheResponseAttributeTests
         var key = Assert.Single(store.Writes).Key;
 
         return Assert.IsType<CachedResponse>(
-            await store.Get(key, TestContext.Current.CancellationToken)
+            await store.Get(key, VerificationGlue.Tests.TestContext.Current!.CancellationToken)
         );
     }
 

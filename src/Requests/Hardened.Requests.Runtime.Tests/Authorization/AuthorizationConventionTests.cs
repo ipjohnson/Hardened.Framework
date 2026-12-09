@@ -46,7 +46,7 @@ public class AuthorizationConventionTests
     /// <summary>
     /// A handler that declared nothing is guarded by the convention alone.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AConventionGuardsAnUnannotatedHandler()
     {
         var conventions = new[] { new PrefixConvention("/admin", "admin:access") };
@@ -58,7 +58,7 @@ public class AuthorizationConventionTests
     /// <summary>
     /// And says nothing about a handler it does not match, which stays public.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AConventionLeavesHandlersItDoesNotMatchAlone()
     {
         var conventions = new[] { new PrefixConvention("/admin", "admin:access") };
@@ -75,7 +75,7 @@ public class AuthorizationConventionTests
     /// dropped on every route the convention covered - and the handler would read as guarded by one
     /// thing while being guarded by another.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AConventionNarrowsAHandlerThatDeclaredItsOwnRequirement()
     {
         var conventions = new[] { new PrefixConvention("/admin", "admin:access") };
@@ -92,7 +92,7 @@ public class AuthorizationConventionTests
     /// <summary>
     /// Several conventions all apply, for the same reason several attributes do.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EveryConventionThatMatchesApplies()
     {
         var conventions = new[]
@@ -115,7 +115,7 @@ public class AuthorizationConventionTests
     /// makes it beat an attribute: the alternative is a handler somebody deliberately opened
     /// refusing in production because of a rule written somewhere else.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AllowAnonymousWinsOverAConvention()
     {
         var conventions = new[] { new PrefixConvention("/admin", "admin:access") };
@@ -137,7 +137,7 @@ public class AuthorizationConventionTests
     /// mentioned - and every consumer of that property, the document included, would be describing a
     /// different application from the one running.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheHandlerCarriesTheAmendedRequirement()
     {
         var declared = new ExecutionRequestHandlerInfo(
@@ -160,7 +160,7 @@ public class AuthorizationConventionTests
     /// <summary>
     /// A handler no convention spoke about keeps the instance the generator built.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerNoConventionMatchesIsNotRebuilt()
     {
         var declared = new ExecutionRequestHandlerInfo("/pets", "GET", typeof(Controller), "List");
@@ -179,7 +179,7 @@ public class AuthorizationConventionTests
     /// required service, and this one does not synthesise an empty one. That turned the common case
     /// into a failure to construct any handler at all.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void NoConventionsRegisteredIsNotAnError()
     {
         var declared = new ExecutionRequestHandlerInfo("/pets", "GET", typeof(Controller), "List");
@@ -203,7 +203,7 @@ public class AuthorizationConventionTests
     /// <c>WithRequirement</c> would have passed against the broken version too.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnAmendedHandlerKeepsWhatTheConventionDidNotTouch()
     {
         var declared = new ExecutionRequestHandlerInfo(

@@ -49,7 +49,7 @@ public class RequireAuthorizationTests
     /// Nothing said, nothing guarded. Existing applications are unaffected, which is the first rung
     /// of the ladder.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDefaultIsThatNothingIsRequired()
     {
         var manager = new ConfigurationManager(Environment, new[] { Defaults() });
@@ -57,7 +57,7 @@ public class RequireAuthorizationTests
         Assert.False(manager.GetConfiguration<IAuthorizationConfiguration>().RequireAuthorization);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RequireAuthorizationTurnsThePostureOn()
     {
         var manager = new ConfigurationManager(Environment, new[] { Defaults(), Amendment() });
@@ -71,7 +71,7 @@ public class RequireAuthorizationTests
     /// so a mechanism that depended on running second would work or not depending on which
     /// registration happened to be enumerated first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ItHoldsWhicheverOrderTheRegistrationsHappenIn()
     {
         var afterwards = new ConfigurationManager(Environment, new[] { Defaults(), Amendment() });
@@ -93,7 +93,7 @@ public class RequireAuthorizationTests
     /// An amender is handed every configuration value the application builds, not only the one it
     /// cares about, so it has to leave the rest alone.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheAmenderLeavesOtherConfigurationUntouched()
     {
         var amender = Assert.Single(Amendment().ConfigurationValueAmenders(Environment));
@@ -105,7 +105,7 @@ public class RequireAuthorizationTests
         Assert.Equal("original", unrelated.Value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheAmenderReturnsTheValueItWasGiven()
     {
         var amender = Assert.Single(Amendment().ConfigurationValueAmenders(Environment));
@@ -118,7 +118,7 @@ public class RequireAuthorizationTests
     /// It contributes no provider of its own, so it cannot displace the default one and lose any
     /// other amendment applied to the same configuration.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRegistrationAddsNoValueProvider()
     {
         Assert.Empty(Amendment().ConfigurationValueProviders(Environment));
@@ -137,7 +137,7 @@ public class RequireAuthorizationTests
     /// Class or assembly, so it works when the module class lives in another project.
     /// <c>[BasePath]</c> already supports both for the same reason.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheAttributeAppliesToAClassOrAnAssembly()
     {
         var usage =

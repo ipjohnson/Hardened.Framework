@@ -5,7 +5,7 @@ namespace Hardened.Requests.Runtime.Tests.Utilities;
 
 public class StringExtensionTests
 {
-    [Fact]
+    [VerifyTest]
     public void SingleStringToStringValues()
     {
         var stringValues = "simple".ToStringValues();
@@ -14,7 +14,7 @@ public class StringExtensionTests
         Assert.Equal("simple", stringValues[0]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoStringToStringValues()
     {
         var stringValues = "first,second".ToStringValues();
@@ -24,7 +24,7 @@ public class StringExtensionTests
         Assert.Equal("second", stringValues[1]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoStringWithSpaceToStringValues()
     {
         var stringValues = "first, second".ToStringValues();
@@ -34,7 +34,7 @@ public class StringExtensionTests
         Assert.Equal("second", stringValues[1]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EmptyStringsToStringValues()
     {
         var stringValues = ", second,".ToStringValues();

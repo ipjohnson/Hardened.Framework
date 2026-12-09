@@ -38,7 +38,7 @@ public class AotSerializerModuleTests
     private static ServiceDescriptor DescriptorFor<TService>(IServiceCollection services) =>
         Assert.Single(services, descriptor => descriptor.ServiceType == typeof(TService));
 
-    [Fact]
+    [VerifyTest]
     public void TheResponseSerializerIsTheAotOne()
     {
         Assert.Equal(
@@ -47,7 +47,7 @@ public class AotSerializerModuleTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheRequestDeserializerIsTheAotOne()
     {
         Assert.Equal(
@@ -56,7 +56,7 @@ public class AotSerializerModuleTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheJsonSerializerIsTheAotOne()
     {
         Assert.Equal(
@@ -69,10 +69,10 @@ public class AotSerializerModuleTests
     /// Singletons, not transients. The AOT serializers build their resolver chain in the
     /// constructor, so a transient rebuilds it per resolution.
     /// </summary>
-    [Theory]
-    [InlineData(typeof(IResponseSerializer))]
-    [InlineData(typeof(IRequestDeserializer))]
-    [InlineData(typeof(IJsonSerializer))]
+    [VerifyTest]
+    [Row(typeof(IResponseSerializer))]
+    [Row(typeof(IRequestDeserializer))]
+    [Row(typeof(IJsonSerializer))]
     public void EveryRegistrationIsASingleton(Type serviceType)
     {
         var descriptor = Assert.Single(Applied(), item => item.ServiceType == serviceType);
@@ -80,7 +80,7 @@ public class AotSerializerModuleTests
         Assert.Equal(ServiceLifetime.Singleton, descriptor.Lifetime);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NothingElseIsRegistered()
     {
         Assert.Equal(3, Applied().Count);
@@ -89,7 +89,7 @@ public class AotSerializerModuleTests
     /// <summary>
     /// Two identical bodies on one class. This is what notices when only one of them is edited.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheTwoRegistrationMethodsRegisterTheSameThings()
     {
         var viaInterface = new ServiceCollection();
@@ -115,13 +115,13 @@ public class AotSerializerModuleTests
     /// different import paths must apply it once. Registering twice would put two
     /// <c>IResponseSerializer</c>s of the same type in the container.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnyTwoInstancesAreEqual()
     {
         Assert.Equal(new AotSerializerModule(), new AotSerializerModule());
     }
 
-    [Fact]
+    [VerifyTest]
     public void EqualInstancesShareAHashCode()
     {
         Assert.Equal(
@@ -130,13 +130,13 @@ public class AotSerializerModuleTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnotherTypeIsNotEqual()
     {
         Assert.False(new AotSerializerModule().Equals(new object()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void NullIsNotEqual()
     {
         Assert.False(new AotSerializerModule().Equals(null));
@@ -144,7 +144,7 @@ public class AotSerializerModuleTests
 
     #endregion
 
-    [Fact]
+    [VerifyTest]
     public void TheAttributeProvidesTheModule()
     {
         Assert.IsType<AotSerializerModule>(new AotSerializerModuleAttribute().GetModule());
@@ -154,7 +154,7 @@ public class AotSerializerModuleTests
     /// The attribute hands back a module equal to any other, so applying it in two places in an
     /// application still de-duplicates.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ModulesFromTwoAttributesAreEqual()
     {
         Assert.Equal(

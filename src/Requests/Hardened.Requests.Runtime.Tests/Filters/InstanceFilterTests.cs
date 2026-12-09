@@ -30,7 +30,7 @@ public class InstanceFilterTests
 
     public sealed class NeedsNothing;
 
-    [Fact]
+    [VerifyTest]
     public async Task ASatisfiableHandlerIsConstructedOntoTheContext()
     {
         var context = Pipeline.Context(configureServices: services =>
@@ -43,7 +43,7 @@ public class InstanceFilterTests
         Assert.Null(context.Response.ExceptionValue);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AMissingDependencyIsRecordedNamingTheHandlerAndTheService()
     {
         var context = Pipeline.Context(configureServices: services =>
@@ -67,7 +67,7 @@ public class InstanceFilterTests
     /// And the chain continues, which is what lets the serialization filter write the failure as
     /// the framework's error envelope instead of a bodyless 500.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMissingDependencyStillReachesTheFilterThatWritesIt()
     {
         var context = Pipeline.Context(configureServices: services =>
@@ -96,7 +96,7 @@ public class InstanceFilterTests
     /// to read it as one - a static handler's declaring type is registered by nobody, so building
     /// an instance filter for it would refuse every request at HandlerCreation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ObjectAsksForTheStaticFilter()
     {
         Assert.Same(
@@ -105,7 +105,7 @@ public class InstanceFilterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryOtherControllerTypeStillConstructsAnInstance()
     {
         Assert.IsType<InstanceFilter<NeedsNothing>>(
@@ -119,7 +119,7 @@ public class InstanceFilterTests
     /// The invoke filters read <c>HandlerInstance</c> back and refuse a null, so the static filter
     /// has to leave something there even though nothing reads it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheStaticFilterLeavesANonNullHandlerInstance()
     {
         var context = Pipeline.Context();

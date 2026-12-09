@@ -101,7 +101,7 @@ public class ExecutionRequestParametersTests
         ];
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParameterCountComesFromTheDeclaredParameters()
     {
         Assert.Equal(2, new TwoParameters().ParameterCount);
@@ -113,7 +113,7 @@ public class ExecutionRequestParametersTests
     /// difference between a base class that happens to work and one that is correct by
     /// construction.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void LookupUsesTheDeclaredIndexRatherThanThePositionInInfo()
     {
         var parameters = new ReorderedInfoParameters();
@@ -127,7 +127,7 @@ public class ExecutionRequestParametersTests
         Assert.Equal("went to slot one", value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AKnownNameReadsTheValueAtItsPosition()
     {
         var parameters = new TwoParameters();
@@ -139,7 +139,7 @@ public class ExecutionRequestParametersTests
     }
 
     /// <summary>The first slot as well as a later one — an off-by-one here reads the wrong argument.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheFirstParameterIsReachableByName()
     {
         var parameters = new TwoParameters();
@@ -150,14 +150,14 @@ public class ExecutionRequestParametersTests
         Assert.Equal("the id", value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnknownNameReadsNothingAndSaysSo()
     {
         Assert.False(new TwoParameters().TryGetParameter("absent", out var value));
         Assert.Null(value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AKnownNameWritesTheValueAtItsPosition()
     {
         var parameters = new TwoParameters();
@@ -166,7 +166,7 @@ public class ExecutionRequestParametersTests
         Assert.Equal("written", parameters[1]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnknownNameWritesNothingAndSaysSo()
     {
         var parameters = new TwoParameters();
@@ -179,7 +179,7 @@ public class ExecutionRequestParametersTests
     /// Name matching is ordinal. A parameter named <c>Model</c> is a different parameter from
     /// <c>model</c>, because that is what C# means by them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NameMatchingIsCaseSensitive()
     {
         Assert.False(new TwoParameters().TryGetParameter("Model", out _));
@@ -189,7 +189,7 @@ public class ExecutionRequestParametersTests
     /// The copy carries the values and is independent of the original. This is what
     /// <c>IExecutionRequest.Clone</c> relies on to isolate a forked chain.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CloneCarriesTheValuesAndDetachesFromTheOriginal()
     {
         var parameters = new TwoParameters();
@@ -225,7 +225,7 @@ public class ExecutionRequestParametersTests
     /// override <c>Clone</c>.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CloneDoesNotDetachAParametersBagThatStoresItsValuesInAContainer()
     {
         var parameters = new ArrayBackedParameters();

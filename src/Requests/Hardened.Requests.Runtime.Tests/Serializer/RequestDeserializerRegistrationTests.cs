@@ -66,18 +66,18 @@ public class RequestDeserializerRegistrationTests
                 == typeof(Runtime.Serializer.SystemTextJsonRequestDeserializer)
         );
 
-    [Fact]
+    [VerifyTest]
     public void TheJsonReaderIsRegistered() =>
         Assert.True(RegistersTheJsonReader(Configured(withSpecialised: false)));
 
-    [Fact]
+    [VerifyTest]
     public void AndStillIsWhenAPackageRegisteredOneFirst() =>
         Assert.True(RegistersTheJsonReader(Configured(withSpecialised: true)));
 
     /// <summary>
     /// Both readers reach the locator, rather than the second replacing the first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BothReadersAreRegistered()
     {
         var deserializers = Configured(withSpecialised: true)

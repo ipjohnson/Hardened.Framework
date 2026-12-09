@@ -69,7 +69,7 @@ public class AotJsonSerializerTests
 
     #region round trips through a generated context
 
-    [Fact]
+    [VerifyTest]
     public void SerializeWritesAModelTheContextKnows()
     {
         Assert.Equal(
@@ -78,7 +78,7 @@ public class AotJsonSerializerTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void DeserializeReadsAModelTheContextKnows()
     {
         var payload = WithPayloadContext().Deserialize<Payload>("""{"name":"first","value":2}""");
@@ -87,56 +87,40 @@ public class AotJsonSerializerTests
         Assert.Equal(2, payload.Value);
     }
 
-    [Fact]
-    public async Task DeserializeAsyncReadsFromAStream()
+    [VerifyTest]
+    public async Task DeserializeAsyncReadsFromAStream(CancellationToken cancellationToken)
     {
         var payload = await WithPayloadContext()
-            .DeserializeAsync<Payload>(
-                Json("""{"name":"first","value":2}"""),
-                TestContext.Current.CancellationToken
-            );
+            .DeserializeAsync<Payload>(Json("""{"name":"first","value":2}"""), cancellationToken);
 
         Assert.Equal("first", payload.Name);
         Assert.Equal(2, payload.Value);
     }
 
-    [Fact]
-    public async Task SerializeAsyncWritesToAStream()
+    [VerifyTest]
+    public async Task SerializeAsyncWritesToAStream(CancellationToken cancellationToken)
     {
         var stream = new MemoryStream();
 
         await WithPayloadContext()
-            .SerializeAsync(
-                stream,
-                new Payload("first", 2),
-                false,
-                TestContext.Current.CancellationToken
-            );
+            .SerializeAsync(stream, new Payload("first", 2), false, cancellationToken);
 
         Assert.Equal("""{"name":"first","value":2}""", Encoding.UTF8.GetString(stream.ToArray()));
     }
 
-    [Fact]
-    public async Task AModelRoundTripsThroughTheStreamApi()
+    [VerifyTest]
+    public async Task AModelRoundTripsThroughTheStreamApi(CancellationToken cancellationToken)
     {
         var serializer = WithPayloadContext();
         var stream = new MemoryStream();
 
-        await serializer.SerializeAsync(
-            stream,
-            new Payload("first", 2),
-            false,
-            TestContext.Current.CancellationToken
-        );
+        await serializer.SerializeAsync(stream, new Payload("first", 2), false, cancellationToken);
 
         stream.Position = 0;
 
         Assert.Equal(
             new Payload("first", 2),
-            await serializer.DeserializeAsync<Payload>(
-                stream,
-                TestContext.Current.CancellationToken
-            )
+            await serializer.DeserializeAsync<Payload>(stream, cancellationToken)
         );
     }
 
@@ -148,22 +132,22 @@ public class AotJsonSerializerTests
     /// The chain has to answer for <c>string</c> as well as for the record. Without the primitive
     /// resolver every string property on every generated model throws.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStringSerializesWithoutAContextDeclaringIt()
     {
         Assert.Equal("\"hello\"", WithPayloadContext().Serialize("hello"));
     }
 
-    [Theory]
-    [InlineData(42, "42")]
-    [InlineData(true, "true")]
-    [InlineData(1.5, "1.5")]
+    [VerifyTest]
+    [Row(42, "42")]
+    [Row(true, "true")]
+    [Row(1.5, "1.5")]
     public void ThePrimitiveLeafTypesSerialize(object value, string expected)
     {
         Assert.Equal(expected, WithPayloadContext().Serialize(value));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AStringDeserializes()
     {
         Assert.Equal("hello", WithPayloadContext().Deserialize<string>("\"hello\""));
@@ -173,7 +157,7 @@ public class AotJsonSerializerTests
     /// With no registered context at all the primitive table is the whole chain, and still answers
     /// for the leaf types.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePrimitiveTableAnswersWithNoRegisteredResolvers()
     {
         Assert.Equal("\"hello\"", Serializer().Serialize("hello"));
@@ -187,7 +171,7 @@ public class AotJsonSerializerTests
     /// A registered resolver is asked before the primitive table, which is what lets an application
     /// override how a leaf type is written.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARegisteredResolverIsAskedFirst()
     {
         var recording = new RecordingResolver();
@@ -200,13 +184,13 @@ public class AotJsonSerializerTests
     /// <summary>
     /// A resolver that answers nothing does not break the chain — the next one is asked.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AResolverThatAnswersNothingFallsThroughToTheNext()
     {
         Assert.Equal("\"hello\"", Serializer(new RecordingResolver()).Serialize("hello"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryRegisteredResolverIsInTheChain()
     {
         var first = new RecordingResolver();
@@ -224,7 +208,7 @@ public class AotJsonSerializerTests
     /// one, and what makes a missing context a startup-shaped problem instead of a request that
     /// behaves differently once published.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATypeNoResolverKnowsThrows()
     {
         Assert.ThrowsAny<Exception>(() => Serializer().Serialize(new Payload("first", 2)));
@@ -234,7 +218,7 @@ public class AotJsonSerializerTests
 
     #region pretty printing
 
-    [Fact]
+    [VerifyTest]
     public void PrettyPrintingIndents()
     {
         var pretty = WithPayloadContext().Serialize(new Payload("first", 2), pretty: true);
@@ -243,24 +227,19 @@ public class AotJsonSerializerTests
         Assert.Contains("  ", pretty);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheCompactFormIsTheDefault()
     {
         Assert.DoesNotContain("\n", WithPayloadContext().Serialize(new Payload("first", 2)));
     }
 
-    [Fact]
-    public async Task SerializeAsyncCanBePretty()
+    [VerifyTest]
+    public async Task SerializeAsyncCanBePretty(CancellationToken cancellationToken)
     {
         var stream = new MemoryStream();
 
         await WithPayloadContext()
-            .SerializeAsync(
-                stream,
-                new Payload("first", 2),
-                true,
-                TestContext.Current.CancellationToken
-            );
+            .SerializeAsync(stream, new Payload("first", 2), true, cancellationToken);
 
         Assert.Contains("\n", Encoding.UTF8.GetString(stream.ToArray()));
     }
@@ -270,7 +249,7 @@ public class AotJsonSerializerTests
     /// resolver added to one and not the other would make pretty printing fail on exactly the types
     /// the application declared.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void PrettyPrintingUsesTheSameResolverChain()
     {
         Assert.Contains(
@@ -282,16 +261,17 @@ public class AotJsonSerializerTests
 
     #endregion
 
-    [Fact]
-    public async Task DeserializingNullThrowsRatherThanReturningIt()
+    [VerifyTest]
+    public async Task DeserializingNullThrowsRatherThanReturningIt(
+        CancellationToken cancellationToken
+    )
     {
         await Assert.ThrowsAsync<Exception>(() =>
-            WithPayloadContext()
-                .DeserializeAsync<Payload>(Json("null"), TestContext.Current.CancellationToken)
+            WithPayloadContext().DeserializeAsync<Payload>(Json("null"), cancellationToken)
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void DeserializingNullFromAStringThrowsToo()
     {
         Assert.Throws<Exception>(() => WithPayloadContext().Deserialize<Payload>("null"));

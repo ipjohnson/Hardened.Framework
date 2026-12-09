@@ -95,7 +95,7 @@ public class ExceptionToModelConverterTests
     /// cannot name, so it answered 500. The host's reader names it, and the message stays, because
     /// it describes the request.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHostsRefusalAnswersTheStatusItsReaderNames()
     {
         var (status, model) = Converter.ConvertExceptionToModel(WithReader(), new TooLarge());
@@ -108,7 +108,7 @@ public class ExceptionToModelConverterTests
         Assert.Equal("Request body too large.", error.Detail);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHostsRefusalWrappedByADeserializerIsFound()
     {
         var (status, _) = Converter.ConvertExceptionToModel(
@@ -119,7 +119,7 @@ public class ExceptionToModelConverterTests
         Assert.Equal(413, status);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnExceptionNoReaderKnowsIsStillAServerFault()
     {
         var (status, _) = Converter.ConvertExceptionToModel(
@@ -130,7 +130,7 @@ public class ExceptionToModelConverterTests
         Assert.Equal(500, status);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidationExceptionMapsTo400WithFieldErrors()
     {
         var result = ValidationModules.ValidationResult.FromErrors(
@@ -166,7 +166,7 @@ public class ExceptionToModelConverterTests
         Assert.Equal("Range", validationError.Errors[1].Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidationExceptionWithNoErrorsStillMapsTo400()
     {
         var (status, model) = Converter.ConvertExceptionToModel(
@@ -182,7 +182,7 @@ public class ExceptionToModelConverterTests
     /// A handler that validates by hand throws ValidationModules' exception rather than Hardened's,
     /// and has to reach the same response - one mapper, not two shapes agreeing by duplication.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ValidationModulesValidationExceptionMapsTo400WithFieldErrors()
     {
         var result = ValidationModules.ValidationResult.FromErrors(
@@ -212,7 +212,7 @@ public class ExceptionToModelConverterTests
     /// One thrown while the request is bound arrives as a <c>BadRequestException</c> instead,
     /// which the binding filters' tests cover.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AFormatExceptionIsAServerError()
     {
         var (status, model) = Converter.ConvertExceptionToModel(
@@ -227,7 +227,7 @@ public class ExceptionToModelConverterTests
     }
 
     /// <summary>What the binding filters make of a <c>FormatException</c> keeps its message.</summary>
-    [Fact]
+    [VerifyTest]
     public void AFormatExceptionFromBindingKeepsItsMessage()
     {
         var (status, model) = Converter.ConvertExceptionToModel(
@@ -241,7 +241,7 @@ public class ExceptionToModelConverterTests
         Assert.Equal("not a number", error.Detail);
     }
 
-    [Fact]
+    [VerifyTest]
     public void BadRequestExceptionMapsTo400()
     {
         var (status, _) = Converter.ConvertExceptionToModel(
@@ -252,7 +252,7 @@ public class ExceptionToModelConverterTests
         Assert.Equal(400, status);
     }
 
-    [Fact]
+    [VerifyTest]
     public void UnrecognisedExceptionMapsTo500()
     {
         var (status, model) = Converter.ConvertExceptionToModel(
@@ -288,7 +288,7 @@ public class ExceptionToModelConverterTests
     /// Classification is by type, not by the shape of the name. A type merely named for
     /// validation, without deriving from BadRequestException, is not a client error.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ExceptionMerelyNamedForValidationIsNotAClientError()
     {
         var (status, _) = Converter.ConvertExceptionToModel(
@@ -303,7 +303,7 @@ public class ExceptionToModelConverterTests
     /// The case that motivated the change: substring matching on "Bad" classified
     /// BadgeNotFoundException - an unrelated type - as a client error.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UnrelatedNameContainingBadIsNotAClientError()
     {
         var (status, _) = Converter.ConvertExceptionToModel(
@@ -318,7 +318,7 @@ public class ExceptionToModelConverterTests
     /// The supported way to have an exception treated as a client error: derive it from
     /// BadRequestException. The name is irrelevant.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DerivingFromBadRequestExceptionMakesItAClientError()
     {
         var (status, model) = Converter.ConvertExceptionToModel(
@@ -336,7 +336,7 @@ public class ExceptionToModelConverterTests
     /// from BadRequestException; it is now the 415 RFC 9110 specifies, carrying the codings the
     /// server does accept, which only a status-carrying exception can write.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UnsupportedContentEncodingIsA415NamingWhatIsAccepted()
     {
         var context = Context();
@@ -360,7 +360,7 @@ public class ExceptionToModelConverterTests
     /// still reaches <c>IRequestLogger.RequestFailed</c> in full, which is where an operator reads
     /// it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void UnrecognisedExceptionTellsTheCallerNothingAboutItself()
     {
         var (status, model) = Converter.ConvertExceptionToModel(
@@ -385,7 +385,7 @@ public class ExceptionToModelConverterTests
     /// a number below its minimum - already answered 400 with a field-level list; this one answered
     /// 500 and echoed the exception text, so a client typo read as a server fault.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void UnreadableRequestBodyMapsTo400()
     {
         var (status, model) = Converter.ConvertExceptionToModel(
@@ -408,7 +408,7 @@ public class ExceptionToModelConverterTests
     /// System.Text.Json names the member it failed on; that becomes the field, as a validator would
     /// have spelled it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UnreadableRequestBodyNamesTheFieldFromTheJsonPath()
     {
         var exception = ThrownReading("{\"genre\":5}", "$.genre");
@@ -423,7 +423,7 @@ public class ExceptionToModelConverterTests
     /// <summary>
     /// The line and byte position System.Text.Json appends belong in the field, not in prose.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UnreadableRequestBodyDropsThePositionSuffixFromTheMessage()
     {
         var exception = ThrownReading("{\"genre\":5}", "$.genre");
@@ -489,7 +489,7 @@ public class ExceptionToModelConverterTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void StatusCodeExceptionCarriesItsOwnStatus()
     {
         var (status, _) = Converter.ConvertExceptionToModel(
@@ -500,7 +500,7 @@ public class ExceptionToModelConverterTests
         Assert.Equal(404, status);
     }
 
-    [Fact]
+    [VerifyTest]
     public void StatusCodeExceptionCarriesItsDeclaredBody()
     {
         var declared = new { Detail = "no such pet" };
@@ -518,7 +518,7 @@ public class ExceptionToModelConverterTests
     /// Without a declared body the pipeline still answers with its usual error model, so an
     /// undocumented status produces a sensible response rather than an empty one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void StatusCodeExceptionWithoutABodyFallsBackToTheErrorModel()
     {
         var (status, model) = Converter.ConvertExceptionToModel(
@@ -539,7 +539,7 @@ public class ExceptionToModelConverterTests
     /// so an application whose document declares a <c>Problem</c> for its 401 answered the generic
     /// model instead - an undescribed shape at a described status.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ARefusalWithNoBodyAnswersTheDeclaredOne()
     {
         var declared = new { Title = "Unauthorized", Status = 401 };
@@ -556,7 +556,7 @@ public class ExceptionToModelConverterTests
     /// <summary>
     /// And a status the contract declared nothing for keeps the generic model.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARefusalAtAnUndeclaredStatusKeepsTheGenericModel()
     {
         var (status, model) = Converter.ConvertExceptionToModel(
@@ -581,7 +581,7 @@ public class ExceptionToModelConverterTests
     /// under a contract declaring its own 404 body. The conversion is the generated one; any
     /// function stands in for it here, because choosing the body is the generator's part.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AThrownRecordAnswersTheBodyDeclaredAtItsStatus()
     {
         var (status, model) = Converter.ConvertExceptionToModel(
@@ -597,7 +597,7 @@ public class ExceptionToModelConverterTests
     /// A body the conversion does not recognise, such as the contract's own type already, goes out
     /// as it was thrown.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AThrownBodyTheConversionDoesNotTakeIsSentAsThrown()
     {
         var own = new DeclaredBody("written by the handler");
@@ -611,7 +611,7 @@ public class ExceptionToModelConverterTests
     }
 
     /// <summary>And a record thrown at a status with no conversion goes out as it was thrown.</summary>
-    [Fact]
+    [VerifyTest]
     public void AThrownRecordAtAStatusWithNoConversionIsSentAsThrown()
     {
         var thrown = new Thrown("taken");
@@ -643,7 +643,7 @@ public class ExceptionToModelConverterTests
     /// stub the default is for: an application's own <c>IExecutionRequestHandlerInfo</c>, compiled
     /// before the member existed, still loads and still answers.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AHandlerThatDeclaresNothingReadsAsEmpty()
     {
         // Through the interface, because the member is a default one: a call on the class would
@@ -689,7 +689,7 @@ public class ExceptionToModelConverterTests
     /// what an authentication package would ship rather than deriving from a type in another
     /// assembly - has to reach the same place.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnExceptionImplementingTheInterfaceDirectlyNamesItsStatus()
     {
         var (status, model) = Converter.ConvertExceptionToModel(
@@ -701,7 +701,7 @@ public class ExceptionToModelConverterTests
         Assert.Equal("urn:hardened:problem:unauthorized", Assert.IsType<ErrorModel>(model).Type);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnExceptionThatNamesAHeaderHasItAppliedToTheResponse()
     {
         var context = Context();
@@ -711,7 +711,7 @@ public class ExceptionToModelConverterTests
         Assert.Equal("Bearer realm=\"pets\"", context.Response.Headers["WWW-Authenticate"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DerivingFromStatusCodeExceptionAlsoGetsHeadersApplied()
     {
         var context = Context();
@@ -726,7 +726,7 @@ public class ExceptionToModelConverterTests
     /// Assigned rather than appended. A retried or forked request that produces the same failure
     /// twice must not send the challenge twice.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ApplyingHeadersTwiceDoesNotDuplicateTheValue()
     {
         var context = Context();
@@ -744,7 +744,7 @@ public class ExceptionToModelConverterTests
     /// The default adds nothing. Most statuses need no header, and one appearing on a plain 404
     /// would be a surprise.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStatusCodeExceptionThatNamesNoHeaderAddsNone()
     {
         var context = Context();
@@ -758,7 +758,7 @@ public class ExceptionToModelConverterTests
     /// A validation failure is still a 400 and still carries field errors. The status branch is
     /// checked after it, so adding the interface did not reorder the mapping.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ValidationStillWinsOverTheStatusBranch()
     {
         var result = ValidationModules.ValidationResult.FromErrors(
@@ -792,7 +792,7 @@ public class ExceptionToModelConverterTests
     /// status depends on - and the 400 it answered was absent from the document the operation
     /// published.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnUndeclaredEnumValueAnswersTheDeclaredValidationStatus()
     {
         var (status, model) = Converter.ConvertExceptionToModel(
@@ -807,7 +807,7 @@ public class ExceptionToModelConverterTests
     /// <summary>
     /// Malformed JSON is the same refusal from the same layer, so it answers the same status.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MalformedJsonAnswersTheDeclaredValidationStatus()
     {
         var (status, model) = Converter.ConvertExceptionToModel(
@@ -826,7 +826,7 @@ public class ExceptionToModelConverterTests
     /// So does an omitted required member, which the deserializer refuses on the validator's behalf
     /// and this converter already answers in the validator's own shape.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMissingRequiredMemberAnswersTheDeclaredValidationStatus()
     {
         var (status, model) = Converter.ConvertExceptionToModel(
@@ -847,7 +847,7 @@ public class ExceptionToModelConverterTests
     /// Both routes to a refused body agree, which is the whole point: one operation, one validation
     /// status.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstraintFailureAndAnUnreadableBodyAnswerTheSameStatus()
     {
         var context = Context(validationErrorStatus: 422);
@@ -880,7 +880,7 @@ public class ExceptionToModelConverterTests
     /// An operation that declared nothing still answers the stock 400, which is what every
     /// code-first handler does.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnreadableBodyStillAnswers400WhereNothingDeclaredAStatus()
     {
         var (status, _) = Converter.ConvertExceptionToModel(
@@ -895,7 +895,7 @@ public class ExceptionToModelConverterTests
     /// The declared status is for validation, not for everything the operation can fail at. A
     /// server fault on an operation declaring 422 is still a 500.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDeclaredValidationStatusDoesNotMoveAnUnrelatedFailure()
     {
         var (status, _) = Converter.ConvertExceptionToModel(
@@ -940,7 +940,7 @@ public class ExceptionToModelConverterTests
     /// the filter regains control the response is already written. Without this rule the whole
     /// feature answers 500 and is invisible.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACancelledRequestOnABoundedHandlerIs504()
     {
         var (status, model) = Converter.ConvertExceptionToModel(
@@ -958,7 +958,7 @@ public class ExceptionToModelConverterTests
     /// same place: its <c>DefaultPolicy</c> is null until an application sets one, and its
     /// middleware answers only for endpoints a policy covers.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACancelledRequestOnAnUnboundedHandlerIsStillAServerFault()
     {
         var (status, model) = Converter.ConvertExceptionToModel(
@@ -977,7 +977,7 @@ public class ExceptionToModelConverterTests
     /// What <c>Task.Delay</c> and every <c>HttpClient</c> call actually throw. A rule matching
     /// only <c>OperationCanceledException</c> by exact type would miss every real timeout.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATaskCancelledOnTheDeadlineIs504()
     {
         var (status, _) = Converter.ConvertExceptionToModel(
@@ -993,7 +993,7 @@ public class ExceptionToModelConverterTests
     /// it reads as 504 too. Nobody receives it either way, and 504 describes a disconnect less
     /// wrongly than 500 does.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADisconnectOnABoundedHandlerReadsTheSameAsADeadline()
     {
         using var disconnected = new CancellationTokenSource();
@@ -1012,7 +1012,7 @@ public class ExceptionToModelConverterTests
     /// can: the application-wide default has no handler metadata to be read from and always
     /// answers 504.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredStatusIsWhatTheCallerSees()
     {
         var context = ContextFor(new TimeoutAttribute { Status = 503, RetryAfterSeconds = 30 });
@@ -1034,7 +1034,7 @@ public class ExceptionToModelConverterTests
     /// A deadline out at a dependency knows nothing about when that dependency recovers, so the
     /// default sends no number.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void A504SendsNoRetryAfter()
     {
         var context = ContextFor(new TimeoutAttribute());
@@ -1049,7 +1049,7 @@ public class ExceptionToModelConverterTests
     /// emitted ahead of its class's, so the method's status is the one a caller sees even where the
     /// class asked for something else.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheNearestDeclarationIsTheOneThatDecidesTheStatus()
     {
         var context = ContextFor(
@@ -1066,7 +1066,7 @@ public class ExceptionToModelConverterTests
     /// Nothing about the timeout reaches the caller beyond the fact of it, which is the same rule
     /// the anonymous 500 follows.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheTimeoutBodyCarriesNothingAboutTheRequest()
     {
         var (_, model) = Converter.ConvertExceptionToModel(
@@ -1116,7 +1116,7 @@ public class ExceptionToModelConverterTests
     /// The 0.41 trial's A-05: a form over its limit answered <c>ErrorModel</c> where the operation
     /// declares 413 with the <c>ContentTooLarge</c> problem.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFormOverItsLimitAnswersTheDeclaredBody()
     {
         var declared = new { Title = "Content Too Large", Status = 413 };
@@ -1131,7 +1131,7 @@ public class ExceptionToModelConverterTests
     }
 
     /// <summary>B-10: the timeout's 504 answered <c>ErrorModel</c> where a contract declares one.</summary>
-    [Fact]
+    [VerifyTest]
     public void AMissedDeadlineAnswersTheDeclaredBody()
     {
         var declared = new { Title = "Gateway Timeout", Status = 504 };
@@ -1149,7 +1149,7 @@ public class ExceptionToModelConverterTests
     /// B-14 and C-04: a contract declaring its own 400 published only that shape and was answered
     /// the framework's envelope. The declared body is what a generated client reads.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AValidationFailureAnswersTheDeclaredBody()
     {
         var declared = new { Title = "Bad Request", Status = 400 };
@@ -1163,7 +1163,7 @@ public class ExceptionToModelConverterTests
         Assert.Same(declared, model);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AValidationFailureAnswersTheBodyDeclaredAtTheValidationStatus()
     {
         var declared = new { Title = "Unprocessable Content", Status = 422 };
@@ -1177,7 +1177,7 @@ public class ExceptionToModelConverterTests
         Assert.Same(declared, model);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnreadableBodyAnswersTheDeclaredBody()
     {
         var declared = new { Title = "Bad Request", Status = 400 };
@@ -1191,7 +1191,7 @@ public class ExceptionToModelConverterTests
         Assert.Same(declared, model);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABadRequestAnswersTheDeclaredBody()
     {
         var declared = new { Title = "Bad Request", Status = 400 };
@@ -1205,7 +1205,7 @@ public class ExceptionToModelConverterTests
         Assert.Same(declared, model);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnhandledFaultAnswersTheDeclaredBody()
     {
         var declared = new { Title = "Internal Server Error", Status = 500 };
@@ -1223,7 +1223,7 @@ public class ExceptionToModelConverterTests
     /// The 406 carries a body of its own, naming what the operation produces. A body the operation
     /// declares for 406 still wins, as it does for every other refusal.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANotAcceptableAnswersTheDeclaredBodyOverItsOwn()
     {
         var declared = new { Title = "Not Acceptable", Status = 406 };
@@ -1237,7 +1237,7 @@ public class ExceptionToModelConverterTests
         Assert.Same(declared, model);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANotAcceptableWithNothingDeclaredNamesWhatIsProduced()
     {
         var (status, model) = Converter.ConvertExceptionToModel(

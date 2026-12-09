@@ -11,7 +11,7 @@ namespace Hardened.Requests.Runtime.Tests.Headers;
 /// </summary>
 public class HeaderCollectionStringValuesTests
 {
-    [Fact]
+    [VerifyTest]
     public void ConstructsFromStringDictionary()
     {
         var headers = new HeaderCollectionStringValues(
@@ -27,7 +27,7 @@ public class HeaderCollectionStringValuesTests
         Assert.Equal(2, headers.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ConstructsEmptyFromNullDictionary()
     {
         var headers = new HeaderCollectionStringValues((IDictionary<string, string>?)null);
@@ -35,7 +35,7 @@ public class HeaderCollectionStringValuesTests
         Assert.Empty(headers);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DefaultConstructorStartsEmpty()
     {
         Assert.Empty(new HeaderCollectionStringValues());
@@ -46,7 +46,7 @@ public class HeaderCollectionStringValuesTests
     /// caller that hands one over and reads its own copy back — which is how the Lambda transports
     /// collect response headers — still sees the writes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void WrapsACaseInsensitiveDictionaryByReference()
     {
         var backing = new Dictionary<string, StringValues>(StringComparer.OrdinalIgnoreCase)
@@ -66,7 +66,7 @@ public class HeaderCollectionStringValuesTests
     /// right. A case-sensitive store is how <c>content-type</c> from API Gateway failed to answer to
     /// <c>Content-Type</c>, which is what <c>KnownHeaders</c> asks for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CopiesACaseSensitiveDictionaryRatherThanInheritingIt()
     {
         var backing = new Dictionary<string, StringValues> { { "content-type", "text/csv" } };
@@ -85,11 +85,11 @@ public class HeaderCollectionStringValuesTests
     /// Gateway lowercases, Kestrel preserves what arrived, a hand-written test writes whatever reads
     /// best. Every accessor has to agree.
     /// </summary>
-    [Theory]
-    [InlineData("content-type")]
-    [InlineData("Content-Type")]
-    [InlineData("CONTENT-TYPE")]
-    [InlineData("cOnTeNt-TyPe")]
+    [VerifyTest]
+    [Row("content-type")]
+    [Row("Content-Type")]
+    [Row("CONTENT-TYPE")]
+    [Row("cOnTeNt-TyPe")]
     public void EveryAccessorIgnoresCase(string spelling)
     {
         var headers = new HeaderCollectionStringValues(
@@ -105,7 +105,7 @@ public class HeaderCollectionStringValuesTests
         Assert.Equal("text/csv", viaTryGetValue.ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AppendingIgnoresCase()
     {
         var headers = new HeaderCollectionStringValues(
@@ -118,7 +118,7 @@ public class HeaderCollectionStringValuesTests
         Assert.Single(headers);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RemovingIgnoresCase()
     {
         var headers = new HeaderCollectionStringValues(
@@ -129,7 +129,7 @@ public class HeaderCollectionStringValuesTests
         Assert.Empty(headers);
     }
 
-    [Fact]
+    [VerifyTest]
     public void SettingAnExistingHeaderInAnotherCaseReplacesIt()
     {
         var headers = new HeaderCollectionStringValues(
@@ -146,7 +146,7 @@ public class HeaderCollectionStringValuesTests
     /// The helper the transports use when they hold a raw dictionary rather than this collection —
     /// the header override a forked request carries on ASP.NET and Kestrel.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EnsureCaseInsensitiveKeepsADictionaryThatAlreadyIs()
     {
         var backing = new Dictionary<string, StringValues>(StringComparer.OrdinalIgnoreCase);
@@ -154,7 +154,7 @@ public class HeaderCollectionStringValuesTests
         Assert.Same(backing, HeaderCollectionStringValues.EnsureCaseInsensitive(backing));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EnsureCaseInsensitiveCopiesOneThatIsNot()
     {
         var backing = new Dictionary<string, StringValues> { { "content-type", "text/csv" } };
@@ -165,19 +165,19 @@ public class HeaderCollectionStringValuesTests
         Assert.Equal("text/csv", ensured["Content-Type"].ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void GetReturnsEmptyForMissingKey()
     {
         Assert.Equal(StringValues.Empty, new HeaderCollectionStringValues().Get("Nope"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void IndexerReturnsEmptyForMissingKeyRatherThanThrowing()
     {
         Assert.Equal(StringValues.Empty, new HeaderCollectionStringValues()["Nope"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void IndexerSetThenGetRoundTrips()
     {
         var headers = new HeaderCollectionStringValues();
@@ -187,7 +187,7 @@ public class HeaderCollectionStringValuesTests
         Assert.Equal("one", headers["X-Custom"].ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void TryGetReportsPresenceAndAbsence()
     {
         var headers = new HeaderCollectionStringValues(
@@ -201,7 +201,7 @@ public class HeaderCollectionStringValuesTests
         Assert.Equal(StringValues.Empty, missing);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AppendCreatesTheHeaderWhenAbsent()
     {
         var headers = new HeaderCollectionStringValues();
@@ -212,7 +212,7 @@ public class HeaderCollectionStringValuesTests
         Assert.Equal("a=1", headers.Get("Set-Cookie").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AppendConcatenatesOntoAnExistingHeader()
     {
         var headers = new HeaderCollectionStringValues();
@@ -224,7 +224,7 @@ public class HeaderCollectionStringValuesTests
         Assert.Equal(new[] { "a=1", "b=2" }, result.ToArray());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AppendTreatsNullAsEmptyString()
     {
         var headers = new HeaderCollectionStringValues();
@@ -234,7 +234,7 @@ public class HeaderCollectionStringValuesTests
         Assert.Equal("", result.ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void SetWithNullRemovesTheHeader()
     {
         var headers = new HeaderCollectionStringValues(
@@ -247,7 +247,7 @@ public class HeaderCollectionStringValuesTests
         Assert.False(headers.ContainsKey("X-Gone"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void SetConvertsNonStringValues()
     {
         var headers = new HeaderCollectionStringValues();
@@ -257,7 +257,7 @@ public class HeaderCollectionStringValuesTests
         Assert.Equal("1234", headers.Get("Content-Length").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void RemoveReportsWhetherTheKeyWasPresent()
     {
         var headers = new HeaderCollectionStringValues(
@@ -268,7 +268,7 @@ public class HeaderCollectionStringValuesTests
         Assert.False(headers.Remove("A"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ClearEmptiesTheCollection()
     {
         var headers = new HeaderCollectionStringValues(
@@ -280,7 +280,7 @@ public class HeaderCollectionStringValuesTests
         Assert.Empty(headers);
     }
 
-    [Fact]
+    [VerifyTest]
     public void KeysAndValuesExposeContents()
     {
         var headers = new HeaderCollectionStringValues(
@@ -291,7 +291,7 @@ public class HeaderCollectionStringValuesTests
         Assert.Contains(headers.Values, v => v.ToString() == "1");
     }
 
-    [Fact]
+    [VerifyTest]
     public void IsEnumerable()
     {
         var headers = new HeaderCollectionStringValues(
@@ -304,7 +304,7 @@ public class HeaderCollectionStringValuesTests
         Assert.Equal("2", seen["B"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ToStringDictionaryFlattensValues()
     {
         var headers = new HeaderCollectionStringValues();
@@ -316,13 +316,13 @@ public class HeaderCollectionStringValuesTests
         Assert.Equal("a=1,b=2", flattened["Set-Cookie"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void IsNotReadOnly()
     {
         Assert.False(new HeaderCollectionStringValues().IsReadOnly);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ContainsMatchesOnKeyAndValue()
     {
         var headers = new HeaderCollectionStringValues(
@@ -333,7 +333,7 @@ public class HeaderCollectionStringValuesTests
         Assert.DoesNotContain(new KeyValuePair<string, StringValues>("A", "2"), headers);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddAndRemoveKeyValuePairRoundTrip()
     {
         var headers = new HeaderCollectionStringValues();
@@ -345,7 +345,7 @@ public class HeaderCollectionStringValuesTests
         Assert.Empty(headers);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CopyToWritesIntoTheTargetArray()
     {
         var headers = new HeaderCollectionStringValues(
@@ -364,7 +364,7 @@ public class HeaderCollectionStringValuesTests
     /// KeyValuePair overload. A failure here means it was implemented, which is an
     /// improvement worth updating this test for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AddByKeyAndValueIsNotImplemented()
     {
         var headers = new HeaderCollectionStringValues();

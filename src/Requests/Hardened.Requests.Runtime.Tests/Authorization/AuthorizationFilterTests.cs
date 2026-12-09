@@ -89,7 +89,7 @@ public class AuthorizationFilterTests
 
     #region the fast path
 
-    [Fact]
+    [VerifyTest]
     public async Task ARequirementTheCredentialSatisfiesLetsTheRequestThrough()
     {
         var log = new List<string>();
@@ -110,7 +110,7 @@ public class AuthorizationFilterTests
     /// The point of evaluating the tree against the credential first: a request that is already
     /// authorized resolves no service and awaits nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ASatisfiedRequirementConsultsNoContributor()
     {
         var handler = new ResolvingHandler([], AuthorizationDecision.Deny);
@@ -136,7 +136,7 @@ public class AuthorizationFilterTests
     /// deserialization before it is rejected - so the body is never read, and the handler never runs,
     /// but a response is still written.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARefusalAheadOfTheSerializerReadsNoBodyAndRunsNoHandler()
     {
         var log = new List<string>();
@@ -182,7 +182,7 @@ public class AuthorizationFilterTests
     /// The later position is inside the serializing filter, so stopping means returning without
     /// continuing - the refusal is written on the way back out.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARefusalBehindTheSerializerStopsTheChain()
     {
         var log = new List<string>();
@@ -207,7 +207,7 @@ public class AuthorizationFilterTests
     /// No credential presented: 401, and no <c>error</c> parameter, because there is no token to
     /// have been wrong about.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnAnonymousCallerIsToldToAuthenticate()
     {
         var context = Context();
@@ -224,7 +224,7 @@ public class AuthorizationFilterTests
     /// A credential its source refused: still anonymous, but told the token was invalid, so the
     /// client replaces its token rather than obtaining one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ACallerWhoseCredentialWasRejectedIsToldTheTokenIsInvalid()
     {
         var context = Context(AnonymousCallerPrincipal.Rejected("The token expired."));
@@ -242,7 +242,7 @@ public class AuthorizationFilterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ARejectionWithoutAReasonSendsNoDescription()
     {
         var context = Context(AnonymousCallerPrincipal.Rejected());
@@ -258,7 +258,7 @@ public class AuthorizationFilterTests
     /// <summary>
     /// Authenticated but short of grants: 403, naming what would have worked.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnAuthenticatedCallerShortOfGrantsIsToldWhichOnes()
     {
         var context = Context(Holding("pets:read"));
@@ -277,7 +277,7 @@ public class AuthorizationFilterTests
     /// rather than a 403 because the remedy is a better credential, and the only thing that knows
     /// that is the contributor comparing the claim.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AContributorAskingForAStrongerCredentialTurnsA403IntoA401()
     {
         var context = Context(
@@ -301,7 +301,7 @@ public class AuthorizationFilterTests
     /// The reason the service exists: a grant that is not in the credential but is held somewhere
     /// the framework does not know about.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AGrantResolvedByAContributorSatisfiesTheRequirement()
     {
         var log = new List<string>();
@@ -323,7 +323,7 @@ public class AuthorizationFilterTests
     /// make a single round trip with the whole list rather than one per grant, which is why the
     /// resolution returns the subset held rather than a yes or no.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EveryGrantIsResolvedInOneCall()
     {
         var handler = new ResolvingHandler(["a", "b", "c"]);
@@ -349,7 +349,7 @@ public class AuthorizationFilterTests
     /// grants could only mean "all", which would turn <c>a | b</c> into <c>a &amp; b</c> and refuse
     /// a caller who legitimately holds one branch.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ResolvingOneBranchOfAnOrIsEnough()
     {
         var log = new List<string>();
@@ -366,7 +366,7 @@ public class AuthorizationFilterTests
     /// <summary>
     /// And the other half of that: resolving one branch of an <em>and</em> is not enough.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ResolvingOneBranchOfAnAndIsNotEnough()
     {
         var context = Context(Holding(), new ResolvingHandler(["pets:read"]));
@@ -381,7 +381,7 @@ public class AuthorizationFilterTests
     /// for one check is not a grant the caller holds generally, and installing it would silently
     /// widen every later check in the same request.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ResolvedGrantsDoNotStayOnThePrincipal()
     {
         var context = Context(Holding(), new ResolvingHandler(["pets:read"]));

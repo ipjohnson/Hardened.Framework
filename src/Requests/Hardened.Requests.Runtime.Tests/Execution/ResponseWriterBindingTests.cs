@@ -126,7 +126,7 @@ public class ResponseWriterBindingTests
     /// A handler returning <c>byte[]</c> or <c>Stream</c> takes the pass-through writer, and takes
     /// it from its return type rather than from any media type. Nothing is looked up.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHandlerThatWritesItsOwnBytesTakesTheRawWriter()
     {
         Assert.IsType<RawResponseSerializer>(
@@ -138,7 +138,7 @@ public class ResponseWriterBindingTests
     /// And still does under Strict, because there is nothing to negotiate: no serializer could
     /// write those bytes as anything else.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheRawWriterIsBoundUnderStrictToo()
     {
         Assert.IsType<RawResponseSerializer>(
@@ -153,14 +153,14 @@ public class ResponseWriterBindingTests
     /// An operation that declares nothing takes the service default. This is the common case and
     /// the one the allocation was measured on.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnOperationThatDeclaresNothingTakesTheDefaultSerializer()
     {
         Assert.IsType<SystemTextJsonResponseSerializer>(await BoundFor(Handler()));
     }
 
     /// <summary>One declared media type resolves to the serializer that writes it.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task OneDeclaredMediaTypeResolvesToItsSerializer()
     {
         Assert.IsType<Csv>(await BoundFor(Handler(["text/csv"])));
@@ -170,7 +170,7 @@ public class ResponseWriterBindingTests
     /// Under Strict a mismatch is a 406, and answering that needs the header - so those operations
     /// keep negotiating rather than binding.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task OneDeclaredMediaTypeStillNegotiatesUnderStrict()
     {
         Assert.Null(await BoundFor(Handler(["text/csv"]), ContentNegotiationMode.Strict));
@@ -179,7 +179,7 @@ public class ResponseWriterBindingTests
     /// <summary>
     /// A set of two is a genuine choice, and is the one shape that has to read <c>Accept</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ASetOfTwoNegotiates()
     {
         Assert.Null(await BoundFor(Handler(["text/csv", "application/json"])));
@@ -189,7 +189,7 @@ public class ResponseWriterBindingTests
     /// A declared type nothing writes is not bound to something else. It reaches the locator, which
     /// answers it the way it always did - a configuration fault, named.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ADeclaredTypeNothingProducesIsNotBound()
     {
         Assert.Null(await BoundFor(Handler(["application/vnd.msgpack"])));

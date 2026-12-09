@@ -140,7 +140,7 @@ public class AuthenticationStartupServiceTests
     /// service type, and lost a debugging session to an application where every protected route
     /// answered 401 and nothing said why.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ATypedSourceInstallsTheMiddleware()
     {
         var installed = await Installed(services =>
@@ -150,7 +150,7 @@ public class AuthenticationStartupServiceTests
         Assert.IsType<AuthenticationMiddleware>(Assert.Single(installed));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ATypedSourceAuthenticatesTheRequest()
     {
         var installed = await Installed(services =>
@@ -163,7 +163,7 @@ public class AuthenticationStartupServiceTests
     /// <summary>
     /// The workaround the arms found, which has to keep working.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ASourceRegisteredAsThePlainInterfaceStillInstallsTheMiddleware()
     {
         var installed = await Installed(services =>
@@ -177,7 +177,7 @@ public class AuthenticationStartupServiceTests
     /// Two schemes are two service types, and one closed generic is not the whole of what the
     /// application registered.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EverySchemeIsCollected()
     {
         var bearer = new BearerSource(subject: null);
@@ -198,7 +198,7 @@ public class AuthenticationStartupServiceTests
     /// First answer wins in registration order, and a plain source declining falls through to a
     /// typed one registered after it. The two forms are one ordered list, not two.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task RegistrationOrderHoldsAcrossBothForms()
     {
         var installed = await Installed(services =>
@@ -214,7 +214,7 @@ public class AuthenticationStartupServiceTests
     /// One instance registered under both interfaces is asked once. Asking it twice would only
     /// cost a request a second read of a credential it has already declined.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ASourceRegisteredUnderBothInterfacesIsAskedOnce()
     {
         var source = new BearerSource(subject: null);
@@ -234,7 +234,7 @@ public class AuthenticationStartupServiceTests
     /// An application that registered nothing gets no middleware, which is what keeps the anonymous
     /// default free.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task NoSourceInstallsNoMiddleware()
     {
         Assert.Empty(await Installed(_ => { }));
@@ -244,7 +244,7 @@ public class AuthenticationStartupServiceTests
     /// An open generic registration is passed over rather than resolved: nothing implements the
     /// source for every scheme, and asking the container for an unbound type throws.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnOpenGenericRegistrationIsPassedOver()
     {
         Assert.Empty(

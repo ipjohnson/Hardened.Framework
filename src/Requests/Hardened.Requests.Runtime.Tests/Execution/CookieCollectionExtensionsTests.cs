@@ -13,13 +13,13 @@ namespace Hardened.Requests.Runtime.Tests.Execution;
 /// </remarks>
 public class CookieCollectionExtensionsTests
 {
-    [Fact]
+    [VerifyTest]
     public void ASinglePairIsFound()
     {
         Assert.Equal("abc123", new[] { "session=abc123" }.Get("session").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void OnePairPerEntryIsFound()
     {
         var cookies = new[] { "session=abc123", "theme=dark" };
@@ -29,7 +29,7 @@ public class CookieCollectionExtensionsTests
     }
 
     /// <summary>A whole header value, which is how ASP.NET hands them over.</summary>
-    [Fact]
+    [VerifyTest]
     public void SeveralPairsInOneEntryAreFound()
     {
         var cookies = new[] { "session=abc123; theme=dark; lang=en" };
@@ -43,7 +43,7 @@ public class CookieCollectionExtensionsTests
     /// A miss is empty rather than an exception, matching what the query string and header
     /// collections do — the binder turns an empty value into a validation error or a default.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMissIsEmpty()
     {
         Assert.Equal(StringValuesEmpty, new[] { "session=abc" }.Get("absent").ToString());
@@ -53,20 +53,20 @@ public class CookieCollectionExtensionsTests
     private const string StringValuesEmpty = "";
 
     /// <summary>Names are case-sensitive, as cookie names are.</summary>
-    [Fact]
+    [VerifyTest]
     public void NamesAreMatchedExactly()
     {
         Assert.Equal("", new[] { "Session=abc" }.Get("session").ToString());
     }
 
     /// <summary>A value containing an equals sign keeps all of it.</summary>
-    [Fact]
+    [VerifyTest]
     public void AValueMayContainAnEqualsSign()
     {
         Assert.Equal("a=b=c", new[] { "token=a=b=c" }.Get("token").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyValueIsFoundAndEmpty()
     {
         Assert.Equal("", new[] { "session=; theme=dark" }.Get("session").ToString());
@@ -74,7 +74,7 @@ public class CookieCollectionExtensionsTests
     }
 
     /// <summary>Entries that are not pairs at all are skipped rather than throwing.</summary>
-    [Fact]
+    [VerifyTest]
     public void MalformedEntriesAreSkipped()
     {
         var cookies = new[] { "", "novalue", "=novalue", "theme=dark" };

@@ -52,10 +52,10 @@ public class RawResponseSerializerTests
     /// volunteer into and nothing left for an order to separate. A handler that wants text says
     /// <c>[Produces("text/plain")]</c>.
     /// </remarks>
-    [Theory]
-    [InlineData("text/plain")]
-    [InlineData("application/json")]
-    [InlineData("*/*")]
+    [VerifyTest]
+    [Row("text/plain")]
+    [Row("application/json")]
+    [Row("*/*")]
     public void CanProduce_NothingIsVolunteeredWithoutACommittedContentType(string mediaType)
     {
         var serializer = new RawResponseSerializer();
@@ -65,7 +65,7 @@ public class RawResponseSerializerTests
         Assert.False(serializer.CanProduce(mediaType, ContextFor(Stream.Null)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void CanProduce_FalseForAValueThatIsNotAlreadyBytes()
     {
         Assert.False(
@@ -76,7 +76,7 @@ public class RawResponseSerializerTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void CanProduce_FalseForANullResponseValue()
     {
         Assert.False(new RawResponseSerializer().CanProduce("*/*", ContextFor(null, "text/plain")));
@@ -88,9 +88,9 @@ public class RawResponseSerializerTests
     /// Committed, it writes any of the three shapes as whatever was committed to - the point of
     /// <c>[RawResponse("application/pdf")]</c> is that the bytes go out as a PDF.
     /// </summary>
-    [Theory]
-    [InlineData("text/csv")]
-    [InlineData("application/pdf")]
+    [VerifyTest]
+    [Row("text/csv")]
+    [Row("application/pdf")]
     public void CanProduce_ACommittedContentTypeIsHonoured(string committed)
     {
         var serializer = new RawResponseSerializer();
@@ -104,7 +104,7 @@ public class RawResponseSerializerTests
     /// And the committed type replaces text/plain rather than adding to it - a response committed to
     /// text/csv is not also offered as text/plain.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CanProduce_ACommittedContentTypeReplacesTheDefaultOffer()
     {
         Assert.False(
@@ -114,7 +114,7 @@ public class RawResponseSerializerTests
 
     // ── writing ────────────────────────────────────────────────────────
 
-    [Fact]
+    [VerifyTest]
     public async Task SerializeResponse_WritesAStringUnquoted()
     {
         Assert.Equal("Hello, World!", await Write("Hello, World!"));
@@ -124,7 +124,7 @@ public class RawResponseSerializerTests
     /// StreamWriter's parameterless UTF8 encoding emits a byte order mark, which lands ahead of the
     /// body and is invisible to any assertion made on a decoded string.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task SerializeResponse_WritesNoByteOrderMark()
     {
         var context = ContextFor("Hello");
@@ -136,13 +136,13 @@ public class RawResponseSerializerTests
         Assert.Equal((byte)'H', body[0]);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task SerializeResponse_WritesBytesUnchanged()
     {
         Assert.Equal("ab", await Write(Encoding.UTF8.GetBytes("ab"), "application/octet-stream"));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task SerializeResponse_CopiesAStream()
     {
         Assert.Equal(
@@ -151,7 +151,7 @@ public class RawResponseSerializerTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task SerializeResponse_SetsTextPlainWhenNothingWasCommitted()
     {
         var context = ContextFor("hello");
@@ -161,7 +161,7 @@ public class RawResponseSerializerTests
         Assert.Equal("text/plain", context.Response.ContentType);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task SerializeResponse_LeavesACommittedContentTypeAlone()
     {
         var context = ContextFor("a,b", "text/csv");
@@ -177,7 +177,7 @@ public class RawResponseSerializerTests
     /// The tag it registers under, which is the one media type it can be asked for by name. It
     /// writes any committed type, and reaches those through the response value's shape instead.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ContentType_IsTextPlain()
     {
         IResponseSerializer raw = new RawResponseSerializer();
@@ -186,7 +186,7 @@ public class RawResponseSerializerTests
         Assert.Equal(RawResponseSerializer.DefaultContentType, raw.ContentType);
     }
 
-    [Fact]
+    [VerifyTest]
     public void IsDefaultSerializer_IsFalse()
     {
         Assert.False(new RawResponseSerializer().IsDefaultSerializer);

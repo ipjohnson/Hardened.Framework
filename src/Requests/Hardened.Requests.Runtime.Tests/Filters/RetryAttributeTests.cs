@@ -3,6 +3,7 @@ using Hardened.Requests.Abstract.RequestFilter;
 using Hardened.Requests.Runtime.Execution;
 using Hardened.Requests.Runtime.Filters;
 using Xunit;
+using RetryAttribute = Hardened.Requests.Runtime.Filters.RetryAttribute;
 
 namespace Hardened.Requests.Runtime.Tests.Filters;
 
@@ -20,7 +21,7 @@ public class RetryAttributeTests
     /// gives up after ten. These defaults are the shipped contract - a change to any of them alters
     /// the behaviour of every handler that wrote the attribute bare.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Defaults_AreThreeAttemptsHalfASecondApartWithinTenSeconds()
     {
         var attribute = new RetryAttribute();
@@ -35,9 +36,9 @@ public class RetryAttributeTests
     /// <c>Retries</c> is the older spelling of <c>Attempts</c> and still sets the same value, so
     /// every <c>[Retry(Retries = n)]</c> already written keeps meaning what it meant.
     /// </summary>
-    [Theory]
-    [InlineData(1)]
-    [InlineData(4)]
+    [VerifyTest]
+    [Row(1)]
+    [Row(4)]
     public void Retries_IsTheSameValueAsAttempts(int value)
     {
         Assert.Equal(value, new RetryAttribute { Retries = value }.Attempts);
@@ -49,7 +50,7 @@ public class RetryAttributeTests
     /// whole reason it works. Ahead of it - where this attribute used to put it - every attempt
     /// looks like a success, because that filter catches the failure and returns normally.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GetFilters_OrdersTheFilterBehindSerialization()
     {
         var filterInfo = Assert.Single(new RetryAttribute().GetFilters(HandlerInfo));
@@ -62,7 +63,7 @@ public class RetryAttributeTests
     /// Behind authorization too, so a refusal is not retried. A denial is not transient and
     /// re-deriving it spends the whole budget on the same answer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GetFilters_OrdersTheFilterBehindAuthorization()
     {
         var filterInfo = Assert.Single(new RetryAttribute().GetFilters(HandlerInfo));
@@ -74,7 +75,7 @@ public class RetryAttributeTests
     /// One filter per handler, not one per attribute evaluation - the filter array is built once
     /// and a duplicate would square every retry budget.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GetFilters_ContributesExactlyOneFilter()
     {
         Assert.Single(new RetryAttribute().GetFilters(HandlerInfo));
@@ -85,7 +86,7 @@ public class RetryAttributeTests
     /// pool to buffer the body for replay; sitting behind serialization, the parameters are already
     /// bound before it runs and there is nothing left to replay.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GetFilters_BuildsTheFilterWithoutResolvingAnyService()
     {
         var filterInfo = Assert.Single(new RetryAttribute().GetFilters(HandlerInfo));

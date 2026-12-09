@@ -2,16 +2,14 @@ using Hardened.Requests.Abstract.Execution;
 using Hardened.Requests.Runtime.Validation;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
-using SimpleFixture.NSubstitute;
 using ValidationModules;
 using Xunit;
 
 namespace Hardened.Requests.Runtime.Tests.Filters;
 
-[SubFixtureInitialize]
 public class ValidationFilterTests
 {
-    [Fact]
+    [VerifyTest]
     public async Task Execute_CallsNextWhenTheValueIsValid()
     {
         var called = 0;
@@ -22,7 +20,7 @@ public class ValidationFilterTests
         Assert.Equal(1, called);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task Execute_ThrowsValidationExceptionCarryingTheFailedFields()
     {
         var called = 0;
@@ -41,7 +39,7 @@ public class ValidationFilterTests
     /// Every validator registered for the type runs into one collector, so a hand-written one adds
     /// to the generated checks rather than replacing them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_MergesTheResultsOfEveryValidator()
     {
         var chain = ChainFor(new Payload { Name = "" }, () => { });
@@ -71,7 +69,7 @@ public class ValidationFilterTests
     /// something declared constraints, so reaching here means whoever attached it and whoever bound
     /// the parameters disagree.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task Execute_ThrowsWhenTheParametersAreNotTheValidatedType()
     {
         var called = 0;
@@ -85,7 +83,7 @@ public class ValidationFilterTests
         Assert.Equal(0, called);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task Execute_ThrowsWhenThereAreNoParametersAtAll()
     {
         var chain = ChainFor(null, () => { });

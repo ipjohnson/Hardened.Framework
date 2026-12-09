@@ -73,7 +73,7 @@ public class AsyncEnumerableIoFilterTests
     private static string Body(IExecutionContext context) =>
         Encoding.UTF8.GetString(((MemoryStream)context.Response.Body).ToArray());
 
-    [Fact]
+    [VerifyTest]
     public async Task EachStreamedItemIsWrittenOnItsOwnLine()
     {
         var context = Pipeline.Context(accept: null);
@@ -94,7 +94,7 @@ public class AsyncEnumerableIoFilterTests
         Assert.Equal("alpha\nbeta\ngamma\n", Body(context));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AStreamedResponseIsMarkedAsNewlineDelimitedJson()
     {
         var context = Pipeline.Context(accept: null);
@@ -120,7 +120,7 @@ public class AsyncEnumerableIoFilterTests
     /// transport that serialized again afterwards would append the enumerable's
     /// <c>ToString</c> to the body it had just streamed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task StreamingClearsShouldSerializeSoNothingSerializesTheStreamAgain()
     {
         var context = Pipeline.Context(accept: null);
@@ -146,7 +146,7 @@ public class AsyncEnumerableIoFilterTests
     /// zero-length. Lambda Function URLs do not close the body stream promptly for a
     /// zero-byte response and downstream readers hang waiting for it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnEmptyStreamStillWritesATrailingNewlineSoTheBodyIsNeverEmpty()
     {
         var context = Pipeline.Context(accept: null);
@@ -171,7 +171,7 @@ public class AsyncEnumerableIoFilterTests
     /// A handler on a streaming route that returns something other than the stream falls back
     /// to ordinary serialization rather than producing nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ANonStreamingResponseValueIsSerializedNormally()
     {
         var context = Pipeline.Context(accept: null);
@@ -198,7 +198,7 @@ public class AsyncEnumerableIoFilterTests
     /// takes the ordinary serialization path rather than streaming items of a type the route
     /// never declared.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AStreamOfADifferentItemTypeIsNotStreamed()
     {
         var context = Pipeline.Context(accept: null);
@@ -224,7 +224,7 @@ public class AsyncEnumerableIoFilterTests
     /// An exception takes precedence over the stream: the error is serialized and no items are
     /// written, so a caller never sees a half-streamed body followed by an error document.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnExceptionIsSerializedInsteadOfTheStream()
     {
         var context = Pipeline.Context(accept: null);
@@ -250,7 +250,7 @@ public class AsyncEnumerableIoFilterTests
     /// A binding failure is recorded and reported the same way it is for a non-streaming
     /// route, and the handler does not run.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFailureBindingParametersSkipsTheStreamEntirely()
     {
         var logger = Substitute.For<IRequestLogger>();
@@ -293,7 +293,7 @@ public class AsyncEnumerableIoFilterTests
     /// A parameter that would not bind is reported with the constraint failures of the ones that
     /// did, as on a non-streaming route.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ABindingFailureCarriesTheConstraintsOfWhatBound()
     {
         var context = Pipeline.Context(configureServices: services =>
@@ -352,7 +352,7 @@ public class AsyncEnumerableIoFilterTests
     /// position back for the routes most likely to be carrying a large body.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARequestAlreadyRefusedIsNeitherBoundNorStreamed()
     {
         var log = new List<string>();
@@ -405,7 +405,7 @@ public class AsyncEnumerableIoFilterTests
     /// deserialization rather than as none - and refused requests are exactly the population you
     /// would go to that histogram to explain.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARequestAlreadyRefusedRecordsNoBindDuration()
     {
         var metrics = Substitute.For<IMetricLogger>();
@@ -422,7 +422,7 @@ public class AsyncEnumerableIoFilterTests
     /// Configured response headers apply to a streamed response too, and must be applied
     /// before the first item goes out.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ConfiguredHeaderActionsApplyToAStreamedResponse()
     {
         var context = Pipeline.Context(accept: null);
@@ -455,9 +455,9 @@ public class AsyncEnumerableIoFilterTests
     /// opposite of what a 204 is for. Decided in the filter rather than the framing because it
     /// holds for both.
     /// </summary>
-    [Theory]
-    [InlineData("sse")]
-    [InlineData("ndjson")]
+    [VerifyTest]
+    [Row("sse")]
+    [Row("ndjson")]
     public async Task A204FromTheHandlerWritesNoFramingAndNoCompletion(string framing)
     {
         var context = Pipeline.Context(accept: null);
@@ -499,7 +499,7 @@ public class AsyncEnumerableIoFilterTests
     /// failure in the handler call: the iterator has begun, but nothing has reached the wire, so
     /// there is still a whole response to answer with.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFailureBeforeTheFirstItemIsAnErrorDocumentNotAStream()
     {
         var serialized = new List<string>();
@@ -541,7 +541,7 @@ public class AsyncEnumerableIoFilterTests
     /// with the client and nothing can take them back. On Kestrel that is a connection abort; to a
     /// client it is the connection ending, which it reconnects from with <c>Last-Event-ID</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFailureAfterTheFirstItemEndsTheStream()
     {
         var context = Pipeline.Context(accept: null);
@@ -569,7 +569,7 @@ public class AsyncEnumerableIoFilterTests
     /// A request naming only types this stream is not is answered 406 before the first item, as a
     /// JSON operation answers <c>Accept: text/csv</c>. The body names the stream's media type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARequestThatWillNotTakeTheStreamIs406()
     {
         var serialized = new List<Exception?>();
@@ -598,12 +598,12 @@ public class AsyncEnumerableIoFilterTests
         Assert.Equal("", Body(context));
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("*/*")]
-    [InlineData("text/*")]
-    [InlineData("text/event-stream")]
-    [InlineData("application/json, text/event-stream")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("*/*")]
+    [Row("text/*")]
+    [Row("text/event-stream")]
+    [Row("application/json, text/event-stream")]
     public async Task ARequestThatTakesTheStreamGetsIt(string? accept)
     {
         var context = Pipeline.Context(accept: accept);
@@ -619,7 +619,7 @@ public class AsyncEnumerableIoFilterTests
     /// Under the lenient mode a stream is sent whatever <c>Accept</c> says, as an operation with one
     /// declared type is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task UnderLenientNegotiationTheStreamIsSentAnyway()
     {
         var context = Pipeline.Context(
@@ -651,7 +651,7 @@ public class AsyncEnumerableIoFilterTests
     /// is for a handler that does not stream: nothing has reached the wire, so there is still a
     /// whole response to send. It used to end the request with a 500 and no body.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ABoundedStreamCancelledBeforeItsFirstItemIsAnErrorDocument()
     {
         using var cancellation = new CancellationTokenSource();
@@ -691,7 +691,7 @@ public class AsyncEnumerableIoFilterTests
     /// With no budget, a cancelled request is a caller who hung up, and nobody is there to read an
     /// error document.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnUnboundedStreamCancelledBeforeItsFirstItemIsNotAnswered()
     {
         using var cancellation = new CancellationTokenSource();
@@ -769,9 +769,9 @@ public class AsyncEnumerableIoFilterTests
     /// through, an event was three: <c>data: </c>, the payload and the blank line, so an 89-event
     /// response left as 267 chunks where ASP.NET Core's sends 89.
     /// </summary>
-    [Theory]
-    [InlineData("sse", "data: alpha\n\n|data: beta\n\n")]
-    [InlineData("ndjson", "alpha\n|beta\n")]
+    [VerifyTest]
+    [Row("sse", "data: alpha\n\n|data: beta\n\n")]
+    [Row("ndjson", "alpha\n|beta\n")]
     public async Task EachItemReachesTheTransportAsOneWrite(string framing, string expected)
     {
         var transport = new RecordingTransport();
@@ -790,7 +790,7 @@ public class AsyncEnumerableIoFilterTests
         Assert.Equal(expected.Split('|'), transport.Writes);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task EveryPooledStreamIsReturnedWhenTheStreamEnds()
     {
         var pool = new CountingStreamPool();
@@ -813,8 +813,10 @@ public class AsyncEnumerableIoFilterTests
     /// An event stream can be quiet for hours. The stream an item was written into goes back before
     /// the filter waits for the next one, so a quiet connection holds nothing from the pool.
     /// </summary>
-    [Fact]
-    public async Task NothingIsHeldFromThePoolWhileTheHandlerIsQuiet()
+    [VerifyTest]
+    public async Task NothingIsHeldFromThePoolWhileTheHandlerIsQuiet(
+        CancellationToken cancellationToken
+    )
     {
         var pool = new CountingStreamPool();
         var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -829,10 +831,7 @@ public class AsyncEnumerableIoFilterTests
             )
             .Next();
 
-        await waiting.Task.WaitAsync(
-            TimeSpan.FromSeconds(10),
-            TestContext.Current.CancellationToken
-        );
+        await waiting.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
 
         Assert.Equal(1, pool.Lent);
         Assert.Equal(0, pool.Outstanding);
@@ -859,7 +858,7 @@ public class AsyncEnumerableIoFilterTests
         yield return "beta";
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task APooledStreamIsReturnedWhenTheHandlerFailsAfterTheFirstItem()
     {
         var pool = new CountingStreamPool();
@@ -878,7 +877,7 @@ public class AsyncEnumerableIoFilterTests
         Assert.Equal(0, pool.Outstanding);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task APooledStreamIsReturnedWhenTheTransportFails()
     {
         var pool = new CountingStreamPool();
@@ -904,8 +903,10 @@ public class AsyncEnumerableIoFilterTests
     /// The transport is back on the response once the stream ends, including when it failed before
     /// its first byte, so the error document goes to the transport rather than into a buffer.
     /// </summary>
-    [Fact]
-    public async Task TheTransportIsBackOnTheResponseAfterTheStream()
+    [VerifyTest]
+    public async Task TheTransportIsBackOnTheResponseAfterTheStream(
+        CancellationToken cancellationToken
+    )
     {
         var transport = new RecordingTransport();
         var context = Pipeline.Context(accept: null);
@@ -917,12 +918,7 @@ public class AsyncEnumerableIoFilterTests
             {
                 var message = Encoding.UTF8.GetBytes(c.Response.ExceptionValue?.Message ?? "");
 
-                return c.Response.Body.WriteAsync(
-                    message,
-                    0,
-                    message.Length,
-                    TestContext.Current.CancellationToken
-                );
+                return c.Response.Body.WriteAsync(message, 0, message.Length, cancellationToken);
             },
             framing: SseFraming.Instance
         );
@@ -939,7 +935,7 @@ public class AsyncEnumerableIoFilterTests
     /// the Lambda and Azure Functions hosts do, so the response has to read as unstarted while the
     /// first item is handed over.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ATransportThatDecidesAtItsFirstWriteSeesAnUnstartedResponse()
     {
         bool? startedAtFirstWrite = null;
@@ -994,7 +990,7 @@ public class AsyncEnumerableIoFilterTests
 
     private static async IAsyncEnumerable<string> QuietThen(TimeSpan quiet, params string[] values)
     {
-        await Task.Delay(quiet, TestContext.Current.CancellationToken);
+        await Task.Delay(quiet, VerificationGlue.Tests.TestContext.Current!.CancellationToken);
 
         foreach (var value in values)
         {
@@ -1007,8 +1003,8 @@ public class AsyncEnumerableIoFilterTests
     /// eventually arrives follows it. The handler is released only once the heartbeat has been
     /// observed on the body, so the order is asserted rather than hoped for.
     /// </summary>
-    [Fact]
-    public async Task AQuietStreamGetsAHeartbeat()
+    [VerifyTest]
+    public async Task AQuietStreamGetsAHeartbeat(CancellationToken cancellationToken)
     {
         var heartbeatSeen = new TaskCompletionSource(
             TaskCreationOptions.RunContinuationsAsynchronously
@@ -1034,10 +1030,7 @@ public class AsyncEnumerableIoFilterTests
             )
             .Next();
 
-        await heartbeatSeen.Task.WaitAsync(
-            TimeSpan.FromSeconds(10),
-            TestContext.Current.CancellationToken
-        );
+        await heartbeatSeen.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
 
         release.SetResult();
 
@@ -1050,7 +1043,7 @@ public class AsyncEnumerableIoFilterTests
         Assert.DoesNotContain(":\n\n", body);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AStreamThatYieldsPromptlyGetsNoHeartbeat()
     {
         var context = Pipeline.Context(accept: null);
@@ -1071,7 +1064,7 @@ public class AsyncEnumerableIoFilterTests
         Assert.Equal("data: alpha\n\ndata: beta\n\n", Body(context));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AZeroIntervalMeansNoHeartbeat()
     {
         var context = Pipeline.Context(accept: null);
@@ -1098,7 +1091,7 @@ public class AsyncEnumerableIoFilterTests
     /// <summary>
     /// The format has no comment syntax, so the framing declines and the filter stops asking.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task NdjsonGetsNoHeartbeatWhateverTheInterval()
     {
         var context = Pipeline.Context(accept: null);
@@ -1126,7 +1119,7 @@ public class AsyncEnumerableIoFilterTests
     /// A heartbeat is bytes, and the empty-stream comment exists only to put a byte on a body that
     /// has none. A stream that heartbeated and then ended without events writes no second comment.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnEmptyStreamThatHeartbeatedWritesNoCompletionComment()
     {
         var context = Pipeline.Context(accept: null);
@@ -1157,7 +1150,7 @@ public class AsyncEnumerableIoFilterTests
 
     #region event-stream headers
 
-    [Fact]
+    [VerifyTest]
     public async Task AnEventStreamCarriesNoCacheAndNoAccelBuffering()
     {
         var context = Pipeline.Context(accept: null);
@@ -1180,7 +1173,7 @@ public class AsyncEnumerableIoFilterTests
     }
 
     /// <summary>A handler or filter that already said something about caching is not overruled.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHandlersOwnCacheControlIsKeptOnAnEventStream()
     {
         var context = Pipeline.Context(accept: null);
@@ -1206,7 +1199,7 @@ public class AsyncEnumerableIoFilterTests
     /// A newline-delimited response is an ordinary representation a cache may keep, so it is left
     /// to say for itself.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ANewlineDelimitedStreamCarriesNeitherHeader()
     {
         var context = Pipeline.Context(accept: null);
@@ -1240,9 +1233,9 @@ public class AsyncEnumerableIoFilterTests
     /// refuses a synchronous write, and a framing that wrote its prefix that way answered 500 on
     /// every event stream while passing every test here over a <c>MemoryStream</c>.
     /// </summary>
-    [Theory]
-    [InlineData("sse", "id: 1\ndata: alpha\n\ndata: beta\n\n")]
-    [InlineData("ndjson", "alpha\nbeta\n")]
+    [VerifyTest]
+    [Row("sse", "id: 1\ndata: alpha\n\ndata: beta\n\n")]
+    [Row("ndjson", "alpha\nbeta\n")]
     public async Task AFramingWritesNothingSynchronously(string framing, string expected)
     {
         var context = Pipeline.Context(accept: null);
@@ -1270,9 +1263,9 @@ public class AsyncEnumerableIoFilterTests
     }
 
     /// <summary>The completion of an empty stream is a write too, in both framings.</summary>
-    [Theory]
-    [InlineData("sse", ":\n\n")]
-    [InlineData("ndjson", "\n")]
+    [VerifyTest]
+    [Row("sse", ":\n\n")]
+    [Row("ndjson", "\n")]
     public async Task AnEmptyStreamsCompletionIsWrittenAsynchronously(
         string framing,
         string expected
@@ -1300,7 +1293,7 @@ public class AsyncEnumerableIoFilterTests
     }
 
     /// <summary>And so is the heartbeat, which #262 added synchronously beside the others.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHeartbeatIsWrittenAsynchronously()
     {
         var context = Pipeline.Context(accept: null);

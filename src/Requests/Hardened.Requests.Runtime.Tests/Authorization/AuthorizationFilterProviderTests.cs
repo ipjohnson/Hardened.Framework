@@ -87,13 +87,13 @@ public class AuthorizationFilterProviderTests
     /// The default posture. A handler carrying nothing is public, and costs no filter at all - so an
     /// application that has adopted none of this pays nothing per request.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnannotatedHandlerGetsNoFilterByDefault()
     {
         Assert.Null(Filter(requireAuthorization: false));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AllowAnonymousGetsNoFilter()
     {
         Assert.Null(Filter(requireAuthorization: false, new AllowAnonymousAttribute()));
@@ -107,7 +107,7 @@ public class AuthorizationFilterProviderTests
     /// Once the application has opted in, carrying no attribute is the thing being guarded against
     /// rather than a statement that the handler is public.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnannotatedHandlerIsGuardedOnceAuthorizationIsRequired()
     {
         Assert.NotNull(Filter(requireAuthorization: true));
@@ -117,7 +117,7 @@ public class AuthorizationFilterProviderTests
     /// And the opt-out still works, which is what makes a login endpoint or a health check
     /// expressible.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AllowAnonymousOptsBackOutOfTheBackstop()
     {
         Assert.Null(Filter(requireAuthorization: true, new AllowAnonymousAttribute()));
@@ -127,7 +127,7 @@ public class AuthorizationFilterProviderTests
     /// The backstop requires authentication and nothing more, so it settles before a body is read
     /// rather than after parameters are bound.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheBackstopRunsAheadOfSerialization()
     {
         Assert.True(Filter(requireAuthorization: true)!.Order < FilterOrder.Serialization);
@@ -137,7 +137,7 @@ public class AuthorizationFilterProviderTests
 
     #region folding attributes
 
-    [Fact]
+    [VerifyTest]
     public void APolicyAttributeProducesAFilter()
     {
         Assert.NotNull(Filter(false, new AuthorizeAttribute<BearerAuth, CanManagePets>()));
@@ -148,7 +148,7 @@ public class AuthorizationFilterProviderTests
     /// statement - somebody wrote it there on purpose - and the alternative is a route that reads as
     /// public in the source and refuses in production.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AllowAnonymousWinsOverARequirementOnTheSameHandler()
     {
         Assert.Null(
@@ -171,7 +171,7 @@ public class AuthorizationFilterProviderTests
     /// a method-level attribute weaken its controller's, a derived attribute weaken its base, and a
     /// convention weaken every handler it touched.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task RepeatedGrantAttributesMustAllHold()
     {
         object[] metadata =
@@ -196,7 +196,7 @@ public class AuthorizationFilterProviderTests
     /// everywhere is the hand-authored form, and it only works if the pipeline recognises the
     /// derived type - which it does by interface, not by name.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task ADerivedGrantAttributeIsHonoured()
     {
         object[] metadata = [new RequiresPetWriteAttribute()];
@@ -208,7 +208,7 @@ public class AuthorizationFilterProviderTests
     /// <summary>
     /// A grant set named as a type is honoured exactly like the grants written inline.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ATypedGrantSetIsHonoured()
     {
         object[] metadata = [new AuthorizeGrantsAttribute<PetsReadWrite>()];
@@ -225,7 +225,7 @@ public class AuthorizationFilterProviderTests
     /// so nothing about <c>AllowMultiple</c> is doing the work - the conjunction is the pipeline's
     /// one rule applying to them like anything else.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task TwoTypedGrantSetsMustBothHold()
     {
         object[] metadata =
@@ -246,7 +246,7 @@ public class AuthorizationFilterProviderTests
     /// The point of there being several forms: the variety is at the point of declaration, and by
     /// the time anything enforces there is one requirement whatever wrote it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task TheDifferentSpellingsConjoinWithEachOther()
     {
         object[] metadata =
@@ -273,7 +273,7 @@ public class AuthorizationFilterProviderTests
     /// initializer, so what a developer sees is a <c>TypeInitializationException</c> wrapping it -
     /// and the inner message is the only part that says which type was at fault.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AGrantProviderNamingNothingThrows()
     {
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -291,7 +291,7 @@ public class AuthorizationFilterProviderTests
     /// The case the old rule got backwards: a controller-wide guard plus a method-level one meant
     /// either sufficed, so writing a narrower attribute on one route opened it up.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AControllerAndAMethodRequirementBothApply()
     {
         object[] metadata =
@@ -309,7 +309,7 @@ public class AuthorizationFilterProviderTests
     /// Grants within one attribute are an <em>and</em>, which is what a single OpenAPI requirement
     /// object means.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task GrantsWithinOneAttributeMustAllHold()
     {
         object[] metadata = [new AuthorizeGrantsAttribute("pets:read", "pets:write")];
@@ -323,7 +323,7 @@ public class AuthorizationFilterProviderTests
     /// answer, and the extra condition somebody added on top of it. It is the stricter reading of an
     /// ambiguous case, and it matches what stacking authorization attributes means elsewhere.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task APolicyAndAGrantAttributeMustBothHold()
     {
         object[] metadata =
@@ -345,7 +345,7 @@ public class AuthorizationFilterProviderTests
     /// A requirement over grants alone is settled before the body is read, which is the whole reason
     /// there are two positions.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AGrantOnlyRequirementRunsAheadOfSerialization()
     {
         var filter = Filter(false, new AuthorizeGrantsAttribute("pets:read"))!;
@@ -357,7 +357,7 @@ public class AuthorizationFilterProviderTests
     /// <summary>
     /// One reading bound parameters cannot run before they exist.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequirementOverTheRequestRunsAfterParametersAreBound()
     {
         var filter = Filter(false, new AuthorizeAttribute<BearerAuth, MustOwnTheResource>())!;
@@ -371,7 +371,7 @@ public class AuthorizationFilterProviderTests
     /// grants. Running it early would evaluate the predicate before parameters are bound, which is
     /// the case it exists to serve.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MixingAPredicateIntoGrantsMovesTheWholeRequirementLate()
     {
         var filter = Filter(

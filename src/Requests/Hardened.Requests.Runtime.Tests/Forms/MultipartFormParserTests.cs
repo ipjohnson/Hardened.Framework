@@ -10,28 +10,28 @@ public class MultipartFormParserTests
     private static MultipartFormCollection Parse(byte[] body, string boundary = Boundary) =>
         MultipartFormParser.Parse(new ArraySegment<byte>(body), boundary);
 
-    [Theory]
-    [InlineData("multipart/form-data; boundary=rb-7c4f1e0a9d", "rb-7c4f1e0a9d")]
-    [InlineData("multipart/form-data; boundary=\"rb-7c4f1e0a9d\"", "rb-7c4f1e0a9d")]
-    [InlineData("multipart/form-data;BOUNDARY=abc", "abc")]
-    [InlineData("multipart/form-data; charset=utf-8; boundary=\"a\\\"b\"", "a\"b")]
+    [VerifyTest]
+    [Row("multipart/form-data; boundary=rb-7c4f1e0a9d", "rb-7c4f1e0a9d")]
+    [Row("multipart/form-data; boundary=\"rb-7c4f1e0a9d\"", "rb-7c4f1e0a9d")]
+    [Row("multipart/form-data;BOUNDARY=abc", "abc")]
+    [Row("multipart/form-data; charset=utf-8; boundary=\"a\\\"b\"", "a\"b")]
     public void TheBoundaryIsReadQuotedOrBare(string contentType, string expected)
     {
         Assert.Equal(expected, MultipartFormParser.Boundary(contentType));
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("multipart/form-data")]
-    [InlineData("multipart/form-data; boundary=")]
-    [InlineData("multipart/form-data; charset")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("multipart/form-data")]
+    [Row("multipart/form-data; boundary=")]
+    [Row("multipart/form-data; charset")]
     public void AContentTypeWithNoBoundaryHasNone(string? contentType)
     {
         Assert.Null(MultipartFormParser.Boundary(contentType));
     }
 
     /// <summary>RFC 2046 allows 70 characters and no more.</summary>
-    [Fact]
+    [VerifyTest]
     public void ABoundaryLongerThanSeventyIsRefused()
     {
         Assert.NotNull(
@@ -42,26 +42,26 @@ public class MultipartFormParserTests
         );
     }
 
-    public static TheoryData<byte[], string> Shapes() =>
-        new()
+    public static IEnumerable<(byte[], string)> Shapes() =>
+        new List<(byte[], string)>()
         {
-            { RequestBench(), Boundary },
-            {
+            (RequestBench(), Boundary),
+            (
                 DotNet("5d1f2c34-8e1b-4a9f-9a61-07c3a6f0e2b1"),
                 "5d1f2c34-8e1b-4a9f-9a61-07c3a6f0e2b1"
-            },
-            {
+            ),
+            (
                 Curl("------------------------a1b2c3d4e5f60718"),
                 "------------------------a1b2c3d4e5f60718"
-            },
+            ),
         };
 
     /// <summary>
     /// The RequestBench harness, .NET's <c>MultipartFormDataContent</c> and <c>curl -F</c> all read
     /// as the same two fields and one file.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(Shapes))]
+    [VerifyTest]
+    [RowSource(nameof(Shapes), DeterministicReplay = true)]
     public void EverySendersShapeReadsTheSame(byte[] body, string boundary)
     {
         var form = Parse(body, boundary);
@@ -84,7 +84,7 @@ public class MultipartFormParserTests
         Assert.Equal(Csv, copy.ToArray());
     }
 
-    [Fact]
+    [VerifyTest]
     public void FieldsAreKeysAndFilesAreNot()
     {
         var form = Parse(RequestBench());
@@ -95,7 +95,7 @@ public class MultipartFormParserTests
     }
 
     /// <summary>Every byte of a file arrives, including the ones that are not UTF-8.</summary>
-    [Fact]
+    [VerifyTest]
     public void ABinaryFileKeepsEveryByte()
     {
         var binary = Enumerable.Range(0, 256).Select(value => (byte)value).ToArray();
@@ -109,7 +109,7 @@ public class MultipartFormParserTests
         Assert.Equal(binary, copy.ToArray());
     }
 
-    [Fact]
+    [VerifyTest]
     public void APreambleAndAnEpilogueAreIgnored()
     {
         var body = Join("This is the preamble.\r\n", RequestBench(), "This is the epilogue.");
@@ -117,7 +117,7 @@ public class MultipartFormParserTests
         Assert.Equal("qwertyuiopas", Parse(body).Get("tenant").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void PaddingAfterABoundaryIsAllowed()
     {
         var body = Join(
@@ -131,7 +131,7 @@ public class MultipartFormParserTests
     }
 
     /// <summary>RFC 7578 section 4.4: a part that states no type is <c>text/plain</c>.</summary>
-    [Fact]
+    [VerifyTest]
     public void AFileWithNoContentTypeIsTextPlain()
     {
         var body = Join(
@@ -144,7 +144,7 @@ public class MultipartFormParserTests
         Assert.Equal("text/plain", Parse(body).GetFile("notes")!.ContentType);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RepeatedNamesAccumulate()
     {
         var body = Join(
@@ -172,7 +172,7 @@ public class MultipartFormParserTests
         Assert.Null(form.GetFile("missing"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFieldIsDecodedAsUtf8()
     {
         var body = Join(
@@ -185,7 +185,7 @@ public class MultipartFormParserTests
         Assert.Equal("Zürich", Parse(body).Get("city").ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AQuotedFileNameIsUnescaped()
     {
         var body = Join(
@@ -198,7 +198,7 @@ public class MultipartFormParserTests
         Assert.Equal("say \"hi\".txt", Parse(body).GetFile("file")!.FileName);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyFormHasNothingInIt()
     {
         var form = Parse(Encoding.ASCII.GetBytes("--" + Boundary + "--\r\n"));
@@ -207,20 +207,20 @@ public class MultipartFormParserTests
         Assert.Empty(form.Keys);
     }
 
-    public static TheoryData<byte[], string> Malformed() =>
-        new()
+    public static IEnumerable<(byte[], string)> Malformed() =>
+        new List<(byte[], string)>()
         {
-            { Encoding.ASCII.GetBytes("no boundary anywhere"), "does not contain its boundary" },
-            {
+            (Encoding.ASCII.GetBytes("no boundary anywhere"), "does not contain its boundary"),
+            (
                 Join(
                     "--" + Boundary + "\r\n",
                     "Content-Disposition: form-data; name=\"a\"\r\n\r\nvalue"
                 ),
                 "does not end with the boundary"
-            },
-            { Join("--" + Boundary + "junk\r\n"), "something other than padding" },
-            { Join("--" + Boundary), "something other than padding" },
-            {
+            ),
+            (Join("--" + Boundary + "junk\r\n"), "something other than padding"),
+            (Join("--" + Boundary), "something other than padding"),
+            (
                 Join(
                     "--" + Boundary + "\r\n",
                     "Content-Disposition: form-data\r\n\r\n",
@@ -228,19 +228,19 @@ public class MultipartFormParserTests
                     "--" + Boundary + "--"
                 ),
                 "no Content-Disposition name"
-            },
-            {
+            ),
+            (
                 Join("--" + Boundary + "\r\n", "\r\n", "x\r\n", "--" + Boundary + "--"),
                 "no Content-Disposition name"
-            },
-            {
+            ),
+            (
                 Join("--" + Boundary + "\r\n", "Content-Disposition: form-data; name=\"a\"\r\n"),
                 "headers do not end"
-            },
+            ),
         };
 
-    [Theory]
-    [MemberData(nameof(Malformed))]
+    [VerifyTest]
+    [RowSource(nameof(Malformed), DeterministicReplay = true)]
     public void AMalformedBodyIsRefusedWithTheReason(byte[] body, string reason)
     {
         var exception = Assert.Throws<FormatException>(() => Parse(body));
@@ -248,7 +248,7 @@ public class MultipartFormParserTests
         Assert.Contains(reason, exception.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void HeadersLongerThanTheLimitAreRefused()
     {
         var body = Join(
@@ -262,7 +262,7 @@ public class MultipartFormParserTests
         Assert.Contains("run past", Assert.Throws<FormatException>(() => Parse(body)).Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void MorePartsThanTheLimitAreRefused()
     {
         var parts = new List<object>();

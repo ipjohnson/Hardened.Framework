@@ -27,7 +27,7 @@ public class ValidationModeTests
         ValidationFilterTests.SecondPayloadValidator.Instance,
     ];
 
-    [Fact]
+    [VerifyTest]
     public async Task StoppingAtTheFirstErrorReportsOnlyTheFirstFailure()
     {
         var exception = await Assert.ThrowsAsync<ValidationException>(() =>
@@ -39,7 +39,7 @@ public class ValidationModeTests
         Assert.Equal("name", Assert.Single(exception.ValidationResult.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task CollectingEveryFailureIsTheDefault()
     {
         var exception = await Assert.ThrowsAsync<ValidationException>(() =>
@@ -53,7 +53,7 @@ public class ValidationModeTests
     /// A warning is advisory and does not stop a pass, so an error a later validator reports is
     /// still found.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AWarningDoesNotStopThePass()
     {
         var exception = await Assert.ThrowsAsync<ValidationException>(() =>
@@ -66,7 +66,7 @@ public class ValidationModeTests
         Assert.Contains(exception.ValidationResult.Errors, error => error.Field == "second");
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AValueThatPassesReachesTheHandler()
     {
         var called = 0;
@@ -82,7 +82,7 @@ public class ValidationModeTests
     /// <summary>
     /// The metadata lists a method's declarations before its class's, so the first is the nearest.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheFirstDeclarationInTheMetadataWins()
     {
         var handler = Info(
@@ -93,13 +93,13 @@ public class ValidationModeTests
         Assert.Equal(ValidationStopMode.StopOnFirstError, ValidationModeAttribute.For(handler));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerDeclaringNothingCollectsEveryFailure()
     {
         Assert.Equal(ValidationStopMode.CollectAll, ValidationModeAttribute.For(Info()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheDeclarationContributesNoFilterOfItsOwn()
     {
         Assert.Empty(
@@ -111,7 +111,7 @@ public class ValidationModeTests
     /// The provider a generator emits for a code-first handler reads the declaration from the
     /// handler it is installed on.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheGeneratedProviderBuildsItsFilterInTheDeclaredMode()
     {
         var info = Assert.Single(
@@ -124,7 +124,7 @@ public class ValidationModeTests
     }
 
     /// <summary>And so does the attribute a contract-first operation carries.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheDescribedAttributeBuildsItsFilterInTheDeclaredMode()
     {
         var info = Assert.Single(

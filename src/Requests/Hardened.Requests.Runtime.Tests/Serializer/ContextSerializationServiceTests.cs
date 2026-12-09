@@ -31,7 +31,7 @@ public class ContextSerializationServiceTests
     /// <summary>
     /// A declared output writes the response, and the locator is never consulted.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ADeclaredOutputWritesTheResponse()
     {
         var fixture = new Fixture();
@@ -66,12 +66,12 @@ public class ContextSerializationServiceTests
     /// to them - so a fallback to JSON would put all of it on the wire.
     /// </para>
     /// </remarks>
-    [Theory]
-    [InlineData("application/json")]
-    [InlineData("application/x-msgpack")]
-    [InlineData("text/html")]
-    [InlineData("*/*")]
-    [InlineData(null)]
+    [VerifyTest]
+    [Row("application/json")]
+    [Row("application/x-msgpack")]
+    [Row("text/html")]
+    [Row("*/*")]
+    [Row(null)]
     public async Task TheOutputWritesWhateverTheClientAskedFor(string? accept)
     {
         var fixture = new Fixture();
@@ -94,7 +94,7 @@ public class ContextSerializationServiceTests
     /// Built once and kept, so a filter that read it back gets the same instance the response was
     /// written with.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheOutputIsBuiltOnce()
     {
         var fixture = new Fixture();
@@ -120,7 +120,7 @@ public class ContextSerializationServiceTests
     /// an exception to a view typed for something else would replace a legible error response with
     /// a cast failure inside the render.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnExceptionOutranksTheOutput()
     {
         var fixture = new Fixture();
@@ -181,7 +181,7 @@ public class ContextSerializationServiceTests
     /// is never asked. That is the whole of what the binding buys: no <c>Accept</c> to walk, no
     /// serializer set to search, no container resolve.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ABoundSerializerWritesWithoutTheLocator()
     {
         var fixture = new Fixture();
@@ -201,7 +201,7 @@ public class ContextSerializationServiceTests
     /// A handler that assigns its own content type overrules the binding, which is the one decision
     /// the build cannot make for it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHandlerThatPicksItsOwnContentTypeSendsTheResponseToTheLocator()
     {
         var fixture = new Fixture();
@@ -222,7 +222,7 @@ public class ContextSerializationServiceTests
     /// Assigning the content type the operation already declared is not an override, so a raw
     /// handler - whose declared type is on the response before it runs - keeps its binding.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AssigningTheDeclaredContentTypeKeepsTheBinding()
     {
         var fixture = new Fixture();
@@ -244,7 +244,7 @@ public class ContextSerializationServiceTests
     /// the operation's success representation, and the answer is a JSON document under the
     /// refusal's status.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ABoundHandlerThatThrewStillGoesToTheExceptionSerializer()
     {
         var fixture = new Fixture();
@@ -259,7 +259,7 @@ public class ContextSerializationServiceTests
         await bound.DidNotReceive().SerializeResponse(Arg.Any<IExecutionContext>());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AResponseValueIsHandedToTheLocatedSerializer()
     {
         var fixture = new Fixture();
@@ -273,7 +273,7 @@ public class ContextSerializationServiceTests
         await fixture.NullValues.DidNotReceive().Handle(Arg.Any<IExecutionContext>());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ANullResponseValueGoesToTheNullValueHandler()
     {
         var fixture = new Fixture();
@@ -291,7 +291,7 @@ public class ContextSerializationServiceTests
     /// An exception wins over a response value. A handler that produced a partial result and
     /// then failed must report the failure, not the partial result.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnExceptionWinsOverAResponseValue()
     {
         var fixture = new Fixture();
@@ -314,7 +314,7 @@ public class ContextSerializationServiceTests
     /// takes precedence over everything, including an exception. A templated route that throws
     /// renders through its template rather than emitting a JSON error document.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ADefaultOutputFunctionTakesPrecedenceOverEverythingElse()
     {
         var fixture = new Fixture();
@@ -346,7 +346,7 @@ public class ContextSerializationServiceTests
     /// The default output function receives the context it is serializing, not a fresh one -
     /// a template renderer needs the response value it is rendering.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ADefaultOutputFunctionReceivesTheContextBeingSerialized()
     {
         var fixture = new Fixture();
@@ -365,7 +365,7 @@ public class ContextSerializationServiceTests
         Assert.Same(context, seen);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task DeserializationIsDelegatedToTheLocatedDeserializer()
     {
         var fixture = new Fixture();

@@ -18,7 +18,7 @@ public class CookieSetOptionsTests
         return builder.ToString();
     }
 
-    [Fact]
+    [VerifyTest]
     public void DefaultsAreSecureAndHttpOnly()
     {
         var options = new CookieSetOptions();
@@ -31,7 +31,7 @@ public class CookieSetOptionsTests
         Assert.Contains("; HttpOnly", rendered);
     }
 
-    [Fact]
+    [VerifyTest]
     public void SecureAndHttpOnlyAreOmittedWhenDisabled()
     {
         var rendered = Render(new CookieSetOptions(Secure: false, HttpOnly: false));
@@ -40,28 +40,28 @@ public class CookieSetOptionsTests
         Assert.DoesNotContain("HttpOnly", rendered);
     }
 
-    [Theory]
-    [InlineData(SameSite.Strict, "; SameSite=Strict")]
-    [InlineData(SameSite.Lax, "; SameSite=Lax")]
-    [InlineData(SameSite.None, "; SameSite=None")]
+    [VerifyTest]
+    [Row(SameSite.Strict, "; SameSite=Strict")]
+    [Row(SameSite.Lax, "; SameSite=Lax")]
+    [Row(SameSite.None, "; SameSite=None")]
     public void SameSiteIsEmittedWhenSet(SameSite sameSite, string expected)
     {
         Assert.Contains(expected, Render(new CookieSetOptions(SameSite: sameSite)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void SameSiteIsOmittedWhenNull()
     {
         Assert.DoesNotContain("SameSite", Render(new CookieSetOptions()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void MaxAgeIsEmittedWhenSet()
     {
         Assert.Contains("; Max-Age=3600", Render(new CookieSetOptions(MaxAge: 3600)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void DomainIsEmittedWhenSet()
     {
         Assert.Contains(
@@ -70,13 +70,13 @@ public class CookieSetOptionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void DomainIsOmittedWhenEmpty()
     {
         Assert.DoesNotContain("Domain", Render(new CookieSetOptions(Domain: "")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EmptyIsAReusableDefaultInstance()
     {
         Assert.NotNull(CookieSetOptions.Empty);
@@ -88,13 +88,13 @@ public class CookieSetOptionsTests
     /// A cookie scoped to a path must actually carry that scope, otherwise the browser
     /// applies it to the whole origin and it is sent on requests it was never meant for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void PathIsEmittedWhenSet()
     {
         Assert.Contains("; Path=/admin", Render(new CookieSetOptions(Path: "/admin")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void PathIsOmittedWhenNotSet()
     {
         Assert.DoesNotContain("Path=", Render(new CookieSetOptions()));
@@ -105,7 +105,7 @@ public class CookieSetOptionsTests
     /// else is ignored by the browser, which silently turns an expiring cookie into a
     /// session cookie.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ExpiresUsesTheRfcAttributeNameAndGmtFormat()
     {
         var rendered = Render(
@@ -117,7 +117,7 @@ public class CookieSetOptionsTests
         Assert.Contains("Tue, 09 Jun 2026 10:18:14 GMT", rendered);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ExpiresIsConvertedToUtcBeforeFormatting()
     {
         var local = new DateTime(2026, 6, 9, 10, 18, 14, DateTimeKind.Utc).ToLocalTime();
@@ -127,13 +127,13 @@ public class CookieSetOptionsTests
         Assert.Contains("Tue, 09 Jun 2026 10:18:14 GMT", rendered);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ExpiresIsOmittedWhenNotSet()
     {
         Assert.DoesNotContain("Expires", Render(new CookieSetOptions()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AttributesCombineInASingleRender()
     {
         var rendered = Render(

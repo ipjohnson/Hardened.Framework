@@ -17,7 +17,7 @@ namespace Hardened.Requests.Runtime.Tests.Configuration;
 /// </remarks>
 public class ResponseHeaderConfigurationTests
 {
-    [Fact]
+    [VerifyTest]
     public void AFreshConfigurationHasNothing()
     {
         var configuration = new ResponseHeaderConfiguration();
@@ -26,7 +26,7 @@ public class ResponseHeaderConfigurationTests
         Assert.Empty(configuration.HeaderActions);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AStringHeaderIsRecorded()
     {
         var configuration = new ResponseHeaderConfiguration();
@@ -39,7 +39,7 @@ public class ResponseHeaderConfigurationTests
         Assert.Equal("DENY", header.Value.ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMultiValueHeaderKeepsEveryValue()
     {
         var configuration = new ResponseHeaderConfiguration();
@@ -56,7 +56,7 @@ public class ResponseHeaderConfigurationTests
     /// <summary>
     /// Recorded rather than merged — the writer assigns in order, so the later entry wins.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSameHeaderAddedTwiceIsRecordedTwiceInOrder()
     {
         var configuration = new ResponseHeaderConfiguration();
@@ -68,7 +68,7 @@ public class ResponseHeaderConfigurationTests
         Assert.Equal("DENY", configuration.CommonHeaders[1].Value.ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnActionIsRecorded()
     {
         var configuration = new ResponseHeaderConfiguration();
@@ -78,7 +78,7 @@ public class ResponseHeaderConfigurationTests
         Assert.Single(configuration.HeaderActions);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ActionsKeepTheOrderTheyWereAddedIn()
     {
         var configuration = new ResponseHeaderConfiguration();
@@ -95,7 +95,7 @@ public class ResponseHeaderConfigurationTests
         Assert.Equal(["first", "second"], log);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ActionsAndCommonHeadersAccumulateIndependently()
     {
         var configuration = new ResponseHeaderConfiguration();
@@ -111,7 +111,7 @@ public class ResponseHeaderConfigurationTests
     /// The interface is what <c>IOFilterProvider</c> reads. It must see the same lists rather than
     /// a copy taken when the configuration was built.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheInterfaceSeesLaterAdditions()
     {
         var configuration = new ResponseHeaderConfiguration();
