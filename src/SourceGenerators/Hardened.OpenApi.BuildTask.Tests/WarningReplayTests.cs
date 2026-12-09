@@ -25,7 +25,7 @@ public class WarningReplayTests
                 '200': { description: pets }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void AWarningIsReportedAgainByABuildThatSkipsTheTask()
     {
         using var harness = new TaskHarness();
@@ -45,7 +45,7 @@ public class WarningReplayTests
     /// <summary>
     /// A run with nothing to report removes the file, so the targets have nothing to replay.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARunWithNoWarningLeavesNothingToReplay()
     {
         using var harness = new TaskHarness();
@@ -59,7 +59,7 @@ public class WarningReplayTests
     }
 
     /// <summary>A message keeps its tabs, line breaks and backslashes through the file.</summary>
-    [Fact]
+    [VerifyTest]
     public void AWarningSurvivesTheFileWhateverItHolds()
     {
         using var harness = new TaskHarness();

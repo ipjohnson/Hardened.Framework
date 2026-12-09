@@ -41,18 +41,18 @@ public class XmlDocumentationTests
             .ParseText(
                 Source,
                 new CSharpParseOptions(documentationMode: mode),
-                cancellationToken: TestContext.Current.CancellationToken
+                cancellationToken: VerificationGlue.Tests.TestContext.Current!.CancellationToken
             )
-            .GetRoot(TestContext.Current.CancellationToken)
+            .GetRoot(VerificationGlue.Tests.TestContext.Current!.CancellationToken)
             .DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
             .Single();
 
-    public static TheoryData<DocumentationMode> Modes =>
-        new() { DocumentationMode.Parse, DocumentationMode.None };
+    public static IEnumerable<DocumentationMode> Modes =>
+        new List<DocumentationMode>() { DocumentationMode.Parse, DocumentationMode.None };
 
-    [Theory]
-    [MemberData(nameof(Modes))]
+    [VerifyTest]
+    [RowSource(nameof(Modes), DeterministicReplay = true)]
     public void TheSummaryIsRead(DocumentationMode mode) =>
         Assert.Equal("Echoes a path token back.", XmlDocumentation.Read(Method(mode)).Summary);
 
@@ -61,35 +61,38 @@ public class XmlDocumentationTests
     /// <c>None</c> and appended after the prose under <c>Parse</c>, so the same comment gave a
     /// different description depending on whether the project emitted an XML file.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(Modes))]
+    [VerifyTest]
+    [RowSource(nameof(Modes), DeterministicReplay = true)]
     public void TheRemarksBecomeTheDescription(DocumentationMode mode) =>
         Assert.Equal(
             "Longer prose, String included.",
             XmlDocumentation.Read(Method(mode)).Description
         );
 
-    [Theory]
-    [MemberData(nameof(Modes))]
+    [VerifyTest]
+    [RowSource(nameof(Modes), DeterministicReplay = true)]
     public void AParamTagIsReadByName(DocumentationMode mode) =>
         Assert.Equal("The token to echo.", XmlDocumentation.ReadParameter(Method(mode), "id"));
 
-    [Theory]
-    [MemberData(nameof(Modes))]
+    [VerifyTest]
+    [RowSource(nameof(Modes), DeterministicReplay = true)]
     public void AParameterTheCommentDoesNotMentionReadsAsNothing(DocumentationMode mode) =>
         Assert.Null(XmlDocumentation.ReadParameter(Method(mode), "somethingElse"));
 
-    [Theory]
-    [MemberData(nameof(Modes))]
-    public void AMemberWithNoCommentReadsAsNothing(DocumentationMode mode)
+    [VerifyTest]
+    [RowSource(nameof(Modes), DeterministicReplay = true)]
+    public void AMemberWithNoCommentReadsAsNothing(
+        DocumentationMode mode,
+        CancellationToken cancellationToken
+    )
     {
         var method = CSharpSyntaxTree
             .ParseText(
                 "class C { public string M() => \"\"; }",
                 new CSharpParseOptions(documentationMode: mode),
-                cancellationToken: TestContext.Current.CancellationToken
+                cancellationToken: cancellationToken
             )
-            .GetRoot(TestContext.Current.CancellationToken)
+            .GetRoot(cancellationToken)
             .DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
             .Single();
@@ -114,9 +117,9 @@ public class XmlDocumentationTests
             .ParseText(
                 References,
                 new CSharpParseOptions(documentationMode: mode),
-                cancellationToken: TestContext.Current.CancellationToken
+                cancellationToken: VerificationGlue.Tests.TestContext.Current!.CancellationToken
             )
-            .GetRoot(TestContext.Current.CancellationToken)
+            .GetRoot(VerificationGlue.Tests.TestContext.Current!.CancellationToken)
             .DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
             .Single();
@@ -125,8 +128,8 @@ public class XmlDocumentationTests
     /// A parameter reads as its name, a generic as C# writes it, a method without its parameter
     /// list, and a keyword as the keyword.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(Modes))]
+    [VerifyTest]
+    [RowSource(nameof(Modes), DeterministicReplay = true)]
     public void EachKindOfReferenceReadsAsItsName(DocumentationMode mode)
     {
         var (summary, description) = XmlDocumentation.Read(Reference(mode));
@@ -148,9 +151,9 @@ public class XmlDocumentationTests
             .ParseText(
                 Entities,
                 new CSharpParseOptions(documentationMode: mode),
-                cancellationToken: TestContext.Current.CancellationToken
+                cancellationToken: VerificationGlue.Tests.TestContext.Current!.CancellationToken
             )
-            .GetRoot(TestContext.Current.CancellationToken)
+            .GetRoot(VerificationGlue.Tests.TestContext.Current!.CancellationToken)
             .DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
             .Single();
@@ -159,16 +162,16 @@ public class XmlDocumentationTests
     /// A doc comment has to write <c>&amp;lt;</c> to say <c>&lt;</c>, and the template's own
     /// exported document carried <c>Created&amp;lt;T&amp;gt;</c> through as text. Both paths decode.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(Modes))]
+    [VerifyTest]
+    [RowSource(nameof(Modes), DeterministicReplay = true)]
     public void AnEntityIsTheCharacterItStandsFor(DocumentationMode mode) =>
         Assert.Equal(
             "Created<T> carries the body & the Location, \"both\".",
             XmlDocumentation.Read(Entity(mode)).Summary
         );
 
-    [Theory]
-    [MemberData(nameof(Modes))]
+    [VerifyTest]
+    [RowSource(nameof(Modes), DeterministicReplay = true)]
     public void ANumericEntityIsDecodedAndAStrayAmpersandIsKept(DocumentationMode mode) =>
         Assert.Equal(
             "Copyright \u00a9 and \u263a are characters too; a stray & is prose.",

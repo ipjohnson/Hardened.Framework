@@ -68,7 +68,7 @@ public class DeclaredRefusalBodyTests
             )
             .AssertNoErrors();
 
-    [Fact]
+    [VerifyTest]
     public void AProblemRecordAHandlerDeclaresIsTheBodyItsRefusalsWrite()
     {
         var source = Generate(
@@ -87,7 +87,7 @@ public class DeclaredRefusalBodyTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AThrownProblemRecordIsTheBodyItsRefusalsWrite()
     {
         var source = Generate(
@@ -106,7 +106,7 @@ public class DeclaredRefusalBodyTests
     /// A generic case sends a body of the application's own type, and there is no instance of it
     /// to share, so the framework's shape is what its refusals send.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABodyOfTheHandlersOwnDeclaresNone()
     {
         var source = Generate(
@@ -124,7 +124,7 @@ public class DeclaredRefusalBodyTests
     /// A-02: the 403 the handler declares is the body the authorization filter's refusal writes, so
     /// the document publishes that body alone rather than a <c>oneOf</c> with <c>ErrorModel</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStatusTheHandlerDeclaresIsPublishedWithItsBodyAlone()
     {
         var result = Generate(
@@ -154,7 +154,7 @@ public class DeclaredRefusalBodyTests
     /// Where the handler's body has no instance to share, the refusal still sends the framework's
     /// shape, so the document keeps both.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStatusWhoseBodyHasNoInstanceKeepsTheFrameworksShapeBeside()
     {
         var result = Generate(
@@ -202,7 +202,7 @@ public class DeclaredRefusalBodyTests
     /// A validated operation declaring a <c>BadRequest</c> answers its validation failures with it,
     /// so the 400 lists that problem alone.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AValidationFailureAtADeclaredProblemIsPublishedAsThatProblem()
     {
         var content = BadRequest("BadRequest");
@@ -221,7 +221,7 @@ public class DeclaredRefusalBodyTests
     /// A generic case has no instance, so a validation failure there still sends the framework's
     /// envelope, and the 400 lists both bodies.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AValidationFailureAtAGenericCaseListsTheEnvelopeBeside()
     {
         var oneOf = BadRequest("BadRequest<ApiError>")

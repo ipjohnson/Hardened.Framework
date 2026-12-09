@@ -21,12 +21,12 @@ namespace Hardened.SourceGenerator.Tests.Shared;
 /// </remarks>
 public class EnumWireNamingTests
 {
-    [Theory]
-    [InlineData("Low", "low")]
-    [InlineData("Standard", "standard")]
-    [InlineData("Open", "open")]
-    [InlineData("InProgress", "inProgress")]
-    [InlineData("ScienceFiction", "scienceFiction")]
+    [VerifyTest]
+    [Row("Low", "low")]
+    [Row("Standard", "standard")]
+    [Row("Open", "open")]
+    [Row("InProgress", "inProgress")]
+    [Row("ScienceFiction", "scienceFiction")]
     public void Value_CamelCasesASingleWordAndAPhrase(string member, string expected) =>
         Assert.Equal(expected, EnumWireNaming.Value(member, "CamelCase"));
 
@@ -34,31 +34,31 @@ public class EnumWireNamingTests
     /// An acronym is one word. The run ends at the last capital before a lower-case letter, so the
     /// letter that starts the next word is not swallowed into it.
     /// </summary>
-    [Theory]
-    [InlineData("IOStream", "ioStream")]
-    [InlineData("HTTPProxy", "httpProxy")]
-    [InlineData("HTTP", "http")]
-    [InlineData("XMLHTTPRequest", "xmlhttpRequest")]
+    [VerifyTest]
+    [Row("IOStream", "ioStream")]
+    [Row("HTTPProxy", "httpProxy")]
+    [Row("HTTP", "http")]
+    [Row("XMLHTTPRequest", "xmlhttpRequest")]
     public void Value_TreatsAnAcronymRunAsOneWord(string member, string expected) =>
         Assert.Equal(expected, EnumWireNaming.Value(member, "CamelCase"));
 
-    [Theory]
-    [InlineData("Low", "low")]
-    [InlineData("InProgress", "in-progress")]
-    [InlineData("HTTPProxy", "http-proxy")]
-    [InlineData("Plus1", "plus1")]
+    [VerifyTest]
+    [Row("Low", "low")]
+    [Row("InProgress", "in-progress")]
+    [Row("HTTPProxy", "http-proxy")]
+    [Row("Plus1", "plus1")]
     public void Value_KebabCasesOnWordBoundaries(string member, string expected) =>
         Assert.Equal(expected, EnumWireNaming.Value(member, "KebabCaseLower"));
 
-    [Theory]
-    [InlineData("InProgress", "in_progress")]
-    [InlineData("HTTPProxy", "http_proxy")]
+    [VerifyTest]
+    [Row("InProgress", "in_progress")]
+    [Row("HTTPProxy", "http_proxy")]
     public void Value_SnakeCasesLower(string member, string expected) =>
         Assert.Equal(expected, EnumWireNaming.Value(member, "SnakeCaseLower"));
 
-    [Theory]
-    [InlineData("InProgress", "IN_PROGRESS")]
-    [InlineData("Low", "LOW")]
+    [VerifyTest]
+    [Row("InProgress", "IN_PROGRESS")]
+    [Row("Low", "LOW")]
     public void Value_SnakeCasesUpper(string member, string expected) =>
         Assert.Equal(expected, EnumWireNaming.Value(member, "SnakeCaseUpper"));
 
@@ -66,19 +66,19 @@ public class EnumWireNamingTests
     /// The opt-out, and it has to be exact: an application sets it because the member names are
     /// already its wire values.
     /// </summary>
-    [Theory]
-    [InlineData("InProgress")]
-    [InlineData("AB12")]
-    [InlineData("HTTPProxy")]
+    [VerifyTest]
+    [Row("InProgress")]
+    [Row("AB12")]
+    [Row("HTTPProxy")]
     public void Value_LeavesMemberNameUntouched(string member) =>
         Assert.Equal(member, EnumWireNaming.Value(member, "MemberName"));
 
     /// <summary>
     /// A name already lower-case, or empty, is returned rather than mangled.
     /// </summary>
-    [Theory]
-    [InlineData("low", "low")]
-    [InlineData("", "")]
+    [VerifyTest]
+    [Row("low", "low")]
+    [Row("", "")]
     public void Value_LeavesAnAlreadyLowerNameAlone(string member, string expected) =>
         Assert.Equal(expected, EnumWireNaming.Value(member, "CamelCase"));
 
@@ -87,7 +87,7 @@ public class EnumWireNamingTests
     /// from an attribute argument, and a consumer compiled against a newer Hardened can name one
     /// this generator does not know.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Value_FallsBackToTheMemberNameForAnUnknownNaming() =>
         Assert.Equal("InProgress", EnumWireNaming.Value("InProgress", "SomethingElse"));
 
@@ -95,7 +95,7 @@ public class EnumWireNamingTests
     /// CamelCase, and asserted here rather than only in prose: it is what every application that
     /// says nothing gets, so changing it is a wire break for all of them at once.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DefaultNaming_IsCamelCase() =>
         Assert.Equal("CamelCase", EnumWireNaming.DefaultNaming);
 }

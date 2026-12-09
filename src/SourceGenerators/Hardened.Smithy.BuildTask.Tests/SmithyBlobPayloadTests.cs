@@ -84,7 +84,7 @@ public class SmithyBlobPayloadTests
     /// shape came out ("string", "byte") on the way back and ("string", null) on the way in -
     /// <c>byte[]</c> and <c>string</c> once mapped.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ABlobPayloadIsBytesInBothDirections()
     {
         var (put, get) = Parse();
@@ -103,7 +103,7 @@ public class SmithyBlobPayloadTests
     /// It was <c>byte</c>, the format of a blob inside a JSON document. The server read it as a
     /// base64 JSON string and refused raw bytes, and the document published base64 text.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ABlobPayloadIsBinaryOnTheWayIn()
     {
         var (put, _) = Parse();
@@ -119,7 +119,7 @@ public class SmithyBlobPayloadTests
     /// The request side had no rule and always said <c>application/json</c>, so a binary body was
     /// negotiated as JSON and refused. The response side read <c>@mediaType</c> and nothing else.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ABlobPayloadIsOctetStreamInBothDirections()
     {
         var (put, get) = Parse();
@@ -129,7 +129,7 @@ public class SmithyBlobPayloadTests
     }
 
     /// <summary>A declared media type wins over the shape's default, as it always did on the way out.</summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredMediaTypeWinsOverTheDefault()
     {
         var (put, get) = Parse(
@@ -153,7 +153,7 @@ public class SmithyBlobPayloadTests
     /// The control. Without it the octet-stream arm could pass its own tests by answering
     /// octet-stream for every payload there is.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AStructurePayloadIsStillJson()
     {
         var (put, get) = Parse(
@@ -173,7 +173,7 @@ public class SmithyBlobPayloadTests
     }
 
     /// <summary>A string payload keeps the JSON default too, unless it names a media type.</summary>
-    [Fact]
+    [VerifyTest]
     public void AStringPayloadIsStillJson()
     {
         var (put, _) = Parse("smithy.api#String");

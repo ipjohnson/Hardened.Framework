@@ -85,12 +85,12 @@ public class RouteCompilationTests
         return result;
     }
 
-    [Theory]
-    [InlineData("Get")]
-    [InlineData("Post")]
-    [InlineData("Put")]
-    [InlineData("Delete")]
-    [InlineData("Patch")]
+    [VerifyTest]
+    [Row("Get")]
+    [Row("Post")]
+    [Row("Put")]
+    [Row("Delete")]
+    [Row("Patch")]
     public void EveryVerbCompilesIntoARoutingTable(string verb)
     {
         CompileApplication(
@@ -107,7 +107,7 @@ public class RouteCompilationTests
     /// One path under all five verbs. Every leaf of the route tree becomes a case in a single
     /// switch over the request method, and each carries its own handler field.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AllFiveVerbsOnOnePathCompileIntoOneRouteTree()
     {
         CompileApplication(
@@ -136,12 +136,12 @@ public class RouteCompilationTests
     /// Every verb again, this time under both base paths at once — the routing table's prefix and
     /// the controller's are folded in by two generators that do not know about each other.
     /// </summary>
-    [Theory]
-    [InlineData("Get")]
-    [InlineData("Post")]
-    [InlineData("Put")]
-    [InlineData("Delete")]
-    [InlineData("Patch")]
+    [VerifyTest]
+    [Row("Get")]
+    [Row("Post")]
+    [Row("Put")]
+    [Row("Delete")]
+    [Row("Patch")]
     public void EveryVerbCompilesUnderBothBasePaths(string verb)
     {
         GeneratorTestHarness
@@ -168,11 +168,11 @@ public class RouteCompilationTests
             .AssertNoErrors();
     }
 
-    [Theory]
-    [InlineData("", "")]
-    [InlineData("[BasePath(\"/module\")]", "")]
-    [InlineData("", "[BasePath(\"/api\")]")]
-    [InlineData("[BasePath(\"/module\")]", "[BasePath(\"/api\")]")]
+    [VerifyTest]
+    [Row("", "")]
+    [Row("[BasePath(\"/module\")]", "")]
+    [Row("", "[BasePath(\"/api\")]")]
+    [Row("[BasePath(\"/module\")]", "[BasePath(\"/api\")]")]
     public void EveryBasePathCombinationCompiles(string moduleAttribute, string controllerAttribute)
     {
         GeneratorTestHarness
@@ -206,7 +206,7 @@ public class RouteCompilationTests
     /// A base path that is the empty string. The generator concatenates it unconditionally, so the
     /// degenerate value has to leave the route reachable at its own path rather than at <c>""</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptyModuleBasePathCompiles()
     {
         GeneratorTestHarness
@@ -242,7 +242,7 @@ public class RouteCompilationTests
     /// is asserted here is only that the arrangement an author opts into with <c>NoWarn</c> still
     /// produces two working tables rather than a collision.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TwoModuleEntryPointsEachCompileTheirOwnRoutingTable()
     {
         var result = GeneratorTestHarness
@@ -278,20 +278,20 @@ public class RouteCompilationTests
     /// bare root, adjacent tokens, and the characters <c>GetRouteMethodName</c> has to rewrite
     /// before they can appear in a C# identifier.
     /// </summary>
-    [Theory]
-    [InlineData("/")]
-    [InlineData("/a")]
-    [InlineData("/a/")]
-    [InlineData("/{id}")]
-    [InlineData("/a/{id}")]
-    [InlineData("/a/{id}/b")]
-    [InlineData("/{first}/{second}")]
-    [InlineData("/a/{first}/b/{second}")]
-    [InlineData("/a//b")]
-    [InlineData("/well-known/health.json")]
-    [InlineData("/a%20b")]
-    [InlineData("/Orders/Summary")]
-    [InlineData("/one/two/three/four/five/six")]
+    [VerifyTest]
+    [Row("/")]
+    [Row("/a")]
+    [Row("/a/")]
+    [Row("/{id}")]
+    [Row("/a/{id}")]
+    [Row("/a/{id}/b")]
+    [Row("/{first}/{second}")]
+    [Row("/a/{first}/b/{second}")]
+    [Row("/a//b")]
+    [Row("/well-known/health.json")]
+    [Row("/a%20b")]
+    [Row("/Orders/Summary")]
+    [Row("/one/two/three/four/five/six")]
     public void EveryRouteShapeCompiles(string route)
     {
         CompileApplication(
@@ -309,7 +309,7 @@ public class RouteCompilationTests
     /// generator rather than to the attribute's own <c>path = ""</c> default, which is the only
     /// reason it produces a usable route.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AVerbAttributeWithNoRouteArgumentCompiles()
     {
         CompileApplication(
@@ -327,7 +327,7 @@ public class RouteCompilationTests
     /// semantic model's constant value, so a <c>const</c> and a concatenation of two of them have
     /// to resolve the same way a literal does.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARouteDeclaredThroughAConstantCompiles()
     {
         CompileApplication(
@@ -350,7 +350,7 @@ public class RouteCompilationTests
     /// <c>/b/x</c> both produce a node with no remaining path and a node with the path <c>/x</c>,
     /// so <c>GetRouteMethodName</c> has to disambiguate or the second overwrites the first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RoutesThatReduceToTheSameGeneratedMethodNameCompile()
     {
         CompileApplication(
@@ -371,7 +371,7 @@ public class RouteCompilationTests
     /// token whose suffix differs between routes. This is the shape that produces every kind of
     /// node the generator can emit in one file.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ALargeTreeWithSharedPrefixesAndTokensCompiles()
     {
         CompileApplication(
@@ -415,7 +415,7 @@ public class RouteCompilationTests
     /// Routes on separate controllers reach one table, and each controller is registered exactly
     /// once in the emitted dependency-injection method however many routes it declares.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RoutesSpreadAcrossControllersCompileIntoOneTable()
     {
         CompileApplication(
@@ -446,7 +446,7 @@ public class RouteCompilationTests
     /// hash of the parameter names, so the overloads have to hash apart or the generator emits the
     /// same class twice.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OverloadedHandlerMethodsCompileToDistinctInvokeClasses()
     {
         var result = CompileApplication(
@@ -471,7 +471,7 @@ public class RouteCompilationTests
     }
 
     /// <summary>The same method name on two controllers keeps them apart by controller name.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheSameMethodNameOnTwoControllersCompiles()
     {
         CompileApplication(
@@ -489,15 +489,15 @@ public class RouteCompilationTests
         );
     }
 
-    [Theory]
-    [InlineData("public void Handle() { }")]
-    [InlineData("public string Handle() => \"x\";")]
-    [InlineData("public int Handle() => 1;")]
-    [InlineData("public Task Handle() => Task.CompletedTask;")]
-    [InlineData("public Task<string> Handle() => Task.FromResult(\"x\");")]
-    [InlineData("public ValueTask<string> Handle() => new ValueTask<string>(\"x\");")]
-    [InlineData("public async Task<string> Handle() { await Task.Yield(); return \"x\"; }")]
-    [InlineData("public async Task Handle() { await Task.Yield(); }")]
+    [VerifyTest]
+    [Row("public void Handle() { }")]
+    [Row("public string Handle() => \"x\";")]
+    [Row("public int Handle() => 1;")]
+    [Row("public Task Handle() => Task.CompletedTask;")]
+    [Row("public Task<string> Handle() => Task.FromResult(\"x\");")]
+    [Row("public ValueTask<string> Handle() => new ValueTask<string>(\"x\");")]
+    [Row("public async Task<string> Handle() { await Task.Yield(); return \"x\"; }")]
+    [Row("public async Task Handle() { await Task.Yield(); }")]
     public void EveryHandlerReturnShapeCompilesInsideARoutingTable(string handler)
     {
         CompileApplication(
@@ -510,14 +510,14 @@ public class RouteCompilationTests
         );
     }
 
-    [Theory]
-    [InlineData("string id", "/bind/{id}")]
-    [InlineData("[FromQueryString] string filter", "/bind")]
-    [InlineData("[FromQueryString(\"q\")] string term", "/bind")]
-    [InlineData("[FromHeader(\"X-Tenant\")] string tenant", "/bind")]
-    [InlineData("[FromServices] ITenantService service", "/bind")]
-    [InlineData("[FromQueryString] int page = 1", "/bind")]
-    [InlineData("[FromQueryString] string? optional", "/bind")]
+    [VerifyTest]
+    [Row("string id", "/bind/{id}")]
+    [Row("[FromQueryString] string filter", "/bind")]
+    [Row("[FromQueryString(\"q\")] string term", "/bind")]
+    [Row("[FromHeader(\"X-Tenant\")] string tenant", "/bind")]
+    [Row("[FromServices] ITenantService service", "/bind")]
+    [Row("[FromQueryString] int page = 1", "/bind")]
+    [Row("[FromQueryString] string? optional", "/bind")]
     public void EveryBindingShapeCompilesInsideARoutingTable(string parameter, string route)
     {
         CompileApplication(
@@ -537,7 +537,7 @@ public class RouteCompilationTests
     /// table. The parameter array and the metadata array are separate constructor arguments in
     /// adjacent positions, which is what a handler carrying both has to keep straight.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AllBindingSourcesAndMetadataInOneHandlerCompile()
     {
         CompileApplication(
@@ -561,12 +561,12 @@ public class RouteCompilationTests
         );
     }
 
-    [Theory]
-    [InlineData("[CacheControl(MaxAge = 86400)]")]
-    [InlineData("[CacheControl(Type = CacheControlEnum.NoStore)]")]
-    [InlineData("[CacheControl(Type = CacheControlEnum.MaxAge | CacheControlEnum.Public)]")]
-    [InlineData("[RawResponse]")]
-    [InlineData("[RawResponse(\"text/csv\")]")]
+    [VerifyTest]
+    [Row("[CacheControl(MaxAge = 86400)]")]
+    [Row("[CacheControl(Type = CacheControlEnum.NoStore)]")]
+    [Row("[CacheControl(Type = CacheControlEnum.MaxAge | CacheControlEnum.Public)]")]
+    [Row("[RawResponse]")]
+    [Row("[RawResponse(\"text/csv\")]")]
     public void EveryHandlerOptionAttributeCompiles(string attribute)
     {
         CompileApplication(
@@ -585,7 +585,7 @@ public class RouteCompilationTests
     /// filter attributes are collected for every route on the class, so the metadata is emitted
     /// once per handler.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AControllerLevelHandlerOptionCompilesOnEveryRoute()
     {
         CompileApplication(
@@ -608,7 +608,7 @@ public class RouteCompilationTests
     /// verbatim — which means an ordinary framework attribute on a handler has to survive the trip
     /// into a file carrying none of the consumer's usings.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnrecognisedAttributeOnAHandlerBecomesMetadataAndCompiles()
     {
         CompileApplication(
@@ -628,7 +628,7 @@ public class RouteCompilationTests
     /// <c>GeneratedCodeCompilesTests</c> pins the handler class, this pins it inside a routing
     /// table, where the handler is also constructed and registered.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithMetadataAndNoParametersCompilesInsideARoutingTable()
     {
         CompileApplication(
@@ -647,7 +647,7 @@ public class RouteCompilationTests
     /// still implements the provider interface, and still has to compile — a static-content-only
     /// web application is exactly this shape.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnApplicationWithNoRoutesStillCompilesARoutingTable()
     {
         CompileApplication(
@@ -665,7 +665,7 @@ public class RouteCompilationTests
     /// controller — so without the distinct pass the container holds four identical descriptors,
     /// and anything resolving the controller as a collection gets four instances.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AControllerIsRegisteredOnceHoweverManyRoutesItDeclares()
     {
         var result = CompileApplication(
@@ -696,7 +696,7 @@ public class RouteCompilationTests
     /// for. Registering the concrete type instead leaves the service with no providers at all, and
     /// every route 404s into static content.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRoutingTableRegistersItselfAsTheHandlerProvider()
     {
         var result = CompileApplication(
@@ -722,7 +722,7 @@ public class RouteCompilationTests
     /// offered to the verb check, so an ordinary helper, a method carrying an unrelated attribute,
     /// and a private method all have to be passed over rather than routed or crashed on.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MethodsWithoutAVerbAttributeAreNotRoutes()
     {
         var result = CompileApplication(
@@ -758,7 +758,7 @@ public class RouteCompilationTests
     /// information. That is the seam a consumer's own binding attribute arrives through, so it has
     /// to produce code that compiles rather than an unresolved type name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterCarryingAnUnrecognisedAttributeCompiles()
     {
         CompileApplication(

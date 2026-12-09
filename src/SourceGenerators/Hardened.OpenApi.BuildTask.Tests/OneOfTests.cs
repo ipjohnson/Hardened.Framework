@@ -40,7 +40,7 @@ public class OneOfTests
         return null;
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADiscriminatedChoiceBecomesATypeNamedForWhereItIsDeclared()
     {
         var model = Parse(Discriminated);
@@ -57,7 +57,7 @@ public class OneOfTests
     }
 
     /// <summary>The property is typed as the choice, which is the whole point.</summary>
-    [Fact]
+    [VerifyTest]
     public void ThePropertyIsTypedAsTheChoiceRatherThanLeftLoose()
     {
         var model = Parse(Discriminated);
@@ -73,7 +73,7 @@ public class OneOfTests
     /// A bare discriminator maps each value to the schema it names, which is what the
     /// specification says it means and what most descriptions rely on.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABareDiscriminatorMapsEachValueToTheSchemaItNames()
     {
         var model = Parse(Discriminated);
@@ -90,7 +90,7 @@ public class OneOfTests
         Assert.Contains("Dog", values);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnExplicitMappingIsUsedWhereTheDocumentDeclaresOne()
     {
         var model = Parse(ExplicitMapping);
@@ -116,7 +116,7 @@ public class OneOfTests
     /// time: the generated converter tests for the property instead of trying each branch and
     /// keeping whichever happens to read.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AChoiceWithNoDiscriminatorIsResolvedWhenTheShapesDecideIt()
     {
         var model = Parse(Undiscriminated);
@@ -138,7 +138,7 @@ public class OneOfTests
     /// that genuinely collide, so the branch is generated and the count decides - which is what
     /// openapi-generator does, and unlike serde's first-one-that-reads it cannot bind silently.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void BranchesTheSchemasDoNotSeparateAreDecidedByCountingMatches()
     {
         var model = Parse(Ambiguous);
@@ -161,7 +161,7 @@ public class OneOfTests
     }
 
     /// <summary>An inline branch, which most published choices are made of.</summary>
-    [Fact]
+    [VerifyTest]
     public void InlineBranchesAreModelledAsWellAsNamedOnes()
     {
         var model = Parse(InlinePrimitives);
@@ -184,7 +184,7 @@ public class OneOfTests
     }
 
     /// <summary>Branches of different JSON kinds, which is 56% of the corpus's choices.</summary>
-    [Fact]
+    [VerifyTest]
     public void BranchesOfDifferentValueKindsAreDecidedByKind()
     {
         var model = Parse(DifferentKinds);
@@ -204,7 +204,7 @@ public class OneOfTests
     }
 
     /// <summary>The one that is easy to leave silent.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnresolvableChoiceIsReported()
     {
         var model = Parse(Ambiguous);
@@ -238,7 +238,7 @@ public class OneOfTests
     /// assigned the other branch's value round-tripped into that branch - a Cat written and a Dog
     /// read, silently. What the payload is is the document's statement, not the caller's.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheDiscriminatorIsWrittenFromTheTypeRatherThanTheModel()
     {
         var model = Parse(Discriminated);
@@ -257,7 +257,7 @@ public class OneOfTests
     }
 
     /// <summary>A single branch is not a choice, and does not need a type to say so.</summary>
-    [Fact]
+    [VerifyTest]
     public void AOneOfWithOneBranchIsNotGivenAType()
     {
         var model = Parse(SingleBranch);
@@ -460,7 +460,7 @@ public class OneOfTests
     /// This one does, so it keeps it - and nothing is reserved or renamed, which is what makes a
     /// property referencing it read as the type the document already named.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AComponentThatIsAChoiceKeepsItsOwnName()
     {
         var model = Parse(ComponentChoice);
@@ -486,7 +486,7 @@ public class OneOfTests
     /// properties, which is the worse of the two: the signature looked right and the payload
     /// deserialized into nothing.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnOperationReturningAComponentChoiceKeepsItsResponseType()
     {
         var operation = Parse(ComponentChoice).Services.Single().Operations.Single();
@@ -495,7 +495,7 @@ public class OneOfTests
     }
 
     /// <summary>Without a discriminator too, where the schemas separate the branches.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnUndiscriminatedComponentChoiceIsStillAType()
     {
         var choice = Choice(Parse(UndiscriminatedComponentChoice));
@@ -514,7 +514,7 @@ public class OneOfTests
     /// the discriminator. A base carrying shared properties is composed into its branches by
     /// <c>allOf</c> and generates as a record they inherit; a bare choice has nothing to inherit.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AComponentChoiceWithPropertiesOfItsOwnStaysAHierarchyBase()
     {
         var model = Parse(HierarchyBase);
@@ -531,7 +531,7 @@ public class OneOfTests
     /// <summary>
     /// One branch is not a choice, the same as for a property declaring one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AComponentChoiceWithOneBranchIsNotGivenAType()
     {
         Assert.Null(Choice(Parse(SingleBranchComponent)));

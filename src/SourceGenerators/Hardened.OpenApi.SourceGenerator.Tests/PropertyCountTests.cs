@@ -29,7 +29,7 @@ public class PropertyCountTests
         return model!.Schemas.First(s => s.Name == "Thing").Properties.First(p => p.Name == name);
     }
 
-    [Fact]
+    [VerifyTest]
     public void PropertyCountBoundsAreRead()
     {
         var labels = Property("labels");
@@ -40,7 +40,7 @@ public class PropertyCountTests
     }
 
     /// <summary>An array's own bounds are unaffected.</summary>
-    [Fact]
+    [VerifyTest]
     public void ArrayBoundsStillWork()
     {
         var tags = Property("tags");
@@ -54,7 +54,7 @@ public class PropertyCountTests
     /// The bounds reach the generated record as an <c>[ItemCount]</c>, which is what actually
     /// enforces them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheBoundsBecomeAnItemCountConstraint()
     {
         var generated = OpenApiGenerator
@@ -72,7 +72,7 @@ public class PropertyCountTests
     /// And a validator is generated for the type, so the bounds are enforced rather than merely
     /// declared.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstrainedDictionaryProducesAValidator()
     {
         var result = OpenApiGenerator.Run(Specs.PropertyCountBounds).AssertNoErrors();

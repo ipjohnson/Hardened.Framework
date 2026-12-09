@@ -65,7 +65,7 @@ public class SealedLeafModelTests
     /// <summary>
     /// The ordinary case, and the one the whole change is for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AModelNothingDerivesFromIsSealed()
     {
         var emitted = Emit(
@@ -90,7 +90,7 @@ public class SealedLeafModelTests
     /// schema carrying a discriminator; a plain <c>allOf</c> is flattened into the deriving schema
     /// instead. So a document without discriminators is all leaves, and all of it seals.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AModelSomethingDerivesFromIsNotSealed()
     {
         var emitted = Emit(
@@ -121,7 +121,7 @@ public class SealedLeafModelTests
     /// <summary>
     /// And the derived end of that pair is itself a leaf, so it seals.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDerivedEndOfAHierarchyIsStillSealed()
     {
         var emitted = Emit(
@@ -152,7 +152,7 @@ public class SealedLeafModelTests
     /// A schema declaring a discriminator is a polymorphic base whether or not this slice of the
     /// document happens to contain anything mapped to it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APolymorphicBaseIsNotSealed()
     {
         var emitted = Emit(
@@ -174,7 +174,7 @@ public class SealedLeafModelTests
     /// Every model is still partial, sealed or not. That is what lets an application extend a type
     /// it did not write, and it is a separate question from whether anything may derive from it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryModelIsStillPartial()
     {
         var emitted = Emit(

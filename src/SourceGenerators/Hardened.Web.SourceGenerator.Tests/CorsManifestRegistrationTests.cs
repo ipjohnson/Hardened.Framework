@@ -65,17 +65,17 @@ public class CorsManifestRegistrationTests
     /// An application that declares nothing keeps CORS on every request, so its table registers
     /// nothing new.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnApplicationDeclaringNoCorsRegistersNoManifest()
     {
         Assert.DoesNotMatch(Registration, Routing("", "", ""));
     }
 
-    [Theory]
-    [InlineData("[Cors]", "", "")]
-    [InlineData("", "[Cors]", "")]
-    [InlineData("", "", "[Cors]")]
-    [InlineData("", "", "[Cors<Partners>]")]
+    [VerifyTest]
+    [Row("[Cors]", "", "")]
+    [Row("", "[Cors]", "")]
+    [Row("", "", "[Cors]")]
+    [Row("", "", "[Cors<Partners>]")]
     public void ADeclarationOnTheModuleAClassOrAMethodRegistersTheManifest(
         string entryPoint,
         string controller,

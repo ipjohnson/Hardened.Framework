@@ -74,13 +74,13 @@ public class ArrayItemConstraintTests
     private static UnmappedKeywordModel[] Unmapped(string itemSchema) =>
         Parse(Document(itemSchema)).UnmappedKeywords.ToArray();
 
-    [Theory]
-    [InlineData("{ type: string, minLength: 3 }", "minLength")]
-    [InlineData("{ type: string, maxLength: 32 }", "maxLength")]
-    [InlineData("{ type: string, pattern: '^[A-Z]+$' }", "pattern")]
-    [InlineData("{ type: integer, minimum: 1 }", "minimum")]
-    [InlineData("{ type: integer, maximum: 99 }", "maximum")]
-    [InlineData("{ type: integer, multipleOf: 5 }", "multipleOf")]
+    [VerifyTest]
+    [Row("{ type: string, minLength: 3 }", "minLength")]
+    [Row("{ type: string, maxLength: 32 }", "maxLength")]
+    [Row("{ type: string, pattern: '^[A-Z]+$' }", "pattern")]
+    [Row("{ type: integer, minimum: 1 }", "minimum")]
+    [Row("{ type: integer, maximum: 99 }", "maximum")]
+    [Row("{ type: integer, multipleOf: 5 }", "multipleOf")]
     public void AConstraintOnAnInlineItemIsRecordedAsUnmapped(string itemSchema, string keyword)
     {
         Assert.Contains(Unmapped(itemSchema), u => u.Keyword == keyword);
@@ -96,7 +96,7 @@ public class ArrayItemConstraintTests
     /// two locations - which is how every keyword here has always behaved, and what
     /// <c>SpecDiagnostics</c> collapses into "at X and 1 other place" when it reports.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheLocationNamesTheElementNotTheArray()
     {
         var located = Unmapped("{ type: string, minLength: 3 }")
@@ -111,7 +111,7 @@ public class ArrayItemConstraintTests
     /// Every dropped keyword on one element is reported, not just the first - a document declaring
     /// three rules has lost three.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryDroppedKeywordOnOneElementIsReported()
     {
         var keywords = Unmapped(
@@ -129,7 +129,7 @@ public class ArrayItemConstraintTests
     /// An item naming a schema is generated as a type and constrained through its own properties, so
     /// nothing is lost and reporting it would be a false positive on the arrangement that works.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AReferencedItemSchemaIsNotReported()
     {
         Assert.Empty(Unmapped("$ref: '#/components/schemas/Part'"));
@@ -139,7 +139,7 @@ public class ArrayItemConstraintTests
     /// An array of plain primitives declares no rule and must stay silent, or the diagnostic fires
     /// on every string list in existence.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnconstrainedItemIsNotReported()
     {
         Assert.Empty(Unmapped("{ type: string }"));
@@ -149,7 +149,7 @@ public class ArrayItemConstraintTests
     /// The constraint the parser <em>does</em> read is still read. This reports what is dropped; it
     /// does not stop anything being honoured.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ConstraintsOnAnOrdinaryPropertyAreStillCompiled()
     {
         var part = Parse(Document("{ type: string }"))

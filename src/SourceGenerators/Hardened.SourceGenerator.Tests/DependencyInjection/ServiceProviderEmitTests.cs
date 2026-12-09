@@ -82,7 +82,7 @@ public class ServiceProviderEmitTests
     /// read <c>HARDENED_ENVIRONMENT</c> and said <c>development</c>. It compiled and it ran; the
     /// only symptom was environment-gated services quietly not being registered.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheEnvironmentIsRegisteredUnderBothInterfaces()
     {
         var generated = Generate();
@@ -95,7 +95,7 @@ public class ServiceProviderEmitTests
     /// The environment must be in the collection before the modules read it, so ordering here is
     /// behaviour rather than style.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheEnvironmentIsRegisteredBeforeTheModulesAreApplied()
     {
         var generated = Generate();

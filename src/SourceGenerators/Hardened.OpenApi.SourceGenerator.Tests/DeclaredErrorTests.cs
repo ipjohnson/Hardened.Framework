@@ -24,7 +24,7 @@ public class DeclaredErrorTests
         return model!.Services.First(s => s.Tag == "Pet").Operations.Single();
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryDeclaredErrorResponseIsParsed()
     {
         var errors = Operation().ErrorResponses;
@@ -32,7 +32,7 @@ public class DeclaredErrorTests
         Assert.Equal(new[] { 404, 409, 503 }, errors.Select(e => e.StatusCode).ToArray());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnErrorResponseKeepsItsPayloadAndDescription()
     {
         var notFound = Operation().ErrorResponses.First(e => e.StatusCode == 404);
@@ -42,7 +42,7 @@ public class DeclaredErrorTests
     }
 
     /// <summary>The success response is untouched by any of this.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheSuccessResponseIsUnchanged()
     {
         var operation = Operation();
@@ -61,7 +61,7 @@ public class DeclaredErrorTests
     /// identical but for the status they passed to their base. Nothing downstream read either
     /// type's identity, so the whole of what they were was an integer and a payload type.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnUnnamedDeclaredErrorGeneratesNothing()
     {
         var generated = OpenApiGenerator
@@ -81,7 +81,7 @@ public class DeclaredErrorTests
     /// - one line per declared error, rather than a public type per operation and status in the
     /// consumer's assembly.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheInterfaceSaysWhatTheOperationThrows()
     {
         var generated = OpenApiGenerator
@@ -104,7 +104,7 @@ public class DeclaredErrorTests
     /// <c>GetPetNotFoundException</c> and <c>GetPetLabelNotFoundException</c> - the same class
     /// under two names, which is the defect this whole change is about.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ANamedErrorGetsOneTypeForEveryOperationThatDeclaresIt()
     {
         var generated = OpenApiGenerator
@@ -125,7 +125,7 @@ public class DeclaredErrorTests
     /// response name names the error, so collapsing them by payload would be the same defect from
     /// the other direction.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoNamedErrorsSharingASchemaAreTwoTypes()
     {
         var generated = OpenApiGenerator
@@ -159,7 +159,7 @@ public class DeclaredErrorTests
     /// when there is nothing to explain, which previously had no way to be stated at all.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredNotFoundMakesTheSuccessTypeNullable()
     {
         var generated = OpenApiGenerator
@@ -178,7 +178,7 @@ public class DeclaredErrorTests
     /// handler writes. That it compiles against types the framework already ships is the point:
     /// the declared error needed no generated type to be answerable.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AHandlerCanThrowTheDeclaredError()
     {
         OpenApiGenerator
@@ -206,7 +206,7 @@ public class DeclaredErrorTests
     /// <summary>
     /// And a handler throwing a named one, which is the type that is still generated.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerCanThrowANamedError()
     {
         OpenApiGenerator
@@ -243,7 +243,7 @@ public class DeclaredErrorTests
     /// <c>PetMissing</c> and <c>PetLocked</c>, so a second overload would have the same signature
     /// and there is no single exception an <c>ApiError</c> means - those two stay written out.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ANamedErrorsBodyCanThrowItself()
     {
         var result = OpenApiGenerator.Run(
@@ -272,7 +272,7 @@ public class DeclaredErrorTests
     }
 
     /// <summary>A response with no declared body takes no payload argument.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnErrorWithNoPayloadTakesNoArgument()
     {
         var generated = OpenApiGenerator

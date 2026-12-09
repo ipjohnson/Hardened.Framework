@@ -41,7 +41,7 @@ public class AwsJsonProtocolTests
     private static OperationModel Operation(ServiceSpecModel model, string operationId) =>
         Assert.Single(model.Services[0].Operations, o => o.OperationId == operationId);
 
-    [Fact]
+    [VerifyTest]
     public void Parse_AcceptsAwsJsonRatherThanRefusingIt()
     {
         var model = Parse();
@@ -50,7 +50,7 @@ public class AwsJsonProtocolTests
         Assert.Equal(2, model.Services[0].Operations.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_PutsTheDispatchHeaderOnTheService()
     {
         Assert.Equal("X-Amz-Target", Assert.Single(Parse().Services).DispatchHeader);
@@ -60,7 +60,7 @@ public class AwsJsonProtocolTests
     /// Every operation is POST / - the route distinguishes nothing, which is exactly why the
     /// dispatch key has to.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_SendsEveryOperationToOneRoute()
     {
         var model = Parse();
@@ -73,7 +73,7 @@ public class AwsJsonProtocolTests
     }
 
     /// <summary>The header value the protocol specifies: <c>Service.Operation</c>.</summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_NamesEachOperationByServiceAndOperation()
     {
         var model = Parse();
@@ -82,7 +82,7 @@ public class AwsJsonProtocolTests
         Assert.Equal("Bank.Transfer", Operation(model, "Transfer").DispatchKey);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_UsesTheProtocolsContentType()
     {
         var transfer = Operation(Parse(), "Transfer");
@@ -95,7 +95,7 @@ public class AwsJsonProtocolTests
     /// No member is bound to a path, query or header, so every one of them is the body - which is
     /// simpler than restJson1 rather than harder.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_MakesTheWholeInputStructureTheBody()
     {
         var transfer = Operation(Parse(), "Transfer");
@@ -105,7 +105,7 @@ public class AwsJsonProtocolTests
         Assert.Equal(3, transfer.RequestBodyProperties.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_ReadsConstraintsTheSameWayUnderEitherProtocol()
     {
         var amount = Assert.Single(
@@ -120,7 +120,7 @@ public class AwsJsonProtocolTests
     /// The dependency's trait definitions are shapes in this AST - thirty-five of them - and not one
     /// becomes a generated type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_GeneratesNothingForDependencyTraitShapes()
     {
         var model = Parse();
@@ -135,7 +135,7 @@ public class AwsJsonProtocolTests
     /// carrying both a dispatch protocol and an @http trait is well formed - and this is what
     /// ignoring them means, rather than a conflict to report.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_IgnoresHttpBindingTraitsUnderADispatchProtocol()
     {
         var diagnostics = new List<string>();
@@ -174,7 +174,7 @@ public class AwsJsonProtocolTests
     /// A model with no protocol trait still routes, which is what keeps restJson1 and hand-written
     /// models working unchanged.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_LeavesRoutedOperationsWithoutADispatchKey()
     {
         var diagnostics = new List<string>();
@@ -193,7 +193,7 @@ public class AwsJsonProtocolTests
     /// The specification says a server should send the <em>full</em> shape id, and that a client
     /// takes only what follows a <c>#</c> - so the qualified form is what both halves agree on.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void Parse_GivesErrorShapesATypeDiscriminator()
     {
         var notFound = Assert.Single(Parse().Schemas, s => s.Name == "AccountNotFound");
@@ -209,7 +209,7 @@ public class AwsJsonProtocolTests
     /// It has a default, so it lands after every required member - which is what keeps the record's
     /// positional constructor and the resolver's parameter metadata agreeing by index.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_PutsTheDiscriminatorAfterTheRequiredMembers()
     {
         var notFound = Assert.Single(Parse().Schemas, s => s.Name == "AccountNotFound");
@@ -219,7 +219,7 @@ public class AwsJsonProtocolTests
     }
 
     /// <summary>One error shape is routinely thrown by several operations; each reaches this.</summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_AddsTheDiscriminatorOnlyOnce()
     {
         var notFound = Assert.Single(Parse().Schemas, s => s.Name == "AccountNotFound");
@@ -230,7 +230,7 @@ public class AwsJsonProtocolTests
     /// <summary>
     /// A routed protocol says which error it is with a status code, so the field would be noise.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_LeavesRoutedErrorShapesAlone()
     {
         var diagnostics = new List<string>();
@@ -245,7 +245,7 @@ public class AwsJsonProtocolTests
     /// @httpError is an HTTP binding trait, and a dispatch protocol requires those be ignored - so
     /// @error's client/server is what decides the status.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_IgnoresHttpErrorUnderADispatchProtocol()
     {
         var diagnostics = new List<string>();
@@ -275,7 +275,7 @@ public class AwsJsonProtocolTests
         Assert.Equal(400, error.StatusCode);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_StillRefusesAProtocolItCannotSerialise()
     {
         var diagnostics = new List<string>();
@@ -295,7 +295,7 @@ public class AwsJsonProtocolTests
     /// The dispatch key is part of a handler's identity, so it has to survive the model file - the
     /// generator reads that, not the AST.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_CarriesDispatchThroughTheSerializedModel()
     {
         var written = SpecModelSerializer.Write(Parse());

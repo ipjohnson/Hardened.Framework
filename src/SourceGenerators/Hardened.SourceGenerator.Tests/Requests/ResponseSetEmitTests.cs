@@ -72,7 +72,7 @@ public class ResponseSetEmitTests
     /// The payload is assigned once rather than per arm: both sides are already <c>object?</c>, so
     /// nothing transforms it and the arms decide only status, headers and serialization.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePayloadIsAssignedOnceFromValue()
     {
         var emitted = Emit(Handler(Case("Todo", 200), Case("NotFound", 404)));
@@ -81,7 +81,7 @@ public class ResponseSetEmitTests
         Assert.Contains("switch (__response.Value)", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EachCaseGetsItsOwnStatus()
     {
         var emitted = Emit(
@@ -97,7 +97,7 @@ public class ResponseSetEmitTests
     /// Only an arm that contributes headers binds a name and calls ApplyHeaders. A type test per
     /// response is the cost the compile-time switch exists to avoid.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OnlyAHeaderContributingCaseCallsApplyHeaders()
     {
         var emitted = Emit(Handler(Case("Todo", 200), Case("RateLimited", 429, headers: true)));
@@ -110,7 +110,7 @@ public class ResponseSetEmitTests
     /// A case nothing reads binds a discard rather than a name, so a consumer's build gets no
     /// unused-variable warning about generated code they cannot edit.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACaseNothingReadsBindsADiscard()
     {
         var emitted = Emit(Handler(Case("Todo", 200), Case("NotFound", 404)));
@@ -122,7 +122,7 @@ public class ResponseSetEmitTests
     /// <summary>
     /// A bodyless status suppresses serialization on its own arm rather than for the handler.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OnlyABodylessCaseSuppressesSerialization()
     {
         var emitted = Emit(Handler(Case("Todo", 200), Case("NoContent", 204, body: false)));
@@ -140,7 +140,7 @@ public class ResponseSetEmitTests
     /// <c>return default;</c> compiles and leaves Value null, so the default arm is reachable from
     /// user code. A success status there would send an empty body under a 200.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDefaultArmAnswersFiveHundredWithNoBody()
     {
         var emitted = Emit(Handler(Case("Todo", 200), Case("NotFound", 404)));
@@ -155,7 +155,7 @@ public class ResponseSetEmitTests
     /// the signature - case types cannot be assignable to one another, so order carries no meaning
     /// beyond that.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ArmsKeepTheDeclaredOrder()
     {
         var emitted = Emit(Handler(Case("Todo", 200), Case("NotFound", 404), Case("Gone", 410)));
@@ -175,7 +175,7 @@ public class ResponseSetEmitTests
     /// A handler returning one type keeps the single assignment it always had. This is the path
     /// every application in existence takes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithNoResponseSetIsUnchanged()
     {
         var handler = new RequestHandlerModel(
@@ -198,7 +198,7 @@ public class ResponseSetEmitTests
     /// <summary>
     /// And a void handler still invokes without assigning anything.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AVoidHandlerAssignsNothing()
     {
         var handler = new RequestHandlerModel(

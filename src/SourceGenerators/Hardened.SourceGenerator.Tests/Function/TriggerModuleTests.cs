@@ -75,7 +75,7 @@ public class TriggerModuleTests
             ? source
             : "";
 
-    [Fact]
+    [VerifyTest]
     public void AQueueHandlerRegistersTheModuleTheRuntimeNames()
     {
         var result = GenerateAndCompile(
@@ -93,7 +93,7 @@ public class TriggerModuleTests
     /// The whole point of the property. The same handler, a different runtime, a different adapter,
     /// and nothing in the handler changes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSameHandlerRegistersWhateverTheRuntimeNames()
     {
         var result = Generate(
@@ -115,7 +115,7 @@ public class TriggerModuleTests
     /// cooperation from the DependencyModules generator - its InternalGetModules already combines
     /// what the attributes declared with whatever was added there.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRegistrationIsKeyedOnTheEntryPoint()
     {
         var result = GenerateAndCompile(
@@ -137,7 +137,7 @@ public class TriggerModuleTests
     /// static constructor is not available, the DependencyModules generator having already emitted
     /// one on this class.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRegistrationIsAStaticFieldInitializer()
     {
         var registration = Registration(
@@ -158,7 +158,7 @@ public class TriggerModuleTests
     /// A schedule and a bus event are one adapter, so naming it twice must not register it twice -
     /// two adapters would both claim every EventBridge payload.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoTriggersSharingAModuleRegisterItOnce()
     {
         var registration = Registration(
@@ -184,7 +184,7 @@ public class TriggerModuleTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void SeveralTriggersRegisterSeveralModules()
     {
         var registration = Registration(
@@ -209,7 +209,7 @@ public class TriggerModuleTests
     /// Two queues whose names produce one method name. Reported rather than silently dropped: a
     /// test calling the surviving method would look like it covers both and cover one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoSourcesProducingOneMethodNameAreReported()
     {
         var result = Generate(
@@ -235,7 +235,7 @@ public class TriggerModuleTests
     /// A queue and a topic of one name is not a collision - they are on different façades, so both
     /// stay reachable and nothing is reported.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OneNameAcrossTwoKindsIsNotACollision()
     {
         var result = Generate(
@@ -262,7 +262,7 @@ public class TriggerModuleTests
     /// No runtime package, so nothing is registered and nothing is reported. A handler library
     /// with no cloud referenced is an ordinary thing to compile.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AProjectWithNoRuntimeIsSilent()
     {
         var result = Generate(
@@ -285,7 +285,7 @@ public class TriggerModuleTests
     /// handler in the project behind one message that mentioned neither queues nor topics. The
     /// scheme is part of the route now, so they differ in the switch and in the file name.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AQueueAndATopicMayShareAName()
     {
         var result = GenerateAndCompile(
@@ -311,7 +311,7 @@ public class TriggerModuleTests
     /// <summary>
     /// A project with no trigger gets no file at all, rather than one registering nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AProjectWithNoTriggerGeneratesNothing()
     {
         var result = Generate(
@@ -337,7 +337,7 @@ public class TriggerModuleTests
     /// adapter packages setting a single property, which resolves first-import-wins on an import
     /// order nobody controls. Binding one and using the other has to be the error it is here.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AChangeAndAStreamDoNotShareABinding()
     {
         var result = Generate(
@@ -358,7 +358,7 @@ public class TriggerModuleTests
         Assert.Contains("Stream", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AChangeHandlerRegistersTheModuleTheRuntimeNames()
     {
         var result = GenerateAndCompile(
@@ -372,7 +372,7 @@ public class TriggerModuleTests
         Assert.Contains("AddModule(new global::" + CoreModule + "())", Registration(result));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AStreamHandlerRegistersTheModuleTheRuntimeNames()
     {
         var result = GenerateAndCompile(
@@ -386,7 +386,7 @@ public class TriggerModuleTests
         Assert.Contains("AddModule(new global::" + CoreModule + "())", Registration(result));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ATriggerNothingBindsIsReported()
     {
         var result = Generate(
@@ -411,7 +411,7 @@ public class TriggerModuleTests
     /// One unbound trigger does not cost the others their registration: the report names what is
     /// missing and the rest of the project still works.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnboundTriggerDoesNotStopTheBoundOnes()
     {
         var result = Generate(
@@ -433,10 +433,10 @@ public class TriggerModuleTests
     /// Attributes are matched on how they are written, the way SyntaxSelector does, so every legal
     /// spelling of the same attribute has to reach the same module.
     /// </summary>
-    [Theory]
-    [InlineData("Queue")]
-    [InlineData("QueueAttribute")]
-    [InlineData("Hardened.Functions.Runtime.Attributes.QueueAttribute")]
+    [VerifyTest]
+    [Row("Queue")]
+    [Row("QueueAttribute")]
+    [Row("Hardened.Functions.Runtime.Attributes.QueueAttribute")]
     public void ATriggerIsFoundUnderAnySpelling(string written)
     {
         var result = GenerateAndCompile(

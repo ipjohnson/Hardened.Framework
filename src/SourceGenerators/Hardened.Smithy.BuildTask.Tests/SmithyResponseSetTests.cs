@@ -44,7 +44,7 @@ public class SmithyResponseSetTests
             .Single(operation => operation.OperationId == operationId);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Parse_RecordsTheOperationsSuccessAsADeclaredResponse()
     {
         var success = Assert.Single(Operation("GetTodo").SuccessResponses);
@@ -57,7 +57,7 @@ public class SmithyResponseSetTests
     /// The 204, which is the case that had nowhere to go. Its status is carried and its body is
     /// null, which is what makes the emitted case a bodyless one rather than an absent one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_RecordsABodylessSuccess()
     {
         var success = Assert.Single(Operation("RemoveTodo").SuccessResponses);
@@ -70,7 +70,7 @@ public class SmithyResponseSetTests
     /// The status the @http trait names, on both the flat field every existing consumer reads and
     /// the list the response set is built from. Two places, one answer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_AgreesWithTheFlatSuccessStatus()
     {
         var operation = Operation("RemoveTodo");

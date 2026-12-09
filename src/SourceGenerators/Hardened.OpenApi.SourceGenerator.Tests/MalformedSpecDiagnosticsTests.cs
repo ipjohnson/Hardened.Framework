@@ -33,7 +33,7 @@ public class MalformedSpecDiagnosticsTests
     /// A model file the serializer will not read - truncated on disk, or written by a mismatched
     /// task. Reported, and the build carries on.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACorruptModelFileReportsHoag002AndDoesNotBreakTheBuild()
     {
         var result = OpenApiGenerator
@@ -50,7 +50,7 @@ public class MalformedSpecDiagnosticsTests
     /// An empty model file is reported separately from a corrupt one: the usual cause is a task that
     /// ran and wrote nothing rather than a model that is wrong.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptyModelFileReportsHoag002()
     {
         var result = OpenApiGenerator
@@ -67,7 +67,7 @@ public class MalformedSpecDiagnosticsTests
     /// A model written by a future version of the task. The header is checked rather than guessed
     /// at, because a half-understood model generates wrong code instead of an error.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AModelFileFromAnUnknownFormatVersionReportsHoag002()
     {
         var result = OpenApiGenerator
@@ -90,11 +90,11 @@ public class MalformedSpecDiagnosticsTests
     /// wrong: a project shipping <c>appsettings.json</c> or a compose file had them handed to the
     /// OpenAPI reader and reported as parse failures.
     /// </summary>
-    [Theory]
-    [InlineData("appsettings.json")]
-    [InlineData("docker-compose.yaml")]
-    [InlineData("petstore.yaml")]
-    [InlineData("notes.txt")]
+    [VerifyTest]
+    [Row("appsettings.json")]
+    [Row("docker-compose.yaml")]
+    [Row("petstore.yaml")]
+    [Row("notes.txt")]
     public void AnAdditionalFileThatIsNotASpecModelIsIgnored(string fileName)
     {
         var result = OpenApiGenerator
@@ -109,7 +109,7 @@ public class MalformedSpecDiagnosticsTests
     /// was handed. <c>Total AdditionalTexts: 0</c> is the first thing to look at when nothing was
     /// generated, so the count has to be there even when the read failed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDiagnosticFileRecordsThePathsAndTheReadFailure()
     {
         var result = OpenApiGenerator
@@ -128,7 +128,7 @@ public class MalformedSpecDiagnosticsTests
     /// The successful case: it reports what it read and lists no errors. Anyone debugging a build
     /// reads this before anything else.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDiagnosticFileRecordsASuccessfulReadWithNoErrors()
     {
         var result = OpenApiGenerator.Run(Specs.Minimal).AssertNoErrors();
@@ -144,7 +144,7 @@ public class MalformedSpecDiagnosticsTests
     /// A project with no specification at all. The generator still runs, still emits the diagnostic
     /// file, and says the count was zero - which is the answer to "why did nothing generate".
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AProjectWithNoAdditionalFilesStillGetsTheDiagnosticFile()
     {
         var result = OpenApiGenerator.RunRaw(new Dictionary<string, string>()).AssertNoErrors();
@@ -164,7 +164,7 @@ public class MalformedSpecDiagnosticsTests
     /// model does not stop the generator processing a readable one, and the handler it emits for the
     /// good model is enough to show that.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AGoodModelStillGeneratesAlongsideABadOne()
     {
         var goodModel = SpecModelSerializer.Write(
@@ -196,17 +196,17 @@ public class MalformedSpecDiagnosticsTests
     /// rather than rethrowing, so a crash on a malformed model would look like a build that simply
     /// generated nothing.
     /// </summary>
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    [InlineData("not a model")]
-    [InlineData("#hardened-openapi-model 1")]
-    [InlineData("#hardened-openapi-model 1\nspec")]
-    [InlineData("#hardened-openapi-model 1\nnosuchrecord\tKey=value")]
-    [InlineData("#hardened-openapi-model 1\nspec\tmalformed-field")]
-    [InlineData("#hardened-openapi-model 1\nprop\tName=orphan")]
-    [InlineData("[1, 2, 3]")]
-    [InlineData("\0")]
+    [VerifyTest]
+    [Row("")]
+    [Row("   ")]
+    [Row("not a model")]
+    [Row("#hardened-openapi-model 1")]
+    [Row("#hardened-openapi-model 1\nspec")]
+    [Row("#hardened-openapi-model 1\nnosuchrecord\tKey=value")]
+    [Row("#hardened-openapi-model 1\nspec\tmalformed-field")]
+    [Row("#hardened-openapi-model 1\nprop\tName=orphan")]
+    [Row("[1, 2, 3]")]
+    [Row("\0")]
     public void NoMalformedModelMakesTheGeneratorThrow(string content)
     {
         var result = OpenApiGenerator.RunRaw(

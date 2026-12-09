@@ -48,7 +48,7 @@ public class EnumParsingTests
         )
             .Schemas.Single(schema => schema.Name == name);
 
-    [Fact]
+    [VerifyTest]
     public void AStringEnumKeepsItsValuesAndItsType()
     {
         var schema = Enum(
@@ -65,7 +65,7 @@ public class EnumParsingTests
         Assert.Equal(new[] { "available", "pending", "sold" }, schema.EnumValues);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnIntegerEnumKeepsItsValuesAndItsType()
     {
         var schema = Enum(
@@ -86,7 +86,7 @@ public class EnumParsingTests
     /// The type is read from the members, because a document is not obliged to write
     /// <c>type:</c> beside its <c>enum:</c> and plenty do not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEnumWithNoDeclaredTypeIsReadFromItsMembers()
     {
         var schema = Enum(
@@ -101,7 +101,7 @@ public class EnumParsingTests
         Assert.Equal(new[] { "1", "5", "25" }, schema.EnumValues);
     }
 
-    [Fact]
+    [VerifyTest]
     public void XEnumVarnamesNamesTheMembers()
     {
         var schema = Enum(
@@ -119,7 +119,7 @@ public class EnumParsingTests
     }
 
     /// <summary>NSwag's spelling of the same thing.</summary>
-    [Fact]
+    [VerifyTest]
     public void XEnumNamesNamesTheMembersToo()
     {
         var schema = Enum(
@@ -139,7 +139,7 @@ public class EnumParsingTests
     /// <summary>
     /// A name list that does not line up with the values is ignored rather than half-applied.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMismatchedNameListIsIgnored()
     {
         var schema = Enum(
@@ -159,7 +159,7 @@ public class EnumParsingTests
     /// An enum with no names declared says so, which is what keeps Smithy's own member names -
     /// a parser hint rather than a request - out of the allocator's way.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEnumWithNoNamesDeclaredSaysSo()
     {
         var schema = Enum(
@@ -181,7 +181,7 @@ public class EnumParsingTests
     /// Honouring the strings puts the numbers out of reach and honouring the numbers puts the
     /// strings out of reach, so either choice silently drops half of what a caller may send.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AMixedEnumIsMarkedRatherThanResolved()
     {
         var schema = Enum(
@@ -199,7 +199,7 @@ public class EnumParsingTests
     /// A boolean enum is not one. Two values is a <c>bool</c>, and Stripe's
     /// <c>deleted: {type: boolean, enum: [true]}</c> is a constant rather than a type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABooleanEnumContributesNoMembers()
     {
         var schema = Enum(

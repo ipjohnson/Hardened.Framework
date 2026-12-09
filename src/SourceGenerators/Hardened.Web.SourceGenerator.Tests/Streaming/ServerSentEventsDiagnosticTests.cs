@@ -52,11 +52,11 @@ public class ServerSentEventsDiagnosticTests
     /// Every buffered shape: a value, a task, a list, and a synchronous sequence - which is not a
     /// stream either, however much it looks like one.
     /// </summary>
-    [Theory]
-    [InlineData("public string Latest() => \"one\";")]
-    [InlineData("public Task<string> Latest() => Task.FromResult(\"one\");")]
-    [InlineData("public List<string> Latest() => new();")]
-    [InlineData("public IEnumerable<string> Latest() => new[] { \"one\" };")]
+    [VerifyTest]
+    [Row("public string Latest() => \"one\";")]
+    [Row("public Task<string> Latest() => Task.FromResult(\"one\");")]
+    [Row("public List<string> Latest() => new();")]
+    [Row("public IEnumerable<string> Latest() => new[] { \"one\" };")]
     public void ServerSentEventsOnABufferedHandlerIsHRDW004(string handler)
     {
         var diagnostic = Assert.Single(
@@ -76,7 +76,7 @@ public class ServerSentEventsDiagnosticTests
         Assert.Contains("IAsyncEnumerable<T>", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ServerSentEventsOnAnAsyncEnumerableHandlerReportsNothing()
     {
         var result = Generate(
@@ -95,7 +95,7 @@ public class ServerSentEventsDiagnosticTests
         Assert.Contains("SseFraming.Instance", result.SourceContaining("FeedController_Feed"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABufferedHandlerWithoutTheAttributeReportsNothing()
     {
         var result = Generate(
@@ -114,9 +114,9 @@ public class ServerSentEventsDiagnosticTests
     /// the conditional-GET stage can stand down rather than buffer the stream. Both framings, and
     /// not a buffered handler.
     /// </summary>
-    [Theory]
-    [InlineData("[ServerSentEvents]")]
-    [InlineData("")]
+    [VerifyTest]
+    [Row("[ServerSentEvents]")]
+    [Row("")]
     public void AStreamingHandlerSaysSoOnItsHandlerInfo(string framing)
     {
         var result = Generate(
@@ -134,7 +134,7 @@ public class ServerSentEventsDiagnosticTests
         Assert.Contains("streamsResponse: true", result.SourceContaining("FeedController_Feed"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABufferedHandlerDoesNotClaimToStream()
     {
         var result = Generate(

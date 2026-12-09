@@ -29,4 +29,10 @@ public static class RoutingAssertExtensions
     {
         Assert.Equal(path, node.Path);
     }
+
+    public static IEnumerable<T> LeafValues<T>(this RouteTreeNode<T> node) =>
+        node
+            .LeafNodes.Select(leaf => leaf.Value)
+            .Concat(node.ChildNodes.SelectMany(child => child.LeafValues()))
+            .Concat(node.WildCardNodes.SelectMany(child => child.LeafValues()));
 }

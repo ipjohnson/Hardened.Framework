@@ -30,16 +30,16 @@ public class PatternRegistryTests
 
     #region the class the members live on
 
-    [Theory]
-    [InlineData("petstore", "PetstorePatterns")]
-    [InlineData("pet_store", "PetStorePatterns")]
-    [InlineData("pet-store", "PetStorePatterns")]
+    [VerifyTest]
+    [Row("petstore", "PetstorePatterns")]
+    [Row("pet_store", "PetStorePatterns")]
+    [Row("pet-store", "PetStorePatterns")]
     public void TheClassIsNamedForTheSpecFile(string specFileName, string expected)
     {
         Assert.Equal(expected, Registry(specFileName).ClassName);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFreshRegistryIsEmpty()
     {
         var registry = Registry();
@@ -49,7 +49,7 @@ public class PatternRegistryTests
         Assert.Empty(registry.Rejected);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegisteringAPatternMakesItNonEmpty()
     {
         var registry = Registry();
@@ -68,7 +68,7 @@ public class PatternRegistryTests
     /// makes the validation generator declare a <c>Regex</c> itself, which roots the parser and the
     /// interpreter — 448 KB on an AOT publish against 33 KB — and is what VM0017 rejects.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheArgumentsAreATypeAndAMemberName()
     {
         var arguments = Registry().AttributeArguments("^[a-z]+$");
@@ -85,7 +85,7 @@ public class PatternRegistryTests
     /// <summary>
     /// Global-qualified, so the reference cannot bind to a consumer type of the same name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheTypeReferenceIsGlobalQualified()
     {
         var arguments = Registry().AttributeArguments("^[a-z]+$");
@@ -103,10 +103,10 @@ public class PatternRegistryTests
     /// a name that changes between builds churns the emitted file and recompiles every consumer.
     /// These values are FNV-1a and must not move.
     /// </summary>
-    [Theory]
-    [InlineData("^[a-z]+$", "P_c37a8736")]
-    [InlineData(@"^\d{3}-\d{4}$", "P_07d7974f")]
-    [InlineData("abc", "P_1a47e90b")]
+    [VerifyTest]
+    [Row("^[a-z]+$", "P_c37a8736")]
+    [Row(@"^\d{3}-\d{4}$", "P_07d7974f")]
+    [Row("abc", "P_1a47e90b")]
     public void MemberNamesAreAStableHashOfThePattern(string pattern, string expected)
     {
         var registry = Registry();
@@ -119,7 +119,7 @@ public class PatternRegistryTests
     /// <summary>
     /// Two registries agree, which is the same property one build after another relies on.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoRegistriesNameThePatternIdentically()
     {
         Assert.Equal(
@@ -131,7 +131,7 @@ public class PatternRegistryTests
     /// <summary>
     /// The member name does not depend on the spec file, only the class it hangs off does.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMemberNameIsIndependentOfTheSpecFile()
     {
         var first = Registry("petstore");
@@ -143,7 +143,7 @@ public class PatternRegistryTests
         Assert.Equal(Assert.Single(first.Members).Value, Assert.Single(second.Members).Value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryMemberNameIsAValidCSharpIdentifier()
     {
         var registry = Registry();
@@ -175,7 +175,7 @@ public class PatternRegistryTests
     /// Identical patterns collapse onto one member, which is the reason names come from the pattern
     /// rather than from the property that declared it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePatternDeclaredTwiceGetsOneMember()
     {
         var registry = Registry();
@@ -187,7 +187,7 @@ public class PatternRegistryTests
         Assert.Equal(first, second);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DifferentPatternsGetDifferentMembers()
     {
         var registry = Registry();
@@ -198,7 +198,7 @@ public class PatternRegistryTests
         Assert.Equal(2, registry.Members.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void MembersAreKeyedByPattern()
     {
         var registry = Registry();
@@ -217,13 +217,13 @@ public class PatternRegistryTests
     /// <c>\_</c> is an ordinary escaped underscore in ECMA-262 and an unrecognised escape here.
     /// Grafana's published spec declares one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APatternDotNetCannotCompileIsRefused()
     {
         Assert.Null(Registry().AttributeArguments(@"^[a-zA-Z0-9\-\_]+$"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARefusedPatternDeclaresNoMember()
     {
         var registry = Registry();
@@ -238,7 +238,7 @@ public class PatternRegistryTests
     /// Recorded with the reason, so the build can say what it dropped rather than silently
     /// generating a weaker model.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARefusedPatternIsRecordedWithItsReason()
     {
         var registry = Registry();
@@ -251,11 +251,11 @@ public class PatternRegistryTests
         Assert.Contains(" - ", rejected);
     }
 
-    [Theory]
-    [InlineData("(unclosed")]
-    [InlineData("[unclosed")]
-    [InlineData("a{2,1}")]
-    [InlineData(@"\_")]
+    [VerifyTest]
+    [Row("(unclosed")]
+    [Row("[unclosed")]
+    [Row("a{2,1}")]
+    [Row(@"\_")]
     public void EveryUncompilablePatternIsRefused(string pattern)
     {
         var registry = Registry();
@@ -264,7 +264,7 @@ public class PatternRegistryTests
         Assert.Single(registry.Rejected);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheSamePatternRefusedTwiceIsRecordedOnce()
     {
         var registry = Registry();
@@ -285,7 +285,7 @@ public class PatternRegistryTests
     /// refused either way; the build simply understated what it had dropped, which is the one job
     /// this list has.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void APatternThatIsAPrefixOfAnAlreadyRefusedOneIsStillReported()
     {
         var registry = Registry();
@@ -296,7 +296,7 @@ public class PatternRegistryTests
         Assert.Equal(2, registry.Rejected.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RefusalsAreReportedInTheOrderTheyWereSeen()
     {
         var registry = Registry();
@@ -312,7 +312,7 @@ public class PatternRegistryTests
     /// <summary>
     /// A refusal does not disturb the patterns that did compile.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AGoodPatternStillRegistersAlongsideARefusedOne()
     {
         var registry = Registry();

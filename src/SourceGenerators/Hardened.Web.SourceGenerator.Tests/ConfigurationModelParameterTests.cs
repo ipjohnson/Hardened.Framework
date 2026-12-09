@@ -39,7 +39,7 @@ public class ConfigurationModelParameterTests
             Anchors
         );
 
-    [Fact]
+    [VerifyTest]
     public void AModelInTheHandlersNamespaceCompiles()
     {
         var result = Generate(
@@ -72,7 +72,7 @@ public class ConfigurationModelParameterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AModelInAnImportedNamespaceCompiles()
     {
         var result = Generate(

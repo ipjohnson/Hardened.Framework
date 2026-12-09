@@ -44,7 +44,7 @@ paths:
     private static string Spec(string servers) =>
         "openapi: \"3.0.0\"\ninfo:\n  title: T\n  version: \"1.0.0\"\n" + servers + Paths;
 
-    [Fact]
+    [VerifyTest]
     public void EveryServerReachesTheModelInTheOrderItWasWritten()
     {
         var model = Parse(
@@ -65,14 +65,14 @@ servers:
         Assert.Null(model.Servers[1].Description);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AContractThatDeclaresNoServersCarriesNone()
     {
         Assert.Empty(Parse(Spec("")).Servers);
     }
 
     /// <summary>A trailing slash is not part of the URL a path is joined to.</summary>
-    [Fact]
+    [VerifyTest]
     public void ATrailingSlashIsRemoved()
     {
         var model = Parse(
@@ -96,7 +96,7 @@ servers:
     /// <c>/v1/todos</c>, which is the mistake <c>ServerBasePath</c>'s own remarks give as the
     /// reason the option is opt-in in the first place.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnAppliedBasePathIsRemovedFromTheServerThatCarriedIt()
     {
         const string spec =
@@ -122,7 +122,7 @@ servers:
     /// was never the one written onto the routes. Stripping it too would be a second wrong answer
     /// rather than a fix.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ASecondServerWithADifferentPathIsLeftAlone()
     {
         var model = Parse(
@@ -143,7 +143,7 @@ servers:
     /// <summary>
     /// A relative server that is nothing but the applied base path is the document's own origin.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AServerThatIsOnlyTheBasePathBecomesTheRoot()
     {
         Assert.Equal(
@@ -168,7 +168,7 @@ servers:
     /// OpenAPI allows a relative server URL, and <c>/</c> is one. Trimming its slash left nothing,
     /// and the contract's only server was dropped.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARelativeRootServerIsKept()
     {
         var model = Parse(
@@ -193,7 +193,7 @@ servers:
     /// no such problem: server variables are part of the specification, so publishing one is
     /// republishing what the author wrote.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AServerVariableIsPublishedAsWritten()
     {
         var model = Parse(

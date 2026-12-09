@@ -61,7 +61,7 @@ public class BindCancellationTokenTests
             },
         };
 
-    [Fact]
+    [VerifyTest]
     public void OffByDefault()
     {
         var result = EmitterHarness.ServiceInterface(Service());
@@ -70,7 +70,7 @@ public class BindCancellationTokenTests
         Assert.DoesNotContain("CancellationToken", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void OnPutsTheTokenLastOnEveryMethod()
     {
         var result = EmitterHarness.ServiceInterface(Service(), bindCancellationToken: true);
@@ -88,7 +88,7 @@ public class BindCancellationTokenTests
     /// After the body, which is where a C# author writes one. A description names its parameters
     /// and its body separately, so nothing else in the list is interleaved either.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheTokenGoesAfterTheBody()
     {
         var result = EmitterHarness.ServiceInterface(Service(), bindCancellationToken: true);
@@ -103,7 +103,7 @@ public class BindCancellationTokenTests
     /// An operation taking nothing still takes the token, because the flag is a whole-spec answer.
     /// One interface with some methods bound and some not is worse to read and worse to migrate.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationWithNoParametersTakesItToo()
     {
         var service = new ServiceModel
@@ -133,7 +133,7 @@ public class BindCancellationTokenTests
     /// type is an <c>IAsyncEnumerable</c> rather than a <c>Task</c>, which is the shape where a C#
     /// author writes <c>[EnumeratorCancellation]</c> on the implementation's own parameter.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStreamedOperationTakesItAfterItsParameters()
     {
         var service = new ServiceModel

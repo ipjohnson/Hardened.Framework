@@ -137,7 +137,7 @@ public class UnionResponseEmitterTests
     /// A declared error resolves to the record the framework ships for its status, so no case type
     /// is emitted for it. This is where <c>GetPetNotFound</c> and <c>GetPetConflict</c> used to be.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredErrorResolvesToTheShippedRecord()
     {
         var emitted = Emit(
@@ -163,7 +163,7 @@ public class UnionResponseEmitterTests
     /// Still two distinct types, and that was always what the constraint asked for. The per-status
     /// wrapper is what clears CS0457; the operation prefix never was.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TwoStatusesSharingASchemaBecomeTwoDistinctCaseTypes()
     {
         var emitted = Emit(
@@ -190,7 +190,7 @@ public class UnionResponseEmitterTests
     /// A status declaring no body resolves to the bare shipped form, which carries the framework's
     /// own problem document rather than a schema the description never named.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStatusWithNoBodyResolvesToTheBareShippedForm()
     {
         var emitted = Emit(Operation(errors: [Error(503, null)]));
@@ -203,7 +203,7 @@ public class UnionResponseEmitterTests
     /// A registered status with no shipped record closes the one generic over a marker, so the
     /// framework costs a line per status instead of a record.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStatusWithNoShippedRecordResolvesToAClosedStatusGeneric()
     {
         var emitted = Emit(Operation(errors: [Error(418, "#/components/schemas/ApiError")]));
@@ -217,7 +217,7 @@ public class UnionResponseEmitterTests
     /// <summary>
     /// And a status registered nowhere is the one case a table cannot answer, so it gets a type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnregisteredStatusStillGetsACaseType()
     {
         var emitted = Emit(
@@ -243,7 +243,7 @@ public class UnionResponseEmitterTests
     /// attribute a hand-written response type carries, so one status resolution serves both front
     /// ends.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EachCaseTypeCarriesItsStatusAsAnAttribute()
     {
         Assert.Contains(
@@ -263,7 +263,7 @@ public class UnionResponseEmitterTests
     /// application cannot add an interface or a computed member to is one it has to wrap instead,
     /// and the two modifiers together give the match-order guarantee without that cost.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void CaseTypesAreSealedPartialRecords()
     {
         Assert.Contains(
@@ -278,7 +278,7 @@ public class UnionResponseEmitterTests
     /// One case type per distinct error, not one per operation that declares it. Two operations
     /// declaring the same 404 used to emit the same record twice under two names.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OneCaseTypePerDistinctError()
     {
         var emitted = EmitCases(
@@ -295,7 +295,7 @@ public class UnionResponseEmitterTests
     /// re-derives it: the allocator arbitrated it against the schema names, which is the one place
     /// that can be decided.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACaseTypeTakesTheNameOnTheModel()
     {
         Assert.Contains(
@@ -316,9 +316,9 @@ public class UnionResponseEmitterTests
     /// body or ends at its semicolon. The 0.42 trial reported a second <c>&lt;/summary&gt;</c> on a
     /// <c>components/responses</c> case (#570); neither shape writes one.
     /// </summary>
-    [Theory]
-    [InlineData("#/components/schemas/ApiError")]
-    [InlineData(null)]
+    [VerifyTest]
+    [Row("#/components/schemas/ApiError")]
+    [Row(null)]
     public void ACaseTypeDescriptionIsOneSummaryElement(string? schemaRef)
     {
         var error = NamedError(400, schemaRef, "BadRequest", "BadRequest");
@@ -343,7 +343,7 @@ public class UnionResponseEmitterTests
     /// Named for the operation, and the only definition of that scheme - the interface emitter asks
     /// this one rather than deriving it a second time.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheContainerIsNamedForTheOperation()
     {
         Assert.Equal("GetPetResponse", ResponseSetPlan.ContainerName(Operation()));
@@ -353,7 +353,7 @@ public class UnionResponseEmitterTests
     /// The basic union pattern, which is what the code-first selector matches on. A container
     /// missing either half is a type the dispatch generator does not recognise.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheContainerMatchesTheBasicUnionPattern()
     {
         var emitted = Emit(Operation(errors: [Error(404, "#/components/schemas/ApiError")]));
@@ -370,7 +370,7 @@ public class UnionResponseEmitterTests
     /// <summary>
     /// One conversion per case, so a handler returns the bare value rather than wrapping it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheContainerConvertsFromEveryCase()
     {
         var emitted = Emit(Operation(errors: [Error(404, "#/components/schemas/ApiError")]));
@@ -386,7 +386,7 @@ public class UnionResponseEmitterTests
     /// The shorthand: the bare shipped record converts too, through the holder that fills the
     /// contract's body from it, so a handler returns <c>new NotFound("pet", "...")</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheContainerConvertsFromTheBareRecordWhereTheBodyCanBeFilled()
     {
         var emitted = EmitWithSchemas(
@@ -405,7 +405,7 @@ public class UnionResponseEmitterTests
     /// A body the record's facts have no members in gets no shorthand, so the wrong shape is a
     /// compile error rather than a body with nothing in it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABodyThatIsNotProblemShapedGetsNoShorthand()
     {
         var plain = new SchemaModel { Name = "ApiError", Kind = SchemaKind.Object };
@@ -420,7 +420,7 @@ public class UnionResponseEmitterTests
     }
 
     /// <summary>Without the schemas there is no way to tell, and nothing is written.</summary>
-    [Fact]
+    [VerifyTest]
     public void WithoutSchemasNoShorthandIsWritten()
     {
         var emitted = Emit(Operation(errors: [Error(404, "#/components/schemas/ApiError")]));
@@ -432,7 +432,7 @@ public class UnionResponseEmitterTests
     /// The success case is the operation's own response type rather than a wrapper, so a handler
     /// returns the pet it already had.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSuccessCaseIsNotWrapped()
     {
         var emitted = Emit(Operation(errors: [Error(404, "#/components/schemas/ApiError")]));
@@ -444,7 +444,7 @@ public class UnionResponseEmitterTests
     /// An operation declaring no body still gets a union of its declared errors - a handler that can
     /// only fail or return nothing is legal.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationWithNoSuccessBodyStillGetsAContainer()
     {
         var emitted = Emit(Operation(responseRef: null, errors: [Error(404, null)]));
@@ -462,7 +462,7 @@ public class UnionResponseEmitterTests
     /// constructors, the conversions, Value - the compiler synthesises from the case list, which is
     /// why the declaration is the whole of it where there is no shorthand to write.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UnionModeDeclaresTheContainerWithTheKeyword()
     {
         var emitted = Emit(
@@ -484,7 +484,7 @@ public class UnionResponseEmitterTests
     /// in a body the declaration otherwise does without - so a handler returns
     /// <c>new NotFound("pet", "...")</c> whichever container the module chose.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UnionModeWritesTheShorthandInABody()
     {
         var emitted = EmitWithSchemas(
@@ -503,7 +503,7 @@ public class UnionResponseEmitterTests
     }
 
     /// <summary>A body the shorthand cannot fill leaves the union on one line.</summary>
-    [Fact]
+    [VerifyTest]
     public void UnionModeStaysOnOneLineWithoutAShorthandToWrite()
     {
         var plain = new SchemaModel { Name = "ApiError", Kind = SchemaKind.Object };
@@ -523,7 +523,7 @@ public class UnionResponseEmitterTests
     /// The case types are emitted byte-identical in both modes, which is what makes moving between
     /// them a container swap rather than a migration.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheCaseTypesAreIdenticalInBothModes()
     {
         var operation = Operation("CancelPet", responseRef: null);
@@ -553,7 +553,7 @@ public class UnionResponseEmitterTests
     /// And the signature is the same type name either way, so switching modes does not rewrite the
     /// interface.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BothUnionModesReturnTheSameTypeName()
     {
         var operation = Operation(errors: [Error(404, "#/components/schemas/ApiError")]);
@@ -583,7 +583,7 @@ public class UnionResponseEmitterTests
     /// <summary>
     /// The whole point of the mode: the interface returns the union rather than the bare payload.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ResponseModeChangesTheReturnType()
     {
         var operation = Operation(errors: [Error(404, "#/components/schemas/ApiError")]);
@@ -610,7 +610,7 @@ public class UnionResponseEmitterTests
     /// An operation that declares no errors has no response set to state, so its signature is
     /// unchanged - which keeps the mode from rewriting interfaces it has nothing to add to.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationWithNoDeclaredErrorsKeepsItsSignature()
     {
         var operation = Operation();
@@ -635,7 +635,7 @@ public class UnionResponseEmitterTests
     /// application already holds encoded. Neither is a response set, and neither may be swallowed by
     /// one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void StreamedAndRawResponsesAreNotResponseSets()
     {
         var streamed = Operation(errors: [Error(404, null)]);
@@ -683,7 +683,7 @@ public class UnionResponseEmitterTests
     /// A Smithy error case takes the body alone and hands the headers call to it, because the
     /// header is a member of the error shape.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnErrorCaseWhoseHeadersAreOnItsPayloadPassesThemOn()
     {
         var output = EmitCases(

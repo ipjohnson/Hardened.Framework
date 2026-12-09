@@ -22,7 +22,7 @@ public class GeneratorConfigurationTests
     /// With no override, generated types land under the project's <c>RootNamespace</c>, suffixed with
     /// <c>.Models</c>, <c>.Services</c> and <c>.Generated</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GeneratedTypesDefaultToTheProjectsRootNamespace()
     {
         var result = OpenApiGenerator
@@ -50,7 +50,7 @@ public class GeneratorConfigurationTests
     /// <c>HardenedOpenApiNamespace</c> overrides <c>RootNamespace</c> — the documented way to put
     /// generated types somewhere other than where the project's own code lives.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void HardenedOpenApiNamespaceOverridesTheRootNamespace()
     {
         var result = OpenApiGenerator
@@ -74,7 +74,7 @@ public class GeneratorConfigurationTests
     /// value evaluates to — falls back to <c>RootNamespace</c> rather than emitting a namespace with
     /// no name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptyHardenedOpenApiNamespaceFallsBackToTheRootNamespace()
     {
         var result = OpenApiGenerator
@@ -96,7 +96,7 @@ public class GeneratorConfigurationTests
     /// to reach the registration as well as the type declaration or the two disagree and the DI
     /// method does not compile.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOverriddenNamespaceReachesTheRoutingTablesRegistrations()
     {
         var result = OpenApiGenerator
@@ -121,7 +121,7 @@ public class GeneratorConfigurationTests
     /// Generated code carries <c>[ExcludeFromCodeCoverage]</c> by default, so a coverage report
     /// measures the project's own code rather than thousands of emitted lines.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GeneratedRecordsAreExcludedFromCoverageByDefault()
     {
         var result = OpenApiGenerator.Run(Specs.EveryValidationConstraint).AssertNoErrors();
@@ -132,7 +132,7 @@ public class GeneratorConfigurationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheGeneratedJsonResolverIsExcludedFromCoverageByDefault()
     {
         var result = OpenApiGenerator.Run(Specs.Minimal).AssertNoErrors();
@@ -143,7 +143,7 @@ public class GeneratorConfigurationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheGeneratedRoutingTableIsExcludedFromCoverageByDefault()
     {
         var result = OpenApiGenerator.Run(Specs.Minimal).AssertNoErrors();
@@ -154,7 +154,7 @@ public class GeneratorConfigurationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void GeneratedFilterAttributesAreExcludedFromCoverageByDefault()
     {
         var result = OpenApiGenerator.Run(Specs.FilterTypes).AssertNoErrors();
@@ -169,9 +169,9 @@ public class GeneratorConfigurationTests
     /// <c>ExcludeGeneratedCodeFromCoverage=false</c> turns the attribute off everywhere it is emitted,
     /// which is what a project that wants generated handlers counted asks for.
     /// </summary>
-    [Theory]
-    [InlineData("petstore.g.cs")]
-    [InlineData("OrderController_CreateOrder")]
+    [VerifyTest]
+    [Row("petstore.g.cs")]
+    [Row("OrderController_CreateOrder")]
     public void ExcludeGeneratedCodeFromCoverageFalseRemovesTheAttribute(string hintNameFragment)
     {
         var result = OpenApiGenerator
@@ -181,7 +181,7 @@ public class GeneratorConfigurationTests
         Assert.DoesNotContain("ExcludeFromCodeCoverage", result.SourceContaining(hintNameFragment));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ExcludeGeneratedCodeFromCoverageFalseRemovesTheAttributeFromTheRoutingTable()
     {
         var result = OpenApiGenerator
@@ -191,7 +191,7 @@ public class GeneratorConfigurationTests
         Assert.DoesNotContain("ExcludeFromCodeCoverage", result.SourceContaining("SpecRouting"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ExcludeGeneratedCodeFromCoverageFalseRemovesTheAttributeFromFilterAttributes()
     {
         var result = OpenApiGenerator
@@ -205,10 +205,10 @@ public class GeneratorConfigurationTests
     /// The comparison is case-insensitive, because MSBuild booleans arrive as <c>false</c>,
     /// <c>False</c> or <c>FALSE</c> depending on who wrote the property.
     /// </summary>
-    [Theory]
-    [InlineData("false")]
-    [InlineData("False")]
-    [InlineData("FALSE")]
+    [VerifyTest]
+    [Row("false")]
+    [Row("False")]
+    [Row("FALSE")]
     public void TheCoverageOptOutIsCaseInsensitive(string value)
     {
         var result = OpenApiGenerator
@@ -229,10 +229,10 @@ public class GeneratorConfigurationTests
     /// set to nonsense both mean "keep excluding", which is the safe direction: a coverage report
     /// polluted with generated code is worse than one missing it.
     /// </summary>
-    [Theory]
-    [InlineData("true")]
-    [InlineData("")]
-    [InlineData("no")]
+    [VerifyTest]
+    [Row("true")]
+    [Row("")]
+    [Row("no")]
     public void AnyValueOtherThanFalseKeepsTheExclusion(string value)
     {
         var result = OpenApiGenerator
@@ -252,7 +252,7 @@ public class GeneratorConfigurationTests
     /// Enums never carry the attribute. There is no code in an enum to cover, and
     /// <c>[ExcludeFromCodeCoverage]</c> on one would be noise in the diff.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GeneratedEnumsCarryNoCoverageAttribute()
     {
         var result = OpenApiGenerator.Run(Specs.EverySchemaShape).AssertNoErrors();
@@ -269,7 +269,7 @@ public class GeneratorConfigurationTests
     /// Nor do service interfaces: an interface has no implementation to measure, and the
     /// implementation a consumer writes is exactly the code coverage should be counting.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GeneratedServiceInterfacesCarryNoCoverageAttribute()
     {
         var result = OpenApiGenerator.Run(Specs.Minimal).AssertNoErrors();

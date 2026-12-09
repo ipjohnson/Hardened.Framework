@@ -8,7 +8,7 @@ namespace Hardened.SourceGenerator.Tests.Web.RouteTableGeneratorTests;
 
 public class SimpleOverlappingRouteTreeTest
 {
-    [Fact]
+    [VerifyTest]
     public void GenerateRoutingTreeEmpty()
     {
         var handlerDefinitions = new List<RequestHandlerModel>();
@@ -24,9 +24,11 @@ public class SimpleOverlappingRouteTreeTest
             handlerDefinitions,
             CancellationToken.None
         );
+
+        Assert.Contains("class RoutingTable : IWebExecutionRequestHandlerProvider", csharpFile);
     }
 
-    [Fact]
+    [VerifyTest]
     public void GenerateRoutingTree()
     {
         var handlerDefinitions = CreateHandlerModels();
@@ -42,6 +44,11 @@ public class SimpleOverlappingRouteTreeTest
             handlerDefinitions,
             CancellationToken.None
         );
+
+        foreach (var handler in handlerDefinitions)
+        {
+            Assert.Contains(handler.InvokeHandlerType.Name, csharpFile);
+        }
     }
 
     private IReadOnlyList<RequestHandlerModel> CreateHandlerModels()

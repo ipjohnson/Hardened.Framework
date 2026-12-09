@@ -60,7 +60,7 @@ public class FormBindingTests
     /// it once per handler makes that structural rather than something <c>FormReader</c> has to
     /// cache against a request it is a singleton relative to.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheFormIsReadOncePerHandler()
     {
         var result = Generate(
@@ -84,7 +84,7 @@ public class FormBindingTests
     }
 
     /// <summary>A handler with no form parameter never reads one.</summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithNoFormParameterDoesNotReadOne()
     {
         var result = Generate(
@@ -100,7 +100,7 @@ public class FormBindingTests
     }
 
     /// <summary>The wire name comes from the attribute when it carries one.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnAttributeNameOverridesTheParameterName()
     {
         var result = Generate(
@@ -123,7 +123,7 @@ public class FormBindingTests
     /// stream. The failure is otherwise a silently empty model or a silently empty set of fields on
     /// a handler that compiles and routes correctly.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AFormAndABodyTogetherIsABuildError()
     {
         var result = Generate(
@@ -145,9 +145,9 @@ public class FormBindingTests
     }
 
     /// <summary>And a handler with only one of the two is not reported.</summary>
-    [Theory]
-    [InlineData("[FromForm] string username")]
-    [InlineData("Credentials credentials")]
+    [VerifyTest]
+    [Row("[FromForm] string username")]
+    [Row("Credentials credentials")]
     public void OneOrTheOtherIsFine(string parameter)
     {
         var result = Generate(
@@ -166,7 +166,7 @@ public class FormBindingTests
     /// <summary>
     /// A model is built from one field per member, and the form is still read once.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AModelIsBoundOneFieldPerMember()
     {
         var result = Generate(
@@ -192,7 +192,7 @@ public class FormBindingTests
     /// <summary>
     /// A constructor default makes the member optional, the way it does for a parameter.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstructorDefaultIsTheFieldsDefault()
     {
         var result = Generate(
@@ -212,7 +212,7 @@ public class FormBindingTests
     }
 
     /// <summary>A field is named the way the serializer names the member.</summary>
-    [Fact]
+    [VerifyTest]
     public void AMemberIsNamedTheWayTheSerializerNamesIt()
     {
         var result = Generate(
@@ -240,9 +240,9 @@ public class FormBindingTests
     /// A member with an initializer is assigned only when its field was sent, so an absent field
     /// leaves the initializer's value.
     /// </summary>
-    [Theory]
-    [InlineData("FromForm", "form.Get")]
-    [InlineData("FromQueryString", "context.Request.QueryString.Get")]
+    [VerifyTest]
+    [Row("FromForm", "form.Get")]
+    [Row("FromQueryString", "context.Request.QueryString.Get")]
     public void AMemberWithAnInitializerIsAssignedOnlyWhenSent(string attribute, string read)
     {
         var result = Generate(
@@ -275,7 +275,7 @@ public class FormBindingTests
     /// An <c>init</c> or <c>required</c> member is set in the object initializer, the one place C#
     /// allows it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnInitOnlyMemberIsSetInTheInitializer()
     {
         var result = Generate(
@@ -303,7 +303,7 @@ public class FormBindingTests
     }
 
     /// <summary>A query string model is bound the same way, from the query string.</summary>
-    [Fact]
+    [VerifyTest]
     public void AQueryStringModelIsBoundTheSameWay()
     {
         var result = Generate(
@@ -329,7 +329,7 @@ public class FormBindingTests
     /// A type with its own <c>Parse</c> stays one field, because that is the type an
     /// <c>IStringConverter</c> is registered for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATypeWithItsOwnParseIsStillOneField()
     {
         var result = Generate(
@@ -356,7 +356,7 @@ public class FormBindingTests
     /// A collection the application declares binds as one value, as it did before models were
     /// bound member by member.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACollectionTypeIsNotAModel()
     {
         var result = Generate(
@@ -378,34 +378,34 @@ public class FormBindingTests
     }
 
     /// <summary>A model the binder cannot build one field at a time is a build error.</summary>
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "public record Model(string Name, Address Address); public record Address(string Street);",
         "[FromForm] Model model",
         "its member 'Address' is a 'TestApp.Address'"
     )]
-    [InlineData("public record Model(string Name);", "[FromForm] Model? model", "it is nullable")]
-    [InlineData(
+    [Row("public record Model(string Name);", "[FromForm] Model? model", "it is nullable")]
+    [Row(
         "public record Model(string Name);",
         "[FromForm(\"m\")] Model model",
         "the attribute cannot name a field"
     )]
-    [InlineData(
+    [Row(
         "public class Model { public int Size { get; init; } = 10; }",
         "[FromForm] Model model",
         "'Size' is init-only and has an initializer"
     )]
-    [InlineData(
+    [Row(
         "public class Model { public Model(int a) {} public Model(string b) {} }",
         "[FromQueryString] Model model",
         "more than one public constructor"
     )]
-    [InlineData(
+    [Row(
         "public class Model { private Model() {} }",
         "[FromForm] Model model",
         "has no public constructor"
     )]
-    [InlineData(
+    [Row(
         "public class Model { public int Size { get; } }",
         "[FromForm] Model model",
         "no constructor parameters or settable properties"
@@ -442,7 +442,7 @@ public class FormBindingTests
     }
 
     /// <summary>A member marked <c>[JsonIgnore]</c> cannot be set from a form either.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnIgnoredMemberIsNotBound()
     {
         var result = Generate(
@@ -468,7 +468,7 @@ public class FormBindingTests
     /// Every member type the string converter reads from one value binds as a field, and the
     /// generated code compiles.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryScalarMemberTypeBindsAsOneField()
     {
         var result = Generate(
@@ -523,7 +523,7 @@ public class FormBindingTests
     /// A constructor default of each kind is written as C# the binder can pass on, whatever scope
     /// the model declared it in.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ConstructorDefaultsAreWrittenFromTheirConstants()
     {
         var result = Generate(
@@ -574,7 +574,7 @@ public class FormBindingTests
     /// <summary>
     /// The constructor marked <c>[JsonConstructor]</c> is the one called, as the serializer would.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AJsonConstructorIsTheOneCalled()
     {
         var result = Generate(
@@ -606,7 +606,7 @@ public class FormBindingTests
     /// A property the model inherits binds like its own, and constructor arguments and an
     /// initializer can be used together.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void InheritedMembersAndInitializersBindBesideConstructorArguments()
     {
         var result = Generate(
@@ -641,7 +641,7 @@ public class FormBindingTests
     /// <c>[JsonIgnore]</c> with a <c>WhenWriting</c> condition is about the response, so the member
     /// still binds.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMemberIgnoredOnlyWhenWritingStillBinds()
     {
         var result = Generate(

@@ -125,7 +125,7 @@ public class PaginatedTraitTests
     private static string Mismatch(string ast) =>
         Assert.Single(Parse(ast).PaginationMismatches).Detail;
 
-    [Fact]
+    [VerifyTest]
     public void AFullyNamedTraitBuildsWithNoDiagnostic()
     {
         var diagnostics = new List<string>();
@@ -135,7 +135,7 @@ public class PaginatedTraitTests
         Assert.DoesNotContain(diagnostics, d => d.Contains("paginated"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheServiceFillsInWhatTheOperationLeavesOut()
     {
         var model = Parse(
@@ -148,7 +148,7 @@ public class PaginatedTraitTests
         Assert.Empty(model.PaginationMismatches);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheOperationsSettingWinsOverTheServices()
     {
         var model = Parse(Ast(FullTrait, serviceTrait: "{ \"inputToken\": \"cursor\" }"));
@@ -157,7 +157,7 @@ public class PaginatedTraitTests
     }
 
     /// <summary>A service's trait only supplies settings, so an operation without its own is not paged.</summary>
-    [Fact]
+    [VerifyTest]
     public void AServiceTraitAlonePagesNothing()
     {
         var model = Parse(
@@ -167,7 +167,7 @@ public class PaginatedTraitTests
         Assert.Empty(model.PaginationMismatches);
     }
 
-    [Fact]
+    [VerifyTest]
     public void BothTokensHaveToBeNamed()
     {
         var mismatches = Parse(Ast("{ \"items\": \"members\" }"))
@@ -184,7 +184,7 @@ public class PaginatedTraitTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnInputTokenTheInputDoesNotHaveIsRefused()
     {
         Assert.Equal(
@@ -194,7 +194,7 @@ public class PaginatedTraitTests
     }
 
     /// <summary>The trait defines an input setting as a member name, so a dot does not walk.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnInputSettingIsNotAPath()
     {
         Assert.Equal(
@@ -207,7 +207,7 @@ public class PaginatedTraitTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOutputSettingIsAPathThroughNestedStructures()
     {
         var model = Parse(Ast("{ \"inputToken\": \"pageToken\", \"outputToken\": \"page.next\" }"));
@@ -215,10 +215,10 @@ public class PaginatedTraitTests
         Assert.Empty(model.PaginationMismatches);
     }
 
-    [Theory]
-    [InlineData("page.nope")]
-    [InlineData("members.id")]
-    [InlineData("nextPageToken.length")]
+    [VerifyTest]
+    [Row("page.nope")]
+    [Row("members.id")]
+    [Row("nextPageToken.length")]
     public void AnOutputPathThatLeavesTheStructuresIsRefused(string outputToken)
     {
         Assert.Equal(
@@ -229,7 +229,7 @@ public class PaginatedTraitTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ATokenOfAnotherTypeIsRefused()
     {
         Assert.Equal(
@@ -239,7 +239,7 @@ public class PaginatedTraitTests
     }
 
     /// <summary>The CLI calls a map token dangerous rather than wrong, and builds it.</summary>
-    [Fact]
+    [VerifyTest]
     public void AMapTokenIsAccepted()
     {
         var model = Parse(Ast("{ \"inputToken\": \"startKey\", \"outputToken\": \"lastKey\" }"));
@@ -247,7 +247,7 @@ public class PaginatedTraitTests
         Assert.Empty(model.PaginationMismatches);
     }
 
-    [Fact]
+    [VerifyTest]
     public void APageSizeOfAnotherTypeIsRefused()
     {
         Assert.Equal(
@@ -260,11 +260,11 @@ public class PaginatedTraitTests
         );
     }
 
-    [Theory]
-    [InlineData("smithy.api#Long")]
-    [InlineData("smithy.api#PrimitiveLong")]
-    [InlineData("smithy.api#Short")]
-    [InlineData("smithy.api#Byte")]
+    [VerifyTest]
+    [Row("smithy.api#Long")]
+    [Row("smithy.api#PrimitiveLong")]
+    [Row("smithy.api#Short")]
+    [Row("smithy.api#Byte")]
     public void AnyIntegerTypeIsAPageSize(string target)
     {
         var model = Parse(Ast(FullTrait, pageSizeTarget: target));
@@ -272,7 +272,7 @@ public class PaginatedTraitTests
         Assert.Empty(model.PaginationMismatches);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ItemsThatAreNotACollectionAreRefused()
     {
         Assert.Equal(
@@ -285,7 +285,7 @@ public class PaginatedTraitTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARequiredInputTokenIsRefused()
     {
         Assert.Equal(
@@ -299,10 +299,10 @@ public class PaginatedTraitTests
         );
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("\"input\": {},")]
-    [InlineData("\"input\": { \"target\": \"smithy.api#Unit\" },")]
+    [VerifyTest]
+    [Row("")]
+    [Row("\"input\": {},")]
+    [Row("\"input\": { \"target\": \"smithy.api#Unit\" },")]
     public void AnOperationWithNoInputStructureHasNoInputMembers(string input)
     {
         var full = Ast(FullTrait);
@@ -328,15 +328,15 @@ public class PaginatedTraitTests
     /// A member whose target names no shape is reported by the dangling-reference check, so the
     /// paging check says nothing about its type.
     /// </summary>
-    [Theory]
-    [InlineData("com.example.staff#Missing")]
-    [InlineData("smithy.api#")]
+    [VerifyTest]
+    [Row("com.example.staff#Missing")]
+    [Row("smithy.api#")]
     public void ATargetThatNamesNoShapeIsLeftToTheDanglingReferenceCheck(string target)
     {
         Assert.Empty(Parse(Ast(FullTrait, pageSizeTarget: target)).PaginationMismatches);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMismatchIsAnHsmt035ErrorNamingTheOperation()
     {
         var model = Parse(
@@ -356,7 +356,7 @@ public class PaginatedTraitTests
     /// The trait was a degrade, warned as HSMT006 on every build of a model that used it, so a model
     /// that paged could not build warning-free.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheTraitIsNoLongerReportedAsHavingNoEquivalent()
     {
         var diagnostics = new List<string>();

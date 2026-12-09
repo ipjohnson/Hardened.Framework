@@ -51,15 +51,15 @@ public class ShippedResponsesTests
     /// none: a declared status with a body, over a schema, at a status the framework ships a
     /// generic record for.
     /// </summary>
-    [Theory]
-    [InlineData(400, "BadRequest")]
-    [InlineData(401, "Unauthorized")]
-    [InlineData(403, "Forbidden")]
-    [InlineData(404, "NotFound")]
-    [InlineData(409, "Conflict")]
-    [InlineData(422, "UnprocessableContent")]
-    [InlineData(429, "RateLimited")]
-    [InlineData(500, "InternalServerError")]
+    [VerifyTest]
+    [Row(400, "BadRequest")]
+    [Row(401, "Unauthorized")]
+    [Row(403, "Forbidden")]
+    [Row(404, "NotFound")]
+    [Row(409, "Conflict")]
+    [Row(422, "UnprocessableContent")]
+    [Row(429, "RateLimited")]
+    [Row(500, "InternalServerError")]
     public void ADeclaredBodyBindsToTheGenericShippedRecord(int statusCode, string expected)
     {
         var binding = ShippedResponses.For(Error(statusCode, "#/components/schemas/Problem"));
@@ -76,7 +76,7 @@ public class ShippedResponsesTests
     /// declared schema, and what this replaced was an <c>ErrorModel</c> naming a generated
     /// exception class.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredResponseWithNoContentBindsToTheBareForm()
     {
         var binding = ShippedResponses.For(Error(403));
@@ -90,9 +90,9 @@ public class ShippedResponsesTests
     /// The two statuses the framework refuses to put a body on, which is why neither has a generic
     /// form and why the bound case reports no body.
     /// </summary>
-    [Theory]
-    [InlineData(304, "NotModified")]
-    [InlineData(406, "NotAcceptable")]
+    [VerifyTest]
+    [Row(304, "NotModified")]
+    [Row(406, "NotAcceptable")]
     public void ABodylessStatusBindsAndSerializesNothing(int statusCode, string expected)
     {
         var binding = ShippedResponses.For(Error(statusCode));
@@ -107,11 +107,11 @@ public class ShippedResponsesTests
     /// a marker, so the framework costs a line per status instead of a record - and two statuses
     /// are still two types, which is the only property CS0457 cares about.
     /// </summary>
-    [Theory]
-    [InlineData(418, "ImATeapot")]
-    [InlineData(423, "Locked")]
-    [InlineData(451, "UnavailableForLegalReasons")]
-    [InlineData(507, "InsufficientStorage")]
+    [VerifyTest]
+    [Row(418, "ImATeapot")]
+    [Row(423, "Locked")]
+    [Row(451, "UnavailableForLegalReasons")]
+    [Row(507, "InsufficientStorage")]
     public void AStatusWithNoRecordBindsToAClosedStatusGeneric(int statusCode, string marker)
     {
         var binding = ShippedResponses.For(Error(statusCode, "#/components/schemas/Problem"));
@@ -127,9 +127,9 @@ public class ShippedResponsesTests
     /// emitted switch calls <c>ApplyHeaders</c> for exactly those arms rather than type-testing
     /// every response at run time.
     /// </summary>
-    [Theory]
-    [InlineData(429)]
-    [InlineData(503)]
+    [VerifyTest]
+    [Row(429)]
+    [Row(503)]
     public void AShippedRecordThatWritesAHeaderSaysSo(int statusCode)
     {
         Assert.True(
@@ -143,14 +143,14 @@ public class ShippedResponsesTests
     /// 304's <c>ETag</c>, which is on the bare form because there is no other form: the status
     /// forbids a body, so nothing binds a declared 304 that names a schema.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NotModifiedWritesItsETag()
     {
         Assert.True(ShippedResponses.For(Error(304))!.Value.AppliesHeaders);
         Assert.Null(ShippedResponses.For(Error(304, "#/components/schemas/Problem")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AShippedRecordWithNoHeaderOfItsOwnSaysSo()
     {
         Assert.False(
@@ -166,7 +166,7 @@ public class ShippedResponsesTests
     /// The first of the three reasons a type is still generated, and the one option B exists for.
     /// A Smithy error is a named shape and no shipped record can carry that name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnErrorTheDescriptionNamedIsNotBound()
     {
         Assert.Null(
@@ -180,7 +180,7 @@ public class ShippedResponsesTests
     /// The second. <c>NotFound&lt;T&gt;</c> has nowhere to put a declared <c>Retry-After</c>, and
     /// a header the document declares and nothing sends is worse than an extra type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnErrorDeclaringAHeaderIsNotBound()
     {
         Assert.Null(
@@ -193,9 +193,9 @@ public class ShippedResponsesTests
     /// Anthropic's API returns it for an overloaded server and no RFC defines it - so it has
     /// neither a record nor a marker.
     /// </summary>
-    [Theory]
-    [InlineData(529)]
-    [InlineData(599)]
+    [VerifyTest]
+    [Row(529)]
+    [Row(599)]
     public void AnUnregisteredStatusIsNotBound(int statusCode)
     {
         Assert.Null(ShippedResponses.For(Error(statusCode, "#/components/schemas/Problem")));
@@ -208,7 +208,7 @@ public class ShippedResponsesTests
     /// <summary>
     /// The declared name where there is one, which is what keying by identity means.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANamedErrorWantsItsOwnName()
     {
         Assert.Equal(
@@ -224,7 +224,7 @@ public class ShippedResponsesTests
     /// existing scheme. Not the operation: two operations declaring one 404 over one schema want
     /// one type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAnonymousErrorWantsTheStatusAndItsSchema()
     {
         Assert.Equal(
@@ -233,7 +233,7 @@ public class ShippedResponsesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAnonymousErrorWithNoBodyWantsJustTheStatus()
     {
         Assert.Equal("Status529", ShippedResponses.GeneratedName(Error(529)));
@@ -244,7 +244,7 @@ public class ShippedResponsesTests
     /// well as the name for that reason - collapsing them by name would emit one record and
     /// reference it for both.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoErrorsWithOneNameAndDifferentPayloadsAreDifferentKeys()
     {
         Assert.NotEqual(
@@ -257,7 +257,7 @@ public class ShippedResponsesTests
     /// And two declarations of the same error are one key, which is what makes the emitted set
     /// distinct rather than one entry per operation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoDeclarationsOfOneErrorAreOneKey()
     {
         Assert.Equal(
@@ -270,7 +270,7 @@ public class ShippedResponsesTests
     /// A 429 with a declared <c>Retry-After</c> and one without are different constructors, so
     /// they are different types.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredHeaderIsPartOfTheKey()
     {
         Assert.NotEqual(
@@ -295,7 +295,7 @@ public class ShippedResponsesTests
     /// writing <c>Status&lt;Http.X, T&gt;</c> would keep compiling while the build stopped
     /// generating that shape.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void NoStatusHasBothARecordAndAMarker()
     {
         for (var status = 100; status < 600; status++)
@@ -316,7 +316,7 @@ public class ShippedResponsesTests
     /// and cannot carry the framework's own problem document, which is not a distinction anything
     /// here makes.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void EveryGenericFormHasABareForm()
     {
         for (var status = 100; status < 600; status++)
@@ -336,7 +336,7 @@ public class ShippedResponsesTests
     /// tables are long enough that a wrong row would not be noticed. The three reasons a bound
     /// status still generates are asserted above.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void BindingFollowsTheTables()
     {
         for (var status = 100; status < 600; status++)
@@ -356,7 +356,7 @@ public class ShippedResponsesTests
     /// A generated type is named from this, so a row that produced a leading digit or a space would
     /// be a compiler error in generated code rather than a bad name.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void EveryStatusNameIsAnIdentifier()
     {
         for (var status = 100; status < 600; status++)
@@ -379,10 +379,10 @@ public class ShippedResponsesTests
     /// other, 413 was <c>PayloadTooLarge</c> in one and absent from the other, 428 was in one only.
     /// A generated name is API, so one status has one name.
     /// </summary>
-    [Theory]
-    [InlineData(413, "ContentTooLarge")]
-    [InlineData(422, "UnprocessableContent")]
-    [InlineData(428, "PreconditionRequired")]
+    [VerifyTest]
+    [Row(413, "ContentTooLarge")]
+    [Row(422, "UnprocessableContent")]
+    [Row(428, "PreconditionRequired")]
     public void TheStatusNameIsRfc9110s(int statusCode, string expected)
     {
         Assert.Equal(expected, ShippedResponses.StatusName(statusCode));
@@ -393,13 +393,13 @@ public class ShippedResponsesTests
     /// type and the framework type beside it read the same. This is what settles 429, which the
     /// generators called <c>TooManyRequests</c> and the framework calls <c>RateLimited</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheStatusNameIsTheShippedRecordsWhereThereIsOne()
     {
         Assert.Equal("RateLimited", ShippedResponses.StatusName(429));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AStatusWithNoRegisteredNameKeepsItsNumber()
     {
         Assert.Equal("Status529", ShippedResponses.StatusName(529));

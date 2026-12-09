@@ -80,7 +80,7 @@ public class RouteBindingDiagnosticsTests
     }
 
     /// <summary>The trial's exact repro.</summary>
-    [Fact]
+    [VerifyTest]
     public void ATokenDifferingOnlyByCaseIsAnError()
     {
         Assert.Equal(
@@ -93,7 +93,7 @@ public class RouteBindingDiagnosticsTests
     /// The message names both identifiers and says which way to fix it. Naming only the token
     /// leaves the reader to spot a difference of one character.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMessageNamesBothIdentifiersAndTheCaseDifference()
     {
         var message = Reported("Get", "/events/{eventid}", "string eventId").GetMessage();
@@ -109,7 +109,7 @@ public class RouteBindingDiagnosticsTests
     /// A case difference is never intentional, so the verb does not matter - a PUT with the same
     /// typo silently takes two readings of one body.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACaseDifferenceIsReportedOnABodyCarryingVerbToo()
     {
         Assert.Equal(
@@ -122,7 +122,7 @@ public class RouteBindingDiagnosticsTests
     /// A misspelling that is not merely a case difference reaches the same place, and the message
     /// says what the verb costs it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMisspeltTokenOnABodylessVerbIsAnError()
     {
         var message = Reported("Get", "/events/{eventKey}", "string eventId").GetMessage();
@@ -133,14 +133,14 @@ public class RouteBindingDiagnosticsTests
         Assert.Contains("FromQueryString", message);
     }
 
-    [Theory]
-    [InlineData("Get", "/events/{eventId}", "string eventId")]
-    [InlineData("Get", "/events/{eventId}/holds/{holdId}", "string eventId, string holdId")]
-    [InlineData("Get", "/events/{*path}", "string path")]
-    [InlineData("Get", "/events/{eventId:int}", "int eventId")]
-    [InlineData("Get", "/events", "")]
-    [InlineData("Post", "/events", "EventBody body")]
-    [InlineData("Post", "/events/{eventId}", "string eventId, EventBody body")]
+    [VerifyTest]
+    [Row("Get", "/events/{eventId}", "string eventId")]
+    [Row("Get", "/events/{eventId}/holds/{holdId}", "string eventId, string holdId")]
+    [Row("Get", "/events/{*path}", "string path")]
+    [Row("Get", "/events/{eventId:int}", "int eventId")]
+    [Row("Get", "/events", "")]
+    [Row("Post", "/events", "EventBody body")]
+    [Row("Post", "/events/{eventId}", "string eventId, EventBody body")]
     public void ARouteThatBindsWhatItDeclaresIsNotReported(
         string verb,
         string route,
@@ -155,7 +155,7 @@ public class RouteBindingDiagnosticsTests
     /// which is what a token declared in a shared base path and used by only some handlers under it
     /// looks like.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnboundTokenWithNoBodyParameterIsNotReported()
     {
         NotReported("Get", "/events/{eventId}/holds/{holdId}", "string eventId");
@@ -165,7 +165,7 @@ public class RouteBindingDiagnosticsTests
     /// A parameter the author placed by hand is where the author put it, and the token that binds
     /// nothing has nowhere else to have sent it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterBoundFromTheQueryStringIsNotABodyRead()
     {
         NotReported("Get", "/events/{eventKey}", "[FromQueryString(\"page\")] int page");
@@ -176,14 +176,14 @@ public class RouteBindingDiagnosticsTests
     /// match read <c>Identifier.Text</c>, which carries the escape - so the token bound nothing,
     /// the parameter went to the body, and a legal route failed to build.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATokenNamedAfterAKeywordIsNotReported()
     {
         NotReported("Get", "/things/{base}", "string @base");
     }
 
     /// <summary>And the case rule still applies to one, so the escape did not turn the match off.</summary>
-    [Fact]
+    [VerifyTest]
     public void ATokenNamedAfterAKeywordDifferingByCaseIsStillAnError()
     {
         Assert.Equal(
@@ -197,7 +197,7 @@ public class RouteBindingDiagnosticsTests
     /// routing table would otherwise point at a class that was never written, burying the one
     /// diagnostic that says what is wrong.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheHandlerIsStillEmitted()
     {
         var result = Generate("Get", "/events/{eventid}", "string eventId");

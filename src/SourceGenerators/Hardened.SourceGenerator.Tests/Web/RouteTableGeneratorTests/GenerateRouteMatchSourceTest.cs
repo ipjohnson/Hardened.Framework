@@ -8,7 +8,7 @@ namespace Hardened.SourceGenerator.Tests.Web.RouteTableGeneratorTests;
 
 public class GenerateRouteMatchSourceTest
 {
-    [Fact]
+    [VerifyTest]
     public void GenerateRoutingTree()
     {
         var handlerDefinitions = CreateHandlerModels();
@@ -24,6 +24,9 @@ public class GenerateRouteMatchSourceTest
             handlerDefinitions,
             CancellationToken.None
         );
+
+        Assert.Contains("Controller_SomeMethod", csharpFile);
+        Assert.Contains("Controller_HeaderMethod", csharpFile);
     }
 
     /// <summary>
@@ -39,7 +42,7 @@ public class GenerateRouteMatchSourceTest
     /// The existing case above does not reach it: /company/... and /companies/... diverge on the
     /// literal before the token, so neither wildcard node has both.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void LiteralAndTokenContinuationsShareAWildCardNode()
     {
         var applicationModel = new EntryPointSelector.Model

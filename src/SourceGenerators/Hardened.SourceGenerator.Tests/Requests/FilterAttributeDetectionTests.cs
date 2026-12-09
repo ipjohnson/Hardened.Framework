@@ -38,7 +38,7 @@ public class FilterAttributeDetectionTests
     private static string WithAttributes(string controller) =>
         Attributes + Environment.NewLine + controller;
 
-    [Fact]
+    [VerifyTest]
     public void AMethodAttributeBecomesHandlerMetadata()
     {
         var result = RequestGeneratorHarness
@@ -58,7 +58,7 @@ public class FilterAttributeDetectionTests
         Assert.Contains("new global::TestApp.TraceAttribute()", result.SourceContaining("All"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AControllerAttributeBecomesHandlerMetadata()
     {
         var result = RequestGeneratorHarness
@@ -83,7 +83,7 @@ public class FilterAttributeDetectionTests
     /// handler's own declaration winning over the controller's is the observable behaviour rather
     /// than an implementation detail.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MethodFiltersPrecedeControllerFilters()
     {
         var result = RequestGeneratorHarness
@@ -113,7 +113,7 @@ public class FilterAttributeDetectionTests
     /// Several filters on one method keep their declaration order, which is the order a reader of
     /// the controller expects them to run in.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MultipleMethodFiltersKeepTheirDeclarationOrder()
     {
         var result = RequestGeneratorHarness
@@ -138,7 +138,7 @@ public class FilterAttributeDetectionTests
     }
 
     /// <summary>Filters declared in one bracketed list, rather than one list each.</summary>
-    [Fact]
+    [VerifyTest]
     public void FiltersInASingleAttributeListAreAllDetected()
     {
         var result = RequestGeneratorHarness
@@ -161,7 +161,7 @@ public class FilterAttributeDetectionTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFilterKeepsItsConstructorArguments()
     {
         var result = RequestGeneratorHarness
@@ -189,7 +189,7 @@ public class FilterAttributeDetectionTests
     /// down different paths in AttributeModelHelper, and an attribute using both is the case where
     /// mixing them up produces a call to a constructor that does not exist.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFilterSplitsPositionalArgumentsFromPropertyAssignments()
     {
         var result = RequestGeneratorHarness
@@ -216,7 +216,7 @@ public class FilterAttributeDetectionTests
     /// <c>[Retry]</c> is a shipped filter that configures itself entirely by property. It reaches
     /// the metadata array with no constructor arguments and an initialiser.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AShippedFilterConfiguredOnlyByPropertyReachesTheMetadata()
     {
         var result = RequestGeneratorHarness
@@ -243,12 +243,12 @@ public class FilterAttributeDetectionTests
     /// The route attribute itself is never a filter. It is the one attribute guaranteed to be
     /// present on every handler, so including it would break every generated file at once.
     /// </summary>
-    [Theory]
-    [InlineData("Get")]
-    [InlineData("Post")]
-    [InlineData("Put")]
-    [InlineData("Delete")]
-    [InlineData("Patch")]
+    [VerifyTest]
+    [Row("Get")]
+    [Row("Post")]
+    [Row("Put")]
+    [Row("Delete")]
+    [Row("Patch")]
     public void TheRouteVerbIsNotAFilter(string verb)
     {
         var result = RequestGeneratorHarness
@@ -274,7 +274,7 @@ public class FilterAttributeDetectionTests
     /// The verb written in its full <c>Attribute</c> form. The exclusion list holds both spellings,
     /// and only the short one is ever exercised by hand-written controllers.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRouteVerbWrittenInFullIsStillNotAFilter()
     {
         var result = RequestGeneratorHarness
@@ -297,7 +297,7 @@ public class FilterAttributeDetectionTests
     /// A handler carrying no filters at all emits no metadata field, and passes neither slot to
     /// ExecutionRequestHandlerInfo.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithNoFiltersEmitsNoMetadata()
     {
         var result = RequestGeneratorHarness
@@ -324,7 +324,7 @@ public class FilterAttributeDetectionTests
     /// metadata field is emitted before _handlerInfo so static initialisation order holds; a filter
     /// that arrived as null at run time would be the symptom of getting that wrong.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFilteredHandlerPassesItsMetadataToTheFilterLookup()
     {
         var result = RequestGeneratorHarness
@@ -356,7 +356,7 @@ public class FilterAttributeDetectionTests
     /// Filters on both a parameterised handler and the controller. Metadata and parameters are
     /// independent, and this is the combination where the parameters slot has to hold both.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void FiltersAndParametersCoexistOnOneHandler()
     {
         var result = RequestGeneratorHarness

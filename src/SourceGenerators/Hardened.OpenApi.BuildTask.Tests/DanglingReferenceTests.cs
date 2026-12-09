@@ -67,7 +67,7 @@ public class DanglingReferenceTests
         SpecDiagnostics.Find(model, "HOAT").ToArray();
 
     /// <summary>The exact repro.</summary>
-    [Fact]
+    [VerifyTest]
     public void AReferenceToAnUndeclaredSchemaIsRecorded()
     {
         var model = Parse(Document("{ $ref: '#/components/schemas/DoesNotExist' }", Product));
@@ -77,7 +77,7 @@ public class DanglingReferenceTests
         Assert.Equal("#/components/schemas/DoesNotExist", dangling.Reference);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ItStopsTheBuild()
     {
         var model = Parse(Document("{ $ref: '#/components/schemas/DoesNotExist' }", Product));
@@ -91,7 +91,7 @@ public class DanglingReferenceTests
     /// The message names the reference and where it was made, because a document referencing a
     /// dropped schema usually does so from several places and each is a separate edit.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMessageNamesTheReferenceAndWhereItWasMade()
     {
         var model = Parse(Document("{ $ref: '#/components/schemas/DoesNotExist' }", Product));
@@ -107,7 +107,7 @@ public class DanglingReferenceTests
     /// <summary>
     /// A request body reference names the operation it was made from.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequestBodyReferenceNamesTheOperation()
     {
         var model = Parse(
@@ -150,7 +150,7 @@ public class DanglingReferenceTests
     /// catching this needs the raw document rather than the object model, which is a separate
     /// piece of work.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void APropertyReferenceTheReaderDiscardsIsNotCaught()
     {
         var model = Parse(
@@ -177,7 +177,7 @@ public class DanglingReferenceTests
     /// used, and resolved into the property that names it - which is the parser working, not
     /// failing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnArrayAliasIsNotDangling()
     {
         var model = Parse(
@@ -200,7 +200,7 @@ public class DanglingReferenceTests
     }
 
     /// <summary>A document that declares what it references says nothing at all.</summary>
-    [Fact]
+    [VerifyTest]
     public void ADocumentThatResolvesIsSilent()
     {
         var model = Parse(Document("{ $ref: '#/components/schemas/Product' }", Product));
@@ -213,7 +213,7 @@ public class DanglingReferenceTests
     /// Every place the reference was made, not the first: two operations naming one missing schema
     /// are two edits.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryReferenceToTheMissingSchemaIsReported()
     {
         var model = Parse(
@@ -257,7 +257,7 @@ public class DanglingReferenceTests
     /// no model carrying any is ever read back, and a diagnostic in a cache key is a cache miss
     /// for a build that generates identical code.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ItDoesNotTravelInTheModelFile()
     {
         var model = Parse(Document("{ $ref: '#/components/schemas/DoesNotExist' }", Product));

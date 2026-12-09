@@ -109,7 +109,7 @@ public class SpecFirstEntryPointFilterTests
             .OrderBy(status => status, StringComparer.Ordinal)
             .ToArray();
 
-    [Fact]
+    [VerifyTest]
     public void TheDescribedReadPublishesWhatTheModuleDeclares()
     {
         var document = Document(Generated());
@@ -118,7 +118,7 @@ public class SpecFirstEntryPointFilterTests
         Assert.DoesNotContain("304", Statuses(document, "post"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheDeclarationReachesTheDescribedRoutingTable()
     {
         var routing = Generated().SourceContaining("SpecRouting");

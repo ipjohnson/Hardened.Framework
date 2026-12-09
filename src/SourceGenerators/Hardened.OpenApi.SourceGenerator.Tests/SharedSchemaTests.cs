@@ -23,9 +23,9 @@ public class SharedSchemaTests
     /// Not Union: it writes the same case types as Response under a C# 15 <c>union</c>, which the
     /// Roslyn this harness compiles with cannot parse.
     /// </remarks>
-    [Theory]
-    [InlineData("Throws")]
-    [InlineData("Response")]
+    [VerifyTest]
+    [Row("Throws")]
+    [Row("Response")]
     public void TwoFilesDeclaringASchemaAlikeCompile(string responseModel)
     {
         OpenApiGenerator
@@ -40,7 +40,7 @@ public class SharedSchemaTests
     /// <summary>
     /// The first file writes the record, and the second file's operations name that type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BothFilesOperationsUseTheOneGeneratedType()
     {
         var result = OpenApiGenerator
@@ -61,7 +61,7 @@ public class SharedSchemaTests
     /// Each file's resolver keeps its own entry for the shared type. They are named after their
     /// files, so the two do not collide, and each serves its own operations.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EachFilesResolverStillDescribesTheSharedType()
     {
         var result = OpenApiGenerator
@@ -79,7 +79,7 @@ public class SharedSchemaTests
     /// the constraints and the generator writes one validator per constrained type, so a second
     /// record would also have been a second validator.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSharedTypesValidatorIsWrittenOnce()
     {
         var result = OpenApiGenerator
@@ -111,7 +111,7 @@ public class SharedSchemaTests
     /// Two declarations of one name that differ are refused before anything is emitted. The build
     /// task reports this as HOAT036; Hardened.OpenApi.BuildTask.Tests asserts the diagnostic.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoFilesDeclaringASchemaDifferentlyAreRefused()
     {
         var conflict = Assert.Throws<InvalidOperationException>(() =>

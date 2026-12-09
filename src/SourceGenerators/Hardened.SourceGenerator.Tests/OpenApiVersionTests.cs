@@ -31,24 +31,24 @@ public class OpenApiVersionTests
     /// <c>itemSchema</c> is the only spelling in any version that can describe a streamed response.
     /// A default that could not describe handlers the application declares would be the wrong one.
     /// </remarks>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("")]
+    [Row("   ")]
     public void AnUnsetVersionIsTheDefault(string? configured)
     {
         Assert.Equal(OpenApiVersion.V3_2, OpenApiVersionFacts.Parse(configured));
         Assert.Equal(OpenApiVersion.V3_2, OpenApiVersionFacts.Default);
     }
 
-    [Theory]
-    [InlineData("3.0.0", OpenApiVersion.V3_0)]
-    [InlineData("3.0", OpenApiVersion.V3_0)]
-    [InlineData("3.1.0", OpenApiVersion.V3_1)]
-    [InlineData("3.1", OpenApiVersion.V3_1)]
-    [InlineData("3.2.0", OpenApiVersion.V3_2)]
-    [InlineData("3.2", OpenApiVersion.V3_2)]
-    [InlineData("  3.1.0  ", OpenApiVersion.V3_1)]
+    [VerifyTest]
+    [Row("3.0.0", OpenApiVersion.V3_0)]
+    [Row("3.0", OpenApiVersion.V3_0)]
+    [Row("3.1.0", OpenApiVersion.V3_1)]
+    [Row("3.1", OpenApiVersion.V3_1)]
+    [Row("3.2.0", OpenApiVersion.V3_2)]
+    [Row("3.2", OpenApiVersion.V3_2)]
+    [Row("  3.1.0  ", OpenApiVersion.V3_1)]
     public void ARecognisedVersionParses(string configured, OpenApiVersion expected)
     {
         Assert.Equal(expected, OpenApiVersionFacts.Parse(configured));
@@ -63,21 +63,21 @@ public class OpenApiVersionTests
     /// for something else and say nothing. The property is set precisely by people who cannot
     /// afford that.
     /// </remarks>
-    [Theory]
-    [InlineData("3.3.0")]
-    [InlineData("3")]
-    [InlineData("2.0")]
-    [InlineData("v3.1")]
-    [InlineData("latest")]
+    [VerifyTest]
+    [Row("3.3.0")]
+    [Row("3")]
+    [Row("2.0")]
+    [Row("v3.1")]
+    [Row("latest")]
     public void AnUnrecognisedVersionHasNoAnswer(string configured)
     {
         Assert.Null(OpenApiVersionFacts.Parse(configured));
     }
 
-    [Theory]
-    [InlineData(OpenApiVersion.V3_0, "3.0.0")]
-    [InlineData(OpenApiVersion.V3_1, "3.1.0")]
-    [InlineData(OpenApiVersion.V3_2, "3.2.0")]
+    [VerifyTest]
+    [Row(OpenApiVersion.V3_0, "3.0.0")]
+    [Row(OpenApiVersion.V3_1, "3.1.0")]
+    [Row(OpenApiVersion.V3_2, "3.2.0")]
     public void TheDocumentDeclaresThePatchVersion(OpenApiVersion version, string expected)
     {
         Assert.Equal(expected, OpenApiVersionFacts.VersionString(version));
@@ -91,10 +91,10 @@ public class OpenApiVersionTests
     /// another": putting the item's schema under <c>schema</c> claims the response is a single one
     /// of them, which is what the document said before the property existed.
     /// </remarks>
-    [Theory]
-    [InlineData(OpenApiVersion.V3_0, false)]
-    [InlineData(OpenApiVersion.V3_1, false)]
-    [InlineData(OpenApiVersion.V3_2, true)]
+    [VerifyTest]
+    [Row(OpenApiVersion.V3_0, false)]
+    [Row(OpenApiVersion.V3_1, false)]
+    [Row(OpenApiVersion.V3_2, true)]
     public void OnlyThreeTwoCanDescribeAStream(OpenApiVersion version, bool supported)
     {
         Assert.Equal(supported, OpenApiVersionFacts.SupportsItemSchema(version));
@@ -108,10 +108,10 @@ public class OpenApiVersionTests
     /// fact is what the follow-up work needs and stating it here is what makes the gap visible
     /// rather than forgotten. See that type's remarks and STREAMING-PLAN.md item 10.
     /// </remarks>
-    [Theory]
-    [InlineData(OpenApiVersion.V3_0, false)]
-    [InlineData(OpenApiVersion.V3_1, true)]
-    [InlineData(OpenApiVersion.V3_2, true)]
+    [VerifyTest]
+    [Row(OpenApiVersion.V3_0, false)]
+    [Row(OpenApiVersion.V3_1, true)]
+    [Row(OpenApiVersion.V3_2, true)]
     public void ExclusiveBoundsBecomeNumericAtThreeOne(OpenApiVersion version, bool numeric)
     {
         Assert.Equal(numeric, OpenApiVersionFacts.ExclusiveBoundsAreNumeric(version));

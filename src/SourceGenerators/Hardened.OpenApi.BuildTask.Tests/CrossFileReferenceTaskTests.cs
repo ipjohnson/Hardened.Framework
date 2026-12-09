@@ -15,9 +15,9 @@ namespace Hardened.OpenApi.BuildTask.Tests;
 /// </remarks>
 public class CrossFileReferenceTaskTests
 {
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [VerifyTest]
+    [Row(true)]
+    [Row(false)]
     public void ASchemaOfAnotherFileIsWrittenOnce(bool referencingFileFirst)
     {
         using var harness = new TaskHarness();
@@ -42,7 +42,7 @@ public class CrossFileReferenceTaskTests
     /// The reference on a property is the one the reader drops without a word when it cannot
     /// follow it, which would type the member as JsonElement.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APropertyReferenceToAnotherFileIsTypedByThatSchema()
     {
         using var harness = new TaskHarness();
@@ -61,7 +61,7 @@ public class CrossFileReferenceTaskTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AParameterOfAnotherFileIsBound()
     {
         using var harness = new TaskHarness();
@@ -83,7 +83,7 @@ public class CrossFileReferenceTaskTests
     }
 
     /// <summary>The path before '#' is relative to the file that holds the reference.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheFileIsRelativeToTheFileThatHoldsTheReference()
     {
         using var harness = new TaskHarness();
@@ -100,7 +100,7 @@ public class CrossFileReferenceTaskTests
         Assert.True(result.Succeeded, result.ErrorText);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFileOfComponentsGeneratesItsTypesAndNoService()
     {
         using var harness = new TaskHarness();
@@ -118,7 +118,7 @@ public class CrossFileReferenceTaskTests
         Assert.Empty(Model(harness, "shared.yaml").Services);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFileTheProjectDoesNotNameIsAnErrorNamingTheFileAndTheSchema()
     {
         using var harness = new TaskHarness();
@@ -141,7 +141,7 @@ public class CrossFileReferenceTaskTests
         Assert.Empty(result.GeneratedSources);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASchemaTheNamedFileLacksIsAnErrorNamingTheFileAndTheSchema()
     {
         using var harness = new TaskHarness();
@@ -166,9 +166,9 @@ public class CrossFileReferenceTaskTests
     /// Two files answer with one response of a third. Each file's operation carries the named
     /// error, and its exception is written once.
     /// </summary>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [VerifyTest]
+    [Row(true)]
+    [Row(false)]
     public void AResponseOfAnotherFileIsWrittenOnce(bool sharedFirst)
     {
         using var harness = new TaskHarness();
@@ -209,7 +209,7 @@ public class CrossFileReferenceTaskTests
         Assert.Single(Regex.Matches(emitted, @"record Refusal\("));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AResponseTheNamedFileLacksIsAnErrorNamingTheFileAndTheResponse()
     {
         using var harness = new TaskHarness();
@@ -234,7 +234,7 @@ public class CrossFileReferenceTaskTests
     /// Two files that generate one error type from different declarations would write two classes
     /// under one name. The second file is refused, as a schema declared two ways is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AResponseDeclaredDifferentlyInTwoFilesIsAnError()
     {
         using var harness = new TaskHarness();
@@ -278,7 +278,7 @@ public class CrossFileReferenceTaskTests
     /// A header of a response, named in another file. The header is copied with the response
     /// that carries it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHeaderOfAnotherFileIsDeclaredOnTheError()
     {
         using var harness = new TaskHarness();
@@ -316,7 +316,7 @@ public class CrossFileReferenceTaskTests
     /// Copying a schema of another file over one the description declares differently would change
     /// what the description's own references mean.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASchemaThatDiffersFromTheOneTheDescriptionDeclaresIsAnError()
     {
         using var harness = new TaskHarness();
@@ -346,7 +346,7 @@ public class CrossFileReferenceTaskTests
     /// The embedded text is the file as written, so its reference names a file the application
     /// does not serve beside it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmbeddedDocumentNamingAnotherFileWarns()
     {
         using var harness = new TaskHarness();
@@ -363,7 +363,7 @@ public class CrossFileReferenceTaskTests
         Assert.Contains(shared, warning.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADocumentThatIsNotEmbeddedDoesNotWarn()
     {
         using var harness = new TaskHarness();

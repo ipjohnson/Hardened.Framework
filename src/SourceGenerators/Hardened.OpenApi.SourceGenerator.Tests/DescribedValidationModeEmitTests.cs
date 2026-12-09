@@ -52,7 +52,7 @@ public class DescribedValidationModeEmitTests
     private const string Attribute =
         "global::Hardened.Requests.Runtime.Validation.ValidationModeAttribute";
 
-    [Fact]
+    [VerifyTest]
     public void ADescribedModeBecomesTheAttributeTheValidationFilterReads()
     {
         var handler = Handler("      x-hardened-validation: stop-on-first-error");
@@ -63,7 +63,7 @@ public class DescribedValidationModeEmitTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOperationDescribingNoModeCarriesNoAttribute()
     {
         Assert.DoesNotContain(Attribute, Handler(""));
@@ -72,7 +72,7 @@ public class DescribedValidationModeEmitTests
     /// <summary>
     /// Republished, so a service generated from the contract publishes the mode it runs under.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheServedDocumentRepublishesTheMode()
     {
         var operation = SpecFirstDocumentTests
@@ -89,7 +89,7 @@ public class DescribedValidationModeEmitTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOperationDescribingNoModePublishesNone()
     {
         var operation = SpecFirstDocumentTests

@@ -48,7 +48,7 @@ public class FunctionGeneratorDefectTests
     /// to report a diagnostic when two handlers genuinely claim one function name.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoHandlersWithTheSameFunctionNameCostTheWholeCompilationItsGeneratedCode()
     {
         var result = FunctionGeneratorHarness.Generate(
@@ -85,7 +85,7 @@ public class FunctionGeneratorDefectTests
     /// The same collision reached through explicit names, which is the form a reader is likelier to
     /// notice — and the form a rename can introduce without touching either handler's body.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoHandlersSharingAnExplicitFunctionNameCollideTheSameWay()
     {
         var result = FunctionGeneratorHarness.Generate(
@@ -123,7 +123,7 @@ public class FunctionGeneratorDefectTests
     /// writing the most obvious possible handler.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerInTheGlobalNamespaceCrashesTheGenerator()
     {
         var result = FunctionGeneratorHarness.Generate(
@@ -162,7 +162,7 @@ public class FunctionGeneratorDefectTests
     /// application gets by adding a second function the same way it added the first.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OnlyTheFirstUnnamedHandlerIsReachableFromTheProvider()
     {
         var result = FunctionGeneratorHarness
@@ -200,7 +200,7 @@ public class FunctionGeneratorDefectTests
     /// apart.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnExplicitNameMatchingTheMethodNameIsTreatedAsUnnamed()
     {
         var provider = FunctionGeneratorHarness

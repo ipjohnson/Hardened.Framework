@@ -44,7 +44,7 @@ public class RouteBindingConflictTests
     /// A described parameter binds by its wire name. <c>eventId</c> in the contract becomes the
     /// member <c>EventId</c>, and the route still declares <c>{eventId}</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADescribedParameterBindsByItsWireName()
     {
         var findings = RouteBindingDiagnostics.Find(
@@ -59,7 +59,7 @@ public class RouteBindingConflictTests
     }
 
     /// <summary>A code-first parameter carries no wire name and binds by its identifier.</summary>
-    [Fact]
+    [VerifyTest]
     public void ACodeFirstParameterBindsByItsIdentifier()
     {
         var findings = RouteBindingDiagnostics.Find(
@@ -69,7 +69,7 @@ public class RouteBindingConflictTests
         Assert.Empty(findings);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ATokenDifferingOnlyByCaseIsFound()
     {
         var finding = Assert.Single(
@@ -83,7 +83,7 @@ public class RouteBindingConflictTests
         Assert.True(finding.CaseOnly);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMisspeltTokenOnABodylessVerbIsFound()
     {
         var finding = Assert.Single(
@@ -99,7 +99,7 @@ public class RouteBindingConflictTests
     /// A POST reads a body because a POST carries one. Only a name that differs by case says the
     /// author meant the token.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMisspeltTokenOnABodyCarryingVerbIsNotFound()
     {
         Assert.Empty(
@@ -113,7 +113,7 @@ public class RouteBindingConflictTests
     /// DELETE is not treated as bodyless. HTTP permits a body on one and some APIs send it, so a
     /// body parameter there is a choice rather than a mistake.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeleteIsNotTreatedAsBodyless()
     {
         Assert.Empty(
@@ -127,7 +127,7 @@ public class RouteBindingConflictTests
     /// A token nothing binds and nothing displaced is not a defect: a token declared in a shared
     /// base path binds nothing on the handlers under it that do not need it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnboundTokenWithNoBodyParameterIsNotFound()
     {
         Assert.Empty(
@@ -145,7 +145,7 @@ public class RouteBindingConflictTests
     /// A dispatched handler is selected by an exact token in a header - awsJson sends every
     /// operation to <c>POST /</c> - so its path declares nothing to bind.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADispatchedHandlerIsNotConsidered()
     {
         var model = new RequestHandlerModel(
@@ -162,7 +162,7 @@ public class RouteBindingConflictTests
     }
 
     /// <summary>One finding per token, so fixing the first is not how you discover the second.</summary>
-    [Fact]
+    [VerifyTest]
     public void EveryUnboundTokenIsFound()
     {
         var findings = RouteBindingDiagnostics.Find(

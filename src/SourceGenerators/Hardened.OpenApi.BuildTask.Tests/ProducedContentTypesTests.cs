@@ -75,7 +75,7 @@ public class ProducedContentTypesTests
             .Single(operation => operation.OperationId == operationId);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheErrorRepresentationsFollowTheSuccessOnes()
     {
         Assert.Equal(
@@ -84,7 +84,7 @@ public class ProducedContentTypesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARepresentationSharedBySuccessAndErrorAppearsOnce()
     {
         Assert.Equal(
@@ -97,7 +97,7 @@ public class ProducedContentTypesTests
     /// A bodiless success contributes nothing, so the set is the error representations alone -
     /// which are the only bodies this operation ever writes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABodilessSuccessLeavesTheErrorRepresentations()
     {
         Assert.Equal(new[] { "application/json" }, Operation("archiveLabel").ProducedContentTypes);

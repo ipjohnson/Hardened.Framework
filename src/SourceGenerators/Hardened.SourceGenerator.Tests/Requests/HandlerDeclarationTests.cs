@@ -30,10 +30,12 @@ public class HandlerDeclarationTests
     /// <summary>The text the location covers, which is what an editor underlines.</summary>
     private static string Underlined(Diagnostic diagnostic) =>
         diagnostic
-            .Location.SourceTree!.GetText(TestContext.Current.CancellationToken)
+            .Location.SourceTree!.GetText(
+                VerificationGlue.Tests.TestContext.Current!.CancellationToken
+            )
             .ToString(diagnostic.Location.SourceSpan);
 
-    [Fact]
+    [VerifyTest]
     public void AMisboundFileIsReportedAtItsParameter()
     {
         var reported = Reported(
@@ -48,7 +50,7 @@ public class HandlerDeclarationTests
         Assert.Equal("photo", Underlined(reported));
     }
 
-    [Fact]
+    [VerifyTest]
     public void BytesWithNoDeclaredMediaTypeAreReportedAtTheHandlersName()
     {
         var reported = Reported(
@@ -66,8 +68,8 @@ public class HandlerDeclarationTests
     /// Two methods of one name, told apart by their parameters, so the finding is reported at the
     /// one it is about.
     /// </summary>
-    [Fact]
-    public void AnOverloadIsReportedAtTheOneTheFindingIsAbout()
+    [VerifyTest]
+    public void AnOverloadIsReportedAtTheOneTheFindingIsAbout(CancellationToken cancellationToken)
     {
         var reported = Reported(
             ContentTypeDiagnostics.MissingDeclarationId,
@@ -85,10 +87,7 @@ public class HandlerDeclarationTests
 
         Assert.Contains(
             "int size",
-            reported
-                .Location.SourceTree!.GetText(TestContext.Current.CancellationToken)
-                .Lines[line]
-                .ToString()
+            reported.Location.SourceTree!.GetText(cancellationToken).Lines[line].ToString()
         );
     }
 }

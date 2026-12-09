@@ -70,7 +70,7 @@ components:
             - inactive
 ";
 
-    [Fact]
+    [VerifyTest]
     public void ParsesParameterValidationConstraints()
     {
         var model = OpenApiSpecParser.Parse(SpecWithValidation, "test", CancellationToken.None);
@@ -91,7 +91,7 @@ components:
         Assert.Equal("^[a-zA-Z0-9]+$", searchParam.Pattern);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParsesBodyPropertyValidationConstraints()
     {
         var model = OpenApiSpecParser.Parse(SpecWithValidation, "test", CancellationToken.None);
@@ -117,7 +117,7 @@ components:
         Assert.Equal(10, tagsProp.MaxItems);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParsesEnumValuesOnProperties()
     {
         var model = OpenApiSpecParser.Parse(SpecWithValidation, "test", CancellationToken.None);
@@ -131,7 +131,7 @@ components:
         Assert.Contains("inactive", statusProp.EnumValues!);
     }
 
-    [Fact]
+    [VerifyTest]
     public void HasValidationConstraints_TrueForOperationsWithConstraints()
     {
         var model = OpenApiSpecParser.Parse(SpecWithValidation, "test", CancellationToken.None);
@@ -141,7 +141,7 @@ components:
         Assert.True(operation.HasValidationConstraints);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoConstraints_HasValidationConstraints_False()
     {
         const string simpleSpec =

@@ -123,7 +123,7 @@ public class DeclaredRefusalDocumentTests
     /// answers when it runs, so it cannot be the whole set - the same rule
     /// <c>[Throws&lt;T&gt;]</c> follows.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AGuardedOperationStillPublishesItsSuccess()
     {
         var document = Document(
@@ -139,7 +139,7 @@ public class DeclaredRefusalDocumentTests
         Assert.Equal(["200", "401", "403"], Statuses(document, "/rates"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAuthorizedOperationPublishesA403WithTheErrorEnvelope()
     {
         var document = Document(
@@ -165,7 +165,7 @@ public class DeclaredRefusalDocumentTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARateLimitedOperationPublishesA429()
     {
         var document = Document(
@@ -181,7 +181,7 @@ public class DeclaredRefusalDocumentTests
         Assert.Equal(["200", "429"], Statuses(document, "/rates"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABoundedOperationPublishesA504()
     {
         var document = Document(
@@ -201,7 +201,7 @@ public class DeclaredRefusalDocumentTests
     /// An operation shedding load answers 503 and never 504, so the document follows what was
     /// written rather than the declaration's default.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredStatusReplacesTheDefaultRatherThanJoiningIt()
     {
         var document = Document(
@@ -218,7 +218,7 @@ public class DeclaredRefusalDocumentTests
     }
 
     /// <summary>A controller's guard covers every method on it.</summary>
-    [Fact]
+    [VerifyTest]
     public void AClassLevelGuardReachesItsMethods()
     {
         var document = Document(
@@ -238,7 +238,7 @@ public class DeclaredRefusalDocumentTests
     /// A deadline written once beside a library bounds every handler in it, so every one of them
     /// can answer 504 and the document says so.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAssemblyLevelDeclarationReachesEveryOperation()
     {
         var document = Document(
@@ -258,7 +258,7 @@ public class DeclaredRefusalDocumentTests
     /// The nearer declaration decides. An operation answering 503 must not also publish the 504 its
     /// assembly would otherwise have contributed, because it can never answer both.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANearerDeclarationSupersedesTheAssemblysRatherThanAddingToIt()
     {
         var document = Document(
@@ -281,7 +281,7 @@ public class DeclaredRefusalDocumentTests
     /// 403 because <c>IAuthorizeAttribute</c> carries the declaration, and the 401 because it is a
     /// requirement.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnApplicationsOwnGuardPublishesTheSameRefusal()
     {
         var document = Document(
@@ -303,7 +303,7 @@ public class DeclaredRefusalDocumentTests
     }
 
     /// <summary>An operation nothing guards publishes what it always did.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnguardedOperationPublishesOnlyItsSuccess()
     {
         var document = Document(

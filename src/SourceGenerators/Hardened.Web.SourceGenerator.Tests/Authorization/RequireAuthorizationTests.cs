@@ -70,7 +70,7 @@ public class RequireAuthorizationTests
     /// The default posture. Nothing has been said, so nothing is reported and nothing changes for an
     /// application that has adopted none of this.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnApplicationThatHasNotOptedInReportsNothing()
     {
         Assert.Empty(Reported("", OneUnguardedHandler));
@@ -80,7 +80,7 @@ public class RequireAuthorizationTests
 
     #region opted in
 
-    [Fact]
+    [VerifyTest]
     public void AnUnguardedHandlerIsReported()
     {
         var reported = Assert.Single(Reported("[RequireAuthorization]", OneUnguardedHandler));
@@ -92,7 +92,7 @@ public class RequireAuthorizationTests
     /// A warning rather than an error, so adopting the attribute does not break a large application
     /// on day one. CI turns warnings into errors, so an unannotated handler still cannot merge.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ItIsAWarningByDefault()
     {
         var reported = Assert.Single(Reported("[RequireAuthorization]", OneUnguardedHandler));
@@ -100,7 +100,7 @@ public class RequireAuthorizationTests
         Assert.Equal(DiagnosticSeverity.Warning, reported.Severity);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryUnguardedHandlerIsReported()
     {
         var reported = Reported(
@@ -125,7 +125,7 @@ public class RequireAuthorizationTests
     /// A requirement on the module class reaches every handler compiled with it, so none of them
     /// is left saying nothing. The runtime conjoins it into each handler's requirement.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequirementOnTheModuleSpeaksForEveryHandler()
     {
         Assert.Empty(
@@ -138,7 +138,7 @@ public class RequireAuthorizationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGrantOnTheModuleSpeaksForEveryHandler()
     {
         Assert.Empty(
@@ -146,7 +146,7 @@ public class RequireAuthorizationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithAGrantAttributeIsNotReported()
     {
         Assert.Empty(
@@ -177,7 +177,7 @@ public class RequireAuthorizationTests
     /// hand, so warning about it would make the diagnostic something to switch off.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AHandlerGuardedByADerivedAttributeIsNotReported()
     {
         Assert.Empty(
@@ -200,7 +200,7 @@ public class RequireAuthorizationTests
     /// So does an attribute implementing <c>IAuthorizeAttribute</c> directly, which the pipeline
     /// honours without it deriving from anything of the framework's.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerGuardedByACustomAuthorizeAttributeIsNotReported()
     {
         Assert.Empty(
@@ -230,7 +230,7 @@ public class RequireAuthorizationTests
     /// warning on a handler that is genuinely unguarded - trading a false positive for the false
     /// negative this exists to prevent.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AHandlerCarryingAnUnrelatedAuthorizeAttributeIsStillReported()
     {
         Assert.Single(
@@ -251,7 +251,7 @@ public class RequireAuthorizationTests
     /// Saying a route is public on purpose is saying something. It is the opt-out, so it has to
     /// silence this as surely as a policy does.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithAllowAnonymousIsNotReported()
     {
         Assert.Empty(
@@ -270,7 +270,7 @@ public class RequireAuthorizationTests
     /// A policy written once on a controller counts for every handler in it, because that is how the
     /// pipeline reads it too - a handler's filters carry its controller's attributes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AControllerLevelAttributeCoversEveryHandlerInIt()
     {
         var result = GeneratorTestHarness.Run(
@@ -308,7 +308,7 @@ public class RequireAuthorizationTests
     /// One guarded handler beside one that is not reports only the second, rather than the whole
     /// controller passing because something in it said something.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OnlyTheHandlerThatSaidNothingIsReported()
     {
         var reported = Assert.Single(
@@ -341,7 +341,7 @@ public class RequireAuthorizationTests
     /// which for a rule whose whole content is "you forgot to annotate <em>this</em>" is most of its
     /// value.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheDiagnosticPointsAtTheHandlerThatSaidNothing()
     {
         var reported = Assert.Single(Reported("[RequireAuthorization]", OneUnguardedHandler));
@@ -385,7 +385,7 @@ public class RequireAuthorizationTests
     /// them, even with the posture on and the diagnostic being reported.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ReportingDoesNotCostTheGeneratedOutputItsCaching()
     {
         string App(string extra) =>
@@ -459,7 +459,7 @@ public class RequireAuthorizationTests
     /// emits the registration that makes the runtime deny - which is what covers the handlers a
     /// generator never sees, in a referenced assembly it never compiled.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OptingInEmitsTheRuntimeRegistration()
     {
         var sources = Generate("[RequireAuthorization]", OneUnguardedHandler).GeneratedSources;
@@ -478,7 +478,7 @@ public class RequireAuthorizationTests
     /// And an application that has not opted in gets no registration at all, so nothing about its
     /// startup changes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NotOptingInEmitsNoRegistration()
     {
         var sources = Generate("", OneUnguardedHandler).GeneratedSources;

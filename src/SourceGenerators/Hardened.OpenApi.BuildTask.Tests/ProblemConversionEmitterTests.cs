@@ -119,7 +119,7 @@ public class ProblemConversionEmitterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheMethodBuildsTheCaseFromTheRecord()
     {
         var emitted = Holder([Problem()], Error(404, "Problem"));
@@ -136,7 +136,7 @@ public class ProblemConversionEmitterTests
     }
 
     /// <summary>The record's Default converts to one shared case, so returning it allocates nothing.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheDefaultInstanceConvertsToACachedCase()
     {
         var emitted = Holder([Problem()], Error(404, "Problem"));
@@ -155,7 +155,7 @@ public class ProblemConversionEmitterTests
     }
 
     /// <summary>A record that carries a header hands it to the generic form beside the body.</summary>
-    [Fact]
+    [VerifyTest]
     public void AHeaderCarryingRecordPassesItsHeaderOn()
     {
         var emitted = Holder([Problem()], Error(429, "Problem"), Error(503, "Problem"));
@@ -174,7 +174,7 @@ public class ProblemConversionEmitterTests
     }
 
     /// <summary>MethodNotAllowed carries no problem members, so its body is the status's.</summary>
-    [Fact]
+    [VerifyTest]
     public void ARecordWithNoProblemMembersFillsTheBodyFromTheStatus()
     {
         var emitted = Holder([Problem()], Error(405, "Problem"));
@@ -185,7 +185,7 @@ public class ProblemConversionEmitterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASmithyErrorShapeIsFilledFromTheDetailOrTheTitle()
     {
         var emitted = Holder(
@@ -204,7 +204,7 @@ public class ProblemConversionEmitterTests
     }
 
     /// <summary>One method per record and body, however many operations declare the pair.</summary>
-    [Fact]
+    [VerifyTest]
     public void TwoOperationsSharingAnErrorShareTheMethod()
     {
         var emitted = Holder([Problem()], Error(404, "Problem"), Error(404, "Problem"));
@@ -212,7 +212,7 @@ public class ProblemConversionEmitterTests
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(emitted, "NotFoundProblem\\("));
     }
 
-    [Fact]
+    [VerifyTest]
     public void NothingIsWrittenWhenNothingConverts()
     {
         var emitted = Holder([Plain("ApiError")], Error(404, "ApiError"));

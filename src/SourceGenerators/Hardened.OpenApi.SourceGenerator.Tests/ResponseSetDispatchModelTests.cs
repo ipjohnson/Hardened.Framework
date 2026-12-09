@@ -158,7 +158,7 @@ public class ResponseSetDispatchModelTests
         return UnionResponseSelector.Decode(model.ResponseInformation.UnionCases);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Standard_CarriesNoCases()
     {
         var model = RequestModelBuilder
@@ -174,7 +174,7 @@ public class ResponseSetDispatchModelTests
         Assert.Null(model.ResponseInformation.UnionCases);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Response_CarriesOneCasePerDeclaredStatus()
     {
         var cases = Cases(SpecResponseModel.Response, "GetTodo");
@@ -192,7 +192,7 @@ public class ResponseSetDispatchModelTests
     /// this operation. The switch arm has to name what the build task actually emitted, and the two
     /// run in different processes - so this is the assertion that they agree.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void Response_TheErrorCaseCarriesItsBodyRatherThanItself()
     {
         var cases = Cases(SpecResponseModel.Response, "GetTodo");
@@ -215,7 +215,7 @@ public class ResponseSetDispatchModelTests
     /// A 204 is a case that serializes nothing. Without it the set held only the 404 and a handler
     /// had no way to say it had succeeded.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Response_ABodylessSuccessIsACaseThatSerializesNothing()
     {
         var cases = Cases(SpecResponseModel.Response, "RemoveTodo");
@@ -230,7 +230,7 @@ public class ResponseSetDispatchModelTests
     /// Union and Response differ in one emitted declaration and nothing else - the dispatch is the
     /// same switch over the same cases, which is what makes moving between them cost no handler.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Union_DispatchesTheSameCasesAsResponse()
     {
         Assert.Equal(
@@ -245,7 +245,7 @@ public class ResponseSetDispatchModelTests
     /// exactly as a declared error's wrapper does. Keyed on <c>Ref</c> alone, this case was built
     /// bodyless and the switch answered the operation's own 200 with nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Response_AScalarSuccessCarriesItsBody()
     {
         var cases = Cases(SpecResponseModel.Response, "GetTodoLabel");
@@ -259,7 +259,7 @@ public class ResponseSetDispatchModelTests
     }
 
     /// <summary>And the union mode answers with the same case, like every other shape.</summary>
-    [Fact]
+    [VerifyTest]
     public void Union_AScalarSuccessCarriesItsBody()
     {
         var success = Cases(SpecResponseModel.Union, "GetTodoLabel").Single(c => c.Status == 200);

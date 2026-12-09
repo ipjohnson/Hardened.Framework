@@ -18,7 +18,7 @@ namespace Hardened.SourceGenerator.Tests.Requests;
 /// </summary>
 public class BindingSourceCompilesTests
 {
-    [Fact]
+    [VerifyTest]
     public void PathTokenBinds()
     {
         var result = RequestGeneratorHarness
@@ -42,7 +42,7 @@ public class BindingSourceCompilesTests
     /// A parameter that is neither a path token, nor attributed, nor an interface falls through to
     /// body binding. It is the default, so it is the case a regression is least likely to name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnattributedComplexParameterBindsFromTheBody()
     {
         var result = RequestGeneratorHarness
@@ -65,7 +65,7 @@ public class BindingSourceCompilesTests
         Assert.Contains("DeserializeRequestBody", result.SourceContaining("Create"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ExplicitFromBodyBinds()
     {
         RequestGeneratorHarness
@@ -87,7 +87,7 @@ public class BindingSourceCompilesTests
             .AssertNoErrors();
     }
 
-    [Fact]
+    [VerifyTest]
     public void QueryStringBindsUnderTheParameterName()
     {
         var result = RequestGeneratorHarness
@@ -107,7 +107,7 @@ public class BindingSourceCompilesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void HeaderBindsUnderTheHeaderName()
     {
         var result = RequestGeneratorHarness
@@ -132,7 +132,7 @@ public class BindingSourceCompilesTests
     /// is what makes <c>[FromServices]</c> optional in practice, and what a controller taking a
     /// domain service relies on.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnInterfaceParameterResolvesFromTheServiceProvider()
     {
         var result = RequestGeneratorHarness
@@ -155,7 +155,7 @@ public class BindingSourceCompilesTests
         Assert.Contains("GetRequiredService", result.SourceContaining("Now"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ExplicitFromServicesResolvesFromTheServiceProvider()
     {
         var result = RequestGeneratorHarness
@@ -183,7 +183,7 @@ public class BindingSourceCompilesTests
     /// A closed generic service. The generated code names the type in full, so an open/closed
     /// mix-up shows up as a compile error rather than a resolution failure at run time.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AGenericServiceParameterResolvesFromTheServiceProvider()
     {
         RequestGeneratorHarness
@@ -204,7 +204,7 @@ public class BindingSourceCompilesTests
             .AssertNoErrors();
     }
 
-    [Fact]
+    [VerifyTest]
     public void NestedGenericServiceParametersResolve()
     {
         RequestGeneratorHarness
@@ -226,7 +226,7 @@ public class BindingSourceCompilesTests
             .AssertNoErrors();
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheServiceProviderItselfBinds()
     {
         var result = RequestGeneratorHarness
@@ -248,10 +248,10 @@ public class BindingSourceCompilesTests
         Assert.Contains("context.RequestServices", result.SourceContaining("Root"));
     }
 
-    [Theory]
-    [InlineData("IExecutionContext", "context")]
-    [InlineData("IExecutionRequest", "context.Request")]
-    [InlineData("IExecutionResponse", "context.Response")]
+    [VerifyTest]
+    [Row("IExecutionContext", "context")]
+    [Row("IExecutionRequest", "context.Request")]
+    [Row("IExecutionResponse", "context.Response")]
     public void ExecutionPipelineTypesBindDirectly(string parameterType, string expectedSource)
     {
         var result = RequestGeneratorHarness
@@ -283,7 +283,7 @@ public class BindingSourceCompilesTests
     /// is the mechanism that produced the double-quoted-literal defect — see
     /// <see cref="GeneratedCodeRegressionTests"/>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACustomBindingAttributeConstructsTheAttributeInTheBinder()
     {
         var result = RequestGeneratorHarness
@@ -328,7 +328,7 @@ public class BindingSourceCompilesTests
     /// look like the regression. See docs/design/testing-conventions.md §6.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APropertyConfiguredCustomBindingAttributeCompiles()
     {
         RequestGeneratorHarness
@@ -357,7 +357,7 @@ public class BindingSourceCompilesTests
     /// A required value goes through ParseRequired, which reports a missing value as a 400 rather
     /// than binding null into a non-nullable parameter.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANonNullableValueBindsAsRequired()
     {
         var result = RequestGeneratorHarness
@@ -374,7 +374,7 @@ public class BindingSourceCompilesTests
         Assert.Contains("ParseRequired", result.SourceContaining("Search"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANullableValueBindsAsOptional()
     {
         var result = RequestGeneratorHarness
@@ -391,7 +391,7 @@ public class BindingSourceCompilesTests
         Assert.Contains("ParseOptional", result.SourceContaining("Search"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AParameterWithADefaultBindsWithThatDefault()
     {
         var result = RequestGeneratorHarness
@@ -415,16 +415,16 @@ public class BindingSourceCompilesTests
     /// Conversion is the string converter service's job, but the generated code names the target
     /// type in the generic argument, so every type has to survive being written out.
     /// </summary>
-    [Theory]
-    [InlineData("int")]
-    [InlineData("long")]
-    [InlineData("double")]
-    [InlineData("bool")]
-    [InlineData("decimal")]
-    [InlineData("System.Guid")]
-    [InlineData("System.DateTime")]
-    [InlineData("System.DateTimeOffset")]
-    [InlineData("System.TimeSpan")]
+    [VerifyTest]
+    [Row("int")]
+    [Row("long")]
+    [Row("double")]
+    [Row("bool")]
+    [Row("decimal")]
+    [Row("System.Guid")]
+    [Row("System.DateTime")]
+    [Row("System.DateTimeOffset")]
+    [Row("System.TimeSpan")]
     public void EveryConvertibleValueTypeBindsFromAPathToken(string parameterType)
     {
         RequestGeneratorHarness
@@ -443,7 +443,7 @@ public class BindingSourceCompilesTests
             .AssertNoErrors();
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEnumPathTokenBinds()
     {
         RequestGeneratorHarness
@@ -464,7 +464,7 @@ public class BindingSourceCompilesTests
             .AssertNoErrors();
     }
 
-    [Fact]
+    [VerifyTest]
     public void MultiplePathTokensBindInOrder()
     {
         var result = RequestGeneratorHarness
@@ -488,7 +488,7 @@ public class BindingSourceCompilesTests
     /// The conjunction is the behaviour: parameters are addressed by index in the generated
     /// Parameters class and in _parameterInfo, so mixing sources is where an off-by-one shows up.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AllBindingSourcesCombineInASingleHandler()
     {
         var result = RequestGeneratorHarness
@@ -549,7 +549,7 @@ public class BindingSourceCompilesTests
     /// one binder. The binder is emitted async only when something in it awaits, so a handler
     /// combining both is the case where that decision could be made twice.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BodyAndCustomAttributeBindingShareOneAsyncBinder()
     {
         var result = RequestGeneratorHarness
@@ -589,7 +589,7 @@ public class BindingSourceCompilesTests
     /// The mirror image: nothing in the binder awaits, so it returns a completed task rather than
     /// paying for a state machine on every request.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABinderWithNothingToAwaitReturnsACompletedTask()
     {
         var result = RequestGeneratorHarness
@@ -614,7 +614,7 @@ public class BindingSourceCompilesTests
     /// class name is derived from the parameter names, so a collision here would emit the same hint
     /// name twice and silently drop one handler — which AssertNoErrors also checks for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OverloadedHandlersGetDistinctInvokeClasses()
     {
         var result = RequestGeneratorHarness
@@ -635,7 +635,7 @@ public class BindingSourceCompilesTests
     }
 
     /// <summary>A source with nothing to generate from is not an error.</summary>
-    [Fact]
+    [VerifyTest]
     public void AFileWithNoHandlersGeneratesNothing()
     {
         var result = RequestGeneratorHarness

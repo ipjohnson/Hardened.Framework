@@ -8,7 +8,7 @@ namespace Hardened.OpenApi.BuildTask.Tests;
 /// </summary>
 public class DocCommentTests
 {
-    [Fact]
+    [VerifyTest]
     public void OrdinaryProseIsUnchanged()
     {
         Assert.Equal("Returns a single pet.", DocComment.Format("Returns a single pet."));
@@ -19,7 +19,7 @@ public class DocCommentTests
     /// wrote a comment as a single indented line and a surviving newline emitted one carrying
     /// neither the indent nor the marker. CSharpAuthor writes them line by line now.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void LineBreaksAreKept()
     {
         Assert.Equal("One.\nTwo.\n\nThree.", DocComment.Format("One.\nTwo.\r\n\r\nThree."));
@@ -29,7 +29,7 @@ public class DocCommentTests
     /// Carriage returns are normalised away, so a spec authored on Windows does not leave one
     /// sitting inside a generated comment.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CarriageReturnsAreNormalised()
     {
         Assert.DoesNotContain("\r", DocComment.Format("One.\r\nTwo.")!);
@@ -39,7 +39,7 @@ public class DocCommentTests
     /// Trailing whitespace goes, since it would show up as a whitespace-only diff on every
     /// regeneration. Leading indentation is content and stays.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TrailingWhitespaceIsTrimmedPerLine()
     {
         Assert.Equal("One.\nTwo.", DocComment.Format("One.   \nTwo.\t"));
@@ -49,7 +49,7 @@ public class DocCommentTests
     /// Blank lines around the whole description carry nothing and would render as a bare marker
     /// against the summary tags. Blank lines between paragraphs are structure and stay.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SurroundingBlankLinesAreDroppedButInnerOnesAreNot()
     {
         Assert.Equal("One.\n\nTwo.", DocComment.Format("\n\nOne.\n\nTwo.\n\n"));
@@ -61,7 +61,7 @@ public class DocCommentTests
     /// a second layer here is how <c>&amp;rarr;</c> once reached generated docs as
     /// <c>&amp;amp;rarr;</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MarkupCharactersPassThrough()
     {
         Assert.Equal("0 < n <= 100 & n > 0", DocComment.Format("0 < n <= 100 & n > 0"));
@@ -71,11 +71,11 @@ public class DocCommentTests
     /// Nothing to say produces no comment rather than an empty one, which is what lets the caller
     /// leave the existing route-only comment alone.
     /// </summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    [InlineData("\n\t ")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("")]
+    [Row("   ")]
+    [Row("\n\t ")]
     public void NothingToSayProducesNull(string? description)
     {
         Assert.Null(DocComment.Format(description));

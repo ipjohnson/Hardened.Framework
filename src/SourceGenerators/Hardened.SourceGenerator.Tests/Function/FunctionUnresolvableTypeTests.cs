@@ -42,12 +42,12 @@ public class FunctionUnresolvableTypeTests
             FunctionGeneratorHarness.FromContextAttributeDeclaration
         );
 
-    public static TheoryData<bool> BothForms => new() { true, false };
+    public static IEnumerable<bool> BothForms => new List<bool>() { true, false };
 
     private static GeneratorResult Result(bool attributed) => attributed ? Attributed() : Plain();
 
-    [Theory]
-    [MemberData(nameof(BothForms))]
+    [VerifyTest]
+    [RowSource(nameof(BothForms), DeterministicReplay = true)]
     public void TheGeneratorDoesNotThrow(bool attributed)
     {
         Assert.Empty(Result(attributed).GeneratorExceptions);
@@ -57,15 +57,15 @@ public class FunctionUnresolvableTypeTests
     /// The behaviour the whole rule is for. A crash out of the syntax transform took the healthy
     /// function down with the broken one, along with the dependency registration.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(BothForms))]
+    [VerifyTest]
+    [RowSource(nameof(BothForms), DeterministicReplay = true)]
     public void EveryOtherFunctionInTheAssemblyStillGenerates(bool attributed)
     {
         Assert.Contains(Result(attributed).GeneratedSources.Keys, key => key.Contains("Healthy"));
     }
 
-    [Theory]
-    [MemberData(nameof(BothForms))]
+    [VerifyTest]
+    [RowSource(nameof(BothForms), DeterministicReplay = true)]
     public void TheFunctionThatCouldNotBindIsNotGenerated(bool attributed)
     {
         Assert.DoesNotContain(
@@ -79,8 +79,8 @@ public class FunctionUnresolvableTypeTests
     /// not exist in the provider and in the dependency registration, so the author is told their
     /// generated code is missing rather than that their parameter does not bind.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(BothForms))]
+    [VerifyTest]
+    [RowSource(nameof(BothForms), DeterministicReplay = true)]
     public void TheProviderDoesNotNameTheFunctionThatWasSkipped(bool attributed)
     {
         var provider = Result(attributed).SourceContaining("FunctionHandlers.cs");
@@ -93,8 +93,8 @@ public class FunctionUnresolvableTypeTests
     /// A warning, not an error, and once. The compiler already reports <c>CS0246</c> for the name
     /// itself, so this says only the part it cannot: that the function was dropped as a result.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(BothForms))]
+    [VerifyTest]
+    [RowSource(nameof(BothForms), DeterministicReplay = true)]
     public void TheReasonIsReportedOnceAsAWarning(bool attributed)
     {
         var diagnostic = Assert.Single(
@@ -110,8 +110,8 @@ public class FunctionUnresolvableTypeTests
     /// Nothing is left in the generated code for the compiler to complain about. The one error is
     /// the <c>CS0246</c> the author caused.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(BothForms))]
+    [VerifyTest]
+    [RowSource(nameof(BothForms), DeterministicReplay = true)]
     public void TheOnlyErrorIsTheOneTheAuthorCaused(bool attributed)
     {
         var error = Assert.Single(Result(attributed).Errors);

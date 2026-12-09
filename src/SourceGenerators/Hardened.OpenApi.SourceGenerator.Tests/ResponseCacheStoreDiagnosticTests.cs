@@ -71,7 +71,7 @@ public class ResponseCacheStoreDiagnosticTests
 
     // ---------------------------------------------------------------- the implementation caches
 
-    [Fact]
+    [VerifyTest]
     public void ADescribedOperationCachedByItsImplementationWithNoStoreIsHRDW005()
     {
         var diagnostic = Assert.Single(
@@ -83,7 +83,7 @@ public class ResponseCacheStoreDiagnosticTests
         Assert.Contains("[HardenedMemoryResponseCache]", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADescribedOperationCachedWithTheStoreReportsNothing()
     {
         Assert.Empty(
@@ -97,13 +97,13 @@ public class ResponseCacheStoreDiagnosticTests
     }
 
     /// <summary>A described library, hosted by some other compilation, is not asked.</summary>
-    [Fact]
+    [VerifyTest]
     public void ADescribedLibraryModuleReportsNothing()
     {
         Assert.Empty(Reported(OpenApiGenerator.Run(Spec, Host("", CachingImplementation))));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADescribedOperationThatDoesNotCacheReportsNothing()
     {
         Assert.Empty(Reported(OpenApiGenerator.Run(Spec, Host("[KestrelRuntime]"))));
@@ -173,7 +173,7 @@ public class ResponseCacheStoreDiagnosticTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHostImportingACachingLibraryWithNoStoreIsToldWhichHandlersFail()
     {
         var diagnostic = Assert.Single(Reported(Importing("[KestrelRuntime]")));
@@ -183,13 +183,13 @@ public class ResponseCacheStoreDiagnosticTests
         Assert.DoesNotContain("NotARoute", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHostImportingACachingLibraryWithTheStoreReportsNothing()
     {
         Assert.Empty(Reported(Importing("[KestrelRuntime] [HardenedMemoryResponseCache]")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHostImportingALibraryThatCarriesTheStoreReportsNothing()
     {
         Assert.Empty(Reported(Importing("[KestrelRuntime]", libraryCarriesTheStore: true)));

@@ -44,7 +44,7 @@ public class FunctionFilterTests
     /// A filter attribute reaches the handler's metadata array, and the array is passed to
     /// <c>GetFilterInfo</c> — an attribute recorded but not passed would never run.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFilterAttributeIsRecordedInTheHandlerMetadata()
     {
         var source = Handler("[Retry(Retries = 2)]", "public void Process() { }");
@@ -60,7 +60,7 @@ public class FunctionFilterTests
     /// <c>[HardenedFunction]</c> is what marks the handler, not a filter on it. Treated as one it
     /// would be constructed and run on every invocation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheHardenedFunctionAttributeIsNotItselfAFilter()
     {
         var source = Handler("", "public void Process() { }");
@@ -73,7 +73,7 @@ public class FunctionFilterTests
     /// <c>[RawResponse]</c> is response information: it commits the response's content type
     /// rather than becoming a filter, so it stays out of the metadata array.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARawResponseAttributeIsResponseInformationRatherThanAFilter()
     {
         var source = Handler("[RawResponse(\"text/csv\")]", "public string Process() => \"a,b\";");
@@ -86,7 +86,7 @@ public class FunctionFilterTests
     /// A filter beside response information. The two are decided independently, so this is the
     /// case where one being mistaken for the other shows up.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFilterAndAResponseAttributeCoexistOnOneHandler()
     {
         var source = Handler(
@@ -105,7 +105,7 @@ public class FunctionFilterTests
     /// A filter declared on the handler's class reaches every function it declares — filters are
     /// collected from the class as well as the method.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFilterOnTheClassReachesItsFunctions()
     {
         var source = FunctionGeneratorHarness

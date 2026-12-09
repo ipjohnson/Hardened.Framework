@@ -100,7 +100,7 @@ public class EntryPointRungDocumentTests
     /// The success survives. A refusal names what can be answered instead of the handler and says
     /// nothing about what the handler answers when it runs, so it cannot be the whole set.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredRefusalJoinsTheOperationsOwnSuccess()
     {
         var operation = Operation(NotModified(), Handler());
@@ -108,7 +108,7 @@ public class EntryPointRungDocumentTests
         Assert.Equal(["200", "304"], Statuses(operation));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheHeadersTheDeclarationWritesLandOnTheStatusesItNames()
     {
         var operation = Operation(NotModified(), Handler());
@@ -130,9 +130,9 @@ public class EntryPointRungDocumentTests
     /// And nothing reaches an operation the declaration stood down on, in either direction - a
     /// status published where the filter installs nothing is the lie the scoping exists to stop.
     /// </summary>
-    [Theory]
-    [InlineData("POST", false)]
-    [InlineData("GET", true)]
+    [VerifyTest]
+    [Row("POST", false)]
+    [Row("GET", true)]
     public void AnOperationTheDeclarationDoesNotReachPublishesNothingFromIt(
         string httpMethod,
         bool streams
@@ -148,7 +148,7 @@ public class EntryPointRungDocumentTests
     /// A status the operation declares itself keeps the shape the operation gave it. The rung's
     /// entries go last for that reason.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStatusTheOperationAlreadyDeclaresKeepsItsOwnDescription()
     {
         var operation = Operation(
@@ -170,7 +170,7 @@ public class EntryPointRungDocumentTests
     /// A header the operation binds as a parameter wins: it carries a type and a description of its
     /// own, and two entries under one name is a document no generator can read.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHeaderTheOperationBindsIsNotPublishedTwice()
     {
         var operation = Operation(
@@ -195,7 +195,7 @@ public class EntryPointRungDocumentTests
     /// A declaration that states no reach covers every operation, which is what any filter without
     /// a verb restriction means.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclarationStatingNoReachCoversEveryOperation()
     {
         var facts = NotModified(new DeclaredScope(null, notWhenStreaming: false));
@@ -209,7 +209,7 @@ public class EntryPointRungDocumentTests
     /// rung's: the refusal goes out as the handler's body, so the rung's shape is not one the
     /// operation answers there.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStatusTheHandlerDeclaresWithAnInstanceTakesNoneOfTheRungs()
     {
         var operation = Operation(
@@ -241,7 +241,7 @@ public class EntryPointRungDocumentTests
     /// <summary>
     /// An entry point declaring no filter writes the document it wrote before this existed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEntryPointDeclaringNoFilterChangesNothing()
     {
         var handler = Handler();

@@ -38,7 +38,7 @@ public class GeneratedCodeCompilesTests
     private static GeneratorResult Generate(string source) =>
         GeneratorTestHarness.Run(source, new WebLibrarySourceGenerator(), Anchors);
 
-    [Fact]
+    [VerifyTest]
     public void ASimpleRouteCompiles()
     {
         Generate(
@@ -57,12 +57,12 @@ public class GeneratedCodeCompilesTests
     }
 
     /// <summary>All five verbs, including the two that were unusable until 2026-08-11.</summary>
-    [Theory]
-    [InlineData("Get")]
-    [InlineData("Post")]
-    [InlineData("Put")]
-    [InlineData("Delete")]
-    [InlineData("Patch")]
+    [VerifyTest]
+    [Row("Get")]
+    [Row("Post")]
+    [Row("Put")]
+    [Row("Delete")]
+    [Row("Patch")]
     public void EveryVerbCompiles(string verb)
     {
         Generate(
@@ -85,7 +85,7 @@ public class GeneratedCodeCompilesTests
     /// Parameters property, the binder's assignment target, the handler argument - has to carry the
     /// escape, and the wire key beside them must not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APathTokenNamedAfterAKeywordCompiles()
     {
         var result = Generate(
@@ -109,7 +109,7 @@ public class GeneratedCodeCompilesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AQueryParameterNamedAfterAKeywordCompiles()
     {
         var result = Generate(
@@ -137,7 +137,7 @@ public class GeneratedCodeCompilesTests
     /// The named form of a binding attribute. This is what emitted a double-quoted string literal
     /// before the generator fix, producing code that could not compile.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NamedQueryStringBindingCompiles()
     {
         Generate(
@@ -159,7 +159,7 @@ public class GeneratedCodeCompilesTests
     /// <c>[FromHeader]</c> binding. Documented from the framework's first release and, until the
     /// generator fix, incapable of compiling.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void HeaderBindingCompiles()
     {
         Generate(
@@ -181,7 +181,7 @@ public class GeneratedCodeCompilesTests
     /// A handler carrying metadata but taking no parameters — the shape that put the metadata array
     /// in the parameters slot.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MetadataWithNoParametersCompiles()
     {
         Generate(
@@ -202,7 +202,7 @@ public class GeneratedCodeCompilesTests
     }
 
     /// <summary>Every binding source in one signature, the case most likely to break indexing.</summary>
-    [Fact]
+    [VerifyTest]
     public void AllBindingSourcesInOneHandlerCompile()
     {
         Generate(
@@ -227,7 +227,7 @@ public class GeneratedCodeCompilesTests
             .AssertNoErrors();
     }
 
-    [Fact]
+    [VerifyTest]
     public void BasePathOnTheClassCompiles()
     {
         Generate(
@@ -249,7 +249,7 @@ public class GeneratedCodeCompilesTests
             .AssertNoErrors();
     }
 
-    [Fact]
+    [VerifyTest]
     public void AsyncAndTypedReturnsCompile()
     {
         Generate(
@@ -278,7 +278,7 @@ public class GeneratedCodeCompilesTests
     }
 
     /// <summary>A file with no controllers is not an error, and produces nothing to compile.</summary>
-    [Fact]
+    [VerifyTest]
     public void AFileWithNoControllersProducesNoErrors()
     {
         Generate(

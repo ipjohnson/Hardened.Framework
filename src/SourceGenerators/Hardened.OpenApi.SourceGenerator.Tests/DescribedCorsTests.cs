@@ -47,13 +47,13 @@ public class DescribedCorsTests
             .AssertNoErrors()
             .SourceContaining("SpecRouting");
 
-    [Fact]
+    [VerifyTest]
     public void AnImplementationDeclaringCorsRegistersTheManifest()
     {
         Assert.Contains("CorsManifest", SpecRouting("[global::Hardened.Web.Runtime.Cors.Cors]"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnImplementationDeclaringNoneRegistersNoManifest()
     {
         Assert.DoesNotContain("CorsManifest", SpecRouting(""));

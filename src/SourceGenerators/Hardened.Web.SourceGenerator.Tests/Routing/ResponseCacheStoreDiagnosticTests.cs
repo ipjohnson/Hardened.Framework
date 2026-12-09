@@ -72,7 +72,7 @@ public class ResponseCacheStoreDiagnosticTests
             public string Catalog() => "catalog";
         """;
 
-    [Fact]
+    [VerifyTest]
     public void CachingWithNoStoreIsHRDW005()
     {
         var diagnostic = Assert.Single(Reported(Generate("", CachedHandler)));
@@ -85,7 +85,7 @@ public class ResponseCacheStoreDiagnosticTests
     /// A warning rather than an error, because the check reads module attributes and a store
     /// registered by hand in ConfigureServices is invisible to it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheReportIsAWarning()
     {
         Assert.All(
@@ -94,13 +94,13 @@ public class ResponseCacheStoreDiagnosticTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void CachingWithTheStoreModuleReportsNothing()
     {
         Assert.Empty(Reported(Generate("[HardenedMemoryResponseCache]", CachedHandler)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnApplicationDeclaringNoCachingReportsNothing()
     {
         Assert.Empty(
@@ -120,7 +120,7 @@ public class ResponseCacheStoreDiagnosticTests
     /// One report per assembly, naming each handler. The missing store is a single mistake however
     /// many handlers depend on it, and a report each would say the same thing several times.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SeveralCachedHandlersAreOneReportNamingThemAll()
     {
         var diagnostic = Assert.Single(
@@ -145,7 +145,7 @@ public class ResponseCacheStoreDiagnosticTests
     }
 
     /// <summary>The declaration on the class rather than the method reaches the same metadata.</summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclarationOnTheControllerIsReportedToo()
     {
         var result = GeneratorTestHarness.Run(
@@ -176,7 +176,7 @@ public class ResponseCacheStoreDiagnosticTests
     }
 
     /// <summary>The message says how to fix it, which is the whole point of a build-time report.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheMessageNamesThePackageAndTheModuleAttribute()
     {
         var message = Assert.Single(Reported(Generate("", CachedHandler))).GetMessage();
@@ -268,7 +268,7 @@ public class ResponseCacheStoreDiagnosticTests
     /// The template's layout: the handlers in a library, the runtime and the store in a host. The
     /// library's compilation applies no runtime, so it is not the application and says nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ALibraryModuleReportsNothingWhateverItCaches()
     {
         var result = GeneratorTestHarness.Run(
@@ -302,7 +302,7 @@ public class ResponseCacheStoreDiagnosticTests
     /// And the host is told, by name, what the library it imports caches - read from the
     /// library's metadata, since the host's compilation holds none of its syntax.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHostImportingACachingLibraryWithNoStoreIsToldWhichHandlersFail()
     {
         var diagnostic = Assert.Single(Reported(Host("[KestrelRuntime]")));
@@ -313,7 +313,7 @@ public class ResponseCacheStoreDiagnosticTests
         Assert.DoesNotContain("NotARoute", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHostImportingACachingLibraryWithTheStoreReportsNothing()
     {
         Assert.Empty(Reported(Host("[KestrelRuntime] [HardenedMemoryResponseCache]")));
@@ -324,7 +324,7 @@ public class ResponseCacheStoreDiagnosticTests
     /// so the test harness that boots the library sees it. The host imports the library, and with
     /// it the store, so it has nothing to be told.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHostImportingALibraryThatCarriesTheStoreReportsNothing()
     {
         Assert.Empty(Reported(Host("[KestrelRuntime]", libraryCarriesTheStore: true)));

@@ -71,13 +71,13 @@ public class RouteTokenSyntaxTests
         return diagnostic!;
     }
 
-    [Theory]
-    [InlineData("/items/{id?}")]
-    [InlineData("/items/{id=5}")]
-    [InlineData("/items/{id")]
-    [InlineData("/items/}")]
-    [InlineData("/items/{}")]
-    [InlineData("/items/{id}/parts/{id}")]
+    [VerifyTest]
+    [Row("/items/{id?}")]
+    [Row("/items/{id=5}")]
+    [Row("/items/{id")]
+    [Row("/items/}")]
+    [Row("/items/{}")]
+    [Row("/items/{id}/parts/{id}")]
     public void AnUnsupportedTokenFormIsAnError(string route)
     {
         Assert.Equal(DiagnosticSeverity.Error, Reported(route).Severity);
@@ -87,11 +87,11 @@ public class RouteTokenSyntaxTests
     /// The message quotes the token as written. A diagnostic that says only "unsupported syntax"
     /// against a route with four tokens is a search, not a fix.
     /// </summary>
-    [Theory]
-    [InlineData("/items/{id?}", "{id?}")]
-    [InlineData("/items/{id=5}", "{id=5}")]
-    [InlineData("/items/{id", "{id")]
-    [InlineData("/items/{}", "{}")]
+    [VerifyTest]
+    [Row("/items/{id?}", "{id?}")]
+    [Row("/items/{id=5}", "{id=5}")]
+    [Row("/items/{id", "{id")]
+    [Row("/items/{}", "{}")]
     public void TheMessageNamesTheTokenAsWritten(string route, string token)
     {
         Assert.Contains(token, Reported(route).GetMessage());
@@ -102,7 +102,7 @@ public class RouteTokenSyntaxTests
     /// location on the model would travel through the incremental caches, which compare models
     /// for equality to decide whether to regenerate.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMessageNamesTheRouteAndHandler()
     {
         var message = Reported("/items/{id?}").GetMessage();
@@ -112,12 +112,12 @@ public class RouteTokenSyntaxTests
         Assert.Contains("ItemById", message);
     }
 
-    [Theory]
-    [InlineData("/items/{id}")]
-    [InlineData("/items/{*id}")]
-    [InlineData("/items/{id:int}")]
-    [InlineData("/items/{id}/parts/{partId}")]
-    [InlineData("/items")]
+    [VerifyTest]
+    [Row("/items/{id}")]
+    [Row("/items/{*id}")]
+    [Row("/items/{id:int}")]
+    [Row("/items/{id}/parts/{partId}")]
+    [Row("/items")]
     public void SupportedFormsAreNotReported(string route)
     {
         Assert.DoesNotContain(
@@ -130,7 +130,7 @@ public class RouteTokenSyntaxTests
     /// One report per bad token, not one per route. Fixing the first should not be how you
     /// discover the second.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryUnsupportedTokenInARouteIsReported()
     {
         var reported = Generate("/items/{id?}/parts/{partId=5}")
@@ -146,7 +146,7 @@ public class RouteTokenSyntaxTests
     /// does not exist — burying the one diagnostic that says what is wrong under a pile of
     /// CS0246s.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheHandlerIsStillEmitted()
     {
         var result = Generate("/items/{id?}");
@@ -164,7 +164,7 @@ public class RouteTokenSyntaxTests
     /// literal text, so the route answered nothing anybody sent, and the parameter it was written
     /// to bind was read from the request body instead.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnclosedTokenSaysWhatItCostsAndHowToFixIt()
     {
         var message = Reported("/items/{id").GetMessage();
@@ -176,7 +176,7 @@ public class RouteTokenSyntaxTests
     /// <summary>
     /// A closing brace with no opening one is the same mistake seen from the other end.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStrayClosingBraceIsReported()
     {
         Assert.Equal(DiagnosticSeverity.Error, Reported("/items/}").Severity);
@@ -185,9 +185,9 @@ public class RouteTokenSyntaxTests
     /// <summary>
     /// A token with no name is not a token. It binds nothing and matches one segment of anything.
     /// </summary>
-    [Theory]
-    [InlineData("/items/{}")]
-    [InlineData("/items/{:int}")]
+    [VerifyTest]
+    [Row("/items/{}")]
+    [Row("/items/{:int}")]
     public void AnUnnamedTokenIsReported(string route)
     {
         Assert.Contains("binds nothing", Reported(route).GetMessage());
@@ -197,7 +197,7 @@ public class RouteTokenSyntaxTests
     /// One name declared twice cannot bind one parameter twice, so only one of the two segments a
     /// request sends ever reaches it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANameDeclaredTwiceIsReported()
     {
         var message = Reported("/items/{id}/parts/{id}").GetMessage();
@@ -209,7 +209,7 @@ public class RouteTokenSyntaxTests
     /// <summary>
     /// Two tokens that differ are not a duplicate, which is the ordinary shape of a nested route.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoDistinctTokensAreNotADuplicate()
     {
         Assert.DoesNotContain(

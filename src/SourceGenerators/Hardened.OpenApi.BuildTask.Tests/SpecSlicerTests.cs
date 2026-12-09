@@ -78,7 +78,7 @@ public class SpecSlicerTests
 
     private static SpecSlicer.Filter Paths(params string[] globs) => new() { IncludePaths = globs };
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyFilterKeepsEveryOperation()
     {
         var model = Parse();
@@ -99,7 +99,7 @@ public class SpecSlicerTests
     /// produced a type that had to be renamed away from the BCL name in order to compile - a name
     /// collision, and a type, over something no caller could reach.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnUnreferencedSchemaIsDroppedEvenWithNoFilter()
     {
         var model = Parse();
@@ -131,7 +131,7 @@ public class SpecSlicerTests
     /// unreferenced while the generated service interface still named it: CS0234 in generated
     /// code, from a contract that was right.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ASchemaReachedOnlyThroughAnItemSchemaIsKept()
     {
         var model = OpenApiSpecParser.Parse(Streamed, "spec", CancellationToken.None)!;
@@ -172,7 +172,7 @@ public class SpecSlicerTests
                 nothing: { type: string }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void ASubtypeOfADiscriminatedBaseIsReachedThroughTheBase()
     {
         var model = OpenApiSpecParser.Parse(Polymorphic, "spec", CancellationToken.None)!;
@@ -244,7 +244,7 @@ public class SpecSlicerTests
     /// into one finds the type does not exist. They are what the document says the payload is
     /// allowed to be, which makes them part of the contract whatever the property is typed as.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheBranchesOfAOneOfSurviveThoughThePropertyIsTypedLoosely()
     {
         var model = OpenApiSpecParser.Parse(Branching, "spec", CancellationToken.None)!;
@@ -307,7 +307,7 @@ public class SpecSlicerTests
         """;
 
     /// <summary>The escape hatch, for a project that uses a declared type the document never does.</summary>
-    [Fact]
+    [VerifyTest]
     public void KeepingUnreferencedSchemasIsAvailable()
     {
         var model = Parse();
@@ -319,7 +319,7 @@ public class SpecSlicerTests
         Assert.Contains(model.Schemas, schema => schema.Name == "Unreferenced");
     }
 
-    [Fact]
+    [VerifyTest]
     public void APathGlobKeepsOnlyTheOperationsUnderIt()
     {
         var model = Parse();
@@ -336,7 +336,7 @@ public class SpecSlicerTests
     /// The closure, which is where the size actually is: the kept operation reaches
     /// <c>Release</c>, and <c>Release</c> reaches <c>User</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SchemasAreKeptTransitivelyAndNothingElseSurvives()
     {
         var model = Parse();
@@ -356,7 +356,7 @@ public class SpecSlicerTests
         Assert.DoesNotContain("Unreferenced", names);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NothingKeptStillPointsAtSomethingRemoved()
     {
         var model = Parse();
@@ -366,7 +366,7 @@ public class SpecSlicerTests
         Assert.Empty(result.DanglingReferences);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnExcludeIsAppliedAfterTheIncludeSet()
     {
         var model = Parse();
@@ -384,7 +384,7 @@ public class SpecSlicerTests
         Assert.Equal("listIssues", model.Services[0].Operations[0].OperationId);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TagsSelectTheSameWayPathsDo()
     {
         var model = Parse();
@@ -399,7 +399,7 @@ public class SpecSlicerTests
     /// A filter that selects nothing is the failure worth catching: the build would otherwise
     /// succeed against an empty project.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFilterMatchingNothingSaysSo()
     {
         var model = Parse();
@@ -410,23 +410,23 @@ public class SpecSlicerTests
         Assert.Equal(0, result.OperationsKept);
     }
 
-    [Theory]
+    [VerifyTest]
     // ** spans any number of segments, including none.
-    [InlineData("/repos/**", "/repos/a/b/c", true)]
-    [InlineData("/repos/**", "/repos", true)]
-    [InlineData("/repos/**", "/issues/a", false)]
+    [Row("/repos/**", "/repos/a/b/c", true)]
+    [Row("/repos/**", "/repos", true)]
+    [Row("/repos/**", "/issues/a", false)]
     // * is one segment, and a path parameter is ordinary text to it.
-    [InlineData("/repos/*/issues", "/repos/{owner}/issues", true)]
-    [InlineData("/repos/*/issues", "/repos/a/b/issues", false)]
+    [Row("/repos/*/issues", "/repos/{owner}/issues", true)]
+    [Row("/repos/*/issues", "/repos/a/b/issues", false)]
     // ** in the middle has to find the rest after it.
-    [InlineData("/repos/**/releases", "/repos/a/b/releases", true)]
-    [InlineData("/repos/**/releases", "/repos/a/b/tags", false)]
+    [Row("/repos/**/releases", "/repos/a/b/releases", true)]
+    [Row("/repos/**/releases", "/repos/a/b/tags", false)]
     // A glob with no wildcard is an exact match on the whole path.
-    [InlineData("/issues", "/issues", true)]
-    [InlineData("/issues", "/issues/1", false)]
+    [Row("/issues", "/issues", true)]
+    [Row("/issues", "/issues/1", false)]
     // Partial segment wildcards.
-    [InlineData("/v*/things", "/v2/things", true)]
-    [InlineData("/v*/things", "/api/things", false)]
+    [Row("/v*/things", "/v2/things", true)]
+    [Row("/v*/things", "/api/things", false)]
     public void GlobsMatchBySegment(string glob, string path, bool expected)
     {
         Assert.Equal(expected, SpecSlicer.GlobMatches(glob, path));

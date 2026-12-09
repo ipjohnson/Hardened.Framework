@@ -59,7 +59,7 @@ public class ReadOnlyWriteOnlyTests
         return rest[..to];
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheKeywordsAreRead()
     {
         Assert.True(Property("Pet", "id").IsReadOnly);
@@ -82,7 +82,7 @@ public class ReadOnlyWriteOnlyTests
     /// <c>id</c> in a response was dropped on the way in, which is the direction the description
     /// does allow. Direction is documented now and enforced where it can name the property.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AReadOnlyPropertyIsPositionalAndMarked()
     {
         var generated = Generated(Specs.ReadOnlyAndWriteOnly);
@@ -97,7 +97,7 @@ public class ReadOnlyWriteOnlyTests
     /// A <c>writeOnly</c> property is an ordinary parameter - the direction is enforced by the
     /// resolver, not by the C# shape.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AWriteOnlyPropertyStaysPositional()
     {
         var record = Generated(Specs.ReadOnlyAndWriteOnly)
@@ -112,7 +112,7 @@ public class ReadOnlyWriteOnlyTests
     /// in that direction, so these two lines are the feature - the record shape only decides which
     /// of them is reachable.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheResolverCarriesEachPropertyInBothDirections()
     {
         var generated = Generated(Specs.ReadOnlyAndWriteOnly);
@@ -137,7 +137,7 @@ public class ReadOnlyWriteOnlyTests
     /// and not the other puts every later argument in the wrong parameter - and does it at run time,
     /// where a build catches nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheConstructorMetadataMatchesTheConstructor()
     {
         var generated = Generated(Specs.ReadOnlyAndWriteOnly);
@@ -174,7 +174,7 @@ public class ReadOnlyWriteOnlyTests
     /// <c>required</c> + <c>readOnly</c> means "always present in a response" - enforcing it on the
     /// request would reject the create call of a client that correctly omitted the value.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AReadOnlyPropertyCarriesNoConstraints()
     {
         Assert.False(Property("Pet", "id").Constrained);
@@ -198,7 +198,7 @@ public class ReadOnlyWriteOnlyTests
     /// a redeclared member hides the inherited one, which is CS0108 and an error under
     /// <c>ContinuousIntegrationBuild</c>. The derived record inherits it instead.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADerivedRecordDoesNotRedeclareTheBaseMember()
     {
         var generated = Generated(Specs.ReadOnlyAndWriteOnly);
@@ -213,7 +213,7 @@ public class ReadOnlyWriteOnlyTests
     /// A schema whose every property is read-only has no constructor parameters at all, so the
     /// resolver needs the parameterless creator rather than an empty positional one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASchemaOfOnlyReadOnlyPropertiesIsStillConstructed()
     {
         var generated = Generated(Specs.ReadOnlyOnly);

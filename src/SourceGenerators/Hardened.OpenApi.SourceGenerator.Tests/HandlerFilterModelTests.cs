@@ -50,7 +50,7 @@ public class HandlerFilterModelTests
 
     // ── the handler itself ────────────────────────────────────────────────────────────────────
 
-    [Fact]
+    [VerifyTest]
     public void TwoHandlersDescribingTheSameClassCompareEqual()
     {
         Assert.Equal(
@@ -65,7 +65,7 @@ public class HandlerFilterModelTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EqualHandlersHashEqual()
     {
         Assert.Equal(
@@ -74,7 +74,7 @@ public class HandlerFilterModelTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerEqualsItself()
     {
         var handler = Handler();
@@ -82,14 +82,14 @@ public class HandlerFilterModelTests
         Assert.True(handler.Equals(handler));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerIsNotEqualToNull()
     {
         Assert.False(Handler().Equals(null));
         Assert.False(Handler().Equals((object?)null));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerIsNotEqualToSomethingElseEntirely()
     {
         Assert.False(Handler().Equals("PetServiceImpl"));
@@ -99,7 +99,7 @@ public class HandlerFilterModelTests
     /// The implementation type is what the routing table registers the interface against, so two
     /// classes implementing the same interface are two different handlers.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoClassesImplementingTheSameInterfaceAreDifferentHandlers()
     {
         Assert.NotEqual(
@@ -112,7 +112,7 @@ public class HandlerFilterModelTests
     /// The interface is what matches a handler to the operations generated from a tag. Changing it
     /// moves every filter the class carries onto a different set of routes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingTheImplementedInterfaceMakesADifferentHandler()
     {
         Assert.NotEqual(
@@ -121,13 +121,13 @@ public class HandlerFilterModelTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddingAClassFilterMakesADifferentHandler()
     {
         Assert.NotEqual(Handler(), Handler([Filter("AuditAttribute")]));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ChangingAClassFiltersTypeMakesADifferentHandler()
     {
         Assert.NotEqual(
@@ -140,7 +140,7 @@ public class HandlerFilterModelTests
     /// An argument written on a filter attribute is emitted verbatim into the generated metadata, so
     /// two otherwise identical attributes with different arguments are different filters.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ChangingAFiltersArgumentsMakesADifferentHandler()
     {
         Assert.NotEqual(
@@ -149,7 +149,7 @@ public class HandlerFilterModelTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddingAMethodFilterMakesADifferentHandler()
     {
         Assert.NotEqual(
@@ -167,7 +167,7 @@ public class HandlerFilterModelTests
     /// Which method a filter is on decides which single route it applies to, so moving it is a real
     /// change even though the set of filters is unchanged.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MovingAFilterToAnotherMethodMakesADifferentHandler()
     {
         Assert.NotEqual(
@@ -186,7 +186,7 @@ public class HandlerFilterModelTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddingASecondMethodFilterMakesADifferentHandler()
     {
         Assert.NotEqual(
@@ -208,7 +208,7 @@ public class HandlerFilterModelTests
 
     // ── the per-method record ─────────────────────────────────────────────────────────────────
 
-    [Fact]
+    [VerifyTest]
     public void TwoMethodFilterSetsForTheSameMethodCompareEqual()
     {
         Assert.Equal(
@@ -217,7 +217,7 @@ public class HandlerFilterModelTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EqualMethodFilterSetsHashEqual()
     {
         Assert.Equal(
@@ -226,7 +226,7 @@ public class HandlerFilterModelTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMethodFilterSetEqualsItself()
     {
         var filters = new HandlerMethodFilterInfo("CreatePet", []);
@@ -234,20 +234,20 @@ public class HandlerFilterModelTests
         Assert.True(filters.Equals(filters));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMethodFilterSetIsNotEqualToNull()
     {
         Assert.False(new HandlerMethodFilterInfo("CreatePet", []).Equals(null));
         Assert.False(new HandlerMethodFilterInfo("CreatePet", []).Equals((object?)null));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMethodFilterSetIsNotEqualToSomethingElseEntirely()
     {
         Assert.False(new HandlerMethodFilterInfo("CreatePet", []).Equals("CreatePet"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ChangingTheFiltersOnAMethodMakesADifferentSet()
     {
         Assert.NotEqual(
@@ -263,7 +263,7 @@ public class HandlerFilterModelTests
     /// only path that puts a <see cref="HandlerMethodFilterInfo"/> in the model at all — the
     /// class-level path is separate — and it has to survive the generated code compiling.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFilterOnAHandlerMethodReachesTheGeneratedHandler()
     {
         var result = OpenApiGenerator
@@ -278,7 +278,7 @@ public class HandlerFilterModelTests
     /// A filter written on the handler class reaches every operation the interface carries, not just
     /// one of them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFilterOnTheHandlerClassReachesEveryGeneratedHandlerForThatInterface()
     {
         var result = OpenApiGenerator
@@ -308,7 +308,7 @@ public class HandlerFilterModelTests
     /// answer by comparing <see cref="HandlerInfo"/> values, so this is the equality above running
     /// in the pipeline it exists for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEditInsideTheHandlerThatChangesNoFilterRegeneratesIdenticalOutput()
     {
         var result = GeneratorTestHarness.RunIncremental(

@@ -79,7 +79,7 @@ public class ResponseSetDocumentTests
     /// The bug nothing covered. A handler declaring 201 published 200, and a create-then-poll
     /// client acts on the difference.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredSuccessStatusReachesTheDocument()
     {
         var responses = Responses(
@@ -104,7 +104,7 @@ public class ResponseSetDocumentTests
     /// A handler that declares nothing still publishes 200, which is every application that existed
     /// before this changed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUndeclaredSuccessStatusIsStillTwoHundred()
     {
         var responses = Responses(
@@ -131,7 +131,7 @@ public class ResponseSetDocumentTests
     /// The point of C.5: every status the handler can answer with, not only the one it succeeds
     /// with.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryDeclaredCaseBecomesAResponse()
     {
         var responses = Responses(
@@ -152,7 +152,7 @@ public class ResponseSetDocumentTests
     /// Each carries the status's registered name, because a description is read by whoever reads
     /// the document and that is the one thing they already know the status by.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EachResponseCarriesItsReasonPhrase()
     {
         var responses = Responses(
@@ -178,7 +178,7 @@ public class ResponseSetDocumentTests
     /// The success case takes the endpoint's status, so the whole set moves with it rather than the
     /// annotated cases moving and the success case staying at 200.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSuccessCaseOfASetTakesTheEndpointStatus()
     {
         var responses = Responses(
@@ -199,7 +199,7 @@ public class ResponseSetDocumentTests
     /// A 204 declares no content. A document that says otherwise makes a generated client wait for
     /// a body that is not coming.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABodylessCaseDeclaresNoContent()
     {
         var responses = Responses(
@@ -229,7 +229,7 @@ public class ResponseSetDocumentTests
     /// <c>System.Byte[]</c>, since an array type has no metadata name - so the schema was written
     /// from nothing and the operation described no success body.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ASetAnsweringWithBytesPublishesThem()
     {
         var responses = Responses(
@@ -260,7 +260,7 @@ public class ResponseSetDocumentTests
     /// <c>Stream</c> resolves by name where <c>byte[]</c> does not, so it published the binary
     /// schema already. It is here because the two have to stay one answer.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ASetAnsweringWithAStreamPublishesTheSameThing()
     {
         var responses = Responses(
@@ -293,7 +293,7 @@ public class ResponseSetDocumentTests
     /// media type describes the success case, so publishing it on the 404 promised a shape nothing
     /// can write: an octet-stream <c>NotFound</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRefusalOfASetAnsweringWithBytesStaysJson()
     {
         var responses = Responses(
@@ -318,7 +318,7 @@ public class ResponseSetDocumentTests
     /// Two shapes under one status is a real declaration rather than a mistake, so the last one must
     /// not silently win.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoCasesSharingAStatusBecomeAOneOf()
     {
         var responses = Responses(
@@ -348,7 +348,7 @@ public class ResponseSetDocumentTests
     /// The wrapper must never appear. Writing its schema would offer a component whose only member
     /// is an untyped <c>Value</c> as the contract for the 200.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheResponseWrapperIsNeverASchemaComponent()
     {
         var document = Document(
@@ -373,7 +373,7 @@ public class ResponseSetDocumentTests
     /// document described the 201 as bare: the selector detected the interface and threw the
     /// names away as a boolean.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACaseThatCarriesHeadersDeclaresThem()
     {
         var responses = Responses(
@@ -402,7 +402,7 @@ public class ResponseSetDocumentTests
     /// "Detail" is the problem body's prose - so the 429 declares no headers instead of wrong
     /// ones.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHeaderTheConventionCannotNameIsOmitted()
     {
         var responses = Responses(
@@ -433,7 +433,7 @@ public class ResponseSetDocumentTests
     /// dictionary is not a string parameter - so a type whose headers are supplied rather than
     /// fixed declares nothing, which is the truth about it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AResponseWithRuntimeChosenHeadersDeclaresNone()
     {
         var responses = Responses(
@@ -457,7 +457,7 @@ public class ResponseSetDocumentTests
     /// The case beside it still declares the header it always sends, so the change is to
     /// <c>Ok&lt;T&gt;</c> rather than to the convention.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACaseWithOneConstructorStillDeclaresItsHeader()
     {
         var responses = Responses(
@@ -490,7 +490,7 @@ public class ResponseSetDocumentTests
     /// to declare a constraint - binding an <c>int</c> was enough to answer one and the document
     /// said nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABindingRefusalPublishesTheFourHundred()
     {
         var responses = Responses(
@@ -519,7 +519,7 @@ public class ResponseSetDocumentTests
     }
 
     /// <summary>A string binds as itself and cannot fail conversion, so nothing is added.</summary>
-    [Fact]
+    [VerifyTest]
     public void AStringBoundOperationPublishesNoFourHundred()
     {
         var responses = Responses(
@@ -547,7 +547,7 @@ public class ResponseSetDocumentTests
     /// <c>{id}</c> is <see cref="ABindingRefusalPublishesTheFourHundred"/>.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstrainedPathTokenPublishesTheFourOhFourAndNoFourHundred()
     {
         var responses = Responses(
@@ -570,7 +570,7 @@ public class ResponseSetDocumentTests
     /// router answers the same status with no body, which is the other 404 a caller can be sent and
     /// the one a document cannot key separately.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredFourOhFourIsNotOverwritten()
     {
         var responses = Responses(
@@ -604,7 +604,7 @@ public class ResponseSetDocumentTests
     /// generator wrote, for the reason <c>OpenApiRoundTripTests</c> gives: a misunderstanding shared
     /// between a writer and its own reader agrees with itself and passes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AResponseSetDocumentParsesAsOpenApi()
     {
         var result = GeneratorTestHarness.Run(

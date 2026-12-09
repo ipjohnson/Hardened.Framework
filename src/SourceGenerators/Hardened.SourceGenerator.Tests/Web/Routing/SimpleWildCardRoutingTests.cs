@@ -5,7 +5,7 @@ namespace Hardened.SourceGenerator.Tests.Web.Routing;
 
 public class SimpleWildCardRoutingTests
 {
-    [Fact]
+    [VerifyTest]
     public void SingleWildCardRoute()
     {
         var routes = new List<RouteTreeGenerator<string>.Entry>
@@ -41,7 +41,7 @@ public class SimpleWildCardRoutingTests
         Assert.Equal("Person", leafNode.Value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DoubleWildCardRoute()
     {
         var routes = new List<RouteTreeGenerator<string>.Entry>
@@ -89,7 +89,7 @@ public class SimpleWildCardRoutingTests
         Assert.Equal("Person", leafNode.Value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseMultipleEntries()
     {
         var routes = new List<RouteTreeGenerator<string>.Entry>
@@ -101,5 +101,7 @@ public class SimpleWildCardRoutingTests
         var generator = new RouteTreeGenerator<string>();
 
         var routeTree = generator.GenerateTree(routes);
+
+        Assert.Equal(new[] { "Recipe", "Recipe" }, routeTree.LeafValues());
     }
 }

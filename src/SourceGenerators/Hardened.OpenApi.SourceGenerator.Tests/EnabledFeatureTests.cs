@@ -92,7 +92,7 @@ public class EnabledFeatureTests
     /// The base is named from the marker and the entry point together — the entry point supplies
     /// the prefix that scopes it to a module, and the marker supplies the rest as written.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATemplateBaseIsNamedFromTheEntryPointAndTheMarker()
     {
         var result = Generate("[Enable<RazorTemplates>]").AssertNoErrors();
@@ -108,7 +108,7 @@ public class EnabledFeatureTests
     /// its <c>[TemplateContentType]</c> says. The generator never learns what either one means,
     /// which is what lets a package supply an engine without a change here.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATemplateBaseDerivesFromTheMarkersBaseAndCarriesItsContentType()
     {
         var source = Generate("[Enable<RazorTemplates>]")
@@ -123,7 +123,7 @@ public class EnabledFeatureTests
     /// Two markers on one entry point produce two bases rather than one winning. Multi-engine is
     /// the design rather than a retrofit, and a name derived from the marker is what makes it work.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoMarkersProduceTwoDistinctlyNamedBases()
     {
         var result = Generate("[Enable<RazorTemplates>]\n    [Enable<FluidTemplate>]")
@@ -143,7 +143,7 @@ public class EnabledFeatureTests
     /// A marker with no template base is some other kind of feature and is passed over rather than
     /// reported. One attribute name serves every optional feature, which is the point of it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMarkerWithNoTemplateBaseEmitsNoBase()
     {
         var result = Generate("[Enable<PlainMarker>]").AssertNoErrors();
@@ -155,10 +155,10 @@ public class EnabledFeatureTests
     /// The spellings are one attribute. A spec-first project writing the qualified form and getting
     /// no views would have nothing to look at — no diagnostic, and a base that simply never appears.
     /// </summary>
-    [Theory]
-    [InlineData("[Enable<RazorTemplates>]")]
-    [InlineData("[EnableAttribute<RazorTemplates>]")]
-    [InlineData("[Hardened.Shared.Runtime.Attributes.Enable<RazorTemplates>]")]
+    [VerifyTest]
+    [Row("[Enable<RazorTemplates>]")]
+    [Row("[EnableAttribute<RazorTemplates>]")]
+    [Row("[Hardened.Shared.Runtime.Attributes.Enable<RazorTemplates>]")]
     public void EverySpellingOfEnableProducesTheBase(string enables)
     {
         var result = Generate(enables).AssertNoErrors();
@@ -167,7 +167,7 @@ public class EnabledFeatureTests
     }
 
     /// <summary>An entry point enabling nothing emits no base, which is the ordinary API case.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnEntryPointWithNoFeaturesEmitsNoBase()
     {
         var result = Generate("").AssertNoErrors();

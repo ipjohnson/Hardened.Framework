@@ -19,7 +19,7 @@ public class FunctionParameterBindingTests
     /// The payload. Anything that is not an interface and not one of the execution types is
     /// deserialised from the request body — this is the parameter SqsTest's <c>DataModel</c> is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AModelParameterIsDeserialisedFromTheRequestBody()
     {
         var source = FunctionGeneratorHarness
@@ -49,7 +49,7 @@ public class FunctionParameterBindingTests
     /// A payload the function declared nullable is bound as it arrives: the handler has said a null
     /// payload is a case it handles, so nothing refuses one on its behalf.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANullableModelParameterIsNotGuarded()
     {
         var source = FunctionGeneratorHarness
@@ -72,7 +72,7 @@ public class FunctionParameterBindingTests
     /// An interface parameter is resolved from the request's service provider, not from the body.
     /// A payload model is a class and a service is an interface, and that is the whole distinction.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnInterfaceParameterIsResolvedFromTheServiceProvider()
     {
         var source = FunctionGeneratorHarness
@@ -101,7 +101,7 @@ public class FunctionParameterBindingTests
     /// interface, so it has to be recognised before the general interface rule or it would be
     /// resolved from DI — where nothing registers it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnExecutionContextParameterIsHandedTheContextItself()
     {
         var source = FunctionGeneratorHarness
@@ -123,7 +123,7 @@ public class FunctionParameterBindingTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AServiceProviderParameterIsHandedTheRequestServices()
     {
         var source = FunctionGeneratorHarness
@@ -141,7 +141,7 @@ public class FunctionParameterBindingTests
         Assert.Contains("parameters.provider = context.RequestServices;", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnExecutionRequestParameterIsHandedTheRequest()
     {
         var source = FunctionGeneratorHarness
@@ -159,7 +159,7 @@ public class FunctionParameterBindingTests
         Assert.Contains("parameters.request = context.Request;", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnExecutionResponseParameterIsHandedTheResponse()
     {
         var source = FunctionGeneratorHarness
@@ -182,7 +182,7 @@ public class FunctionParameterBindingTests
     /// independently, so this is the case where one rule shadowing another shows up — and it is the
     /// shape a real handler that needs both its payload and a service actually has.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AllBindingSourcesCombineInASingleHandler()
     {
         var source = FunctionGeneratorHarness
@@ -217,7 +217,7 @@ public class FunctionParameterBindingTests
     /// <c>HeaderDictionaryExtensions.Get</c>; calling <c>Get</c> on a plain dictionary without it is
     /// a defect that shipped once already.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFromContextParameterBindsFromTheNamedHeader()
     {
         var source = FunctionGeneratorHarness
@@ -240,7 +240,7 @@ public class FunctionParameterBindingTests
     /// <c>[FromContext]</c> with no name falls back to the parameter's own identifier, the same way
     /// every other named binding attribute does.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFromContextParameterWithNoNameUsesTheParameterName()
     {
         var source = FunctionGeneratorHarness
@@ -263,7 +263,7 @@ public class FunctionParameterBindingTests
     /// A parameter with a default value is parsed with that default rather than required, so a
     /// missing header leaves the handler with the declared value instead of throwing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFromContextParameterWithADefaultIsParsedWithThatDefault()
     {
         var source = FunctionGeneratorHarness
@@ -287,7 +287,7 @@ public class FunctionParameterBindingTests
     /// The parameter metadata array the filter pipeline reads: one entry per parameter, carrying
     /// the declared name, position and type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ParameterMetadataRecordsEachParameterNamePositionAndType()
     {
         var source = FunctionGeneratorHarness
@@ -319,7 +319,7 @@ public class FunctionParameterBindingTests
     /// deciding it here. <c>[FromServices]</c> is the one a function handler is most likely to
     /// carry, on a service that is a class rather than an interface.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFromServicesParameterBindsThroughTheCustomAttributePath()
     {
         var source = FunctionGeneratorHarness
@@ -343,7 +343,7 @@ public class FunctionParameterBindingTests
     /// pinning because the payload already binds from the body without it — writing it explicitly
     /// must not produce something different.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnExplicitFromBodyParameterBindsThroughTheCustomAttributePath()
     {
         var source = FunctionGeneratorHarness
@@ -366,7 +366,7 @@ public class FunctionParameterBindingTests
     /// A nullable payload. The generated Parameters property has to be declared nullable too, or
     /// the assignment from a nullable deserialise result warns — and CI treats warnings as errors.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANullablePayloadParameterCompiles()
     {
         FunctionGeneratorHarness

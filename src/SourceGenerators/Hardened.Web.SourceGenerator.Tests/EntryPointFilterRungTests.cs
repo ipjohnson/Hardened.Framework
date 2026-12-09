@@ -148,7 +148,7 @@ public class EntryPointFilterRungTests
     /// The declaration reaches the pipeline as an array beside the routing table, registered for
     /// <c>ExecutionHelper</c> to merge into each handler as its chain is built.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDeclarationIsEmittedOnceAndRegistered()
     {
         var routing = Generate("[ConditionalGet]", Controllers).SourceContaining("Routing");
@@ -165,7 +165,7 @@ public class EntryPointFilterRungTests
     /// <summary>
     /// An entry point declaring no filter generates what it generated before this existed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEntryPointDeclaringNoFilterEmitsNothing()
     {
         var routing = Generate("", Controllers).SourceContaining("Routing");
@@ -178,7 +178,7 @@ public class EntryPointFilterRungTests
     /// A-04 itself: every read publishes the 304 the filter answers, and the write publishes no
     /// 304, because the declaration says it reaches GET and HEAD. The write's 415 is its body's.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryReadPublishesTheStatusTheDeclarationAnswers()
     {
         var document = Document(Generate("[ConditionalGet]", Controllers));
@@ -193,7 +193,7 @@ public class EntryPointFilterRungTests
     /// header to send it back in. Not <c>If-Modified-Since</c>, which is compared with a
     /// <c>Last-Modified</c> none of these handlers sends.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryReadPublishesTheHeadersTheDeclarationReadsAndWrites()
     {
         var document = Document(Generate("[ConditionalGet]", Controllers));
@@ -209,7 +209,7 @@ public class EntryPointFilterRungTests
     /// A handler that declares the <c>Last-Modified</c> it sets publishes the header it is compared
     /// with, and only that handler does.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AReadDeclaringLastModifiedPublishesIfModifiedSince()
     {
         var document = Document(
@@ -238,7 +238,7 @@ public class EntryPointFilterRungTests
     /// a response means holding it back to hash it, and the document says so because the
     /// declaration states <c>NotWhenStreaming</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStreamedReadPublishesNothingFromTheRung()
     {
         var document = Document(
@@ -260,7 +260,7 @@ public class EntryPointFilterRungTests
     /// A handler declaring it itself is published once rather than twice, which is the document's
     /// half of nearest-rung-wins.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerDeclaringItItselfPublishesOneOfEach()
     {
         var document = Document(

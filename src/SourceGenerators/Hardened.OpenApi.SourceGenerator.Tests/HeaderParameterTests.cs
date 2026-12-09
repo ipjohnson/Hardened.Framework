@@ -37,7 +37,7 @@ public class HeaderParameterTests
     /// The whole point: an implementation can now see a header the framework was already
     /// extracting and had nowhere to put.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerCanReceiveAHeader()
     {
         OpenApiGenerator
@@ -56,7 +56,7 @@ public class HeaderParameterTests
             .AssertNoErrors();
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheHeaderIsBoundFromTheHeaderCollection()
     {
         var result = OpenApiGenerator.Run(Spec).AssertNoErrors();
@@ -71,7 +71,7 @@ public class HeaderParameterTests
     /// A constraint on a header is compiled like any other, which it could not be while the
     /// parameter was missing from the interface the validator is typed on.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstraintOnAHeaderIsCompiled()
     {
         var result = OpenApiGenerator.Run(Spec).AssertNoErrors();

@@ -45,7 +45,7 @@ public class SmithyResponseHeaderTests
     private static SuccessResponseModel Success(string operationId) =>
         Assert.Single(Operation(operationId).SuccessResponses);
 
-    [Fact]
+    [VerifyTest]
     public void AHeaderBoundMemberBecomesADeclaredResponseHeader()
     {
         var headers = Success("CreateJob").Headers;
@@ -67,7 +67,7 @@ public class SmithyResponseHeaderTests
     /// the member name would send a header no client is looking for, which is the same failure as
     /// sending none, only harder to see.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheHeaderTakesItsNameFromTheTraitRatherThanTheMember()
     {
         var etag = Success("CreateJob").Headers.Single(header => header.ParameterName == "ETag");
@@ -83,7 +83,7 @@ public class SmithyResponseHeaderTests
     /// so the type the handler returns is the type that carries the header - marking the member is
     /// all that is needed, and no second type has to be invented to hold what is left.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AHeaderBoundMemberStopsBeingSerialized()
     {
         var model = SmithySpecParser.Parse(Fixture(), "response-headers", new List<string>());
@@ -115,7 +115,7 @@ public class SmithyResponseHeaderTests
     /// The derived schema is keyed on a synthetic id so that deriving one cannot consume the entry
     /// the real shape would have taken. <c>Job</c> binds nothing and must be untouched.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnOutputBindingNothingKeepsTheSchemaItAlreadyHad()
     {
         var model = SmithySpecParser.Parse(Fixture(), "response-headers", new List<string>());
@@ -140,7 +140,7 @@ public class SmithyResponseHeaderTests
     /// Before the trait was read the same response sent <c>{"etag": "..."}</c> on its 204, so this
     /// is strictly less wrong and the remaining half is the bodyless-response question.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnOutputThatIsAllHeadersStillNamesItsType()
     {
         var success = Success("TouchJob");
@@ -168,7 +168,7 @@ public class SmithyResponseHeaderTests
     /// <c>@httpHeader</c> member of an output stays in the body there, and reading it out would be
     /// this parser disagreeing with the protocol it is implementing.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ADispatchProtocolLeavesHeaderMembersInTheBody()
     {
         var model = SmithySpecParser.Parse(Fixture(), "response-headers", new List<string>());
@@ -184,7 +184,7 @@ public class SmithyResponseHeaderTests
         Assert.False(output.Properties.Single(property => property.Name == "etag").IsHeaderBound);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHeaderBindingDoesNotForceAResponseSet()
     {
         var operation = Operation("CreateJob");

@@ -79,7 +79,7 @@ public class AttributeArgumentQualificationTests
     /// The case the rewriter exists for: <c>AuditLevel.Warning</c> resolves in the consumer's file
     /// through its usings and resolves nowhere at all in the generated one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEnumMemberIsQualified()
     {
         var source = GenerateHandler("[Audit(Level = AuditLevel.Warning)]");
@@ -92,7 +92,7 @@ public class AttributeArgumentQualificationTests
     /// value is its underlying integer, so folding would emit <c>3</c> — which needs a cast to
     /// assign back to the property and reads as nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFlagCombinationKeepsBothMemberNames()
     {
         var source = GenerateHandler("[Audit(Level = AuditLevel.Warning | AuditLevel.Error)]");
@@ -101,7 +101,7 @@ public class AttributeArgumentQualificationTests
         Assert.Contains("global::TestApp.AuditLevel.Error", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AConstIsQualified()
     {
         var source = GenerateHandler("[Audit(Name = AuditDefaults.Source)]");
@@ -117,7 +117,7 @@ public class AttributeArgumentQualificationTests
     /// single <c>typeof</c> argument anywhere failed the consumer's build with a stack trace
     /// rather than a diagnostic.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATypeOfArgumentDoesNotCrashTheGenerator()
     {
         var source = GenerateHandler("[Audit(Target = typeof(AuditAttribute))]");
@@ -129,7 +129,7 @@ public class AttributeArgumentQualificationTests
     /// <c>nameof</c> evaluates to the source spelling of its argument, so qualifying inside it
     /// changes the result to nothing and only makes the output harder to read.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NameofIsLeftAlone()
     {
         var source = GenerateHandler("[Audit(Name = nameof(AuditAttribute))]");
@@ -141,7 +141,7 @@ public class AttributeArgumentQualificationTests
     /// The trailing half of a name binds to the same symbol as the whole, so qualifying it in place
     /// would produce <c>A.global::A.B</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AQualifiedNameIsNotQualifiedTwice()
     {
         var source = GenerateHandler("[Audit(Level = AuditLevel.Warning)]");
@@ -156,7 +156,7 @@ public class AttributeArgumentQualificationTests
     /// case that tells the two apart: a string that merely contains one must not become a property
     /// initializer the attribute does not have.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStringContainingAnEqualsStaysPositional()
     {
         var source = GenerateHandler("""[Audit("a=b")]""");
@@ -164,7 +164,7 @@ public class AttributeArgumentQualificationTests
         Assert.Contains("""new global::TestApp.AuditAttribute("a=b")""", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void APositionalEnumArgumentIsQualified()
     {
         var source = GenerateHandler("[Audit(AuditLevel.Error)]");
@@ -176,7 +176,7 @@ public class AttributeArgumentQualificationTests
     }
 
     /// <summary>Named-argument syntax — <c>parameter: value</c> — keeps its label.</summary>
-    [Fact]
+    [VerifyTest]
     public void ANamedArgumentKeepsItsLabel()
     {
         var source = GenerateHandler("[Audit(level: AuditLevel.Error)]");
@@ -188,7 +188,7 @@ public class AttributeArgumentQualificationTests
     /// A literal binds to no symbol, so the rewriter has nothing to qualify and must copy it
     /// through rather than drop it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ALiteralIsCopiedThrough()
     {
         var source = GenerateHandler("""[Audit("plain")]""");
@@ -200,7 +200,7 @@ public class AttributeArgumentQualificationTests
     /// A property initializer and a constructor argument in one attribute, which is where emitting
     /// either in the other's position compiles to something wrong rather than failing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstructorArgumentAndAPropertyAreEmittedSeparately()
     {
         var source = GenerateHandler("""[Audit("ctor", Level = AuditLevel.Error)]""");

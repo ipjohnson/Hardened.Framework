@@ -78,7 +78,7 @@ public class DelegateHandlerEmitTests
     /// there is nothing to be the argument; here there is, and it is what makes
     /// <c>controller.Invoke</c> compile.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheDelegateTypeIsTheControllerTypeArgument()
     {
         Assert.Contains("BaseExecutionHandler<Func<int,Task>>", Emit(Handler()));
@@ -88,7 +88,7 @@ public class DelegateHandlerEmitTests
     /// Ahead of <c>routePath</c>, which has a default. An optional parameter cannot precede a
     /// required one, and the emitted constructor did not compile until this was the order.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheConstructorTakesTheDelegateBeforeThePath()
     {
         Assert.Contains(
@@ -101,19 +101,19 @@ public class DelegateHandlerEmitTests
     /// Named rather than positional: two of the six <c>ExecutionHelper</c> overloads take a framing
     /// between the filter list and this.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheDelegateIsHandedOverAsTheHandlerInstance()
     {
         Assert.Contains("handlerInstance: target", Emit(Handler()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheInvokeCallsTheDelegate()
     {
         Assert.Contains("controller.Invoke(parameters.id)", Emit(Handler()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithNoParametersTakesTheDelegateToo()
     {
         var emitted = Emit(Handler(withParameters: false));
@@ -126,7 +126,7 @@ public class DelegateHandlerEmitTests
     /// Every handler written as a method is unchanged, which is the property that matters most
     /// here: this mode is additive.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnOrdinaryHandlerTakesNoDelegate()
     {
         var emitted = Emit(Handler(isDelegate: false));

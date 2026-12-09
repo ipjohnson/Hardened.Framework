@@ -64,7 +64,7 @@ public class ServiceParameterDiagnosticsTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void AConcreteServiceParameterIsReported()
     {
         var diagnostic = Reported(Store, "EventStore store");
@@ -77,7 +77,7 @@ public class ServiceParameterDiagnosticsTests
     /// The message has to carry what the generated file could not: which parameter, which type,
     /// which convention, and both ways out.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMessageNamesTheParameterTheTypeAndBothFixes()
     {
         var message = Reported(Store, "EventStore store")!.GetMessage();
@@ -94,32 +94,29 @@ public class ServiceParameterDiagnosticsTests
     /// Every shape that is a body and must stay one. A class the deserializer can construct is not
     /// reported however many services sit beside it in the signature.
     /// </summary>
-    [Theory]
+    [VerifyTest]
     // A plain body model.
-    [InlineData(
-        "public class EventBody { public string Title { get; set; } = \"\"; }",
-        "EventBody body"
-    )]
+    [Row("public class EventBody { public string Title { get; set; } = \"\"; }", "EventBody body")]
     // An immutable body model, whose constructor takes its own data rather than a service.
-    [InlineData(
+    [Row(
         "public class EventBody { public EventBody(string title) { Title = title; } "
             + "public string Title { get; } }",
         "EventBody body"
     )]
     // A record, which System.Text.Json constructs through its primary constructor.
-    [InlineData("public record EventBody(string Title);", "EventBody body")]
+    [Row("public record EventBody(string Title);", "EventBody body")]
     // One constructor takes a service, another does not.
-    [InlineData(
+    [Row(
         "public class EventBody { public EventBody() { } public EventBody(IClock c) { } }",
         "EventBody body"
     )]
     // The correct spelling of the reported case: still a service, no longer the body.
-    [InlineData(
+    [Row(
         "public class EventStore { public EventStore(IClock clock) { } }",
         "[FromServices] EventStore store"
     )]
     // And the same service reached through its interface.
-    [InlineData("public interface IEventStore { }", "IEventStore store")]
+    [Row("public interface IEventStore { }", "IEventStore store")]
     public void AParameterThatCanBeABodyIsLeftAlone(string types, string parameters) =>
         Assert.Null(Reported(types, parameters));
 }

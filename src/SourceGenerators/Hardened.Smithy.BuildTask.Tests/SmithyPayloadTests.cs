@@ -51,7 +51,7 @@ public class SmithyPayloadTests
     /// The prelude scalar becomes the declared response type. It became
     /// <c>Models.String</c>, a reference to a type nothing declares - CS0234 in generated code.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APreludeScalarPayloadIsTheResponseType()
     {
         var operation = Parse(
@@ -69,7 +69,7 @@ public class SmithyPayloadTests
     /// A named list payload is an array response. It generated an empty record, the build stayed
     /// clean, and the endpoint answered <c>{}</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANamedListPayloadIsAnArrayResponse()
     {
         var operation = Parse(
@@ -91,7 +91,7 @@ public class SmithyPayloadTests
     /// <c>@mediaType</c> on the payload target is the response's content type. It was accepted by
     /// the trait table and never read, so a Smithy service could answer nothing but JSON.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMediaTypeOnThePayloadTargetIsTheContentType()
     {
         var operation = Parse(
@@ -116,7 +116,7 @@ public class SmithyPayloadTests
     /// the header member is discarded. Marking them on-payload emitted an <c>ApplyHeaders</c>
     /// call against a type that never had one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APayloadBesideAHeaderKeepsTheHeadersOffThePayload()
     {
         var operation = Parse(
@@ -143,7 +143,7 @@ public class SmithyPayloadTests
     /// The whole-output form keeps its headers on the payload - the returned structure is the
     /// type that carries them - which is the arrangement the fix above must not disturb.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AWholeOutputWithAHeaderKeepsItOnThePayload()
     {
         var operation = Parse(
@@ -164,7 +164,7 @@ public class SmithyPayloadTests
     /// <c>@default</c>'s value reaches the parameter, so the binder answers an absent value with
     /// it and the document declares it. It decided nullability and was otherwise dropped.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADefaultTraitValueReachesTheParameter()
     {
         var diagnostics = new List<string>();

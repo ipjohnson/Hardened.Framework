@@ -164,7 +164,7 @@ public class DeclaredErrorConversionsTests
     /// A Smithy error shape takes the record's detail as its message, or the title where the
     /// record has no detail.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnErrorShapeIsBuiltFromTheRecordsDetail()
     {
         Assert.Equal(
@@ -176,7 +176,7 @@ public class DeclaredErrorConversionsTests
     }
 
     /// <summary>A problem body is built from the record's four members.</summary>
-    [Fact]
+    [VerifyTest]
     public void AProblemIsBuiltFromTheRecordsMembers()
     {
         Assert.Equal(
@@ -189,7 +189,7 @@ public class DeclaredErrorConversionsTests
     }
 
     /// <summary>One entry per status, in status order.</summary>
-    [Fact]
+    [VerifyTest]
     public void EachConvertibleStatusHasAnEntry()
     {
         var conversions = Conversions(
@@ -210,7 +210,7 @@ public class DeclaredErrorConversionsTests
     /// Two errors at one status leave a thrown record meaning neither, so the status converts
     /// nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoErrorsAtOneStatusConvertNeither()
     {
         Assert.Null(
@@ -223,7 +223,7 @@ public class DeclaredErrorConversionsTests
     }
 
     /// <summary>A body with a required member no record holds is not built from one.</summary>
-    [Fact]
+    [VerifyTest]
     public void ABodyARecordCannotFillHasNoConversion()
     {
         Assert.Null(Conversions([Plain("ApiError")], Error(404, "ApiError")));

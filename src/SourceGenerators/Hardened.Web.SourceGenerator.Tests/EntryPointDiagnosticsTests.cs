@@ -16,7 +16,7 @@ namespace Hardened.Web.SourceGenerator.Tests;
 /// </remarks>
 public class EntryPointDiagnosticsTests
 {
-    [Fact]
+    [VerifyTest]
     public void For_SaysNothingAboutOneEntryPoint()
     {
         Assert.Null(EntryPointDiagnostics.For(new[] { "Application" }));
@@ -25,13 +25,13 @@ public class EntryPointDiagnosticsTests
     /// <summary>
     /// An assembly with no entry point at all is an ordinary library, not a mistake.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void For_SaysNothingAboutNone()
     {
         Assert.Null(EntryPointDiagnostics.For(System.Array.Empty<string>()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void For_ReportsTwoAsAnError()
     {
         var diagnostic = EntryPointDiagnostics.For(new[] { "Application", "SecondApplication" });
@@ -45,7 +45,7 @@ public class EntryPointDiagnosticsTests
     /// One report rather than one per surplus entry point: the problem is that there is more than
     /// one, not that any particular one is wrong.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void For_NamesTwoOfThemInAStableOrder()
     {
         var message = EntryPointDiagnostics
@@ -61,7 +61,7 @@ public class EntryPointDiagnosticsTests
     /// The order the entry points arrive in is the syntax provider's, which is not stable - so the
     /// pair named has to be chosen rather than taken.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void For_NamesTheSamePairHoweverTheyArrive()
     {
         var one = EntryPointDiagnostics.For(new[] { "Beta", "Alpha", "Gamma" })!.GetMessage();
@@ -74,7 +74,7 @@ public class EntryPointDiagnosticsTests
     /// The message has to say how to keep both deliberately, or the only way out of an error is to
     /// guess.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void For_SaysHowToOptIn()
     {
         var message = EntryPointDiagnostics.For(new[] { "A", "B" })!.GetMessage();

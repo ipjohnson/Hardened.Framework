@@ -56,7 +56,7 @@ public class SmithyAuthTests
     /// <summary>
     /// A service declaring a scheme requires a caller, and says nothing about what they hold.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AServiceDeclaringASchemeRequiresAuthentication()
     {
         var branch = Assert.Single(Parse(BearerAuth).AuthorizationBranches);
@@ -69,7 +69,7 @@ public class SmithyAuthTests
     /// A service declaring no scheme requires nothing. There would be nothing to authenticate
     /// against.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AServiceDeclaringNoSchemeRequiresNothing()
     {
         Assert.Empty(Parse("").AuthorizationBranches);
@@ -79,7 +79,7 @@ public class SmithyAuthTests
     /// <c>@optionalAuth</c> is how an operation on an authenticated service is made callable without
     /// one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OptionalAuthOnAnOperationRequiresNothing()
     {
         Assert.Empty(Parse(BearerAuth, ", \"smithy.api#optionalAuth\": {}").AuthorizationBranches);
@@ -89,7 +89,7 @@ public class SmithyAuthTests
     /// <c>@auth([])</c> narrows the supported schemes to none, which is the other way to say the
     /// same thing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptyAuthListOnAnOperationRequiresNothing()
     {
         Assert.Empty(Parse(BearerAuth, ", \"smithy.api#auth\": []").AuthorizationBranches);
@@ -98,7 +98,7 @@ public class SmithyAuthTests
     /// <summary>
     /// A service that narrows to no scheme requires nothing of any operation under it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptyAuthListOnTheServiceRequiresNothing()
     {
         Assert.Empty(Parse(BearerAuth + ", \"smithy.api#auth\": []").AuthorizationBranches);
@@ -111,7 +111,7 @@ public class SmithyAuthTests
     /// The set is a claim about what the parser does, and a claim nobody tests is how
     /// <c>@uniqueItems</c> came to sit in <c>Mapped</c> with no reader behind it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheAuthTraitsAreNotReportedAsUnmodelled()
     {
         var diagnostics = new List<string>();
@@ -134,12 +134,12 @@ public class SmithyAuthTests
     /// A model picks one of these and never all of them, so a set that recognised four out of five
     /// would look correct in every test written against a service that chose the fifth.
     /// </remarks>
-    [Theory]
-    [InlineData("smithy.api#httpApiKeyAuth")]
-    [InlineData("smithy.api#httpBasicAuth")]
-    [InlineData("smithy.api#httpBearerAuth")]
-    [InlineData("smithy.api#httpDigestAuth")]
-    [InlineData("aws.auth#sigv4")]
+    [VerifyTest]
+    [Row("smithy.api#httpApiKeyAuth")]
+    [Row("smithy.api#httpBasicAuth")]
+    [Row("smithy.api#httpBearerAuth")]
+    [Row("smithy.api#httpDigestAuth")]
+    [Row("aws.auth#sigv4")]
     public void EverySchemeTheSetNamesRequiresAuthentication(string scheme)
     {
         var branch = Assert.Single(Parse($"\"{scheme}\": {{}}").AuthorizationBranches);
@@ -150,7 +150,7 @@ public class SmithyAuthTests
     /// <summary>
     /// <c>@auth</c> naming a scheme is a narrowing rather than an opt-out, so it still requires one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAuthListNamingASchemeStillRequiresAuthentication()
     {
         var branch = Assert.Single(
@@ -166,7 +166,7 @@ public class SmithyAuthTests
     /// <c>@auth</c> answers on its own: a service narrowing to no scheme requires nothing even while
     /// it declares one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAuthListTakesPrecedenceOverADeclaredScheme()
     {
         Assert.Empty(Parse(BearerAuth + ", \"smithy.api#auth\": []").AuthorizationBranches);
@@ -179,7 +179,7 @@ public class SmithyAuthTests
     /// The failure worth catching is an opt-out that leaks: one public operation making the whole
     /// service public would be invisible until somebody called a different route.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnOperationOptingOutDoesNotOptOutItsSiblings()
     {
         var diagnostics = new List<string>();
@@ -233,7 +233,7 @@ public class SmithyAuthTests
     /// and the operation that requires it names it. The served document declared no scheme at all,
     /// so a client generated from it sent unauthenticated requests the service refuses.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABearerServiceRegistersItsSchemeForTheDocument()
     {
         var model = ParseModel(BearerAuth);
@@ -248,7 +248,7 @@ public class SmithyAuthTests
     }
 
     /// <summary>An operation opting out with @auth([]) names no requirement.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnOptedOutOperationNamesNoRequirement()
     {
         var operation = Parse(BearerAuth, ", \"smithy.api#auth\": []");
@@ -257,7 +257,7 @@ public class SmithyAuthTests
     }
 
     /// <summary>@title and the service version are the document's info block.</summary>
-    [Fact]
+    [VerifyTest]
     public void TitleAndVersionReachTheModel()
     {
         var model = ParseModel(BearerAuth + ", \"smithy.api#title\": \"Pet Store\"");

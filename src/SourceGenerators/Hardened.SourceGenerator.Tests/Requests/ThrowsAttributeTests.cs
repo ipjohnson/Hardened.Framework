@@ -42,7 +42,7 @@ public class ThrowsAttributeTests
     /// <summary>
     /// The status comes from the type, exactly as a union case's does.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AThrownTypeCarryingItsStatusNeedsNoArgument()
     {
         var result = RequestGeneratorHarness.Generate(
@@ -73,7 +73,7 @@ public class ThrowsAttributeTests
     /// declared set is complete. [Throws] declares only failures. Treating both the same way made
     /// one thrown error erase the 200, publishing a contract for a handler that can only fail.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void DeclaringAThrownErrorKeepsTheSuccessResponse()
     {
         var result = RequestGeneratorHarness.Generate(
@@ -101,7 +101,7 @@ public class ThrowsAttributeTests
     /// <summary>
     /// A type carrying no status has to say which one it means.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AThrownTypeWithoutAStatusCanStateOne()
     {
         var result = RequestGeneratorHarness.Generate(
@@ -131,7 +131,7 @@ public class ThrowsAttributeTests
     /// carry is worse than one they never wrote — the contract claims the handler cannot answer
     /// something it can.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AThrownTypeWithNoStatusAnywhereIsRefused()
     {
         var result = RequestGeneratorHarness.Generate(
@@ -171,7 +171,7 @@ public class ThrowsAttributeTests
     /// assertion should be a second source of truth beside the document. Deriving it from a
     /// declaration the document already reads keeps that: there is still one place to write it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void DeclaringTheValidationEnvelopeSetsTheHandlersValidationStatus()
     {
         var result = RequestGeneratorHarness.Generate(
@@ -195,7 +195,7 @@ public class ThrowsAttributeTests
     /// Another thrown type does not, however it is declared. This derives one status from one
     /// vocabulary, not a status from every declaration.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DeclaringAnotherThrownTypeSetsNoValidationStatus()
     {
         var result = RequestGeneratorHarness.Generate(
@@ -220,7 +220,7 @@ public class ThrowsAttributeTests
     /// own, and one that happens to share the name says nothing about how this framework's
     /// validation answers.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATypeMerelySharingTheNameSetsNoValidationStatus()
     {
         var result = RequestGeneratorHarness.Generate(
@@ -251,7 +251,7 @@ public class ThrowsAttributeTests
     /// constrains nothing, so no 400 is synthesized either way. <c>OpenApiDocumentTests</c> covers
     /// that over an application whose model carries real constraints.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheDocumentCarriesTheDeclaredStatus()
     {
         var result = RequestGeneratorHarness.Generate(

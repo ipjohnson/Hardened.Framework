@@ -58,7 +58,7 @@ public class ResponseSetDispatchTests
 
     #region it compiles
 
-    [Fact]
+    [VerifyTest]
     public void AResponseSetHandlerCompiles()
     {
         Generate(TwoCaseHandler).AssertNoErrors();
@@ -69,7 +69,7 @@ public class ResponseSetDispatchTests
     /// the binding has to be emitted and typed. This is the arm most likely to produce
     /// uncompilable text.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AResponseSetWithAHeaderContributingCaseCompiles()
     {
         Generate(
@@ -95,7 +95,7 @@ public class ResponseSetDispatchTests
     /// Async is the ordinary case - a handler returns <c>Task&lt;Response&lt;...&gt;&gt;</c> - and
     /// the selector has to unwrap past the task to find the set.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAsyncResponseSetHandlerCompiles()
     {
         Generate(
@@ -123,7 +123,7 @@ public class ResponseSetDispatchTests
     /// Eight cases is the shipped cap, so it is the arity least likely to be exercised and most
     /// likely to be wrong while it is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheHighestArityCompiles()
     {
         Generate(
@@ -151,7 +151,7 @@ public class ResponseSetDispatchTests
     /// A bodyless case sits beside ones that have a body, so the arm that suppresses serialization
     /// has to be per-case rather than per-handler.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABodylessCaseCompiles()
     {
         Generate(
@@ -176,7 +176,7 @@ public class ResponseSetDispatchTests
     /// ICarriesResponseBody and overrides the assignment made before the switch, so the caller's
     /// payload reaches the wire rather than a wrapper with the payload nested inside it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACaseCarryingItsBodyCompiles()
     {
         Generate(
@@ -208,7 +208,7 @@ public class ResponseSetDispatchTests
     /// The payload is assigned once rather than in every arm: <c>ResponseValue</c> is already
     /// <c>object?</c> and a union's <c>Value</c> is already <c>object?</c>, so nothing transforms it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePayloadIsAssignedOnceFromValue()
     {
         var handler = Handler((Generate(TwoCaseHandler)));
@@ -221,7 +221,7 @@ public class ResponseSetDispatchTests
     /// The status of each case, which is the whole point: the 404 comes from the case type's own
     /// <c>[HttpStatus]</c> and the success case from the endpoint's success status.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EachCaseGetsItsOwnStatus()
     {
         var handler = Handler((Generate(TwoCaseHandler)));
@@ -234,7 +234,7 @@ public class ResponseSetDispatchTests
     /// <c>[Get(SuccessStatus = 201)]</c> moves the unannotated case rather than the annotated one.
     /// Hardcoding 200 would be wrong for every POST that creates.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnannotatedCaseTakesTheEndpointSuccessStatus()
     {
         var handler = Handler(
@@ -267,7 +267,7 @@ public class ResponseSetDispatchTests
     /// Only where there is something to apply. A type test per response would be the cost the
     /// compile-time switch exists to avoid.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OnlyAHeaderContributingCaseCallsApplyHeaders()
     {
         var withHeaders = Handler(
@@ -305,7 +305,7 @@ public class ResponseSetDispatchTests
     /// <c>return default;</c> compiles and leaves Value null, so the switch has to answer it. A
     /// success status there would send an empty body under a 200.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDefaultArmAnswersFiveHundred()
     {
         var handler = Handler((Generate(TwoCaseHandler)));
@@ -318,7 +318,7 @@ public class ResponseSetDispatchTests
     /// Only a case that wraps a body overrides the assignment made before the switch. An ordinary
     /// case sends itself, and nothing casts.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OnlyAWrappingCaseUnwrapsItsBody()
     {
         var handler = Handler(
@@ -351,7 +351,7 @@ public class ResponseSetDispatchTests
     /// A handler returning one type keeps the assignment it always had. This is the path every
     /// application in existence takes, and the feature is worth nothing if it disturbed it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOrdinaryHandlerIsUnchanged()
     {
         var handler = Handler(

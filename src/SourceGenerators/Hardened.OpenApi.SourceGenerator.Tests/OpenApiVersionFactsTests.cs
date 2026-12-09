@@ -23,32 +23,32 @@ namespace Hardened.OpenApi.SourceGenerator.Tests;
 /// </remarks>
 public class OpenApiVersionFactsTests
 {
-    [Theory]
-    [InlineData(null, OpenApiVersion.V3_2)]
-    [InlineData("3.0.0", OpenApiVersion.V3_0)]
-    [InlineData("3.1.0", OpenApiVersion.V3_1)]
-    [InlineData("3.2.0", OpenApiVersion.V3_2)]
+    [VerifyTest]
+    [Row(null, OpenApiVersion.V3_2)]
+    [Row("3.0.0", OpenApiVersion.V3_0)]
+    [Row("3.1.0", OpenApiVersion.V3_1)]
+    [Row("3.2.0", OpenApiVersion.V3_2)]
     public void ARecognisedVersionParses(string? configured, OpenApiVersion expected)
     {
         Assert.Equal(expected, OpenApiVersionFacts.Parse(configured));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnrecognisedVersionHasNoAnswer()
     {
         Assert.Null(OpenApiVersionFacts.Parse("3.9.9"));
     }
 
-    [Theory]
-    [InlineData(OpenApiVersion.V3_0, "3.0.0")]
-    [InlineData(OpenApiVersion.V3_1, "3.1.0")]
-    [InlineData(OpenApiVersion.V3_2, "3.2.0")]
+    [VerifyTest]
+    [Row(OpenApiVersion.V3_0, "3.0.0")]
+    [Row(OpenApiVersion.V3_1, "3.1.0")]
+    [Row(OpenApiVersion.V3_2, "3.2.0")]
     public void TheDocumentDeclaresThePatchVersion(OpenApiVersion version, string expected)
     {
         Assert.Equal(expected, OpenApiVersionFacts.VersionString(version));
     }
 
-    [Fact]
+    [VerifyTest]
     public void OnlyThreeTwoCanDescribeAStream()
     {
         Assert.False(OpenApiVersionFacts.SupportsItemSchema(OpenApiVersion.V3_0));
@@ -56,7 +56,7 @@ public class OpenApiVersionFactsTests
         Assert.True(OpenApiVersionFacts.SupportsItemSchema(OpenApiVersion.V3_2));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ExclusiveBoundsBecomeNumericAtThreeOne()
     {
         Assert.False(OpenApiVersionFacts.ExclusiveBoundsAreNumeric(OpenApiVersion.V3_0));
@@ -73,7 +73,7 @@ public class OpenApiVersionFactsTests
     /// constructing once here: a descriptor that threw would fail every build that reported one,
     /// and no generator in this project reports either.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheDiagnosticIdsAreStable()
     {
         Assert.Equal("HRDOA001", OpenApiVersionDiagnostics.UnknownVersionId);
@@ -91,7 +91,7 @@ public class OpenApiVersionFactsTests
     /// for a reader that needs it has made a trade, and what they must not do is believe the
     /// document describes the operation.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheSeveritiesSayWhichOneStopsABuild()
     {
         var unknown = OpenApiVersionDiagnostics.UnknownVersionDescriptor();

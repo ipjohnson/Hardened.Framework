@@ -60,7 +60,7 @@ public class DescribedContentTypeDiagnosticsTests
             .GeneratorDiagnostics.Where(diagnostic => diagnostic.Id == "HRDR012")
             .ToList();
 
-    [Fact]
+    [VerifyTest]
     public void AMediaTypeNothingWritesIsHRDR012()
     {
         var diagnostic = Assert.Single(Reported("application/xml", "application/json"));
@@ -73,7 +73,7 @@ public class DescribedContentTypeDiagnosticsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFailureDeclaredAsAProblemIsWritten()
     {
         Assert.Empty(Reported("application/json", "application/problem+json"));
@@ -83,7 +83,7 @@ public class DescribedContentTypeDiagnosticsTests
     /// A success is not a problem, and the JSON serializers refuse to label one as a problem, so a
     /// contract declaring its success that way is declaring something nothing writes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASuccessDeclaredAsAProblemIsHRDR012()
     {
         var diagnostic = Assert.Single(Reported("application/problem+json", "application/json"));
@@ -91,7 +91,7 @@ public class DescribedContentTypeDiagnosticsTests
         Assert.Contains("application/problem+json", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void JsonThroughoutReportsNothing()
     {
         Assert.Empty(Reported("application/json", "application/json"));

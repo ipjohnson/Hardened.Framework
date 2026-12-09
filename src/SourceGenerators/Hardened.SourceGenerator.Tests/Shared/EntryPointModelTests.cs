@@ -17,7 +17,7 @@ namespace Hardened.SourceGenerator.Tests.Shared;
 /// </summary>
 public class EntryPointModelTests
 {
-    [Fact]
+    [VerifyTest]
     public void TheEntryPointCarriesTheDeclaringTypeAndNamespace()
     {
         var model = EntryPointCapture.Single(EntryPointCapture.Application());
@@ -30,9 +30,9 @@ public class EntryPointModelTests
     /// The root flag is fixed by whichever provider the generator wired, not read from source — a
     /// module generator passes false and an application generator passes true over the same syntax.
     /// </summary>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [VerifyTest]
+    [Row(true)]
+    [Row(false)]
     public void TheRootFlagIsWhicheverTheProviderWasBuiltWith(bool rootEntryPoint)
     {
         var model = EntryPointCapture.Single(EntryPointCapture.Application(), rootEntryPoint);
@@ -45,7 +45,7 @@ public class EntryPointModelTests
     /// selects on the name and the parameter count, so a method reaching the model without its
     /// parameters is wired the wrong way round.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void MethodsReachTheModelWithTheirReturnTypeAndParameters()
     {
         var model = EntryPointCapture.Single(
@@ -69,7 +69,7 @@ public class EntryPointModelTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMethodWithNoParametersReachesTheModelWithAnEmptyParameterList()
     {
         var model = EntryPointCapture.Single(
@@ -94,7 +94,7 @@ public class EntryPointModelTests
     /// looks up <c>ConfigureLogging</c> by name and then branches on parameter count, so collapsing
     /// overloads would make which one it finds depend on declaration order.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OverloadsReachTheModelSeparately()
     {
         var model = EntryPointCapture.Single(
@@ -117,7 +117,7 @@ public class EntryPointModelTests
     /// property the model lists, so a get-only or static one arriving here becomes an assignment
     /// that does not compile.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OnlySettablePublicInstancePropertiesReachTheModel()
     {
         var model = EntryPointCapture.Single(
@@ -140,7 +140,7 @@ public class EntryPointModelTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void APropertyReachesTheModelWithItsType()
     {
         var model = EntryPointCapture.Single(
@@ -157,7 +157,7 @@ public class EntryPointModelTests
         Assert.Equal("System.Int32", property.PropertyType.ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEntryPointWithNoPropertiesReachesTheModelWithAnEmptyList()
     {
         var model = EntryPointCapture.Single(EntryPointCapture.Application());
@@ -169,7 +169,7 @@ public class EntryPointModelTests
     /// The attribute that selected the class is itself in the model, because a generator that
     /// selects on <c>[HardenedModule]</c> still has to read the other attributes beside it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheModuleAttributeReachesTheModel()
     {
         var model = EntryPointCapture.Single(EntryPointCapture.Application());
@@ -185,7 +185,7 @@ public class EntryPointModelTests
     /// into different slots: the arguments go to the attribute's constructor and the assignments to
     /// an object initialiser after it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void PositionalArgumentsAndNamedAssignmentsAreKeptApart()
     {
         var model = EntryPointCapture.Single(
@@ -204,7 +204,7 @@ public class EntryPointModelTests
         Assert.Equal("Scope = \"tenant\", Level = 3", audit.PropertyAssignment);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAttributeWithNoArgumentsCarriesNeither()
     {
         var model = EntryPointCapture.Single(
@@ -226,7 +226,7 @@ public class EntryPointModelTests
     /// <c>class Trace : Attribute</c> has to be emitted as <c>TraceAttribute</c>, which is the only
     /// spelling that resolves from an unrelated namespace.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAttributeClassWithoutTheSuffixGetsItBack()
     {
         var model = EntryPointCapture.Single(
@@ -263,7 +263,7 @@ public class EntryPointModelTests
     /// that part works — it is what keeps the IDE responsive while a user is mid-edit.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnresolvableAttributeIsKeptWithAnEmptyNamespace()
     {
         var generator = new EntryPointCaptureGenerator();
@@ -314,28 +314,28 @@ public class EntryPointModelTests
     /// than an accident.
     /// </para>
     /// </summary>
-    [Theory]
-    [InlineData("short", "System.Int16")]
-    [InlineData("int", "System.Int32")]
-    [InlineData("long", "System.Int64")]
-    [InlineData("string", "System.String")]
-    [InlineData("DayOfWeek", "System.DayOfWeek")]
-    [InlineData("IDisposable", "System.IDisposable")]
-    [InlineData("Outer.Inner", "TestApp.Outer.Inner")]
-    [InlineData("int?", "int?")]
-    [InlineData("string?", "System.String?")]
-    [InlineData("int[]", "int[]")]
-    [InlineData("List<short>", "System.Collections.Generic.List<short>")]
-    [InlineData("List<ushort>", "System.Collections.Generic.List<ushort>")]
-    [InlineData("List<uint>", "System.Collections.Generic.List<uint>")]
-    [InlineData("List<ulong>", "System.Collections.Generic.List<ulong>")]
-    [InlineData("List<long>", "System.Collections.Generic.List<long>")]
-    [InlineData("List<string>", "System.Collections.Generic.List<string>")]
-    [InlineData("List<int[]>", "System.Collections.Generic.List<int[]>")]
-    [InlineData("List<DayOfWeek>", "System.Collections.Generic.List<System.DayOfWeek>")]
-    [InlineData("List<Outer.Inner>", "System.Collections.Generic.List<TestApp.Outer.Inner>")]
-    [InlineData("List<int>?", "System.Collections.Generic.List<int>?")]
-    [InlineData("Dictionary<string, int>", "System.Collections.Generic.Dictionary<string,int>")]
+    [VerifyTest]
+    [Row("short", "System.Int16")]
+    [Row("int", "System.Int32")]
+    [Row("long", "System.Int64")]
+    [Row("string", "System.String")]
+    [Row("DayOfWeek", "System.DayOfWeek")]
+    [Row("IDisposable", "System.IDisposable")]
+    [Row("Outer.Inner", "TestApp.Outer.Inner")]
+    [Row("int?", "int?")]
+    [Row("string?", "System.String?")]
+    [Row("int[]", "int[]")]
+    [Row("List<short>", "System.Collections.Generic.List<short>")]
+    [Row("List<ushort>", "System.Collections.Generic.List<ushort>")]
+    [Row("List<uint>", "System.Collections.Generic.List<uint>")]
+    [Row("List<ulong>", "System.Collections.Generic.List<ulong>")]
+    [Row("List<long>", "System.Collections.Generic.List<long>")]
+    [Row("List<string>", "System.Collections.Generic.List<string>")]
+    [Row("List<int[]>", "System.Collections.Generic.List<int[]>")]
+    [Row("List<DayOfWeek>", "System.Collections.Generic.List<System.DayOfWeek>")]
+    [Row("List<Outer.Inner>", "System.Collections.Generic.List<TestApp.Outer.Inner>")]
+    [Row("List<int>?", "System.Collections.Generic.List<int>?")]
+    [Row("Dictionary<string, int>", "System.Collections.Generic.Dictionary<string,int>")]
     public void EveryParameterShapeReachesTheModelAsItsOwnTypeDefinition(
         string declaration,
         string expected
@@ -360,7 +360,7 @@ public class EntryPointModelTests
     /// A generic method's type parameter has no namespace of its own, so it is carried through by
     /// name — the emitted signature repeats the declaration's own <c>T</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AGenericMethodsTypeParameterIsCarriedThroughByName()
     {
         var model = EntryPointCapture.Single(
@@ -386,7 +386,7 @@ public class EntryPointModelTests
     /// A method the compiler resolved to nothing still has to produce a model. <c>void</c> is the
     /// one return type with no symbol behind its keyword in the same way the others have.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AVoidReturnTypeReachesTheModel()
     {
         var model = EntryPointCapture.Single(
@@ -405,7 +405,7 @@ public class EntryPointModelTests
         Assert.Equal("System.Void", Render(method.ReturnType!));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGenericReturnTypeReachesTheModelClosed()
     {
         var model = EntryPointCapture.Single(

@@ -32,13 +32,13 @@ public class WebGeneratorCachingTests
 
     private static WebLibrarySourceGenerator Generator() => new();
 
-    [Fact]
-    public void GeneratorProducesOutputForAController()
+    [VerifyTest]
+    public void GeneratorProducesOutputForAController(CancellationToken cancellationToken)
     {
         var compilation = GeneratorTestHarness.CreateCompilation(ControllerSource);
         var driver = GeneratorTestHarness
             .CreateDriver(Generator())
-            .RunGenerators(compilation, TestContext.Current.CancellationToken);
+            .RunGenerators(compilation, cancellationToken);
 
         var diagnostics = driver
             .GetRunResult()
@@ -54,16 +54,18 @@ public class WebGeneratorCachingTests
     /// Unchanged. A New or Modified reason means something in the model chain compared
     /// unequal to itself.
     /// </summary>
-    [Fact]
-    public void SecondRunOverAnUnchangedCompilationIsFullyCached()
+    [VerifyTest]
+    public void SecondRunOverAnUnchangedCompilationIsFullyCached(
+        CancellationToken cancellationToken
+    )
     {
         var compilation = GeneratorTestHarness.CreateCompilation(ControllerSource);
 
         var driver = GeneratorTestHarness.CreateDriver(Generator());
-        driver = driver.RunGenerators(compilation, TestContext.Current.CancellationToken);
+        driver = driver.RunGenerators(compilation, cancellationToken);
 
         // Re-run against the very same compilation.
-        driver = driver.RunGenerators(compilation, TestContext.Current.CancellationToken);
+        driver = driver.RunGenerators(compilation, cancellationToken);
 
         var reasons = GeneratorTestHarness.OutputStepReasons(driver);
 
@@ -83,8 +85,10 @@ public class WebGeneratorCachingTests
     /// is a different instance and the compilation is new, but nothing the generator cares
     /// about changed, so its output should still come from cache.
     /// </summary>
-    [Fact]
-    public void EditingAnUnrelatedDeclarationStillCachesGeneratorOutput()
+    [VerifyTest]
+    public void EditingAnUnrelatedDeclarationStillCachesGeneratorOutput(
+        CancellationToken cancellationToken
+    )
     {
         var first = GeneratorTestHarness.CreateCompilation(ControllerSource);
 
@@ -96,10 +100,10 @@ public class WebGeneratorCachingTests
         var second = GeneratorTestHarness.CreateCompilation(edited);
 
         var driver = GeneratorTestHarness.CreateDriver(Generator());
-        driver = driver.RunGenerators(first, TestContext.Current.CancellationToken);
+        driver = driver.RunGenerators(first, cancellationToken);
         var firstSources = GeneratorTestHarness.GeneratedSources(driver);
 
-        driver = driver.RunGenerators(second, TestContext.Current.CancellationToken);
+        driver = driver.RunGenerators(second, cancellationToken);
         var secondSources = GeneratorTestHarness.GeneratedSources(driver);
 
         Assert.Equal(firstSources, secondSources);
@@ -109,8 +113,8 @@ public class WebGeneratorCachingTests
     /// The other half of the contract: caching must not be so aggressive that a real change
     /// is missed. Adding a route has to change the generated output.
     /// </summary>
-    [Fact]
-    public void AddingARouteChangesGeneratedOutput()
+    [VerifyTest]
+    public void AddingARouteChangesGeneratedOutput(CancellationToken cancellationToken)
     {
         var withExtraRoute = ControllerSource.Replace(
             "    [Post(\"/\")]",
@@ -126,13 +130,13 @@ public class WebGeneratorCachingTests
 
         driver = driver.RunGenerators(
             GeneratorTestHarness.CreateCompilation(ControllerSource),
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
         var before = GeneratorTestHarness.GeneratedSources(driver);
 
         driver = driver.RunGenerators(
             GeneratorTestHarness.CreateCompilation(withExtraRoute),
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
         var after = GeneratorTestHarness.GeneratedSources(driver);
 
@@ -144,21 +148,23 @@ public class WebGeneratorCachingTests
     /// to produce byte-identical source. Non-determinism here would show up downstream as
     /// spurious rebuilds and unstable diffs in committed generated output.
     /// </summary>
-    [Fact]
-    public void GenerationIsDeterministicAcrossIndependentDrivers()
+    [VerifyTest]
+    public void GenerationIsDeterministicAcrossIndependentDrivers(
+        CancellationToken cancellationToken
+    )
     {
         var one = GeneratorTestHarness
             .CreateDriver(Generator())
             .RunGenerators(
                 GeneratorTestHarness.CreateCompilation(ControllerSource),
-                TestContext.Current.CancellationToken
+                cancellationToken
             );
 
         var two = GeneratorTestHarness
             .CreateDriver(Generator())
             .RunGenerators(
                 GeneratorTestHarness.CreateCompilation(ControllerSource),
-                TestContext.Current.CancellationToken
+                cancellationToken
             );
 
         Assert.Equal(
@@ -172,8 +178,8 @@ public class WebGeneratorCachingTests
         );
     }
 
-    [Fact]
-    public void GeneratorDoesNotThrowOnAFileWithNoControllers()
+    [VerifyTest]
+    public void GeneratorDoesNotThrowOnAFileWithNoControllers(CancellationToken cancellationToken)
     {
         var compilation = GeneratorTestHarness.CreateCompilation(
             "namespace TestApp; public class NotAController { public int Value { get; set; } }"
@@ -181,7 +187,7 @@ public class WebGeneratorCachingTests
 
         var driver = GeneratorTestHarness
             .CreateDriver(Generator())
-            .RunGenerators(compilation, TestContext.Current.CancellationToken);
+            .RunGenerators(compilation, cancellationToken);
 
         Assert.Empty(
             driver.GetRunResult().Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)

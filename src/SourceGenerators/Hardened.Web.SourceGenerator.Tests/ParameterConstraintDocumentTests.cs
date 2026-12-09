@@ -120,7 +120,7 @@ public class ParameterConstraintDocumentTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABoundOnAPathTokenIsPublishedAsMinimumAndMaximum()
     {
         var schema = Parameter(Document(), "count").GetProperty("schema");
@@ -130,7 +130,7 @@ public class ParameterConstraintDocumentTests
         Assert.Equal(100, schema.GetProperty("maximum").GetInt32());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABoundOnAQueryValueIsPublishedAsMinimumAndMaximum()
     {
         var schema = Parameter(Document(), "precision").GetProperty("schema");
@@ -139,7 +139,7 @@ public class ParameterConstraintDocumentTests
         Assert.Equal(8, schema.GetProperty("maximum").GetInt32());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ALengthOnAHeaderIsPublishedAsMinLengthAndMaxLength()
     {
         var schema = Parameter(Document(), "X-Region").GetProperty("schema");
@@ -153,7 +153,7 @@ public class ParameterConstraintDocumentTests
     /// ValidationModules 1.2 reads one argument as the maximum, so the document has to as well.
     /// Reading only the two-argument form left <c>maxLength</c> out.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ALengthWithOnlyAMaximumIsPublishedAsMaxLength()
     {
         var schema = Parameter(Document(), "X-Code").GetProperty("schema");
@@ -166,7 +166,7 @@ public class ParameterConstraintDocumentTests
     /// A nullable parameter is optional by its type, and <c>[Required]</c> is what says the caller
     /// must send it anyway - so the document says so too, beside the pattern.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequiredNullableQueryValueIsPublishedAsRequiredWithItsPattern()
     {
         var parameter = Parameter(Document(), "tag");
@@ -181,7 +181,7 @@ public class ParameterConstraintDocumentTests
     /// <summary>
     /// <c>[Required]</c> refuses an empty string, and <c>required</c> only says the value is sent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequiredStringIsPublishedWithMinLengthOne()
     {
         var schema = Parameter(Document(), "tag").GetProperty("schema");
@@ -189,7 +189,7 @@ public class ParameterConstraintDocumentTests
         Assert.Equal(1, schema.GetProperty("minLength").GetInt32());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARequiredStringThatAllowsEmptyIsPublishedWithoutMinLength()
     {
         var schema = Parameter(Document(), "label").GetProperty("schema");
@@ -197,7 +197,7 @@ public class ParameterConstraintDocumentTests
         Assert.False(schema.TryGetProperty("minLength", out _));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARequiredStringKeepsTheMinLengthItsLengthDeclares()
     {
         var schema = Parameter(Document(), "X-Region").GetProperty("schema");
@@ -206,7 +206,7 @@ public class ParameterConstraintDocumentTests
         Assert.Single(Regex.Matches(schema.GetRawText(), "minLength"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARequiredNumberIsPublishedWithoutMinLength()
     {
         var schema = Parameter(Document(), "page").GetProperty("schema");

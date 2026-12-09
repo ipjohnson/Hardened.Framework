@@ -55,7 +55,7 @@ public class DescribedTimeoutEmitTests
 
     private const string Attribute = "global::Hardened.Requests.Runtime.Filters.TimeoutAttribute";
 
-    [Fact]
+    [VerifyTest]
     public void ADescribedBudgetBecomesTheAttributeTheRuntimeReads()
     {
         var handler = Handler("      x-hardened-timeout: 2000");
@@ -67,7 +67,7 @@ public class DescribedTimeoutEmitTests
     /// Only what the description said. Writing the defaults out would put a 504 and a zero on every
     /// generated handler, and a reader could not tell which of them the model had asked for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADefaultStatusIsNotWrittenOut()
     {
         var handler = Handler("      x-hardened-timeout: 2000");
@@ -80,7 +80,7 @@ public class DescribedTimeoutEmitTests
     /// An operation shedding load carries both, since neither is what the attribute would default
     /// to.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AShedStatusAndItsRetryAfterAreWrittenOut()
     {
         var handler = Handler(
@@ -104,7 +104,7 @@ public class DescribedTimeoutEmitTests
     /// first here, so the class's budget applied to a described operation and the method's to a
     /// code-first one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheImplementationsMethodBeatsItsClass()
     {
         var result = OpenApiGenerator
@@ -159,7 +159,7 @@ public class DescribedTimeoutEmitTests
     /// An operation the description says nothing about carries nothing, which is the same rule the
     /// code-first front end follows: what declares no budget is bounded by no filter and no timer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationDescribingNoDeadlineCarriesNoAttribute()
     {
         Assert.DoesNotContain(Attribute, Handler(""));

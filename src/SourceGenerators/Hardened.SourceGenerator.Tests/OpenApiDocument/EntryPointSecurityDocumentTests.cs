@@ -127,7 +127,7 @@ public class EntryPointSecurityDocumentTests
             ? security.EnumerateArray().Select(requirement => requirement.GetRawText()).ToArray()
             : [];
 
-    [Fact]
+    [VerifyTest]
     public void AnOperationPublishesTheSchemeThe401AndThe403()
     {
         var operation = Operation(Document(Requires(), Handler()));
@@ -136,7 +136,7 @@ public class EntryPointSecurityDocumentTests
         Assert.Equal(["200", "401", "403"], Statuses(operation));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheSchemeJoinsTheComponents()
     {
         var document = Document(Requires(), Handler());
@@ -156,7 +156,7 @@ public class EntryPointSecurityDocumentTests
     /// <c>[AllowAnonymous]</c> on the handler's method or class makes it public at run time, so its
     /// operation publishes none of the module's requirement.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOperationThatAllowsAnonymousCallersPublishesNoneOfIt()
     {
         var operation = Operation(Document(Requires(), Handler(filters: [AllowAnonymous()])));
@@ -169,7 +169,7 @@ public class EntryPointSecurityDocumentTests
     /// A scheme the handler names itself and the module's are alternatives, as a method's and its
     /// class's are. The pipeline accepts a caller any source authenticated.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheHandlersOwnSchemeAndTheModulesAreAlternatives()
     {
         var operation = Operation(
@@ -183,7 +183,7 @@ public class EntryPointSecurityDocumentTests
     /// The handler's literal grants become scopes on the module's OAuth2 scheme, which is what the
     /// same grants beside the same scheme on its class publish.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheHandlersGrantsBecomeScopesOnTheModulesOAuthScheme()
     {
         var operation = Operation(
@@ -196,7 +196,7 @@ public class EntryPointSecurityDocumentTests
     /// <summary>
     /// And the module's grants join the handler's on the handler's own OAuth2 scheme.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheModulesGrantsJoinTheHandlersOnItsOAuthScheme()
     {
         var operation = Operation(
@@ -217,7 +217,7 @@ public class EntryPointSecurityDocumentTests
     /// A described operation's requirements are its contract's, written as the contract wrote
     /// them, and the module's scheme is added beside them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADescribedOperationKeepsItsContractsRequirements()
     {
         var operation = Operation(
@@ -231,7 +231,7 @@ public class EntryPointSecurityDocumentTests
     /// Grants with no scheme in sight publish no <c>security</c>, and the 401 and the 403 that
     /// refuse a caller, as they do on a handler. The 401 was missing while the service answered it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GrantsWithNoSchemePublishTheRefusalsAndNoSecurity()
     {
         var operation = Operation(Document(Requires(schemes: [], grants: ["admin"]), Handler()));
@@ -240,7 +240,7 @@ public class EntryPointSecurityDocumentTests
         Assert.Equal(["200", "401", "403"], Statuses(operation));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEntryPointDeclaringNoRequirementChangesNothing()
     {
         var handler = Handler();

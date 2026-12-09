@@ -42,7 +42,7 @@ public class FormAndBodyConflictTests
             []
         );
 
-    [Fact]
+    [VerifyTest]
     public void AFormAndABodyTogetherConflict()
     {
         var conflict = FormAndBodyDiagnostics.FindConflict(
@@ -58,7 +58,7 @@ public class FormAndBodyConflictTests
     }
 
     /// <summary>Order does not matter - the body may be declared first.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheDeclarationOrderDoesNotMatter()
     {
         var conflict = FormAndBodyDiagnostics.FindConflict(
@@ -73,9 +73,9 @@ public class FormAndBodyConflictTests
         Assert.Equal("credentials", conflict.Value.Body.Name);
     }
 
-    [Theory]
-    [InlineData(ParameterBindType.Form)]
-    [InlineData(ParameterBindType.Body)]
+    [VerifyTest]
+    [Row(ParameterBindType.Form)]
+    [Row(ParameterBindType.Body)]
     public void OneOrTheOtherAloneIsFine(ParameterBindType bindingType)
     {
         Assert.Null(FormAndBodyDiagnostics.FindConflict(Handler(Parameter(bindingType, "only"))));
@@ -88,7 +88,7 @@ public class FormAndBodyConflictTests
     /// The ordinary shape of a form handler, and the one a naive "more than one parameter reads
     /// the body" rule would reject. They all read one form, which is read once.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void SeveralFormFieldsAreNotAConflict()
     {
         Assert.Null(
@@ -102,7 +102,7 @@ public class FormAndBodyConflictTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandlerBindingNeitherIsFine()
     {
         Assert.Null(

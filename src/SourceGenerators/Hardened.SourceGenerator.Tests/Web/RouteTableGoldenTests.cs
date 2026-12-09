@@ -57,8 +57,8 @@ public class RouteTableGoldenTests
         return Path.Combine(directory!.FullName, "Web", "Fixtures", "RouteTable");
     }
 
-    [Theory]
-    [MemberData(nameof(Corpus))]
+    [VerifyTest]
+    [RowSource(nameof(Corpus), DeterministicReplay = true)]
     public void RouteTable_OutputIsByteIdentical(string scenario)
     {
         var (appModel, handlers) = RouteCorpus.Build(scenario);
@@ -86,15 +86,5 @@ public class RouteTableGoldenTests
         Assert.Equal(File.ReadAllText(path), generated);
     }
 
-    public static TheoryData<string> Corpus()
-    {
-        var data = new TheoryData<string>();
-
-        foreach (var scenario in RouteCorpus.Scenarios)
-        {
-            data.Add(scenario);
-        }
-
-        return data;
-    }
+    public static IEnumerable<string> Corpus() => RouteCorpus.Scenarios;
 }

@@ -55,7 +55,7 @@ public class TimeoutExtensionTests
     /// The scalar form, which is what almost every declaration wants and reads better than an
     /// object with one member.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANumberIsTheBudgetOnItsOwn()
     {
         var operation = Operation("      x-hardened-timeout: 2000");
@@ -68,7 +68,7 @@ public class TimeoutExtensionTests
     /// 504 unless the description says otherwise, matching what the attribute defaults to, so the
     /// two front ends state the same thing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABudgetStatingNoStatusAnswers504()
     {
         Assert.Equal(504, Operation("      x-hardened-timeout: 2000").Timeout!.Status);
@@ -79,7 +79,7 @@ public class TimeoutExtensionTests
     /// The object form, for an operation shedding load rather than waiting on something. That is
     /// the only case with anything else to say.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnObjectCarriesTheStatusAndTheRetryAfter()
     {
         var operation = Operation(
@@ -96,7 +96,7 @@ public class TimeoutExtensionTests
         Assert.Equal(30, operation.Timeout.RetryAfterSeconds);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOperationDeclaringNoDeadlineCarriesNone()
     {
         Assert.Null(Operation("").Timeout);
@@ -106,9 +106,9 @@ public class TimeoutExtensionTests
     /// A zero would refuse every request the moment the service was deployed, and the description
     /// is the one place that can say so before anything is generated at all.
     /// </summary>
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
+    [VerifyTest]
+    [Row(0)]
+    [Row(-1)]
     public void ABudgetThatCannotMeanAnythingIsRefusedNamingTheOperation(int milliseconds)
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>

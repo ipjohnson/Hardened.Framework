@@ -6,45 +6,45 @@ namespace Hardened.OpenApi.SourceGenerator.Tests;
 
 public class NamingHelperTests
 {
-    [Theory]
-    [InlineData("petStore", "PetStore")]
-    [InlineData("pet_store", "PetStore")]
-    [InlineData("pet-store", "PetStore")]
-    [InlineData("Pet", "Pet")]
-    [InlineData("", "Empty")]
+    [VerifyTest]
+    [Row("petStore", "PetStore")]
+    [Row("pet_store", "PetStore")]
+    [Row("pet-store", "PetStore")]
+    [Row("Pet", "Pet")]
+    [Row("", "Empty")]
     public void ToPascalCase(string input, string expected)
     {
         Assert.Equal(expected, NamingHelper.ToPascalCase(input));
     }
 
-    [Theory]
-    [InlineData("PetStore", "petStore")]
-    [InlineData("Pet", "pet")]
+    [VerifyTest]
+    [Row("PetStore", "petStore")]
+    [Row("Pet", "pet")]
     public void ToCamelCase(string input, string expected)
     {
         Assert.Equal(expected, NamingHelper.ToCamelCase(input));
     }
 
-    [Theory]
-    [InlineData("class", "@class")]
-    [InlineData("name", "name")]
-    [InlineData("string", "@string")]
+    [VerifyTest]
+    [Row("class", "@class")]
+    [Row("name", "name")]
+    [Row("string", "@string")]
     public void EscapeIdentifier(string input, string expected)
     {
         Assert.Equal(expected, NamingHelper.EscapeIdentifier(input));
     }
 
-    [Theory]
-    [InlineData("Pet", "IPetService")]
-    [InlineData("Recipe", "IRecipeService")]
+    [VerifyTest]
+    [Row("Pet", "IPetService")]
+    [Row("Recipe", "IRecipeService")]
     public void ToInterfaceName(string tag, string expected)
     {
         Assert.Equal(expected, NamingHelper.ToInterfaceName(tag));
     }
 
-    [Theory]
-    [InlineData("Pet", "PetController")]
-    [InlineData("Recipe", "RecipeController")]
+    [VerifyTest]
+    [Row("Pet", "PetController")]
+    [Row("Recipe", "RecipeController")]
     public void ToControllerName(string tag, string expected)
     {
         Assert.Equal(expected, NamingHelper.ToControllerName(tag));

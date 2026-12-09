@@ -60,7 +60,7 @@ public class SpecDiagnosticsTests
     /// route still matches, the service interface omits it so the handler cannot read it, and the
     /// generated link method takes it - three things disagreeing about one segment.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APathTokenNoParameterDeclaresIsReported()
     {
         var problem = Assert.Single(
@@ -76,25 +76,25 @@ public class SpecDiagnosticsTests
     /// A warning. The generator has an answer - match the token and discard the value - and a
     /// description fetched from elsewhere is not always the author's to correct.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheReportIsNotFatal()
     {
         Assert.False(Assert.Single(Unbound(SpecWithRoute("/pets/{petId}"))).Fatal);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryDeclaredTokenReportsNothing()
     {
         Assert.Empty(Unbound(SpecWithRoute("/pets/{petId}/notes/{noteId}", "petId", "noteId")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void APathWithNoTokensReportsNothing()
     {
         Assert.Empty(Unbound(SpecWithRoute("/pets")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EachUndeclaredTokenIsItsOwnReport()
     {
         Assert.Equal(2, Unbound(SpecWithRoute("/pets/{petId}/notes/{noteId}")).Count());
@@ -104,7 +104,7 @@ public class SpecDiagnosticsTests
     /// Path parameters match by exact name, so a case-only difference declares nothing - and it is
     /// never what anyone meant, which is why the message says so.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANameDifferingOnlyInCaseIsReportedAndNamed()
     {
         var problem = Assert.Single(Unbound(SpecWithRoute("/pets/{petid}", "petId")));
@@ -114,7 +114,7 @@ public class SpecDiagnosticsTests
     }
 
     /// <summary>A query parameter of the same name does not bind a path token.</summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterInAnotherLocationDoesNotDeclareTheToken()
     {
         var model = SpecWithRoute("/pets/{petId}");
@@ -131,7 +131,7 @@ public class SpecDiagnosticsTests
     /// The route-constraint form names its parameter before the colon, so the token is the part
     /// that has to be declared.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstrainedTokenIsMatchedOnItsNameAlone()
     {
         Assert.Empty(Unbound(SpecWithRoute("/pets/{petId:int}", "petId")));
@@ -143,7 +143,7 @@ public class SpecDiagnosticsTests
     /// <c>record Message(string Message)</c> is CS0542. <c>{"message": "..."}</c> under a schema
     /// called Message is an ordinary API shape - it is what TechEmpower's json test specifies.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APropertyNamedAfterItsSchemaIsReported()
     {
         var problem = Assert.Single(SpecDiagnostics.Find(SpecWith("Message", "message"), "HOAT"));
@@ -155,29 +155,29 @@ public class SpecDiagnosticsTests
     }
 
     /// <summary>The collision is on the generated name, so casing does not avoid it.</summary>
-    [Theory]
-    [InlineData("Message", "Message")]
-    [InlineData("user", "User")]
-    [InlineData("Order", "order")]
+    [VerifyTest]
+    [Row("Message", "Message")]
+    [Row("user", "User")]
+    [Row("Order", "order")]
     public void TheCollisionIsOnThePascalCasedName(string schemaName, string propertyName)
     {
         Assert.Single(SpecDiagnostics.Find(SpecWith(schemaName, propertyName), "HOAT"));
     }
 
     /// <summary>Snake case collides too, once both sides are PascalCased.</summary>
-    [Fact]
+    [VerifyTest]
     public void ASnakeCasePropertyCanCollide()
     {
         Assert.Single(SpecDiagnostics.Find(SpecWith("RandomNumber", "random_number"), "HOAT"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnOrdinaryScheamIsNotReported()
     {
         Assert.Empty(SpecDiagnostics.Find(SpecWith("Message", "text", "id"), "HOAT"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EachCollidingPropertyIsReportedOnce()
     {
         Assert.Single(SpecDiagnostics.Find(SpecWith("Thing", "thing", "other"), "HOAT"));
@@ -191,7 +191,7 @@ public class SpecDiagnosticsTests
     /// synthesizes <c>PetAddress</c>, which a document is free to have declared already. Renaming
     /// one silently would give the author a public type they did not write.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TwoSchemasGeneratingOneTypeAreReported()
     {
         var model = new ServiceSpecModel
@@ -210,7 +210,7 @@ public class SpecDiagnosticsTests
     }
 
     /// <summary>Distinct names are not reported, however similar.</summary>
-    [Fact]
+    [VerifyTest]
     public void DistinctSchemaNamesAreClean()
     {
         var model = new ServiceSpecModel

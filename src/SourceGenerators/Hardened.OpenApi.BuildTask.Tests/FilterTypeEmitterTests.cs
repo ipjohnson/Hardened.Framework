@@ -44,13 +44,13 @@ public class FilterTypeEmitterTests
     /// Public and partial, because the consumer writes the other half — the interface
     /// implementation that makes it an actual filter.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheAttributeIsPublicAndPartial()
     {
         Assert.Contains("public partial class ThrottleAttribute", Emit(Model()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheAttributeDerivesFromAttribute()
     {
         Assert.Contains("Attribute", Emit(Model()));
@@ -60,7 +60,7 @@ public class FilterTypeEmitterTests
     /// Applicable to a class and a method, which is what lets one filter be declared for a whole
     /// controller or for a single operation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheAttributeIsUsableOnAClassAndAMethod()
     {
         var output = Emit(Model());
@@ -73,16 +73,16 @@ public class FilterTypeEmitterTests
     /// The class name comes from the model, which appends the suffix — so a spec naming a filter
     /// <c>throttle</c> produces <c>[Throttle]</c> at the use site.
     /// </summary>
-    [Theory]
-    [InlineData("throttle", "ThrottleAttribute")]
-    [InlineData("rate_limit", "RateLimitAttribute")]
-    [InlineData("require-scope", "RequireScopeAttribute")]
+    [VerifyTest]
+    [Row("throttle", "ThrottleAttribute")]
+    [Row("rate_limit", "RateLimitAttribute")]
+    [Row("require-scope", "RequireScopeAttribute")]
     public void TheClassNameIsPascalCasedWithTheSuffix(string declared, string expected)
     {
         Assert.Contains($"public partial class {expected}", Emit(Model(declared)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFilterWithNoPropertiesStillEmitsTheType()
     {
         Assert.Contains("public partial class ThrottleAttribute", Emit(Model()));
@@ -92,7 +92,7 @@ public class FilterTypeEmitterTests
 
     #region properties
 
-    [Fact]
+    [VerifyTest]
     public void ADeclaredPropertyIsEmittedPublic()
     {
         var output = Emit(
@@ -102,7 +102,7 @@ public class FilterTypeEmitterTests
         Assert.Contains("public int Limit", output);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryDeclaredPropertyIsEmitted()
     {
         var output = Emit(
@@ -117,7 +117,7 @@ public class FilterTypeEmitterTests
         Assert.Contains("public string Window", output);
     }
 
-    [Fact]
+    [VerifyTest]
     public void APropertyWithNoDefaultGetsNoInitializer()
     {
         var output = Emit(
@@ -131,7 +131,7 @@ public class FilterTypeEmitterTests
 
     #region default values
 
-    [Fact]
+    [VerifyTest]
     public void AnIntegerDefaultIsWrittenBare()
     {
         Assert.Contains(
@@ -150,10 +150,10 @@ public class FilterTypeEmitterTests
         );
     }
 
-    [Theory]
-    [InlineData("long", "9000")]
-    [InlineData("float", "1.5")]
-    [InlineData("double", "2.25")]
+    [VerifyTest]
+    [Row("long", "9000")]
+    [Row("float", "1.5")]
+    [Row("double", "2.25")]
     public void EveryNumericDefaultIsWrittenBare(string csharpType, string value)
     {
         Assert.Contains(
@@ -172,7 +172,7 @@ public class FilterTypeEmitterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AStringDefaultIsQuoted()
     {
         Assert.Contains(
@@ -194,9 +194,9 @@ public class FilterTypeEmitterTests
     /// <summary>
     /// A default containing a quote or a backslash has to survive being written into a C# literal.
     /// </summary>
-    [Theory]
-    [InlineData("say \"hi\"", "\"say \\\"hi\\\"\"")]
-    [InlineData("back\\slash", "\"back\\\\slash\"")]
+    [VerifyTest]
+    [Row("say \"hi\"", "\"say \\\"hi\\\"\"")]
+    [Row("back\\slash", "\"back\\\\slash\"")]
     public void AStringDefaultIsEscaped(string declared, string expected)
     {
         Assert.Contains(
@@ -218,11 +218,11 @@ public class FilterTypeEmitterTests
     /// <summary>
     /// YAML writes <c>True</c>; C# will not compile it.
     /// </summary>
-    [Theory]
-    [InlineData("True", "true")]
-    [InlineData("true", "true")]
-    [InlineData("False", "false")]
-    [InlineData("FALSE", "false")]
+    [VerifyTest]
+    [Row("True", "true")]
+    [Row("true", "true")]
+    [Row("False", "false")]
+    [Row("FALSE", "false")]
     public void ABooleanDefaultIsLowerCasedForCSharp(string declared, string expected)
     {
         var output = Emit(
@@ -244,7 +244,7 @@ public class FilterTypeEmitterTests
     /// An enum default is qualified by its type rather than quoted — the property's type is the
     /// enum, so a string literal would not compile.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEnumDefaultIsQualifiedByItsType()
     {
         var output = Emit(
@@ -266,7 +266,7 @@ public class FilterTypeEmitterTests
     /// <summary>
     /// The enum type also becomes the property's type, not the declared <c>CSharpType</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEnumPropertyUsesTheEnumTypeRatherThanTheDeclaredOne()
     {
         var output = Emit(
@@ -289,7 +289,7 @@ public class FilterTypeEmitterTests
     /// An unrecognised C# type falls back to a quoted literal rather than emitting the value bare,
     /// which would produce something that does not compile.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnrecognisedTypeFallsBackToAQuotedLiteral()
     {
         Assert.Contains(

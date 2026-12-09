@@ -55,7 +55,7 @@ public class OptionalMemberOmittedTests
             },
         };
 
-    [Fact]
+    [VerifyTest]
     public void TheRecordCarriesTheIgnoreOnOptionalNonNullableMembersOnly()
     {
         var result = EmitterHarness.Schema(Subscription());
@@ -71,7 +71,7 @@ public class OptionalMemberOmittedTests
         Assert.DoesNotContain(ignore + " bool? InTrial", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheResolverCarriesTheSameConditionOnTheSameMembers()
     {
         var result = EmitterHarness.JsonTypeInfo(

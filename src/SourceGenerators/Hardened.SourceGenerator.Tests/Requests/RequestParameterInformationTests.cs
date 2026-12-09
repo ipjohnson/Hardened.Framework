@@ -23,7 +23,7 @@ public class RequestParameterInformationTests
     /// has to break the model's equality. Left out, the cached model keeps the old answer and
     /// HRDR007 comes and goes with whatever else forced a regeneration.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AServiceShapedBodyDoesNotCompareEqualToAnOrdinaryOne()
     {
         var body = Body();
@@ -47,7 +47,7 @@ public class RequestParameterInformationTests
     /// It did not, and the parameter that reached the handler stage said its type was an ordinary
     /// body - which turned HRDR007 off for exactly the handlers it exists to report.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ReindexingCarriesEveryProperty()
     {
         var original = new RequestParameterInformation(
@@ -78,7 +78,7 @@ public class RequestParameterInformationTests
         Assert.True(moved.ConstructorRequiresServices);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoParametersAgreeingOnItCompareEqual()
     {
         var left = Body(true);
@@ -93,7 +93,7 @@ public class RequestParameterInformationTests
     /// <c>ConstructorRequiresServices</c> does: adding <c>[SingletonService]</c> to the type has to
     /// break the model's equality, or HRDR007 waits for whatever else forces a regeneration.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARegisteredServiceDoesNotCompareEqualToAnOrdinaryBody()
     {
         var body = Body();
@@ -112,7 +112,7 @@ public class RequestParameterInformationTests
         Assert.NotEqual(body.GetHashCode(), service.GetHashCode());
     }
 
-    [Fact]
+    [VerifyTest]
     public void MovingARegisteredServiceKeepsItRegistered()
     {
         var original = new RequestParameterInformation(

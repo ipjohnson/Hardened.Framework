@@ -138,7 +138,7 @@ public class OutputDocumentTests
     /// base writes onto the response - so the document and the wire come from one declaration
     /// rather than from two that can drift.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnOutputPublishesWhatItWrites()
     {
         var response = Response(Document(Dashboard, "[Enable<TestApp.Views.HtmlEngine>]"), "200");
@@ -150,7 +150,7 @@ public class OutputDocumentTests
     /// <c>text/html</c> where the application enabled no template engine at all, which is every
     /// hand-written output - the reference page is one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOutputWithNoEngineEnabledPublishesHtml()
     {
         Assert.Equal(["text/html"], MediaTypes(Response(Document(Dashboard), "200")));
@@ -160,7 +160,7 @@ public class OutputDocumentTests
     /// And <c>text/html</c> where two engines are enabled, because which one a given view was built
     /// on is the thing that cannot be seen from here. A handler in that position says so itself.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoEnginesFallBackToHtml()
     {
         var document = Document(
@@ -176,7 +176,7 @@ public class OutputDocumentTests
     /// <c>$ref</c> to it under <c>text/html</c> trades one wrong schema for another, and a client
     /// generated from that parses markup as the model.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheBodyIsTheRenderedPageRatherThanTheModel()
     {
         var document = Document(Dashboard, "[Enable<TestApp.Views.HtmlEngine>]");
@@ -202,7 +202,7 @@ public class OutputDocumentTests
     /// <c>text/html</c> carries is what the service publishes - and it is how a handler in a
     /// two-engine application says which of them its view came from.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredMediaTypeIsLeftAlone()
     {
         var document = Document(
@@ -227,7 +227,7 @@ public class OutputDocumentTests
     /// handler that threw has no model to render, so <c>ContextSerializationService</c> sends it to
     /// the exception serializer first and its body is whatever the error-body policy writes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARefusalIsStillJsonAndStillTyped()
     {
         var document = Document(
@@ -257,7 +257,7 @@ public class OutputDocumentTests
     /// A handler with no output is untouched: JSON, and a schema of the model. The rewrite is keyed
     /// on the attribute rather than applied to the document as a whole.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithNoOutputIsUnchanged()
     {
         var document = Document(

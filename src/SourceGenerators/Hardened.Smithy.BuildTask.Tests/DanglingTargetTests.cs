@@ -49,7 +49,7 @@ public class DanglingTargetTests
         """;
 
     /// <summary>An error shape bound to an operation that the model never declares.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnUndeclaredErrorShapeIsRecorded()
     {
         var model = Parse(
@@ -68,7 +68,7 @@ public class DanglingTargetTests
         Assert.Contains("declares error", dangling.Location);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUndeclaredInputShapeIsRecorded()
     {
         var model = Parse(
@@ -84,7 +84,7 @@ public class DanglingTargetTests
         Assert.Equal("com.example#NoSuchInput", Assert.Single(model.DanglingReferences).Reference);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUndeclaredOutputShapeIsRecorded()
     {
         var model = Parse(
@@ -115,7 +115,7 @@ public class DanglingTargetTests
           "traits": { "smithy.api#http": { "method": "GET", "uri": "/x", "code": 200 } } }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void AnUndeclaredOperationIsRecorded()
     {
         var model = Parse(OneGoodOneMissing);
@@ -127,7 +127,7 @@ public class DanglingTargetTests
     }
 
     /// <summary>It stops the build, under the front end that read the model.</summary>
-    [Fact]
+    [VerifyTest]
     public void ItStopsTheBuildUnderTheSmithyPrefix()
     {
         var problem = Assert.Single(Problems(Parse(OneGoodOneMissing)), p => p.Code == "HSMT027");
@@ -137,7 +137,7 @@ public class DanglingTargetTests
     }
 
     /// <summary>A model that declares what it references says nothing.</summary>
-    [Fact]
+    [VerifyTest]
     public void AModelThatResolvesIsSilent()
     {
         var model = Parse(

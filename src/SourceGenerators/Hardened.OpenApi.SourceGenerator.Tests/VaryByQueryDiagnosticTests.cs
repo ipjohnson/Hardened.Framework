@@ -61,7 +61,7 @@ public class VaryByQueryDiagnosticTests
             .GeneratorDiagnostics.Where(diagnostic => diagnostic.Id == "HRDW009")
             .ToList();
 
-    [Fact]
+    [VerifyTest]
     public void AKeyTheContractDoesNotDeclareIsHRDW009()
     {
         var diagnostic = Assert.Single(Reported("\"category\", \"cursr\", Duration = 10"));
@@ -71,13 +71,13 @@ public class VaryByQueryDiagnosticTests
         Assert.Contains("'category', 'cursor'", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void KeysTheContractDeclaresReportNothing()
     {
         Assert.Empty(Reported("\"category\", \"cursor\""));
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoKeysReportsNothing()
     {
         Assert.Empty(Reported("Duration = 10"));

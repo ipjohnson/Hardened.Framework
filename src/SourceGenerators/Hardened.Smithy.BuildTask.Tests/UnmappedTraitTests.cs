@@ -85,13 +85,13 @@ public class UnmappedTraitTests
         return model!;
     }
 
-    [Fact]
+    [VerifyTest]
     public void UniqueItemsOnAMemberIsRecordedAsUnmapped()
     {
         Assert.Contains(Parse(Ast).UnmappedKeywords, u => u.Keyword == "@uniqueItems");
     }
 
-    [Fact]
+    [VerifyTest]
     public void SparseOnAMemberIsRecordedAsUnmapped()
     {
         Assert.Contains(Parse(Ast).UnmappedKeywords, u => u.Keyword == "@sparse");
@@ -101,7 +101,7 @@ public class UnmappedTraitTests
     /// Named as the model spells it, <c>@uniqueItems</c> rather than <c>uniqueItems</c>, because a
     /// reader searching their own file is looking for the form with the at-sign.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheTraitIsNamedAsSmithySpellsIt()
     {
         Assert.All(
@@ -110,7 +110,7 @@ public class UnmappedTraitTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheLocationNamesTheDeclaringMember()
     {
         var locations = Parse(Ast)
@@ -126,7 +126,7 @@ public class UnmappedTraitTests
     /// meets each one twice, because an operation's input is walked for the schema and walked again
     /// for the request body's properties. The raw notes carry the repeat; the message must not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMemberMetTwiceIsCountedOnce()
     {
         var problem = SpecDiagnostics
@@ -141,7 +141,7 @@ public class UnmappedTraitTests
     /// A trait the parser does map produces nothing, or the diagnostic would be noise on every
     /// model that constrains anything.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMappedTraitIsNotReported()
     {
         Assert.DoesNotContain(Parse(Ast).UnmappedKeywords, u => u.Keyword.Contains("length"));
@@ -151,7 +151,7 @@ public class UnmappedTraitTests
     /// It reaches the same reporting pass the OpenAPI front end uses, which is the point of putting
     /// the note on the model rather than in either parser.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ItReachesTheSharedDiagnosticsPass()
     {
         var problems = SpecDiagnostics
@@ -167,7 +167,7 @@ public class UnmappedTraitTests
     /// A model declaring neither is silent. Without this the check could pass everything above by
     /// firing unconditionally.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AModelDeclaringNeitherIsSilent()
     {
         var clean = Ast.Replace("\"smithy.api#uniqueItems\": {}", "\"smithy.api#required\": {}")

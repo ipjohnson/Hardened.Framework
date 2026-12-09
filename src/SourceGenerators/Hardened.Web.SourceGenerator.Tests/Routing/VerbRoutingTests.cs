@@ -44,12 +44,12 @@ public class VerbRoutingTests
         }
         """;
 
-    [Theory]
-    [InlineData("GET", "GetItem")]
-    [InlineData("POST", "PostItem")]
-    [InlineData("PUT", "PutItem")]
-    [InlineData("DELETE", "DeleteItem")]
-    [InlineData("PATCH", "PatchItem")]
+    [VerifyTest]
+    [Row("GET", "GetItem")]
+    [Row("POST", "PostItem")]
+    [Row("PUT", "PutItem")]
+    [Row("DELETE", "DeleteItem")]
+    [Row("PATCH", "PatchItem")]
     public void EveryVerbRoutesToItsOwnHandler(string method, string expectedHandler)
     {
         var routing = GeneratedRoutingTable.For(FiveVerbController);
@@ -64,7 +64,7 @@ public class VerbRoutingTests
     /// One path, five verbs, five handlers. Routing on path alone would make whichever route was
     /// emitted first answer all of them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSamePathUnderDifferentVerbsReachesDifferentHandlers()
     {
         var routing = GeneratedRoutingTable.For(FiveVerbController);
@@ -86,7 +86,7 @@ public class VerbRoutingTests
     /// indistinguishable from a request to a URL nobody declared. Reported rather than answered
     /// here, because another provider may have this path under this verb.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AVerbWithNoRouteOnAKnownPathReportsWhatIsAllowed()
     {
         var routing = GeneratedRoutingTable.For(
@@ -129,7 +129,7 @@ public class VerbRoutingTests
     /// <c>/items/{id}</c> has only the trailing kind. It took two tokens to reach, and was found
     /// from Hardened.Amz rather than from here.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AVerbWithNoRouteIsReportedOnAPathWhoseTokensAreNotAllTrailing()
     {
         var routing = GeneratedRoutingTable.For(
@@ -162,7 +162,7 @@ public class VerbRoutingTests
     /// HEAD is in the Allow header, because a client reading it is being told what it may call -
     /// and the fall-through means it may call HEAD.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheAllowedVerbsIncludeTheHeadAGetLeafAnswers()
     {
         var routing = GeneratedRoutingTable.For(FiveVerbController);
@@ -177,7 +177,7 @@ public class VerbRoutingTests
     /// A route with no token reaches its leaf through a different emitter than one with a token,
     /// so both have to report what they allow.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATokenlessRouteAlsoReportsWhatIsAllowed()
     {
         var routing = GeneratedRoutingTable.For(
@@ -204,7 +204,7 @@ public class VerbRoutingTests
     /// A path nobody declared is still nothing at all. The distinction between "no such URL" and
     /// "not with that verb" is the whole point of reporting the second.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnknownPathDoesNotMatch()
     {
         var routing = GeneratedRoutingTable.For(FiveVerbController);
@@ -218,7 +218,7 @@ public class VerbRoutingTests
     /// (method names are case-sensitive) and worth pinning because the path half of the match is
     /// deliberately case-insensitive.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRequestMethodIsMatchedCaseSensitively()
     {
         var routing = GeneratedRoutingTable.For(FiveVerbController);
@@ -231,7 +231,7 @@ public class VerbRoutingTests
     /// The token value belongs to the request, and the name to the route. Both have to survive the
     /// match or a handler binds its parameters from the wrong slot.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APathTokenBindsItsValueOnEveryVerb()
     {
         var routing = GeneratedRoutingTable.For(FiveVerbController);
@@ -254,7 +254,7 @@ public class VerbRoutingTests
     /// further out, in <c>HeadRequest</c>; routing's job is only to get there.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void HeadReachesTheGetHandler()
     {
         var routing = GeneratedRoutingTable.For(FiveVerbController);
@@ -268,7 +268,7 @@ public class VerbRoutingTests
     /// The fall-through is attached to a GET leaf, not to the path. A resource that cannot be
     /// fetched cannot be probed either.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void HeadDoesNotMatchAPathWithNoGetRoute()
     {
         var routing = GeneratedRoutingTable.For(
@@ -296,7 +296,7 @@ public class VerbRoutingTests
     /// through the switch inside the wildcard match method. Those are two separate emitters, and
     /// the fall-through has to be in both.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void HeadReachesAGetHandlerOnATokenlessRoute()
     {
         var routing = GeneratedRoutingTable.For(
@@ -323,7 +323,7 @@ public class VerbRoutingTests
     /// The token still binds. HEAD runs the GET handler in full, so a handler that reads its path
     /// token has to receive it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void HeadBindsThePathTokensOfTheGetRoute()
     {
         var routing = GeneratedRoutingTable.For(FiveVerbController);
@@ -337,7 +337,7 @@ public class VerbRoutingTests
     /// Handlers on separate controllers land in one route table. Each controller generates its own
     /// invoke class, and the table has to reach all of them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RoutesFromSeparateControllersShareOneRouteTable()
     {
         var routing = GeneratedRoutingTable.For(

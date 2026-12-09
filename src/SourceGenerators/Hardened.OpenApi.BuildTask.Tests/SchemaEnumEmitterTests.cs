@@ -17,7 +17,7 @@ public class SchemaEnumEmitterTests
     /// so the generated one that knows the values was never consulted. Naming it here is what makes
     /// the two agree.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void Emit_GeneratesEnumNamingItsOwnConverter()
     {
         var schema = new SchemaModel
@@ -50,7 +50,7 @@ public class SchemaEnumEmitterTests
     /// no members at all and the converter beside it was a switch whose only arm threw - on a build
     /// that was clean and silent.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void Emit_GeneratesAnIntegerEnumWithItsDeclaredValues()
     {
         var result = EmitterHarness.Schema(
@@ -72,7 +72,7 @@ public class SchemaEnumEmitterTests
     /// <summary>
     /// <c>x-enum-varnames</c> names the members, which is what an integer enum most needs.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Emit_UsesTheNamesTheDocumentDeclaredForAnIntegerEnum()
     {
         var result = EmitterHarness.Schema(
@@ -100,7 +100,7 @@ public class SchemaEnumEmitterTests
     /// enum's members would put a meaningless integer into the public surface of every existing
     /// generated type.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void Emit_LeavesAStringEnumUnnumbered()
     {
         var result = EmitterHarness.Schema(
@@ -123,7 +123,7 @@ public class SchemaEnumEmitterTests
     /// <summary>
     /// A value outside <c>int</c> widens the underlying type rather than failing to compile.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Emit_WidensAnIntegerEnumThatDoesNotFitInInt()
     {
         var result = EmitterHarness.Schema(

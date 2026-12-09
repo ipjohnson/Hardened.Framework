@@ -46,13 +46,13 @@ public class SmithyValidationReportTests
         FAILURE: Validated 242 shapes (ERROR: 1, DANGER: 1)
         """;
 
-    [Fact]
+    [VerifyTest]
     public void EveryBannerBecomesOneFinding()
     {
         Assert.Equal(2, SmithyValidationReport.Parse(FailureReport).Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheSeverityAndEventIdComeFromTheBannerLine()
     {
         var findings = SmithyValidationReport.Parse(FailureReport);
@@ -64,7 +64,7 @@ public class SmithyValidationReportTests
     }
 
     /// <summary>ERROR and DANGER are the two severities the CLI fails validation on.</summary>
-    [Fact]
+    [VerifyTest]
     public void BothFailingSeveritiesSaySo()
     {
         Assert.All(
@@ -73,7 +73,7 @@ public class SmithyValidationReportTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheLocationComesFromTheFileLine()
     {
         var finding = SmithyValidationReport.Parse(FailureReport)[1];
@@ -84,7 +84,7 @@ public class SmithyValidationReportTests
     }
 
     /// <summary>The Shape line is optional - the DANGER banner above has none.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheShapeIsCarriedWhenNamedAndNullWhenNot()
     {
         var findings = SmithyValidationReport.Parse(FailureReport);
@@ -97,7 +97,7 @@ public class SmithyValidationReportTests
     /// The CLI wraps one sentence across lines at its banner width; the message is reassembled
     /// without the source excerpt, whose content the file and line already point an editor at.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMessageIsReassembledWithoutTheExcerpt()
     {
         var finding = SmithyValidationReport.Parse(FailureReport)[1];
@@ -110,7 +110,7 @@ public class SmithyValidationReportTests
     }
 
     /// <summary>Its content is the finding count, which the findings already carry.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheSummaryLineIsNotPartOfAnyMessage()
     {
         Assert.All(
@@ -122,7 +122,7 @@ public class SmithyValidationReportTests
     /// <summary>
     /// A Windows path carries a colon of its own, so the line and column are read from the right.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AWindowsPathKeepsItsDriveColon()
     {
         var finding = SmithyValidationReport
@@ -140,7 +140,7 @@ public class SmithyValidationReportTests
     }
 
     /// <summary>A banner with no File line still parses; the caller falls back to the model.</summary>
-    [Fact]
+    [VerifyTest]
     public void ABannerWithoutAFileLineYieldsAnEmptyFile()
     {
         var finding = SmithyValidationReport
@@ -156,7 +156,7 @@ public class SmithyValidationReportTests
     /// Anything that is not the report - a Java stacktrace, a launcher complaint - must yield
     /// nothing, so the caller passes it through whole instead of losing it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TextThatIsNotTheReportYieldsNoFindings()
     {
         Assert.Empty(
@@ -169,7 +169,7 @@ public class SmithyValidationReportTests
     }
 
     /// <summary>Carriage returns are the launcher's on Windows, not content.</summary>
-    [Fact]
+    [VerifyTest]
     public void CarriageReturnsAreTolerated()
     {
         var finding = SmithyValidationReport

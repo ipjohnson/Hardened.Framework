@@ -67,7 +67,7 @@ public class RequiredValueMemberTests
     /// <summary>
     /// A required integer is marked, so absence is a 400 rather than a zero.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequiredIntegerIsMarkedRequired()
     {
         var result = Emit(
@@ -87,7 +87,7 @@ public class RequiredValueMemberTests
     /// The enum case, which is the one that invented data: nothing rejects an enum's first member,
     /// so the request succeeded and stored a category the caller never sent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequiredEnumIsMarkedRequired()
     {
         var result = EmitWithEnum(
@@ -112,7 +112,7 @@ public class RequiredValueMemberTests
     /// <c>InvalidOperationException: JsonPropertyInfo 'x' ... is marked required but does not
     /// specify a setter</c> - thrown on the first request rather than at build time.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AMarkedPropertyCarriesANoOpSetter()
     {
         var result = Emit(
@@ -136,7 +136,7 @@ public class RequiredValueMemberTests
     /// split meant a body missing one of each kind reported only the value type - the reference
     /// members came back a round trip later, from a validator that never ran the first time.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ARequiredStringIsMarkedRequired()
     {
         var result = Emit(
@@ -156,7 +156,7 @@ public class RequiredValueMemberTests
     /// And still carries <c>[Required]</c>, which is a different question: <c>{"sku":null}</c> sent
     /// the member, so the reader is satisfied and the validator is what refuses the null.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequiredStringStillCarriesTheValidatorsConstraint()
     {
         Assert.Contains(
@@ -184,7 +184,7 @@ public class RequiredValueMemberTests
     /// <summary>
     /// An optional value type is left alone; absence is what optional means.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOptionalIntegerIsNotMarked()
     {
         Assert.DoesNotContain(
@@ -203,7 +203,7 @@ public class RequiredValueMemberTests
     /// specification's default never reaches the constructor. Exempting these would keep the silent
     /// zero for the one shape where the document most obviously disagrees with itself.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredDefaultDoesNotExemptARequiredMember()
     {
         Assert.Contains(
@@ -225,7 +225,7 @@ public class RequiredValueMemberTests
     /// response", and validation runs on request binding - demanding it would reject the create
     /// call of a client that correctly omitted a value the server assigns.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequiredReadOnlyMemberIsNotMarked()
     {
         Assert.DoesNotContain(
@@ -245,7 +245,7 @@ public class RequiredValueMemberTests
     /// <summary>
     /// The helper is emitted only where something uses it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheHelperIsNotEmittedWhenNothingNeedsIt()
     {
         Assert.DoesNotContain(
@@ -274,7 +274,7 @@ public class RequiredValueMemberTests
     /// for the same reason - a null <c>Setter</c> in the resolver, <c>[ResponseOnly]</c> here.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ARequiredValueMemberAlsoCarriesJsonRequiredOnTheModel()
     {
         var result = EmitterHarness.Schema(
@@ -302,7 +302,7 @@ public class RequiredValueMemberTests
     /// A required reference type carries both: <c>[JsonRequired]</c> for "was it sent" and
     /// <c>[Required]</c> for "may it be null".
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequiredReferenceMemberCarriesBoth()
     {
         var result = EmitterHarness.Schema(
@@ -331,7 +331,7 @@ public class RequiredValueMemberTests
     /// A <c>readOnly</c> member carries neither, whatever its type: the server owns the value, and
     /// demanding it would refuse the create call of a client that correctly left it out.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequiredReadOnlyReferenceMemberCarriesNeither()
     {
         var result = EmitterHarness.Schema(

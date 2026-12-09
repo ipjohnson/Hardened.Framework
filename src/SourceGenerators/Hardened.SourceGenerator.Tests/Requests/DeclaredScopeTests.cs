@@ -15,7 +15,7 @@ namespace Hardened.SourceGenerator.Tests.Requests;
 /// </remarks>
 public class DeclaredScopeTests
 {
-    [Fact]
+    [VerifyTest]
     public void AnUnrestrictedDeclarationReachesEveryOperation()
     {
         var scope = new DeclaredScope(methods: null, notWhenStreaming: false);
@@ -25,7 +25,7 @@ public class DeclaredScopeTests
         Assert.True(scope.Reaches("GET", streams: true));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMethodRestrictionReachesOnlyThose()
     {
         var scope = new DeclaredScope("GET,HEAD", notWhenStreaming: false);
@@ -37,7 +37,7 @@ public class DeclaredScopeTests
     }
 
     /// <summary>Written the way somebody writes it.</summary>
-    [Fact]
+    [VerifyTest]
     public void SpacingAndCaseDoNotDecideIt()
     {
         var scope = new DeclaredScope(" get , Head ", notWhenStreaming: false);
@@ -46,7 +46,7 @@ public class DeclaredScopeTests
         Assert.True(scope.Reaches("head", streams: false));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AStreamingHandlerIsLeftOutWhereTheDeclarationSaysSo()
     {
         var restricted = new DeclaredScope("GET", notWhenStreaming: true);
@@ -67,7 +67,7 @@ public class DeclaredScopeTests
     /// a declaration because the verb was not carried would lose what it can answer, which is the
     /// worse of the two.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnUnknownVerbKeepsTheDeclaration() =>
         Assert.True(
             new DeclaredScope("GET", notWhenStreaming: false).Reaches(null, streams: false)

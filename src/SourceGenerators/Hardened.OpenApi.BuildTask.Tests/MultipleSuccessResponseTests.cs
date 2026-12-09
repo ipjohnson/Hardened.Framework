@@ -80,7 +80,7 @@ public class MultipleSuccessResponseTests
 
     #region parsing
 
-    [Fact]
+    [VerifyTest]
     public void Parse_CarriesEveryDeclaredSuccess()
     {
         var operation = Operation("getJob");
@@ -91,7 +91,7 @@ public class MultipleSuccessResponseTests
     /// <summary>
     /// The flat fields keep naming the lowest 2xx, so every consumer that reads them is untouched.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_PrimarySuccessIsStillTheLowestStatus()
     {
         var operation = Operation("getJob");
@@ -101,7 +101,7 @@ public class MultipleSuccessResponseTests
     }
 
     /// <summary>A 204 is a declared success carrying no body, not an absent one.</summary>
-    [Fact]
+    [VerifyTest]
     public void Parse_ABodylessSuccessIsCarriedWithNoRef()
     {
         var success = Assert.Single(Operation("cancelJob").SuccessResponses);
@@ -118,7 +118,7 @@ public class MultipleSuccessResponseTests
     /// Throws mode, and still a response set - because the alternative is a document describing a
     /// 202 the handler has no way to produce.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ServiceInterface_MultipleSuccesses_ReturnsAResponseSetEvenInThrowsMode()
     {
         var service = new ServiceModel
@@ -135,7 +135,7 @@ public class MultipleSuccessResponseTests
     /// <summary>
     /// One success and one error is the case throws mode was built for, and it is unchanged.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ServiceInterface_OneSuccess_StillThrowsInThrowsMode()
     {
         var service = new ServiceModel
@@ -176,7 +176,7 @@ public class MultipleSuccessResponseTests
     /// generated for this operation - a success case carries the operation's own payload shape and
     /// has nothing to share, where a 404 over a schema is the same 404 wherever it is declared.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void Emit_WrapsEverySuccessExceptThePrimary()
     {
         var result = Emit(Operation("getJob"));
@@ -193,7 +193,7 @@ public class MultipleSuccessResponseTests
     /// The 204 case, which is what a bodyless success had no way to express: the union carried the
     /// error and nothing a handler could return to say it had succeeded.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Emit_ABodylessSuccessGetsACaseWithNoBody()
     {
         var result = Emit(Operation("cancelJob"));
@@ -209,7 +209,7 @@ public class MultipleSuccessResponseTests
     /// Named for the status, matching the built-in response types a code-first handler returns, so
     /// the same status reads the same in both directions.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Emit_SuccessCasesAreNamedAfterTheirStatus()
     {
         var result = Emit(Operation("getJob"), Operation("cancelJob"));
@@ -231,7 +231,7 @@ public class MultipleSuccessResponseTests
     /// it named a type nothing declared. CS0234 in generated code, from a document that declares the
     /// schema perfectly well.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void Slice_KeepsASchemaReachedOnlyByANonPrimarySuccess()
     {
         var model = Parse();

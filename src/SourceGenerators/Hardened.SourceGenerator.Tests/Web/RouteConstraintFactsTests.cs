@@ -22,17 +22,17 @@ namespace Hardened.SourceGenerator.Tests.Web;
 /// </remarks>
 public class RouteConstraintFactsTests
 {
-    [Theory]
-    [InlineData("int", "IsInt")]
-    [InlineData("long", "IsLong")]
-    [InlineData("guid", "IsGuid")]
-    [InlineData("bool", "IsBool")]
-    [InlineData("decimal", "IsDecimal")]
-    [InlineData("date", "IsDate")]
-    [InlineData("datetime", "IsDateTime")]
-    [InlineData("alpha", "IsAlpha")]
-    [InlineData("slug", "IsSlug")]
-    [InlineData("hex", "IsHex")]
+    [VerifyTest]
+    [Row("int", "IsInt")]
+    [Row("long", "IsLong")]
+    [Row("guid", "IsGuid")]
+    [Row("bool", "IsBool")]
+    [Row("decimal", "IsDecimal")]
+    [Row("date", "IsDate")]
+    [Row("datetime", "IsDateTime")]
+    [Row("alpha", "IsAlpha")]
+    [Row("slug", "IsSlug")]
+    [Row("hex", "IsHex")]
     public void EveryBuiltInCompilesToItsRuntimeTest(string constraint, string method)
     {
         var test = RouteConstraintFacts.Test(constraint);
@@ -43,7 +43,7 @@ public class RouteConstraintFactsTests
         Assert.Equal("global::Hardened.Web.Runtime.Routing.RouteConstraints." + method, test);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUndeclaredNameCompilesToNothing()
     {
         Assert.Null(RouteConstraintFacts.Test("isbn"));
@@ -53,23 +53,23 @@ public class RouteConstraintFactsTests
     /// The rank table is the specification — it decides which handler a request reaches once
     /// alternatives exist at one token position — so every arm is pinned rather than sampled.
     /// </summary>
-    [Theory]
-    [InlineData("guid", 10)]
-    [InlineData("date", 15)]
-    [InlineData("datetime", 15)]
-    [InlineData("bool", 20)]
-    [InlineData("int", 30)]
-    [InlineData("min", 32)]
-    [InlineData("max", 32)]
-    [InlineData("range", 32)]
-    [InlineData("long", 35)]
-    [InlineData("decimal", 40)]
-    [InlineData("hex", 50)]
-    [InlineData("alpha", 60)]
-    [InlineData("slug", 70)]
-    [InlineData("length", 80)]
-    [InlineData("minlength", 80)]
-    [InlineData("maxlength", 80)]
+    [VerifyTest]
+    [Row("guid", 10)]
+    [Row("date", 15)]
+    [Row("datetime", 15)]
+    [Row("bool", 20)]
+    [Row("int", 30)]
+    [Row("min", 32)]
+    [Row("max", 32)]
+    [Row("range", 32)]
+    [Row("long", 35)]
+    [Row("decimal", 40)]
+    [Row("hex", 50)]
+    [Row("alpha", 60)]
+    [Row("slug", 70)]
+    [Row("length", 80)]
+    [Row("minlength", 80)]
+    [Row("maxlength", 80)]
     public void TheRankTableIsWhatItSays(string constraint, int rank)
     {
         Assert.Equal(rank, RouteConstraintFacts.Rank(constraint));
@@ -79,7 +79,7 @@ public class RouteConstraintFactsTests
     /// A name nothing declares sorts after every built-in — the answer that cannot make an existing
     /// route unreachable when an application adds a <c>[RouteConstraint]</c> of its own.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUndeclaredNameRanksAsCustom()
     {
         Assert.Equal(RouteConstraintFacts.CustomPrecedence, RouteConstraintFacts.Rank("isbn"));
@@ -91,7 +91,7 @@ public class RouteConstraintFactsTests
     /// one and forgotten in the other would sort as a custom constraint or vanish from the
     /// diagnostic — a routing decision made by omission either way.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NamesTestAndRankAgree()
     {
         foreach (var name in RouteConstraintFacts.Names)
@@ -115,23 +115,23 @@ public class RouteConstraintFactsTests
     /// <c>Call</c> answered null for and <c>{id:min(1)}</c> was still a build error. Checking only
     /// that every name has a rank cannot catch that; this direction can.
     /// </remarks>
-    [Theory]
-    [InlineData("guid")]
-    [InlineData("date")]
-    [InlineData("datetime")]
-    [InlineData("bool")]
-    [InlineData("int")]
-    [InlineData("min")]
-    [InlineData("max")]
-    [InlineData("range")]
-    [InlineData("long")]
-    [InlineData("decimal")]
-    [InlineData("hex")]
-    [InlineData("alpha")]
-    [InlineData("slug")]
-    [InlineData("length")]
-    [InlineData("minlength")]
-    [InlineData("maxlength")]
+    [VerifyTest]
+    [Row("guid")]
+    [Row("date")]
+    [Row("datetime")]
+    [Row("bool")]
+    [Row("int")]
+    [Row("min")]
+    [Row("max")]
+    [Row("range")]
+    [Row("long")]
+    [Row("decimal")]
+    [Row("hex")]
+    [Row("alpha")]
+    [Row("slug")]
+    [Row("length")]
+    [Row("minlength")]
+    [Row("maxlength")]
     public void EveryRankedNameIsANameTheTableCompiles(string name)
     {
         var arities = RouteConstraintFacts.Arities(name);
@@ -150,12 +150,12 @@ public class RouteConstraintFactsTests
         }
     }
 
-    [Theory]
-    [InlineData("int", 1, 0)]
-    [InlineData("int:min(1)", 2, 1)]
-    [InlineData("length(6)", 1, 1)]
-    [InlineData("length(3,9)", 1, 2)]
-    [InlineData("alpha:length(3)", 2, 1)]
+    [VerifyTest]
+    [Row("int", 1, 0)]
+    [Row("int:min(1)", 2, 1)]
+    [Row("length(6)", 1, 1)]
+    [Row("length(3,9)", 1, 2)]
+    [Row("alpha:length(3)", 2, 1)]
     public void TermsParsesAChain(string chain, int terms, int lastArgumentCount)
     {
         var parsed = RouteConstraintFacts.Terms(chain);
@@ -169,15 +169,15 @@ public class RouteConstraintFactsTests
     /// Malformed text is null rather than a term list, so the caller reports it instead of the
     /// generator emitting a call to something that does not exist.
     /// </summary>
-    [Theory]
-    [InlineData("length(")]
-    [InlineData("length)")]
-    [InlineData("length()")]
-    [InlineData("length(a)")]
-    [InlineData("length(1,)")]
-    [InlineData("(6)")]
-    [InlineData("int::min(1)")]
-    [InlineData("int:")]
+    [VerifyTest]
+    [Row("length(")]
+    [Row("length)")]
+    [Row("length()")]
+    [Row("length(a)")]
+    [Row("length(1,)")]
+    [Row("(6)")]
+    [Row("int::min(1)")]
+    [Row("int:")]
     public void TermsRefusesWhatIsNotAChain(string chain)
     {
         Assert.Null(RouteConstraintFacts.Terms(chain));
@@ -187,14 +187,14 @@ public class RouteConstraintFactsTests
     /// <c>length</c> is two different tests — <c>length(6)</c> an equality, <c>length(3,9)</c> a
     /// pair of bounds — so arity is part of the lookup, not something checked after it.
     /// </summary>
-    [Theory]
-    [InlineData("length", 1, "IsLength")]
-    [InlineData("length", 2, "IsLength")]
-    [InlineData("minlength", 1, "IsMinLength")]
-    [InlineData("maxlength", 1, "IsMaxLength")]
-    [InlineData("min", 1, "IsMin")]
-    [InlineData("max", 1, "IsMax")]
-    [InlineData("range", 2, "IsRange")]
+    [VerifyTest]
+    [Row("length", 1, "IsLength")]
+    [Row("length", 2, "IsLength")]
+    [Row("minlength", 1, "IsMinLength")]
+    [Row("maxlength", 1, "IsMaxLength")]
+    [Row("min", 1, "IsMin")]
+    [Row("max", 1, "IsMax")]
+    [Row("range", 2, "IsRange")]
     public void AParameterisedNameCompilesAtItsOwnArity(string name, int arity, string method)
     {
         var term = new RouteConstraintFacts.Term(name, Enumerable.Repeat(1, arity).ToList());
@@ -205,12 +205,12 @@ public class RouteConstraintFactsTests
         );
     }
 
-    [Theory]
-    [InlineData("length", 0)]
-    [InlineData("length", 3)]
-    [InlineData("range", 1)]
-    [InlineData("min", 2)]
-    [InlineData("int", 1)]
+    [VerifyTest]
+    [Row("length", 0)]
+    [Row("length", 3)]
+    [Row("range", 1)]
+    [Row("min", 2)]
+    [Row("int", 1)]
     public void AWrongArityCompilesToNothing(string name, int arity)
     {
         var term = new RouteConstraintFacts.Term(name, Enumerable.Repeat(1, arity).ToList());
@@ -223,43 +223,43 @@ public class RouteConstraintFactsTests
     /// through. Every arm is pinned, because a wrong <c>true</c> here deletes a 400 a caller can
     /// still be sent.
     /// </summary>
-    [Theory]
-    [InlineData("int", "Int32", true)]
-    [InlineData("int", "int", true)]
-    [InlineData("int", "Int64", true)]
-    [InlineData("int", "Decimal", true)]
-    [InlineData("int", "Double", true)]
-    [InlineData("int", "Single", true)]
-    [InlineData("long", "Int64", true)]
-    [InlineData("long", "Double", true)]
-    [InlineData("decimal", "Decimal", true)]
-    [InlineData("decimal", "Double", true)]
-    [InlineData("bool", "Boolean", true)]
-    [InlineData("guid", "Guid", true)]
-    [InlineData("date", "DateOnly", true)]
-    [InlineData("date", "DateTime", true)]
-    [InlineData("datetime", "DateTimeOffset", true)]
-    [InlineData("range(1,100)", "Int32", true)]
-    [InlineData("int:min(1)", "Int32", true)]
+    [VerifyTest]
+    [Row("int", "Int32", true)]
+    [Row("int", "int", true)]
+    [Row("int", "Int64", true)]
+    [Row("int", "Decimal", true)]
+    [Row("int", "Double", true)]
+    [Row("int", "Single", true)]
+    [Row("long", "Int64", true)]
+    [Row("long", "Double", true)]
+    [Row("decimal", "Decimal", true)]
+    [Row("decimal", "Double", true)]
+    [Row("bool", "Boolean", true)]
+    [Row("guid", "Guid", true)]
+    [Row("date", "DateOnly", true)]
+    [Row("date", "DateTime", true)]
+    [Row("datetime", "DateTimeOffset", true)]
+    [Row("range(1,100)", "Int32", true)]
+    [Row("int:min(1)", "Int32", true)]
     // A wider constraint admits values a narrower type refuses, so the refusal stays reachable.
-    [InlineData("long", "Int32", false)]
-    [InlineData("decimal", "Int32", false)]
-    [InlineData("min(1)", "Int32", false)]
-    [InlineData("max(100)", "Int32", false)]
+    [Row("long", "Int32", false)]
+    [Row("decimal", "Int32", false)]
+    [Row("min(1)", "Int32", false)]
+    [Row("max(100)", "Int32", false)]
     // Every numeric constraint admits a leading minus, so none of them guarantees an unsigned parse.
-    [InlineData("int", "UInt32", false)]
-    [InlineData("int", "Int16", false)]
+    [Row("int", "UInt32", false)]
+    [Row("int", "Int16", false)]
     // A time of day is what DateOnly refuses.
-    [InlineData("datetime", "DateOnly", false)]
-    [InlineData("date", "Guid", false)]
+    [Row("datetime", "DateOnly", false)]
+    [Row("date", "Guid", false)]
     // Constraints that say nothing about a type.
-    [InlineData("alpha", "Int32", false)]
-    [InlineData("hex", "Int32", false)]
-    [InlineData("slug", "Guid", false)]
-    [InlineData("length(6)", "Int32", false)]
+    [Row("alpha", "Int32", false)]
+    [Row("hex", "Int32", false)]
+    [Row("slug", "Guid", false)]
+    [Row("length(6)", "Int32", false)]
     // A constraint the application declared: nothing is known about what it tests.
-    [InlineData("isbn", "Int32", false)]
-    [InlineData("", "Int32", false)]
+    [Row("isbn", "Int32", false)]
+    [Row("", "Int32", false)]
     public void AConstraintGuaranteesTheConversionsItsOwnTestMakes(
         string chain,
         string csType,
@@ -270,7 +270,7 @@ public class RouteConstraintFactsTests
     }
 
     /// <summary>Alphabetical, because this list is read by a person in an error message.</summary>
-    [Fact]
+    [VerifyTest]
     public void NamesAreListedInOrder()
     {
         Assert.Equal(

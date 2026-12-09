@@ -99,7 +99,7 @@ public class TemplateBaseGeneratorTests
     /// the generated class's own type parameter - so a view writing
     /// <c>@inherits ApplicationFluidTemplate&lt;FortunePage&gt;</c> gets a typed <c>Model</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheBaseDerivesFromWhatTheMarkerNames()
     {
         var source = Generate(Application("Application", "FluidTemplate"))
@@ -114,7 +114,7 @@ public class TemplateBaseGeneratorTests
     /// generator runs racing for one type name, which is the same reason the routing table is
     /// <c>Application.RoutingTable</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheNameIsScopedToTheEntryPoint()
     {
         var source = Generate(Application("Storefront", "FluidTemplate"))
@@ -127,7 +127,7 @@ public class TemplateBaseGeneratorTests
     /// The content type comes off the marker, not out of the generator. It is what decides whether
     /// a template response is what the client asked for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheContentTypeComesFromTheMarker()
     {
         var source = Generate(Application("Application", "FluidTemplate"))
@@ -140,7 +140,7 @@ public class TemplateBaseGeneratorTests
     /// Nothing is emitted without the attribute. The feature is off until a module asks for it,
     /// which is the whole point of naming the marker rather than probing for the package.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NothingIsEmittedForAModuleThatDidNotEnableIt()
     {
         var result = Generate(Application("Application"));
@@ -152,7 +152,7 @@ public class TemplateBaseGeneratorTests
     /// Two markers on one module produce two bases. Multi-engine falls out of deriving the name
     /// from the marker rather than being retrofitted onto a single generated type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoMarkersProduceTwoBases()
     {
         var result = Generate(Application("Application", "FluidTemplate", "CsvTemplate"));
@@ -174,7 +174,7 @@ public class TemplateBaseGeneratorTests
     /// <c>[Enable&lt;</c> a single thing to remember - so the template generator seeing one it has
     /// no interest in is ordinary.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMarkerWithNoTemplateBaseIsIgnored()
     {
         var result = Generate(Application("Application", "SomeOtherFeature"));
@@ -190,7 +190,7 @@ public class TemplateBaseGeneratorTests
     /// would silently do nothing for a project that wrote the other, which is the worst shape a
     /// feature switch can fail in.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheQualifiedSpellingIsRecognised()
     {
         var result = Generate(

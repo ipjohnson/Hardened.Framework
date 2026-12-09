@@ -24,7 +24,7 @@ public class InlineObjectTests
         return model!;
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnInlineObjectBecomesASchemaNamedForWhereItSits()
     {
         var names = Parse().Schemas.Select(s => s.Name).ToList();
@@ -33,13 +33,13 @@ public class InlineObjectTests
     }
 
     /// <summary>Nesting goes all the way down, not one level.</summary>
-    [Fact]
+    [VerifyTest]
     public void NestedInlineObjectsAreLiftedToo()
     {
         Assert.Contains("PetAddressGeo", Parse().Schemas.Select(s => s.Name));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ThePropertyReferencesTheLiftedSchemaRatherThanFallingBackToJsonElement()
     {
         var address = Parse()
@@ -51,7 +51,7 @@ public class InlineObjectTests
     }
 
     /// <summary>The lifted schema keeps everything the inline one declared.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheLiftedSchemaKeepsItsPropertiesAndConstraints()
     {
         var address = Parse().Schemas.First(s => s.Name == "PetAddress");
@@ -64,7 +64,7 @@ public class InlineObjectTests
         Assert.Equal(2, city.MinLength);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheGeneratedCodeCompilesAndIsTyped()
     {
         var generated = OpenApiGenerator
@@ -88,7 +88,7 @@ public class InlineObjectTests
     /// <summary>
     /// A handler using the lifted types, which is the thing that could not be written before.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerCanUseTheLiftedTypes()
     {
         OpenApiGenerator

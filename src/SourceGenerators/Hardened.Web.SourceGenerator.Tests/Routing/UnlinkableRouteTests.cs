@@ -46,10 +46,10 @@ public class UnlinkableRouteTests
             Anchors
         );
 
-    [Theory]
-    [InlineData("/items/{id?}")]
-    [InlineData("/items/{id=5}")]
-    [InlineData("/items/{id}/x/{id}")]
+    [VerifyTest]
+    [Row("/items/{id?}")]
+    [Row("/items/{id=5}")]
+    [Row("/items/{id}/x/{id}")]
     public void ARefusedRouteIsReportedOnceAndCompiles(string route)
     {
         var result = Generate(route);
@@ -62,7 +62,7 @@ public class UnlinkableRouteTests
     }
 
     /// <summary>The routes beside it keep their links.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheOtherRoutesAreStillLinkable()
     {
         var links = Generate("/items/{id?}").SourceContaining("TestApplication.Links");

@@ -50,8 +50,8 @@ public class SpecRouteTableGoldenTests
         return Path.Combine(directory!.FullName, "Fixtures", "SpecRouteTable");
     }
 
-    [Theory]
-    [MemberData(nameof(Corpus))]
+    [VerifyTest]
+    [RowSource(nameof(Corpus), DeterministicReplay = true)]
     public void SpecRouteTable_OutputIsByteIdentical(string scenario)
     {
         var (appModel, handlers) = SpecRouteCorpus.Build(scenario);
@@ -77,17 +77,7 @@ public class SpecRouteTableGoldenTests
         Assert.Equal(File.ReadAllText(path), generated);
     }
 
-    public static TheoryData<string> Corpus()
-    {
-        var data = new TheoryData<string>();
-
-        foreach (var scenario in SpecRouteCorpus.Scenarios)
-        {
-            data.Add(scenario);
-        }
-
-        return data;
-    }
+    public static IEnumerable<string> Corpus() => SpecRouteCorpus.Scenarios;
 }
 
 /// <summary>

@@ -63,7 +63,7 @@ public class ImportedLinkQualificationTests
         public partial class Application { }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void AnImportedLinkIsQualifiedAgainstATypeSharingTheRootNamespaceName()
     {
         var library = GeneratorTestHarness.CompileLibrary(Library, "Todo", Anchors);

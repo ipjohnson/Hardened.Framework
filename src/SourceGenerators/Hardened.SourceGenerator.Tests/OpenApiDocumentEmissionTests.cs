@@ -134,7 +134,7 @@ public class OpenApiDocumentEmissionTests
     /// <summary>
     /// No marker, no document - the point of making emission opt-in rather than only the route.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NoDocumentIsEmittedWithoutTheMarker()
     {
         var result = RequestGeneratorHarness.Generate(Application(Controllers)).AssertNoErrors();
@@ -142,7 +142,7 @@ public class OpenApiDocumentEmissionTests
         Assert.DoesNotContain(result.GeneratedSources.Keys, key => key.Contains("OpenApiDocument"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheDocumentIsEmittedWithTheMarker()
     {
         Assert.Contains("OpenApiDocument", Generate(Enable));
@@ -152,7 +152,7 @@ public class OpenApiDocumentEmissionTests
     /// <summary>
     /// Compressed bytes over a metadata blob, not a string literal in the <c>#US</c> heap.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDocumentIsCarriedAsGZippedBytes()
     {
         var source = Generate(Enable);
@@ -165,7 +165,7 @@ public class OpenApiDocumentEmissionTests
     /// <summary>
     /// And it inflates back to the document describing the handlers the application declared.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheInflatedDocumentDescribesEveryRoute()
     {
         using var document = JsonDocument.Parse(Extract(Generate(Enable)));
@@ -192,7 +192,7 @@ public class OpenApiDocumentEmissionTests
     /// <summary>
     /// The schema of a returned type reaches the document, not just its name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ReturnedTypesBecomeSchemas()
     {
         using var document = JsonDocument.Parse(Extract(Generate(Enable)));
@@ -213,7 +213,7 @@ public class OpenApiDocumentEmissionTests
     /// A route token is a path parameter and a query value is a query parameter, and the document
     /// says which is which.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ParametersAreDescribedWithTheirSource()
     {
         using var document = JsonDocument.Parse(Extract(Generate(Enable)));
@@ -247,7 +247,7 @@ public class OpenApiDocumentEmissionTests
     /// A doc comment on a handler is the operation's summary, which is the only reason to read the
     /// XML in the first place.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DocCommentsBecomeSummaries()
     {
         var document = Extract(Generate(Enable));
@@ -265,7 +265,7 @@ public class OpenApiDocumentEmissionTests
     /// different one on every run. <c>GZipStream</c> writes MTIME as zero, which is what makes this
     /// hold; asserted so it stays true rather than stays assumed.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheEmittedBytesAreTheSameOnEveryRun()
     {
         Assert.Equal(Generate(Enable), Generate(Enable));
@@ -275,7 +275,7 @@ public class OpenApiDocumentEmissionTests
     /// The provider registration is emitted with the document, so no application writes an
     /// <c>AddSingleton</c> by hand.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheProviderIsRegisteredAtTheDeclaredPath()
     {
         var routing = RequestGeneratorHarness
@@ -288,7 +288,7 @@ public class OpenApiDocumentEmissionTests
         Assert.Contains("\"/openapi.json\"", routing);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoProviderIsRegisteredWithoutTheMarker()
     {
         var routing = RequestGeneratorHarness
@@ -303,7 +303,7 @@ public class OpenApiDocumentEmissionTests
     /// The generator reads the facet rather than the marker's name, so an application serving the
     /// document somewhere else declares its own marker and needs no generator change.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnApplicationsOwnMarkerChoosesThePath()
     {
         const string marker = """
@@ -445,7 +445,7 @@ public class OpenApiDocumentEmissionTests
     /// A parameter the binder answers with a default is one the caller may omit, and the document
     /// now says so. It said required: true.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterWithADefaultIsNotRequired()
     {
         Assert.False(
@@ -457,7 +457,7 @@ public class OpenApiDocumentEmissionTests
     /// The default the binder answers an absent value with is the schema's <c>default</c>, so a
     /// client can tell which page size it gets. The binder used it and the document did not say.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterDefaultIsPublished()
     {
         var document = FidelityDocument();
@@ -478,7 +478,7 @@ public class OpenApiDocumentEmissionTests
     /// default is written beside the reference inside an <c>allOf</c>, in the wire's vocabulary.
     /// A default JSON cannot spell is left out.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEnumParameterDefaultIsPublishedBesideItsReference()
     {
         var document = FidelityDocument();
@@ -497,7 +497,7 @@ public class OpenApiDocumentEmissionTests
     }
 
     /// <summary>A query string model's positional default is published on the member it binds.</summary>
-    [Fact]
+    [VerifyTest]
     public void AQueryStringModelMemberDefaultIsPublished()
     {
         var document = FidelityDocument();
@@ -527,7 +527,7 @@ public class OpenApiDocumentEmissionTests
     /// An enum parameter carries the same vocabulary the wire converters are generated from.
     /// It carried {"type":"string"} and nothing else.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEnumParameterCarriesItsVocabulary()
     {
         var document = FidelityDocument();
@@ -555,7 +555,7 @@ public class OpenApiDocumentEmissionTests
     /// nothing. Priority appears in no body: its vocabulary exists only because the parameter
     /// transform now captures it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AParameterOnlyEnumCarriesItsVocabulary()
     {
         var document = FidelityDocument();
@@ -581,7 +581,7 @@ public class OpenApiDocumentEmissionTests
     /// produces - so a nullable scalar published as a string while its bare twin published as an
     /// integer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANullableScalarParameterIsAnInteger()
     {
         var document = FidelityDocument();
@@ -601,7 +601,7 @@ public class OpenApiDocumentEmissionTests
     /// A bare Task is void with a different spelling. The schema writer used to walk Task itself,
     /// so the 200 carried a Task schema and components gained its BCL entourage.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABareTaskPublishesNoSchemaAtAll()
     {
         var document = FidelityDocument();
@@ -629,7 +629,7 @@ public class OpenApiDocumentEmissionTests
     /// facets beside a $ref searched the whole schema string, so an items reference cost the
     /// array every facet it had - and the bounds sit on the array, where no reference is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ItemCountOnAnArrayOfReferencesKeepsItsBounds()
     {
         var batch = FidelityDocument()
@@ -671,7 +671,7 @@ public class OpenApiDocumentEmissionTests
     /// String-spelled Range bounds are numbers in the document, and an exclusive flag is the
     /// 2020-12 spelling. They were "minimum": "0.5" and a boolean in a 3.2 document.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void StringSpelledBoundsArePublishedAsNumbers()
     {
         var weight = FidelityDocument()
@@ -690,7 +690,7 @@ public class OpenApiDocumentEmissionTests
     /// A nullable member says so, and a non-nullable value member is required. The service sent
     /// null for members the document typed non-nullable, and always sent members it left optional.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NullabilityReachesTheSchema()
     {
         var shipment = FidelityDocument()
@@ -729,7 +729,7 @@ public class OpenApiDocumentEmissionTests
     /// published under the camelCased member name, which the wire never carries, so a client
     /// generated from the document read nothing for it and nothing failed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AJsonPropertyNameIsTheDocumentsName()
     {
         var eta = Schema("Eta");
@@ -744,7 +744,7 @@ public class OpenApiDocumentEmissionTests
     /// A positional parameter with a default is a member the caller may omit: it is not required,
     /// and the default is written in the wire's vocabulary. Every non-nullable member was required.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APositionalDefaultIsPublishedAndTheMemberIsNotRequired()
     {
         var eta = Schema("Eta");
@@ -777,7 +777,7 @@ public class OpenApiDocumentEmissionTests
     /// at all.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void APropertyInitializerIsADefaultAndTheMemberIsNotRequired()
     {
         var document = JsonDocument
@@ -827,7 +827,7 @@ public class OpenApiDocumentEmissionTests
     /// Page&lt;Courier&gt; shared one component named Page, written from whichever was reached
     /// first, so the second operation was documented as returning the first one's items.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstructedTypeIsNamedByItsArguments()
     {
         var schemas = FidelityDocument().GetProperty("components").GetProperty("schemas");
@@ -858,7 +858,7 @@ public class OpenApiDocumentEmissionTests
     /// <summary>
     /// [OpenApiInfo] names the document; without it the assembly's name and "1.0.0" stand in.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OpenApiInfoNamesTheDocument()
     {
         var document = JsonDocument
@@ -888,7 +888,7 @@ public class OpenApiDocumentEmissionTests
     /// The entry point's class name titled the document, so the template's was titled
     /// <c>TodosLibrary</c> while its reference page said <c>Todos</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void WithoutOpenApiInfoTheAssemblyTitlesTheDocument()
     {
         var result = RequestGeneratorHarness
@@ -962,7 +962,7 @@ public class OpenApiDocumentEmissionTests
     /// Every scheme the handlers name, keyed by its type's name, shaped by its type's attribute.
     /// Code-first published no securitySchemes at all before this.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UsedSchemesAreDeclaredInComponents()
     {
         var schemes = SecuredDocument().GetProperty("components").GetProperty("securitySchemes");
@@ -992,7 +992,7 @@ public class OpenApiDocumentEmissionTests
     /// operation still says "authenticated via this scheme", and the enforcement of the grants is
     /// unchanged either way.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GrantsBecomeScopesOnlyWhereTheSchemeCarriesThem()
     {
         var paths = SecuredDocument().GetProperty("paths");
@@ -1015,7 +1015,7 @@ public class OpenApiDocumentEmissionTests
     }
 
     /// <summary>An operation naming no scheme declares no security, exactly as before.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnsecuredOperationDeclaresNothing()
     {
         var list = SecuredDocument().GetProperty("paths").GetProperty("/pets").GetProperty("get");
@@ -1029,7 +1029,7 @@ public class OpenApiDocumentEmissionTests
     /// standard error body - the document published the requirement and promised nothing about
     /// the refusal.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASecuredOperationPublishesTheFourOhOne()
     {
         var document = SecuredDocument();
@@ -1065,7 +1065,7 @@ public class OpenApiDocumentEmissionTests
     /// <c>[Authorize&lt;TScheme&gt;]</c> alone requires only an authenticated caller, and a caller
     /// who fails that gets the 401. A grant beside it is what makes a 403 possible.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASchemeAlonePublishesNoFourOhThree()
     {
         var paths = SecuredDocument().GetProperty("paths");
@@ -1090,7 +1090,7 @@ public class OpenApiDocumentEmissionTests
     /// presented nothing with a 401, so the operation publishes it, and no <c>security</c>, because
     /// nothing says which scheme the requirement means.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AGrantNamingNoSchemeAmongSeveralPublishesItsFourOhOneAlone()
     {
         var replace = SecuredDocument()
@@ -1120,7 +1120,7 @@ public class OpenApiDocumentEmissionTests
     /// One scheme declared, so a requirement naming none can only be met through it, and the
     /// grants are its scopes where it carries them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AGrantNamingNoSchemeIsPublishedUnderTheOneScheme()
     {
         var remove = Document(OneSchemeControllers)
@@ -1141,7 +1141,7 @@ public class OpenApiDocumentEmissionTests
     /// A handler naming a scheme the document cannot describe named something other than the one
     /// scheme it can, so it keeps its 401 and is not published under that scheme.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUndescribedSchemeIsNotReadAsTheOneScheme()
     {
         var document = Document(
@@ -1165,7 +1165,7 @@ public class OpenApiDocumentEmissionTests
     }
 
     /// <summary>No scheme anywhere: the 401 and the 403, and nothing under <c>security</c>.</summary>
-    [Fact]
+    [VerifyTest]
     public void AGrantWithNoSchemeInTheApplicationPublishesItsRefusals()
     {
         var document = Document(
@@ -1218,7 +1218,7 @@ public class OpenApiDocumentEmissionTests
             .RootElement;
 
     /// <summary>And an operation naming no scheme answers no 401, so nothing is added to it.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnsecuredOperationPublishesNoFourOhOne()
     {
         var responses = SecuredDocument()
@@ -1235,7 +1235,7 @@ public class OpenApiDocumentEmissionTests
     /// type [Authorize&lt;TScheme&gt;] names and from nowhere else. The second trial's code-first
     /// arm put it exactly here, published nothing, and concluded the emission did not exist.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASchemeAttributeOnTheControllerIsReported()
     {
         var result = RequestGeneratorHarness.Generate(
@@ -1269,7 +1269,7 @@ public class OpenApiDocumentEmissionTests
     /// time, so its operation publishes none of the class's requirement. It used to publish the
     /// scheme, the 401 and the 403 of a route that refuses nobody.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAnonymousMethodUnderAGuardedClassPublishesNoneOfItsRequirement()
     {
         var paths = JsonDocument
@@ -1322,7 +1322,7 @@ public class OpenApiDocumentEmissionTests
     /// A problem record Hardened ships is written as application/problem+json, so its status is
     /// published that way. A body of the handler's own under the same status stays JSON.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AProblemRecordIsPublishedAsProblemJson()
     {
         var responses = JsonDocument
@@ -1429,7 +1429,7 @@ public class OpenApiDocumentEmissionTests
     /// array branch described an octet-stream body as a JSON array of integers. A generated client
     /// built from that reads numbers off a body that is not JSON.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AByteArrayIsABinaryPayload()
     {
         var schema = ShapeDocument()
@@ -1454,7 +1454,7 @@ public class OpenApiDocumentEmissionTests
     /// does not send the value. The document said the response carried a JSON string, so a strict
     /// client waited to read one off an empty body.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ADeclared204CarriesNoContent()
     {
         var response = ShapeDocument()
@@ -1475,7 +1475,7 @@ public class OpenApiDocumentEmissionTests
     /// nullability was dropped entirely, which put two spellings of one annotation in one schema:
     /// <c>["string","null"]</c> on a scalar and silence on a reference.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ANullableReferenceMemberDeclaresItsNull()
     {
         var home = ShapeDocument()
@@ -1496,7 +1496,7 @@ public class OpenApiDocumentEmissionTests
     /// rather than read as the enum's first member. The server answers 400 to a null, so the
     /// document offers none.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARequiredNullableMemberPublishesNoNull()
     {
         var schema = Document(
@@ -1548,7 +1548,7 @@ public class OpenApiDocumentEmissionTests
     /// carries them: the handler's own statuses and the 429. <c>Retry-After</c> is the 429's
     /// alone.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARateLimitPublishesItsHeadersOnEveryResponse()
     {
         var responses = Document(
@@ -1583,7 +1583,7 @@ public class OpenApiDocumentEmissionTests
     /// published only where a success declares one. Every generated client asked its caller for it
     /// on every conditional read.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void IfModifiedSinceIsPublishedOnlyBesideADeclaredLastModified()
     {
         var paths = Document(
@@ -1630,7 +1630,7 @@ public class OpenApiDocumentEmissionTests
     /// name and nothing else - so a reader given the template alone escapes the separators in the
     /// value it sends and gets a 404 from a route built to accept them.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ACatchAllTokenIsMarked()
     {
         var parameter = ShapeDocument()
@@ -1646,7 +1646,7 @@ public class OpenApiDocumentEmissionTests
     }
 
     /// <summary>A single-segment token says nothing, which is the common case.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnOrdinaryPathTokenIsNotMarked()
     {
         var parameter = ShapeDocument()
@@ -1670,7 +1670,7 @@ public class OpenApiDocumentEmissionTests
     /// closed set the server refuses anything outside of, and dropping it published a map
     /// accepting any key at all.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnEnumDictionaryKeyPublishesItsVocabulary()
     {
         var schema = ShapeDocument()
@@ -1702,7 +1702,7 @@ public class OpenApiDocumentEmissionTests
     /// the merge keeps whichever arrived last, leaving one operation described with the other's
     /// shape in a document that is still valid.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TwoTypesUnderOneComponentNameAreReported()
     {
         var result = RequestGeneratorHarness.Generate(
@@ -1751,7 +1751,7 @@ public class OpenApiDocumentEmissionTests
     /// The document is then correct whichever one the merge keeps, so reporting it would name a
     /// defect no reader of the document can see.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TwoIdenticalTypesUnderOneNameAreNotReported()
     {
         var result = RequestGeneratorHarness.Generate(
@@ -1795,7 +1795,7 @@ public class OpenApiDocumentEmissionTests
     /// CS-06. <c>Arguments.Split(',')</c> cut the description at its first comma, and the document
     /// published the truncation with nothing said.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADescriptionKeepsItsCommas()
     {
         using var document = JsonDocument.Parse(
@@ -1813,7 +1813,7 @@ public class OpenApiDocumentEmissionTests
     }
 
     /// <summary>And the title and version beside it are still their own arguments.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheTitleAndVersionAreUnaffected()
     {
         using var document = JsonDocument.Parse(
@@ -1834,7 +1834,7 @@ public class OpenApiDocumentEmissionTests
     /// A description written as a named argument reaches the document under its own name rather
     /// than as the text "description: ...".
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANamedDescriptionIsRead()
     {
         using var document = JsonDocument.Parse(
@@ -1853,7 +1853,7 @@ public class OpenApiDocumentEmissionTests
     /// A server's description carries its commas too - the same reading, and the one place that
     /// already split on the first comma only.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AServerDescriptionKeepsItsCommas()
     {
         using var document = JsonDocument.Parse(

@@ -45,7 +45,7 @@ public class ScenarioTests
     /// optional string in OpenAI's description into a generated type, 596 of them against 92 real
     /// ones.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ATypeArrayEndingInNullIsANullablePropertyRatherThanAChoice()
     {
         var model = Parse(ScenarioSpecs.NullableByTypeArray);
@@ -65,7 +65,7 @@ public class ScenarioTests
     /// the choice resolution that uses one to tell branches apart could not fire because nothing
     /// put a pinned value in the model.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AConstIsReadAsTheSingleValueItPermits()
     {
         var model = Parse(ScenarioSpecs.ConstProperty);
@@ -83,7 +83,7 @@ public class ScenarioTests
     /// DigitalOcean declares an integer with a maximum of 4294967295. Left as <c>int</c> the model
     /// overflows on a payload the description calls valid.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ABoundTooWideForIntWidensTheTypeThatCarriesIt()
     {
         var model = Parse(ScenarioSpecs.BoundsWiderThanInt);
@@ -100,7 +100,7 @@ public class ScenarioTests
     /// member, and Elasticsearch declares <c>buckets.count</c> beside <c>buckets_count</c> - which
     /// sanitize to one name. Each produced a member with no identifier, or two with the same one.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void EveryEnumValueBecomesADistinctName()
     {
         var model = Parse(ScenarioSpecs.AwkwardEnumValues);
@@ -125,7 +125,7 @@ public class ScenarioTests
         Assert.Contains("", reaction.EnumValues);
     }
 
-    [Fact]
+    [VerifyTest]
     public void BinaryAndDateFormatsMapToTheTypesThatHoldThem()
     {
         var model = Parse(ScenarioSpecs.BinaryFormats);
@@ -143,7 +143,7 @@ public class ScenarioTests
     /// A recursive reference is a cycle in every pass that walks references. The array of arrays is
     /// here to record what happens rather than to approve of it - see the assertion.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ARecursiveSchemaParsesAndAnInlineObjectIsLifted()
     {
         var model = Parse(ScenarioSpecs.RecursiveAndNested);
@@ -163,7 +163,7 @@ public class ScenarioTests
     /// A binary body keeps its format, which is what makes it <c>byte[]</c> rather than
     /// <c>string</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABinaryBodyKeepsItsFormat()
     {
         var operation = Assert.Single(Parse(ScenarioSpecs.BinaryBody).Services[0].Operations);
@@ -174,7 +174,7 @@ public class ScenarioTests
     }
 
     /// <summary>A body that is not JSON is still a body.</summary>
-    [Fact]
+    [VerifyTest]
     public void AMultipartBodyIsReadRatherThanSkipped()
     {
         var model = Parse(ScenarioSpecs.MultipartBody);
@@ -192,7 +192,7 @@ public class ScenarioTests
     /// Webhooks are not generated. This says what happens today, so that generating them is a
     /// change someone makes on purpose and this test is what tells them what moved.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void WebhooksAreIgnoredWithoutDisturbingTheRestOfTheDocument()
     {
         var model = Parse(ScenarioSpecs.Webhooks);
@@ -211,8 +211,8 @@ public class ScenarioTests
     /// pass that throws on a shape it has not met before fails here, on a document small enough to
     /// read, rather than in a megabyte of generated C# from a vendor's description.
     /// </remarks>
-    [Theory]
-    [MemberData(nameof(EveryScenario))]
+    [VerifyTest]
+    [RowSource(nameof(EveryScenario), DeterministicReplay = true)]
     public void EveryScenarioParses(string name, string yaml)
     {
         var diagnostics = new List<string>();
@@ -228,7 +228,7 @@ public class ScenarioTests
         Assert.Empty(diagnostics);
     }
 
-    public static IEnumerable<object[]> EveryScenario()
+    public static IEnumerable<(string, string)> EveryScenario()
     {
         foreach (
             var field in typeof(ScenarioSpecs).GetFields(
@@ -238,7 +238,7 @@ public class ScenarioTests
         {
             if (field.GetRawConstantValue() is string yaml)
             {
-                yield return new object[] { field.Name, yaml };
+                yield return (field.Name, yaml);
             }
         }
     }

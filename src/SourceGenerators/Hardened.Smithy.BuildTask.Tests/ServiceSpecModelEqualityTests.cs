@@ -52,8 +52,8 @@ public class ServiceSpecModelEqualityTests
             ],
         };
 
-    public static TheoryData<string> Members =>
-        new()
+    public static IEnumerable<string> Members =>
+        new List<string>()
         {
             "ContentNegotiation",
             "ErrorBodies",
@@ -150,8 +150,8 @@ public class ServiceSpecModelEqualityTests
         }
     }
 
-    [Theory]
-    [MemberData(nameof(Members))]
+    [VerifyTest]
+    [RowSource(nameof(Members), DeterministicReplay = true)]
     public void ChangingAnyScalar_MakesTheModelUnequal(string member)
     {
         var mutated = Model();
@@ -160,14 +160,14 @@ public class ServiceSpecModelEqualityTests
         Assert.False(Model().Equals(mutated), $"{member} is not compared by Equals");
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoModelsBuiltTheSameWay_AreEqual()
     {
         Assert.Equal(Model(), Model());
         Assert.Equal(Model().GetHashCode(), Model().GetHashCode());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AModel_EqualsItself()
     {
         var model = Model();
@@ -175,7 +175,7 @@ public class ServiceSpecModelEqualityTests
         Assert.True(model.Equals(model));
     }
 
-    [Fact]
+    [VerifyTest]
     public void NullAndOtherTypes_AreNotEqual()
     {
         Assert.False(Model().Equals(null));
@@ -184,13 +184,13 @@ public class ServiceSpecModelEqualityTests
     }
 
     /// <summary>A list that grew or shrank is a different contract.</summary>
-    [Theory]
-    [InlineData("Schemas")]
-    [InlineData("Services")]
-    [InlineData("FilterTypes")]
-    [InlineData("SecuritySchemes")]
-    [InlineData("Servers")]
-    [InlineData("ValidatedOperations")]
+    [VerifyTest]
+    [Row("Schemas")]
+    [Row("Services")]
+    [Row("FilterTypes")]
+    [Row("SecuritySchemes")]
+    [Row("Servers")]
+    [Row("ValidatedOperations")]
     public void AddingToAnyList_MakesTheModelUnequal(string list)
     {
         var mutated = Model();
@@ -228,13 +228,13 @@ public class ServiceSpecModelEqualityTests
     /// A list of the same length whose contents changed. The count check passes, so this is what
     /// reaches the element loop.
     /// </summary>
-    [Theory]
-    [InlineData("Schemas")]
-    [InlineData("Services")]
-    [InlineData("FilterTypes")]
-    [InlineData("SecuritySchemes")]
-    [InlineData("Servers")]
-    [InlineData("ValidatedOperations")]
+    [VerifyTest]
+    [Row("Schemas")]
+    [Row("Services")]
+    [Row("FilterTypes")]
+    [Row("SecuritySchemes")]
+    [Row("Servers")]
+    [Row("ValidatedOperations")]
     public void EditingAnElementInPlace_MakesTheModelUnequal(string list)
     {
         var mutated = Model();

@@ -43,7 +43,7 @@ public class UnresolvableTypeTests
     private static GeneratorResult Generate() =>
         RequestGeneratorHarness.Generate(RequestGeneratorHarness.Controller(OneBrokenHandler));
 
-    [Fact]
+    [VerifyTest]
     public void TheGeneratorDoesNotThrow()
     {
         Assert.Empty(Generate().GeneratorExceptions);
@@ -53,7 +53,7 @@ public class UnresolvableTypeTests
     /// The behaviour the whole change is for: one unbindable signature costs its own handler and
     /// nothing else.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryOtherHandlerInTheAssemblyStillGenerates()
     {
         var result = Generate();
@@ -62,7 +62,7 @@ public class UnresolvableTypeTests
         Assert.Contains(result.GeneratedSources.Keys, key => key.Contains("Get"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheHandlerThatCouldNotBindIsNotGenerated()
     {
         Assert.DoesNotContain(Generate().GeneratedSources.Keys, key => key.Contains("Save"));
@@ -73,7 +73,7 @@ public class UnresolvableTypeTests
     /// produce a table referencing a type that does not exist — uncompilable output, which is
     /// worse than the missing route.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRoutingTableDoesNotRouteToTheHandlerThatWasSkipped()
     {
         // A routing table is only emitted for an application, so this case supplies its own
@@ -115,7 +115,7 @@ public class UnresolvableTypeTests
         Assert.Contains("List", routing!);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheReasonIsReported()
     {
         var diagnostic = Assert.Single(
@@ -133,7 +133,7 @@ public class UnresolvableTypeTests
     /// A warning, not an error. The compiler already reports <c>CS0246</c> for the name itself, so
     /// this says only the part it cannot: that the handler was dropped as a result.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheReasonIsAWarningRatherThanAnError()
     {
         var diagnostic = Assert.Single(
@@ -149,8 +149,8 @@ public class UnresolvableTypeTests
     /// <c>Parameters</c> class, which was never written, so the build failed on a <c>CS0234</c> in
     /// <c>obj/</c> where the warning says only the handler is lost.
     /// </summary>
-    [Fact]
-    public void ASkippedHandlerGetsNoValidator()
+    [VerifyTest]
+    public void ASkippedHandlerGetsNoValidator(CancellationToken cancellationToken)
     {
         var result = GenerateValidated(
             "public string Get([Range(Min = 1)] int id, NotDeclaredAnywhere other) => \"\";"
@@ -161,13 +161,13 @@ public class UnresolvableTypeTests
             key => key.Contains("ParametersValidator")
         );
         Assert.DoesNotContain(
-            result.Compilation.GetDiagnostics(TestContext.Current.CancellationToken),
+            result.Compilation.GetDiagnostics(cancellationToken),
             diagnostic => diagnostic.Id == "CS0234"
         );
     }
 
     /// <summary>The same handler with every parameter resolved gets its validator.</summary>
-    [Fact]
+    [VerifyTest]
     public void AGeneratedHandlerGetsItsValidator()
     {
         var result = GenerateValidated("public string Get([Range(Min = 1)] int id) => \"\";")
@@ -203,7 +203,7 @@ public class UnresolvableTypeTests
     /// It is reported once, not once per handler in the assembly - the per-handler output stage
     /// reports it, and the routing table skips silently.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheReasonIsReportedOncePerBrokenHandler()
     {
         var reported = Generate()
@@ -226,13 +226,13 @@ public class UnresolvableTypeTests
     /// decides it, not the type: the trial's own reading, that the type alone did it, is what the
     /// unattributed cases above disprove.
     /// </remarks>
-    [Theory]
-    [InlineData("[FromServices]")]
-    [InlineData("[FromBody]")]
-    [InlineData("[FromHeader(\"x-tenant\")]")]
-    [InlineData("[FromQueryString(\"tenant\")]")]
-    [InlineData("[FromCookie(\"tenant\")]")]
-    [InlineData("[FromForm(\"tenant\")]")]
+    [VerifyTest]
+    [Row("[FromServices]")]
+    [Row("[FromBody]")]
+    [Row("[FromHeader(\"x-tenant\")]")]
+    [Row("[FromQueryString(\"tenant\")]")]
+    [Row("[FromCookie(\"tenant\")]")]
+    [Row("[FromForm(\"tenant\")]")]
     public void ABindingAttributeDoesNotMakeAnUnresolvableTypeBind(string attribute)
     {
         var result = RequestGeneratorHarness.Generate(
@@ -264,7 +264,7 @@ public class UnresolvableTypeTests
     /// <c>DefaultGetParameterFromAttribute</c>, which had the same defect. Declared here rather
     /// than in the theory above because the attribute class has to be a sibling of the controller.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAttributeTheGeneratorDoesNotKnowDoesNotMakeItBindEither()
     {
         var result = RequestGeneratorHarness.Generate(

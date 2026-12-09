@@ -32,7 +32,7 @@ public class MultipleSpecificationTests
     /// declaring a <c>Pet</c> produce two distinct hint names rather than one silently overwriting
     /// the other.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EachSpecificationsFilesCarryItsOwnNameAsAPrefix()
     {
         var result = OpenApiGenerator
@@ -54,7 +54,7 @@ public class MultipleSpecificationTests
     /// No generator run may emit the same hint name twice: Roslyn takes the last writer, so a
     /// collision loses a file with no error at all.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NoHintNameIsEmittedTwiceAcrossSpecifications()
     {
         var result = OpenApiGenerator
@@ -69,7 +69,7 @@ public class MultipleSpecificationTests
     /// Handlers are named from the tag and operation, so two documents with different tags produce
     /// handler classes that do not collide even though handler hint names carry no spec prefix.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EachSpecificationGetsItsOwnHandlersNamedFromItsTags()
     {
         var result = OpenApiGenerator
@@ -84,7 +84,7 @@ public class MultipleSpecificationTests
     /// Both documents' operations reach one routing table. A project with two specifications has one
     /// application, and a route from either has to resolve.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BothSpecificationsRoutesReachTheSameRoutingTable()
     {
         var result = OpenApiGenerator
@@ -101,7 +101,7 @@ public class MultipleSpecificationTests
     /// Both documents are counted in the diagnostic file, which is how a build that generated only
     /// half of what was expected is diagnosed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheDiagnosticFileCountsEverySpecification()
     {
         var result = OpenApiGenerator
@@ -122,7 +122,7 @@ public class MultipleSpecificationTests
     /// A YAML document and a JSON document side by side: the extension decides how the file is read,
     /// not which generator claims it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AYamlAndAJsonSpecificationAreBothParsed()
     {
         var result = OpenApiGenerator.Run(
@@ -151,7 +151,7 @@ public class MultipleSpecificationTests
     /// handler naming a field. Every other per-document holder this emitter writes already carried
     /// the file name.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TwoDocumentsThatEachWriteAnErrorBodyCompile()
     {
         var result = OpenApiGenerator.Run(
@@ -167,7 +167,7 @@ public class MultipleSpecificationTests
     }
 
     /// <summary>And each holder is named after the document that produced it.</summary>
-    [Fact]
+    [VerifyTest]
     public void EachDocumentsErrorBodyHolderIsNamedAfterIt()
     {
         var result = OpenApiGenerator

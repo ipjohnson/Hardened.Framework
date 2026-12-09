@@ -24,7 +24,7 @@ public class ResponseModelSelectorTests
     /// Every application built before this attribute existed says nothing, and must keep building
     /// exactly as it did.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Read_DefaultsToThrowsWhenTheEntryPointSaysNothing()
     {
         var model = EntryPoint();
@@ -32,7 +32,7 @@ public class ResponseModelSelectorTests
         Assert.Equal(ResponseModelValue.Throws, ResponseModelSelector.Read(model));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Read_DefaultsToThrowsWhenThereAreNoAttributesAtAll()
     {
         var model = EntryPoint();
@@ -41,7 +41,7 @@ public class ResponseModelSelectorTests
         Assert.Equal(ResponseModelValue.Throws, ResponseModelSelector.Read(model));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Read_IgnoresOtherModuleAttributes()
     {
         var model = EntryPoint(Attribute("CaseInsensitiveRoutesAttribute", ""));
@@ -57,7 +57,7 @@ public class ResponseModelSelectorTests
     /// The arguments arrive with names qualified by the rewriter, so this is the form the generator
     /// sees most of the time.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Read_UnderstandsTheFullyQualifiedMember()
     {
         var model = EntryPoint(
@@ -70,7 +70,7 @@ public class ResponseModelSelectorTests
         Assert.Equal(ResponseModelValue.Union, ResponseModelSelector.Read(model));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Read_UnderstandsTheEnumQualifiedMember()
     {
         var model = EntryPoint(Attribute("ResponseModelAttribute", "ResponseModel.Response"));
@@ -82,7 +82,7 @@ public class ResponseModelSelectorTests
     /// Legal C# where the parameter type makes the enum unambiguous, and a spelling a generator
     /// that only handled the qualified form would silently read as Throws.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Read_UnderstandsTheBareMember()
     {
         var model = EntryPoint(Attribute("ResponseModelAttribute", "Union"));
@@ -94,7 +94,7 @@ public class ResponseModelSelectorTests
     /// Both spellings of the attribute name are the same attribute, and a generator recognising
     /// only one would do nothing for a project that wrote the other.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Read_AcceptsTheNameWithAndWithoutTheAttributeSuffix()
     {
         Assert.Equal(
@@ -112,7 +112,7 @@ public class ResponseModelSelectorTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Read_ReadsThrowsAsThrows()
     {
         var model = EntryPoint(Attribute("ResponseModelAttribute", "ResponseModel.Throws"));
@@ -125,7 +125,7 @@ public class ResponseModelSelectorTests
     /// source that wrote it still compiles - and this is the half that keeps it meaning the same
     /// mode.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Read_ReadsTheRenamedStandardSpellingAsThrows()
     {
         var model = EntryPoint(Attribute("ResponseModelAttribute", "ResponseModel.Standard"));
@@ -137,7 +137,7 @@ public class ResponseModelSelectorTests
     /// A value this generator does not know means the attribute was written against a newer
     /// Hardened. Throws is the answer that still builds.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Read_FallsBackToThrowsForAnUnknownMember()
     {
         var model = EntryPoint(Attribute("ResponseModelAttribute", "ResponseModel.Whatever"));
@@ -152,7 +152,7 @@ public class ResponseModelSelectorTests
     /// <summary>
     /// Saying Throws and saying nothing produce the same emit and are not the same statement.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void IsDeclared_SeparatesAnExplicitThrowsFromSilence()
     {
         Assert.False(ResponseModelSelector.IsDeclared(EntryPoint()));

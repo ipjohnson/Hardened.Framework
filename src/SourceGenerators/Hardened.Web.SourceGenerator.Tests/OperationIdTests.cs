@@ -56,7 +56,7 @@ public class OperationIdTests
         return ids;
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheMethodNameInCamelCaseIsTheDefault()
     {
         var ids = OperationIds(
@@ -74,7 +74,7 @@ public class OperationIdTests
         Assert.Equal("all", ids["GET /todos"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADeclaredIdIsPublishedAsWritten()
     {
         var ids = OperationIds(
@@ -93,7 +93,7 @@ public class OperationIdTests
         Assert.Equal("listTodos", ids["GET /todos"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AQualifiedAttributeNameIsReadTheSameWay()
     {
         var ids = OperationIds(
@@ -116,7 +116,7 @@ public class OperationIdTests
     /// The declared id is the contract, so the handler that merely derived the same name is the
     /// one that moves - prefixed with its tag, as two derived names are.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADerivedNameYieldsToADeclaredOne()
     {
         var ids = OperationIds(
@@ -141,7 +141,7 @@ public class OperationIdTests
         Assert.Equal("orderAll", ids["GET /orders"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoHandlersDeclaringOneIdIsAnError()
     {
         var result = Run(
@@ -171,7 +171,7 @@ public class OperationIdTests
         Assert.Contains("OrderController.All", reported.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void DistinctDeclaredIdsReportNothing()
     {
         var result = Run(

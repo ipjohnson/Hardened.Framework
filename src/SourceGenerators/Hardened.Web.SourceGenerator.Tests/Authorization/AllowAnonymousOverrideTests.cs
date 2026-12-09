@@ -58,7 +58,7 @@ public class AllowAnonymousOverrideTests
             .GeneratorDiagnostics.Where(diagnostic => diagnostic.Id == DiagnosticId)
             .ToList();
 
-    [Fact]
+    [VerifyTest]
     public void BothOnTheMethodAreReported()
     {
         var reported = Assert.Single(
@@ -80,7 +80,7 @@ public class AllowAnonymousOverrideTests
     /// <summary>
     /// <c>[AllowAnonymous]</c> on the class cancels a grant written on the method below it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnonymousOnTheClassOverAGrantOnTheMethodIsReported()
     {
         Assert.Single(
@@ -98,7 +98,7 @@ public class AllowAnonymousOverrideTests
     /// <summary>
     /// The way one route in a guarded class is made public, which is meant and is not reported.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnonymousOnTheMethodUnderAGrantOnTheClassIsNotReported()
     {
         Assert.Empty(
@@ -113,7 +113,7 @@ public class AllowAnonymousOverrideTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGrantAloneIsNotReported()
     {
         Assert.Empty(
@@ -129,7 +129,7 @@ public class AllowAnonymousOverrideTests
     }
 
     /// <summary>An application's own attribute is a requirement the same way.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnAttributeOfTheApplicationsOwnIsReported()
     {
         Assert.Single(
@@ -146,7 +146,7 @@ public class AllowAnonymousOverrideTests
     }
 
     /// <summary>Reported whether or not the application denies by default.</summary>
-    [Fact]
+    [VerifyTest]
     public void ItIsReportedUnderRequireAuthorizationToo()
     {
         Assert.Single(

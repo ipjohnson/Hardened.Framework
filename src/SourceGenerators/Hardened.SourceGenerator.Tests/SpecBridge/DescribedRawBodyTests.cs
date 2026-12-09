@@ -73,7 +73,7 @@ public class DescribedRawBodyTests
     /// <summary>
     /// A binary body is the bytes, bound as a real <c>byte[]</c> so the binder reads them all.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ABinaryBodyIsRaw()
     {
         var body = Body("string", "binary", "application/octet-stream");
@@ -83,7 +83,7 @@ public class DescribedRawBodyTests
     }
 
     /// <summary>Binary says the bytes whatever the media type names them as.</summary>
-    [Fact]
+    [VerifyTest]
     public void ABinaryBodyIsRawUnderAJsonMediaType()
     {
         Assert.True(Body("string", "binary", "application/json").IsRawBody);
@@ -93,7 +93,7 @@ public class DescribedRawBodyTests
     /// A byte body under JSON is a base64 string inside a JSON document, which the JSON reader
     /// decodes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AByteBodyUnderJsonIsReadAsJson()
     {
         Assert.False(Body("string", "byte", "application/json").IsRawBody);
@@ -101,14 +101,14 @@ public class DescribedRawBodyTests
     }
 
     /// <summary>A byte body under a media type that is not JSON has no document to be inside.</summary>
-    [Fact]
+    [VerifyTest]
     public void AByteBodyUnderAnotherMediaTypeIsRaw()
     {
         Assert.True(Body("string", "byte", "image/jpeg").IsRawBody);
     }
 
     /// <summary>A string body is text, whatever it is sent as.</summary>
-    [Fact]
+    [VerifyTest]
     public void AStringBodyIsNotRaw()
     {
         Assert.False(Body("string", null, "text/plain").IsRawBody);

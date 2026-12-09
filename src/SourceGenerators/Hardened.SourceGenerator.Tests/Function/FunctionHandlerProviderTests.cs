@@ -40,7 +40,7 @@ public class FunctionHandlerProviderTests
     /// The file is named after the entry point, and declares the same class as a partial — the
     /// application class is where the registration has to land for DependencyRegistry to find it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheProviderIsEmittedAsAPartialOfTheApplicationClass()
     {
         var result = FunctionGeneratorHarness
@@ -54,7 +54,7 @@ public class FunctionHandlerProviderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheProviderImplementsTheFunctionHandlerProviderInterface()
     {
         Assert.Contains(
@@ -67,7 +67,7 @@ public class FunctionHandlerProviderTests
     /// The provider is registered against the interface, as a singleton. Registered against its own
     /// concrete type instead, nothing resolving <c>IFunctionHandlerProvider</c> would find it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheProviderIsRegisteredAsASingletonAgainstItsInterface()
     {
         var provider = Provider(OneHandler);
@@ -84,7 +84,7 @@ public class FunctionHandlerProviderTests
     /// The class declaring the handler is registered too — the invoker resolves it out of the
     /// provider on every invocation, so without this the handler builds and then fails to resolve.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheHandlerTypeIsRegisteredAsTransient()
     {
         Assert.Contains(
@@ -98,7 +98,7 @@ public class FunctionHandlerProviderTests
     /// DependencyModules discovers it. The <c>[DynamicDependency]</c> keeps the method from being
     /// trimmed — it is only ever called through the registry.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RegistrationIsAddedToTheApplicationsDependencyRegistry()
     {
         var provider = Provider(OneHandler);
@@ -114,7 +114,7 @@ public class FunctionHandlerProviderTests
     /// A handler with no explicit name answers to any function name. A Lambda that hosts one
     /// function never sends a name worth matching, which is the case SqsTest is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnnamedHandlerAnswersToAnyFunctionName()
     {
         var provider = Provider(OneHandler);
@@ -129,7 +129,7 @@ public class FunctionHandlerProviderTests
     /// <summary>
     /// An explicitly named handler is matched by name instead, through a switch.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANamedHandlerIsMatchedByItsFunctionName()
     {
         var provider = Provider(
@@ -147,7 +147,7 @@ public class FunctionHandlerProviderTests
     /// A name that does not match any handler returns null rather than falling through to an
     /// arbitrary one. The caller distinguishes "no such function" from a handler that did nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnmatchedFunctionNameReturnsNull()
     {
         var provider = Compact(
@@ -168,7 +168,7 @@ public class FunctionHandlerProviderTests
     /// A named handler and an unnamed one together: the switch matches the named one first, and the
     /// unnamed one is the fallback for everything else.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANamedHandlerIsMatchedBeforeTheUnnamedFallback()
     {
         var provider = Provider(
@@ -201,7 +201,7 @@ public class FunctionHandlerProviderTests
     /// The name may be a constant expression rather than a literal — the generator reads it through
     /// the semantic model, so a <c>const</c> resolves to its value rather than to its source text.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFunctionNameGivenAsAConstantResolvesToItsValue()
     {
         var result = FunctionGeneratorHarness
@@ -241,7 +241,7 @@ public class FunctionHandlerProviderTests
     /// the compilation's generated code alive while that is true. The input itself does not compile,
     /// so this asserts on the generator's output rather than on a clean build.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnresolvableFunctionNameFallsBackToItsSourceText()
     {
         var result = FunctionGeneratorHarness.Generate(
@@ -279,7 +279,7 @@ public class FunctionHandlerProviderTests
     /// checked 2026-08-12, and the reason to know it is that anything writing these files to disk,
     /// as <c>EmitCompilerGeneratedFiles</c> does, is writing into a subdirectory.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheFunctionNameIsUsedVerbatimAsTheGeneratedFileName()
     {
         var result = FunctionGeneratorHarness
@@ -304,7 +304,7 @@ public class FunctionHandlerProviderTests
     /// Several handlers in one application. Each gets its own invoker file, each named function
     /// gets its own case, and the declaring class is registered once.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SeveralNamedHandlersEachGetTheirOwnCase()
     {
         var result = FunctionGeneratorHarness
@@ -334,7 +334,7 @@ public class FunctionHandlerProviderTests
     /// Handlers spread across two classes. Both classes have to be registered — registering only
     /// the first would leave the second unresolvable at run time.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void HandlersOnSeparateClassesEachRegisterTheirDeclaringType()
     {
         var provider = FunctionGeneratorHarness
@@ -374,7 +374,7 @@ public class FunctionHandlerProviderTests
     /// Two handlers on the same class register it once, not twice. A duplicate transient
     /// registration is not an error, but it doubles the descriptor list for every handler declared.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoHandlersOnOneClassRegisterItOnce()
     {
         var provider = Provider(
@@ -398,7 +398,7 @@ public class FunctionHandlerProviderTests
     /// null for every name. The registration is unconditional, so anything resolving
     /// <c>IFunctionHandlerProvider</c> finds an implementation rather than failing to construct.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnApplicationWithNoHandlersStillRegistersAProviderThatReturnsNull()
     {
         var result = FunctionGeneratorHarness
@@ -435,7 +435,7 @@ public class FunctionHandlerProviderTests
     /// its own DependencyRegistry. The handlers are shared — they are selected per compilation, not
     /// per application.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EachEntryPointGetsItsOwnProvider()
     {
         var result = FunctionGeneratorHarness
@@ -477,7 +477,7 @@ public class FunctionHandlerProviderTests
     /// invoker types it constructs are referenced fully qualified, which is what lets the two sit in
     /// different namespaces at all.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheProviderReferencesHandlersInOtherNamespacesFullyQualified()
     {
         var result = FunctionGeneratorHarness

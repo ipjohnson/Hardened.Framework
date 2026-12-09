@@ -73,7 +73,7 @@ public class SmithyProducedContentTypesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ThePayloadMediaTypeLeadsAndTheErrorRepresentationFollows()
     {
         Assert.Equal(
@@ -82,7 +82,7 @@ public class SmithyProducedContentTypesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AJsonOperationWithJsonErrorsDeclaresItOnce()
     {
         Assert.Equal(new[] { "application/json" }, Operation("GetStatus").ProducedContentTypes);
@@ -92,7 +92,7 @@ public class SmithyProducedContentTypesTests
     /// A dispatch protocol names one content type for everything and negotiation has no say, so
     /// its operations declare no set.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADispatchOperationDeclaresNoSet()
     {
         var diagnostics = new List<string>();
