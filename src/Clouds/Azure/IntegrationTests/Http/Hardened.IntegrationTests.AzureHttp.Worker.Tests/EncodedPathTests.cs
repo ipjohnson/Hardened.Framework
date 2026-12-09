@@ -1,4 +1,3 @@
-using DependencyModules.xUnit.Attributes;
 using Hardened.Web.Testing;
 using Xunit;
 
@@ -26,31 +25,31 @@ public class EncodedPathTests
         return response.Deserialize<string>()!;
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AMultiByteCharacterBindsDecoded(ITestWebApp app)
     {
         Assert.Equal("café", await Get(app, "/notices/caf%C3%A9"));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEscapedSpaceBindsAsASpace(ITestWebApp app)
     {
         Assert.Equal("a b", await Get(app, "/notices/a%20b"));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEscapedSeparatorStaysEscaped(ITestWebApp app)
     {
         Assert.Equal("a%2Fb", await Get(app, "/notices/a%2Fb/dismiss"));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEscapedPercentSignIsDecodedOnce(ITestWebApp app)
     {
         Assert.Equal("a%2Fb", await Get(app, "/notices/a%252Fb/dismiss"));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ALiteralWithANonAsciiCharacterMatchesItsEncodedRequest(ITestWebApp app)
     {
         Assert.Equal("literal: crème", await Get(app, "/notices/cr%C3%A8me"));

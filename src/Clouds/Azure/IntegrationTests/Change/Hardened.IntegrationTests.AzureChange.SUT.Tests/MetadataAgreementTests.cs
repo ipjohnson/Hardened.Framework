@@ -10,7 +10,7 @@ namespace Hardened.IntegrationTests.AzureChange.SUT.Tests;
 /// </summary>
 public class MetadataAgreementTests
 {
-    [Fact]
+    [VerifyTest]
     public async Task TheProviderAndTheBuildTaskAgree()
     {
         Assert.Empty(

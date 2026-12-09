@@ -20,7 +20,7 @@ public class FunctionsInvocationHandlerTests
     /// package is referenced, so this is the generator and the modules disagreeing, and a cast
     /// failure somewhere inside an adapter would say nothing about which.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task DataNoAdapterBindsIsRefusedByName()
     {
         var services = new ServiceCollection()

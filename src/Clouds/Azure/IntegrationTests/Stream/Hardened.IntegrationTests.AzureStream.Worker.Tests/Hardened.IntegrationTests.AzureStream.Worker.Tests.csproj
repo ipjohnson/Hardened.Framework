@@ -7,12 +7,8 @@
     -->
     <PropertyGroup>
         <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
+        <HardenedTestRunner>VerificationGlue</HardenedTestRunner>
     </PropertyGroup>
-
-    <ItemGroup>
-        <PackageReference Include="DependencyModules.NSubstitute"/>
-        <PackageReference Include="NSubstitute"/>
-    </ItemGroup>
 
     <ItemGroup>
         <Compile Include="..\Hardened.IntegrationTests.AzureStream.SUT.Tests\StreamTests.cs" Link="StreamTests.cs"/>
@@ -21,10 +17,6 @@
     <ItemGroup>
         <ProjectReference Include="..\Hardened.IntegrationTests.AzureStream.SUT\Hardened.IntegrationTests.AzureStream.SUT.csproj"/>
         <ProjectReference Include="..\..\..\Hardened.Azure.Functions.Testing\Hardened.Azure.Functions.Testing.csproj"/>
-        <ProjectReference Include="$(DependencyModulesRoot)\src\DependencyModules.xUnit4\DependencyModules.xUnit4.csproj"
-                          Condition="'$(UseLocalDependencyModules)' == 'true'"/>
-        <PackageReference Include="DependencyModules.xUnit4"
-                          Condition="'$(UseLocalDependencyModules)' != 'true'"/>
     </ItemGroup>
 
 </Project>

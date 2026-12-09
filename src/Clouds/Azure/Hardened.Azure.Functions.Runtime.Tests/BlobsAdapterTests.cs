@@ -25,7 +25,7 @@ public class BlobsAdapterTests
             new ServiceCollection().BuildServiceProvider()
         );
 
-    [Fact]
+    [VerifyTest]
     public void HandlesABlobClient()
     {
         Assert.True(Adapter.Handles(new FunctionsTrigger("BLOB", "/uploads", Blob)));
@@ -41,7 +41,7 @@ public class BlobsAdapterTests
     /// A handler declaring Bucket and Key bound on Lambda and silently left both empty here, which
     /// no test noticed because every assertion used Azure's own words.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheBodyAlsoCarriesThePortableNames()
     {
         var request = Adapter.CreateRequest(
@@ -63,7 +63,7 @@ public class BlobsAdapterTests
     /// The body is the notification: what Storage said about the blob, with the name decoded off
     /// the client, and never the blob's content.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheBodyIsTheNotificationWithTheNameDecoded()
     {
         var request = Adapter.CreateRequest(
@@ -92,7 +92,7 @@ public class BlobsAdapterTests
     /// <summary>
     /// Older hosts write the size as ContentLength; both spellings are read.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSizeIsReadUnderEitherName()
     {
         var properties = BlobsAdapter.Properties(Context("""{"ContentLength":7}"""));
@@ -104,7 +104,7 @@ public class BlobsAdapterTests
     /// A host that sent no properties still yields a notification, with the size left out rather
     /// than invented.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void WithoutPropertiesTheSizeIsAbsent()
     {
         var request = Adapter.CreateRequest(

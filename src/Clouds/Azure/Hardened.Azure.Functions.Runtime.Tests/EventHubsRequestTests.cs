@@ -26,7 +26,7 @@ public class EventHubsRequestTests
     /// The facts the hub carries outside the body, under prefixed names, from an event built the
     /// way a test builds one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AForkCarriesTheEventsPositionAndProperties()
     {
         var enqueued = new DateTimeOffset(2026, 9, 8, 12, 0, 0, TimeSpan.Zero);
@@ -66,7 +66,7 @@ public class EventHubsRequestTests
     /// event's system properties, and an emulator or a geo-replicated namespace writes offsets no
     /// long can hold - which is where the SDK's own accessor threw under the real host.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnOffsetTheServiceWroteAsTextIsCarriedAsIs()
     {
         var eventData = EventHubsModelFactory.EventData(
@@ -88,7 +88,7 @@ public class EventHubsRequestTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEventWithoutABodyHasNoBody()
     {
         var fork = Request(

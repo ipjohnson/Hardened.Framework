@@ -22,7 +22,7 @@ public class CosmosDbAdapterTests
         (CosmosDbRequest)
             Adapter.CreateRequest(new FunctionsTrigger("CHANGE", "/orders", feed), Context());
 
-    [Fact]
+    [VerifyTest]
     public void HandlesAStringOnlyUnderTheChangeScheme()
     {
         Assert.True(Adapter.Handles(new FunctionsTrigger("CHANGE", "/orders", "[]")));
@@ -32,7 +32,7 @@ public class CosmosDbAdapterTests
     /// <summary>
     /// The feed is one array; the batch is one request per document, in the feed's order.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheFeedIsSplitIntoOneDocumentPerChange()
     {
         var batch = Request("""[{"id":"a","_lsn":10},{"id":"b","_lsn":11},{"id":"c","_lsn":12}]""");
@@ -47,7 +47,7 @@ public class CosmosDbAdapterTests
     /// The body is the document as it is now, system properties included, and the ones a handler
     /// might want without binding the body are headers.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AForkCarriesTheDocumentAndItsSystemProperties()
     {
         var batch = Request(
@@ -74,7 +74,7 @@ public class CosmosDbAdapterTests
     /// Each fork owns its bytes, so reading one does not disturb another and nothing outlives the
     /// parse of the feed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ForksAreIndependent()
     {
         var batch = Request("""[{"id":"a"},{"id":"b"}]""");
@@ -86,7 +86,7 @@ public class CosmosDbAdapterTests
         Assert.Equal("""{"id":"a"}""", new StreamReader(first.Body).ReadToEnd());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyFeedIsAnEmptyBatch()
     {
         Assert.Equal(0, Request("").Count);
@@ -97,7 +97,7 @@ public class CosmosDbAdapterTests
     /// Nothing reports a position back to the extension, so recording a failure has nowhere to go
     /// and says so rather than pretending.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RecordingAFailureIsRefused()
     {
         var batch = Request("""[{"id":"a"}]""");

@@ -24,7 +24,7 @@ public class EventGridAdapterTests
             new ServiceCollection().BuildServiceProvider()
         );
 
-    [Fact]
+    [VerifyTest]
     public void HandlesAStringOnlyUnderTheEventScheme()
     {
         Assert.True(Adapter.Handles(new FunctionsTrigger(CloudEventRoutes.EventScheme, "", Event)));
@@ -35,7 +35,7 @@ public class EventGridAdapterTests
     /// The shim carries no route; the event does. Source and type become the path, the way the
     /// EventBridge adapter routes, and the data is the body.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRouteComesFromTheEventAndTheBodyIsItsData()
     {
         var request = Adapter.CreateRequest(
@@ -53,7 +53,7 @@ public class EventGridAdapterTests
     /// Under the names the lines share, so a handler reading the event id reads the same header
     /// behind Event Grid and behind Eventarc.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheEventsAttributesAreHeaders()
     {
         var request = Adapter.CreateRequest(
@@ -69,7 +69,7 @@ public class EventGridAdapterTests
         Assert.Equal("2026-09-07T12:00:00Z", request.Headers[CloudEventHeaders.Time].ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEventWithoutDataHasNoBody()
     {
         var request = Adapter.CreateRequest(

@@ -13,7 +13,8 @@ namespace Hardened.IntegrationTests.AzureEvents.Host.Tests;
 /// same trait: these need Docker and four pulled images, and fail rather than skip without them.
 /// </remarks>
 [Trait("Category", "Simulator")]
-public sealed class HostImageTests : IClassFixture<HostImageTests.FunctionApp>
+[Fixture<HostImageTests.FunctionApp>]
+public sealed class HostImageTests
 {
     private readonly FunctionApp _app;
 
@@ -26,12 +27,14 @@ public sealed class HostImageTests : IClassFixture<HostImageTests.FunctionApp>
     /// Four triggers, four functions, all indexed from the generated provider - including the
     /// Event Grid function no emulator drives and the timer whose schedule is an app setting.
     /// </summary>
-    [Fact]
-    public async Task TheHostIndexesEveryFunctionTheProviderDeclares()
+    [VerifyTest]
+    public async Task TheHostIndexesEveryFunctionTheProviderDeclares(
+        CancellationToken cancellationToken
+    )
     {
         var log = await _app.Simulator.HostLogContaining(
             "Found the following functions:",
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         const string prefix = "Host.Functions.";
@@ -66,67 +69,91 @@ public sealed class HostImageTests : IClassFixture<HostImageTests.FunctionApp>
     /// the batch filter, routed as a topic rather than a queue, and reported on the container's
     /// output.
     /// </summary>
-    [Fact]
-    public async Task AMessagePublishedToTheTopicReachesTheTopicHandler()
+    [VerifyTest]
+    public async Task AMessagePublishedToTheTopicReachesTheTopicHandler(
+        CancellationToken cancellationToken
+    )
     {
-        await _app.Publish(EventsHostSimulator.Topic, """{"id":"host-t-1","quantity":2}""");
+        await _app.Publish(
+            EventsHostSimulator.Topic,
+            """{"id":"host-t-1","quantity":2}""",
+            cancellationToken
+        );
 
         var observed = await _app.Simulator.Observed.WaitFor(
             one => one.Has("id", "host-t-1"),
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         Assert.Equal("topic", observed.Get("kind"));
 
         await _app.Simulator.HostLogContaining(
             "Executed 'Functions.Topic_order_events' (Succeeded",
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
     }
 
     /// <summary>
     /// The queue beside the topic, in the same function app, routing to its own handler.
     /// </summary>
-    [Fact]
-    public async Task AMessagePublishedToTheQueueReachesTheQueueHandler()
+    [VerifyTest]
+    public async Task AMessagePublishedToTheQueueReachesTheQueueHandler(
+        CancellationToken cancellationToken
+    )
     {
-        await _app.Publish(EventsHostSimulator.Queue, """{"id":"host-q-1","quantity":1}""");
+        await _app.Publish(
+            EventsHostSimulator.Queue,
+            """{"id":"host-q-1","quantity":1}""",
+            cancellationToken
+        );
 
         var observed = await _app.Simulator.Observed.WaitFor(
             one => one.Has("id", "host-q-1"),
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         Assert.Equal("queue", observed.Get("kind"));
 
         await _app.Simulator.HostLogContaining(
             "Executed 'Functions.Queue_orders_new' (Succeeded",
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
     }
 
-    public sealed class FunctionApp : IAsyncLifetime
+    public sealed class FunctionApp : ITestFixture<FunctionApp>
     {
         public EventsHostSimulator Simulator { get; } =
             new(ApplicationOutput.Of("Hardened.IntegrationTests.AzureEvents.SUT"));
 
         private ServiceBusClient? _client;
 
-        public async ValueTask InitializeAsync()
+        public static async ValueTask<FunctionApp> StartAsync(TestFixtureContext context)
         {
-            await Simulator.StartAsync(TestContext.Current.CancellationToken);
+            var app = new FunctionApp();
 
-            _client = new ServiceBusClient(Simulator.PublisherConnectionString);
+            try
+            {
+                await app.Simulator.StartAsync(context.CancellationToken);
+
+                app._client = new ServiceBusClient(app.Simulator.PublisherConnectionString);
+
+                return app;
+            }
+            catch
+            {
+                await app.DisposeAsync();
+                throw;
+            }
         }
 
         /// <summary>Publishes one JSON message to a queue or a topic, as an application would.</summary>
-        public async Task Publish(string entity, string body)
+        public async Task Publish(string entity, string body, CancellationToken cancellationToken)
         {
             await using var sender = _client!.CreateSender(entity);
 
             await sender.SendMessageAsync(
                 new ServiceBusMessage(body) { ContentType = "application/json" },
-                TestContext.Current.CancellationToken
+                cancellationToken
             );
         }
 

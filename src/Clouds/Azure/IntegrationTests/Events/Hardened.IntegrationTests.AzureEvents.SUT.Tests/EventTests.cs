@@ -1,8 +1,7 @@
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.Functions.Testing;
 using Hardened.IntegrationTests.AzureEvents.SUT;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.AzureEvents.SUT.Tests;
@@ -20,7 +19,7 @@ namespace Hardened.IntegrationTests.AzureEvents.SUT.Tests;
 /// </summary>
 public class EventTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEventReachesItsHandlerAndBindsItsData(
         ITriggerDelivery delivery,
         [Mock] ITriggerLog log
@@ -41,7 +40,7 @@ public class EventTests
     /// is a deployment fault, and Event Grid retrying and then dead-lettering is what makes it
     /// visible.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEventOfAnotherTypeFailsTheInvocation(
         ITriggerDelivery delivery,
         [Mock] ITriggerLog log

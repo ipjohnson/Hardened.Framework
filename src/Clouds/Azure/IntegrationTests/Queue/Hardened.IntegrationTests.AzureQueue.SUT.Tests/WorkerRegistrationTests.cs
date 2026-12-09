@@ -31,7 +31,7 @@ public class WorkerRegistrationTests
         return services.BuildServiceProvider();
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheGeneratedExecutorReplacesTheWorkersDefault()
     {
         using var worker = Worker();
@@ -41,7 +41,7 @@ public class WorkerRegistrationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheGeneratedMetadataProviderReplacesTheWorkersDefault()
     {
         using var worker = Worker();
@@ -55,7 +55,7 @@ public class WorkerRegistrationTests
     /// The shim resolves the invocation handler off the worker's services, so it has to be there,
     /// built with the adapter the queue handler's trigger bound.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheInvocationHandlerIsInTheWorkerWithTheServiceBusAdapter()
     {
         using var worker = Worker();
