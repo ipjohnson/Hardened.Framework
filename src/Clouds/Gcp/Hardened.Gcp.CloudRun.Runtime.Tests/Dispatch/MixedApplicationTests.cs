@@ -1,12 +1,11 @@
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.Gcp.CloudRun.Runtime.Dispatch;
 using Hardened.Requests.Abstract.Execution;
 using Hardened.Web.Kestrel.Runtime;
 using Hardened.Web.Runtime.Handlers;
 using Hardened.Web.Testing;
 using Microsoft.Extensions.DependencyInjection;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.Gcp.CloudRun.Runtime.Tests.Dispatch;
@@ -23,7 +22,7 @@ namespace Hardened.Gcp.CloudRun.Runtime.Tests.Dispatch;
 /// </remarks>
 public class MixedApplicationTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AWebRouteIsServedBesideAQueue(ITestWebApp app)
     {
         var response = await app.Get("/ping");
@@ -32,7 +31,7 @@ public class MixedApplicationTests
         Assert.Equal("pong", response.Deserialize<Pong>().Answer);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AQueueMessageIsServedBesideAWebRoute(
         MixedApp.Queues queues,
         [Mock] IOrderStore store
@@ -48,7 +47,7 @@ public class MixedApplicationTests
     /// Lambda loop count <see cref="IHandlerDispatch"/> registrations, and Kestrel resolves
     /// <see cref="IWebExecutionHandlerService"/> without asking for the other.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public void TheContainerHoldsOneDispatchUnderBothNames(IServiceProvider provider)
     {
         var dispatch = Assert.Single(provider.GetServices<IHandlerDispatch>());
@@ -64,7 +63,7 @@ public class MixedApplicationTests
 [KestrelRuntime]
 public class MixedApplicationOverASocketTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AWebRouteIsServedBesideAQueue(ITestWebApp app)
     {
         var response = await app.Get("/ping");
@@ -73,7 +72,7 @@ public class MixedApplicationOverASocketTests
         Assert.Equal("pong", response.Deserialize<Pong>().Answer);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AQueueMessageIsServedBesideAWebRoute(
         MixedApp.Queues queues,
         [Mock] IOrderStore store

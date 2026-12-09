@@ -21,7 +21,7 @@ public class PubSubTopicEnvelopeTests
              "subscription":"projects/p/subscriptions/eventarc-order-events-sub-123"}
             """;
 
-    [Fact]
+    [VerifyTest]
     public void TheTopicOffTheSourceIsTheRoute()
     {
         var request = Deliveries.Unwrap(
@@ -36,7 +36,7 @@ public class PubSubTopicEnvelopeTests
     }
 
     /// <summary>The message's own headers and the event's both reach the handler.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheMessageAndTheEventBothBecomeHeaders()
     {
         var request = Deliveries.Unwrap(
@@ -55,7 +55,7 @@ public class PubSubTopicEnvelopeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheStructuredFormReadsTheSame()
     {
         var structured = $$"""
@@ -74,7 +74,7 @@ public class PubSubTopicEnvelopeTests
     }
 
     /// <summary>A structured CloudEvent of another type is declined, so the adapter that owns it can take it.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnotherTypeIsDeclined()
     {
         var request = Deliveries.Request("POST", "/", "application/cloudevents+json");
@@ -89,7 +89,7 @@ public class PubSubTopicEnvelopeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AStructuredContentTypeOverSomethingElseIsDeclined()
     {
         Assert.Null(
@@ -102,13 +102,13 @@ public class PubSubTopicEnvelopeTests
     }
 
     /// <summary>A plain push is a queue's, not a topic's.</summary>
-    [Fact]
+    [VerifyTest]
     public void APlainPushIsNotRecognised()
     {
         Assert.False(Envelope.Recognises(Deliveries.Post()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABinaryEventOfAnotherTypeIsNotRecognised()
     {
         Assert.False(
@@ -118,7 +118,7 @@ public class PubSubTopicEnvelopeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMessagePublishedWithoutAPushBodyIsRefused()
     {
         Assert.Throws<InvalidOperationException>(() =>

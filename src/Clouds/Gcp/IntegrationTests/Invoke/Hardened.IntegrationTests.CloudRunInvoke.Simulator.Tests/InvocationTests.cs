@@ -9,7 +9,8 @@ namespace Hardened.IntegrationTests.CloudRunInvoke.Simulator.Tests;
 /// The invoke fixture in the image Cloud Run runs, invoked over real HTTP the way a caller would.
 /// </summary>
 [Trait("Category", "Simulator")]
-public sealed class InvocationTests : IClassFixture<InvocationTests.Service>
+[Fixture<InvocationTests.Service>]
+public sealed class InvocationTests
 {
     private readonly Service _service;
 
@@ -18,10 +19,11 @@ public sealed class InvocationTests : IClassFixture<InvocationTests.Service>
         _service = service;
     }
 
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private static CancellationToken Token =>
+        VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 
     /// <summary>The caller's payload reaches the handler and the handler's return value is the body the caller reads.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnInvocationOverHttpAnswersWithTheHandlersReturnValue()
     {
         using var response = await _service.Container.SendAsync(
@@ -48,7 +50,7 @@ public sealed class InvocationTests : IClassFixture<InvocationTests.Service>
     }
 
     /// <summary>A path outside the invoke route is a web 404, not an invocation of anything.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task APostOutsideTheInvokeRouteIsNotAnInvocation()
     {
         using var response = await _service.Container.SendAsync(
@@ -62,13 +64,17 @@ public sealed class InvocationTests : IClassFixture<InvocationTests.Service>
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    public sealed class Service : IAsyncLifetime
+    public sealed class Service : ITestFixture<Service>, IAsyncDisposable
     {
         public CloudRunService Container { get; } =
             CloudRunService.For("Hardened.IntegrationTests.CloudRunInvoke.SUT");
 
-        public async ValueTask InitializeAsync() =>
-            await Container.StartAsync(TestContext.Current.CancellationToken);
+        public static async ValueTask<Service> StartAsync(TestFixtureContext context)
+        {
+            var service = new Service();
+            await service.Container.StartAsync(context.CancellationToken);
+            return service;
+        }
 
         public async ValueTask DisposeAsync() => await Container.DisposeAsync();
     }

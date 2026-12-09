@@ -25,7 +25,7 @@ public class StorageEnvelopeTests
         return document.RootElement.Clone();
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEventarcObjectEventRoutesOnTheBucketAndBindsTheNotification()
     {
         var delivery = Deliveries.CloudEvent(
@@ -59,7 +59,7 @@ public class StorageEnvelopeTests
     /// silently left it empty here, which no test noticed because every assertion used Storage's
     /// own word.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheBodyAlsoCarriesTheObjectUnderThePortableName()
     {
         var delivery = Deliveries.CloudEvent(
@@ -78,7 +78,7 @@ public class StorageEnvelopeTests
     }
 
     /// <summary>Both forms carry the notification's attribute names, so a handler reads one set.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnEventarcObjectEventCarriesTheNotificationAttributesAsHeaders()
     {
         var delivery = Deliveries.CloudEvent(
@@ -103,7 +103,7 @@ public class StorageEnvelopeTests
     }
 
     /// <summary>The published examples write size as a number; Eventarc writes it as a string. Both read.</summary>
-    [Fact]
+    [VerifyTest]
     public void ASizeWrittenAsANumberReadsTheSame()
     {
         var delivery = Deliveries.CloudEvent(
@@ -123,7 +123,7 @@ public class StorageEnvelopeTests
         Assert.Equal("7", body.GetProperty("generation").GetString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANotificationThroughPubSubRoutesOnTheBucketAndBindsTheSameNotification()
     {
         var push = $$"""
@@ -151,7 +151,7 @@ public class StorageEnvelopeTests
     }
 
     /// <summary>A notification configured with no payload still names the object through its attributes.</summary>
-    [Fact]
+    [VerifyTest]
     public void ANotificationWithNoPayloadBindsWhatTheAttributesSay()
     {
         const string push = """
@@ -175,7 +175,7 @@ public class StorageEnvelopeTests
     }
 
     /// <summary>A push that is not a notification is a queue's, and is declined for the push envelope to take.</summary>
-    [Fact]
+    [VerifyTest]
     public void APlainPushIsDeclined()
     {
         Assert.True(Envelope.Recognises(Deliveries.Post()));
@@ -188,7 +188,7 @@ public class StorageEnvelopeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ACloudEventOfAnotherTypeIsDeclined()
     {
         Assert.False(
@@ -205,12 +205,12 @@ public class StorageEnvelopeTests
         );
     }
 
-    [Theory]
-    [InlineData("finalized", "OBJECT_FINALIZE")]
-    [InlineData("deleted", "OBJECT_DELETE")]
-    [InlineData("archived", "OBJECT_ARCHIVE")]
-    [InlineData("metadataUpdated", "OBJECT_METADATA_UPDATE")]
-    [InlineData("somethingNew", "somethingNew")]
+    [VerifyTest]
+    [Row("finalized", "OBJECT_FINALIZE")]
+    [Row("deleted", "OBJECT_DELETE")]
+    [Row("archived", "OBJECT_ARCHIVE")]
+    [Row("metadataUpdated", "OBJECT_METADATA_UPDATE")]
+    [Row("somethingNew", "somethingNew")]
     public void TheEventIsNamedTheNotificationsWay(string suffix, string eventType)
     {
         Assert.Equal(eventType, StorageEnvelope.NotificationEventType(suffix));

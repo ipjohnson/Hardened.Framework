@@ -10,7 +10,7 @@ namespace Hardened.Gcp.CloudRun.Runtime.Tests.Envelopes;
 /// </summary>
 public class FrontDoorOrderingTests
 {
-    [Fact]
+    [VerifyTest]
     public void FallbacksAreAskedLastWhateverTheRegistrationOrder()
     {
         var generic = new Generic();
@@ -21,7 +21,7 @@ public class FrontDoorOrderingTests
         Assert.Equal([specific, generic], frontDoor.Envelopes);
     }
 
-    [Fact]
+    [VerifyTest]
     public void OrdinaryEnvelopesKeepTheirRegistrationOrder()
     {
         var first = new Specific();

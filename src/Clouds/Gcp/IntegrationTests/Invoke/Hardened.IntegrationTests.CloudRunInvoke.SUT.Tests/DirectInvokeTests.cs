@@ -1,9 +1,8 @@
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.Functions.Testing;
 using Hardened.IntegrationTests.CloudRunInvoke.SUT;
 using Hardened.Web.Kestrel.Runtime;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.CloudRunInvoke.SUT.Tests;
@@ -14,7 +13,7 @@ namespace Hardened.IntegrationTests.CloudRunInvoke.SUT.Tests;
 /// </summary>
 public class DirectInvokeTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task ACallersPayloadReachesTheHandler(
         CloudRunInvokeApp.Invocations invocations,
         [Mock] IOrderLog log
@@ -27,7 +26,7 @@ public class DirectInvokeTests
     }
 
     /// <summary>The answer is the response body, and the façade hands it back typed.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheHandlersReturnValueIsTheResponse(
         CloudRunInvokeApp.Invocations invocations,
         [Mock] IOrderLog log
@@ -40,7 +39,7 @@ public class DirectInvokeTests
     }
 
     /// <summary>Nothing inspects a caller's payload on Cloud Run: fields named like an event's are the caller's.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task APayloadShapedLikeAnEventIsStillTheCallers(
         CloudRunInvokeApp.Invocations invocations,
         [Mock] IOrderLog log
@@ -62,7 +61,7 @@ public class DirectInvokeTests
     }
 
     /// <summary>A handler that throws is a failure the caller reads as the status, not a receipt.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFailedInvocationIsAnError(
         CloudRunInvokeApp.Invocations invocations,
         [Mock] IOrderLog log
@@ -81,7 +80,7 @@ public class DirectInvokeTests
 [KestrelRuntime]
 public class DirectInvokeOverASocketTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheHandlersReturnValueIsTheResponse(
         CloudRunInvokeApp.Invocations invocations,
         [Mock] IOrderLog log
@@ -95,7 +94,7 @@ public class DirectInvokeOverASocketTests
         log.Received().Placed(Arg.Is<OrderRequest>(request => request.Id == "s-1"));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFailedInvocationIsAnError(
         CloudRunInvokeApp.Invocations invocations,
         [Mock] IOrderLog log
@@ -114,7 +113,7 @@ public class DirectInvokeOverASocketTests
 [PipelineDelivery]
 public class PipelineInvokeTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheHandlersReturnValueIsTheResponseThroughThePipeline(
         CloudRunInvokeApp.Invocations invocations,
         [Mock] IOrderLog log

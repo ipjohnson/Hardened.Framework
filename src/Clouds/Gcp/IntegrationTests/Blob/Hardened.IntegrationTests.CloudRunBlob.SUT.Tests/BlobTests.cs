@@ -1,9 +1,8 @@
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.Functions.Testing;
 using Hardened.IntegrationTests.CloudRunBlob.SUT;
 using Hardened.Web.Kestrel.Runtime;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.CloudRunBlob.SUT.Tests;
@@ -15,7 +14,7 @@ namespace Hardened.IntegrationTests.CloudRunBlob.SUT.Tests;
 /// </summary>
 public class BlobTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task ANotificationReachesTheHandler(
         CloudRunBlobApp.Blobs blobs,
         [Mock] IUploadSink sink
@@ -28,7 +27,7 @@ public class BlobTests
     }
 
     /// <summary>Storage writes the object's name as it is, so a space arrives as a space with nothing to decode.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ANameWithASpaceArrivesAsWritten(
         CloudRunBlobApp.Blobs blobs,
         [Mock] IUploadSink sink
@@ -40,7 +39,7 @@ public class BlobTests
     }
 
     /// <summary>The bucket the delivery names reaches the handler, and the event is named the notification's way.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheBucketAndTheEventComeFromTheDelivery(
         CloudRunBlobApp.Blobs blobs,
         [Mock] IUploadSink sink
@@ -56,7 +55,7 @@ public class BlobTests
             );
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task EveryNotificationIsHandledSeparately(
         CloudRunBlobApp.Blobs blobs,
         [Mock] IUploadSink sink
@@ -72,7 +71,7 @@ public class BlobTests
         sink.Received().Arrived(Arg.Is<Upload>(upload => upload.Name == "b.txt"));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFailedNotificationIsNotAcknowledged(
         CloudRunBlobApp.Blobs blobs,
         [Mock] IUploadSink sink
@@ -91,7 +90,7 @@ public class BlobTests
 [KestrelRuntime]
 public class BlobOverASocketTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task ANotificationReachesTheHandler(
         CloudRunBlobApp.Blobs blobs,
         [Mock] IUploadSink sink
@@ -107,7 +106,7 @@ public class BlobOverASocketTests
             );
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFailedNotificationIsNotAcknowledged(
         CloudRunBlobApp.Blobs blobs,
         [Mock] IUploadSink sink
@@ -126,7 +125,7 @@ public class BlobOverASocketTests
 [PipelineDelivery]
 public class PipelineBlobTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task ANotificationReachesTheHandlerThroughThePipeline(
         CloudRunBlobApp.Blobs blobs,
         [Mock] IUploadSink sink

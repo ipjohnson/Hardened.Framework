@@ -1,10 +1,9 @@
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.Functions.Testing;
 using Hardened.IntegrationTests.CloudRunTimer.SUT;
 using Hardened.Web.Kestrel.Runtime;
 using Hardened.Web.Testing;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.CloudRunTimer.SUT.Tests;
@@ -20,7 +19,7 @@ public class TimerTests
     /// A schedule routes on the name in the job's target URL, and it carries no payload, so the
     /// handler takes none.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AScheduledInvocationReachesTheTimerHandler(
         CloudRunTimerApp.Timers timers,
         [Mock] ITriggerLog log
@@ -32,7 +31,7 @@ public class TimerTests
     }
 
     /// <summary>A job posting to another timer's URL is refused: the wiring is wrong, and Scheduler sees the failure.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AJobPostingToAnotherTimersUrlIsRefused(
         ITestWebApp app,
         [Mock] ITriggerLog log
@@ -54,7 +53,7 @@ public class TimerTests
 [KestrelRuntime]
 public class TimerOverASocketTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AScheduledInvocationReachesTheTimerHandler(
         CloudRunTimerApp.Timers timers,
         [Mock] ITriggerLog log
@@ -70,7 +69,7 @@ public class TimerOverASocketTests
 [PipelineDelivery]
 public class PipelineTimerTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AScheduledInvocationReachesTheTimerHandlerThroughThePipeline(
         CloudRunTimerApp.Timers timers,
         [Mock] ITriggerLog log

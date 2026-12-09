@@ -51,7 +51,7 @@ public class PubSubPushEnvelopeTests
         return Envelope.Unwrap(Post(), payload);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheSubscriptionsLastSegmentIsTheRoute()
     {
         var request = Unwrap(Full)!;
@@ -60,7 +60,7 @@ public class PubSubPushEnvelopeTests
         Assert.Equal("/orders", request.Path);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheDataIsDecodedIntoTheBody()
     {
         var request = Unwrap(Full)!;
@@ -70,7 +70,7 @@ public class PubSubPushEnvelopeTests
         Assert.Equal("{\"id\":\"a-1\"}", reader.ReadToEnd());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AttributesBecomeHeaders()
     {
         var request = Unwrap(Full)!;
@@ -79,7 +79,7 @@ public class PubSubPushEnvelopeTests
         Assert.Equal("application/json", request.ContentType);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheMetadataGetsPrefixedHeaders()
     {
         var request = Unwrap(Full)!;
@@ -104,7 +104,7 @@ public class PubSubPushEnvelopeTests
     }
 
     /// <summary>The names Pub/Sub itself writes on an unwrapped push with metadata, so a handler reads one name for both forms.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheMetadataHeadersAreTheOnesPubSubWritesOnAnUnwrappedPush()
     {
         Assert.Equal("x-goog-pubsub-message-id", PubSubPushEnvelope.MessageIdHeader);
@@ -114,7 +114,7 @@ public class PubSubPushEnvelopeTests
     }
 
     /// <summary>An attribute cannot stand in for the metadata: the metadata is written after the attributes.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnAttributeNamedLikeMetadataLosesToTheMetadata()
     {
         var request = Unwrap(
@@ -127,7 +127,7 @@ public class PubSubPushEnvelopeTests
         Assert.Equal("real", request.Headers[PubSubPushEnvelope.MessageIdHeader].ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void SnakeCaseMetadataIsReadWhenCamelCaseIsAbsent()
     {
         var request = Unwrap(
@@ -144,7 +144,7 @@ public class PubSubPushEnvelopeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMessageWithoutDataHasAnEmptyBody()
     {
         var request = Unwrap(
@@ -155,7 +155,7 @@ public class PubSubPushEnvelopeTests
         Assert.False(request.Headers.ContainsKey(PubSubPushEnvelope.DeliveryAttemptHeader));
     }
 
-    [Fact]
+    [VerifyTest]
     public void DataThatIsNotBase64IsRefused()
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>
@@ -168,7 +168,7 @@ public class PubSubPushEnvelopeTests
     }
 
     /// <summary>The delivery is kept, which is where a push's own headers - its authorization token - are.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheDeliveryIsKeptOnTheRequest()
     {
         var delivery = Post();
@@ -180,25 +180,25 @@ public class PubSubPushEnvelopeTests
         Assert.Same(delivery, request.Delivery);
     }
 
-    [Theory]
-    [InlineData("""{"subscription":"projects/p/subscriptions/orders"}""")]
-    [InlineData("""{"message":"not an object","subscription":"projects/p/subscriptions/orders"}""")]
-    [InlineData("""{"message":{"data":""}}""")]
-    [InlineData("""{"message":{"data":""},"subscription":7}""")]
-    [InlineData("""["a","push","this","is","not"]""")]
-    [InlineData("not json at all")]
+    [VerifyTest]
+    [Row("""{"subscription":"projects/p/subscriptions/orders"}""")]
+    [Row("""{"message":"not an object","subscription":"projects/p/subscriptions/orders"}""")]
+    [Row("""{"message":{"data":""}}""")]
+    [Row("""{"message":{"data":""},"subscription":7}""")]
+    [Row("""["a","push","this","is","not"]""")]
+    [Row("not json at all")]
     public void AJsonPostThatIsNotAPushIsDeclined(string body)
     {
         Assert.Null(Unwrap(body));
     }
 
-    [Theory]
-    [InlineData("POST", "application/json", true)]
-    [InlineData("post", "application/json; charset=utf-8", true)]
-    [InlineData("POST", "text/plain", false)]
-    [InlineData("POST", null, false)]
-    [InlineData("GET", "application/json", false)]
-    [InlineData("QUEUE", "application/json", false)]
+    [VerifyTest]
+    [Row("POST", "application/json", true)]
+    [Row("post", "application/json; charset=utf-8", true)]
+    [Row("POST", "text/plain", false)]
+    [Row("POST", null, false)]
+    [Row("GET", "application/json", false)]
+    [Row("QUEUE", "application/json", false)]
     public void OnlyAJsonPostIsRecognised(string method, string? contentType, bool recognised)
     {
         var request = new TestExecutionRequest(
@@ -219,10 +219,10 @@ public class PubSubPushEnvelopeTests
         Assert.Equal(recognised, Envelope.Recognises(request));
     }
 
-    [Theory]
-    [InlineData("projects/p/subscriptions/orders", "orders")]
-    [InlineData("orders", "orders")]
-    [InlineData("", "")]
+    [VerifyTest]
+    [Row("projects/p/subscriptions/orders", "orders")]
+    [Row("orders", "orders")]
+    [Row("", "")]
     public void TheSubscriptionNameIsItsLastSegment(string subscription, string name)
     {
         Assert.Equal(name, PubSubPushEnvelope.SubscriptionName(subscription));

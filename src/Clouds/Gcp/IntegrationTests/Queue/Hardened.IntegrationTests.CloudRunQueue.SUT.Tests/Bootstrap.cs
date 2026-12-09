@@ -1,4 +1,3 @@
-using DependencyModules.NSubstitute;
 using Hardened.Functions.Testing;
 using Hardened.Gcp.CloudRun.Testing;
 using Hardened.IntegrationTests.CloudRunQueue.SUT;
@@ -11,7 +10,6 @@ using Hardened.Web.Testing;
 // [WebTesting] registers the host that push goes to, [KestrelTesting] answers for [KestrelRuntime]
 // on a class with a socket, and [HardenedTestEntryPoint] names the application whose container
 // every test runs against.
-[assembly: NSubstituteSupport]
 [assembly: FunctionTesting]
 [assembly: CloudRunTesting]
 [assembly: WebTesting]

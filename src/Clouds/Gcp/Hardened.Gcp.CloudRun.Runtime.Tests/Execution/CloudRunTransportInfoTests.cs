@@ -11,7 +11,7 @@ public class CloudRunTransportInfoTests
         (KnownTransportKeys.ClientAddress, "203.0.113.7")
     );
 
-    [Fact]
+    [VerifyTest]
     public void TheThreeCloudRunFactsAreAnsweredUnderTheirKeys()
     {
         var transport = new CloudRunTransportInfo(
@@ -27,7 +27,7 @@ public class CloudRunTransportInfoTests
     }
 
     /// <summary>The names are OpenTelemetry's where it has one, so the same fact reads the same under Lambda.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheKeysAreTheFaasConventions()
     {
         Assert.Equal("faas.name", CloudRunTransportInfo.ServiceKey);
@@ -35,7 +35,7 @@ public class CloudRunTransportInfoTests
         Assert.Equal("gcp.cloud_run.configuration", CloudRunTransportInfo.ConfigurationKey);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EverythingElseIsTheConnections()
     {
         var transport = new CloudRunTransportInfo(Connection, "orders", null, null);
@@ -45,9 +45,9 @@ public class CloudRunTransportInfoTests
     }
 
     /// <summary>Off Cloud Run nothing sets the variables, and null is the answer rather than an empty string.</summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("")]
     public void AnUnsetVariableIsNull(string? value)
     {
         var transport = new CloudRunTransportInfo(Connection, value, value, value);
@@ -57,7 +57,7 @@ public class CloudRunTransportInfoTests
         Assert.Null(transport.Get(CloudRunTransportInfo.ConfigurationKey));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheKeysAreTheConnectionsAndItsOwn()
     {
         var transport = new CloudRunTransportInfo(Connection, null, null, null);
@@ -68,7 +68,8 @@ public class CloudRunTransportInfoTests
         Assert.Contains(CloudRunTransportInfo.ConfigurationKey, transport.Keys);
     }
 
-    [Fact]
+    [VerifyTest]
+    [ScheduleGroup(ProcessEnvironment.Group, MaxParallel = 1, Exclusive = true)]
     public void TheEnvironmentIsReadWhenNothingIsStated()
     {
         Environment.SetEnvironmentVariable(

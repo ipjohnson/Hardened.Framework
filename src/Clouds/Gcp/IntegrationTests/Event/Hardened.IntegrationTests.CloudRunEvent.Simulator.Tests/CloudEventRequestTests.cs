@@ -13,7 +13,8 @@ namespace Hardened.IntegrationTests.CloudRunEvent.Simulator.Tests;
 /// process.
 /// </remarks>
 [Trait("Category", "Simulator")]
-public sealed class CloudEventRequestTests : IClassFixture<CloudEventRequestTests.Service>
+[Fixture<CloudEventRequestTests.Service>]
+public sealed class CloudEventRequestTests
 {
     private readonly Service _service;
 
@@ -22,9 +23,10 @@ public sealed class CloudEventRequestTests : IClassFixture<CloudEventRequestTest
         _service = service;
     }
 
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private static CancellationToken Token =>
+        VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 
-    [Fact]
+    [VerifyTest]
     public async Task ABinaryCloudEventReachesTheHandlerInTheContainer()
     {
         using var response = await _service.Container.SendAsync(
@@ -51,7 +53,7 @@ public sealed class CloudEventRequestTests : IClassFixture<CloudEventRequestTest
     }
 
     /// <summary>An event no handler declared is answered as a failure Eventarc will retry and report, not swallowed.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnEventNoHandlerDeclaredIsAFailure()
     {
         using var response = await _service.Container.SendAsync(
@@ -69,13 +71,17 @@ public sealed class CloudEventRequestTests : IClassFixture<CloudEventRequestTest
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
     }
 
-    public sealed class Service : IAsyncLifetime
+    public sealed class Service : ITestFixture<Service>, IAsyncDisposable
     {
         public CloudRunService Container { get; } =
             CloudRunService.For("Hardened.IntegrationTests.CloudRunEvent.SUT");
 
-        public async ValueTask InitializeAsync() =>
-            await Container.StartAsync(TestContext.Current.CancellationToken);
+        public static async ValueTask<Service> StartAsync(TestFixtureContext context)
+        {
+            var service = new Service();
+            await service.Container.StartAsync(context.CancellationToken);
+            return service;
+        }
 
         public async ValueTask DisposeAsync() => await Container.DisposeAsync();
     }

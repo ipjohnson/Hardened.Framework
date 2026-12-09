@@ -1,9 +1,8 @@
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.Functions.Testing;
 using Hardened.IntegrationTests.CloudRunTopic.SUT;
 using Hardened.Web.Kestrel.Runtime;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.CloudRunTopic.SUT.Tests;
@@ -15,7 +14,7 @@ namespace Hardened.IntegrationTests.CloudRunTopic.SUT.Tests;
 /// </summary>
 public class TopicTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task ANotificationReachesTheTopicHandler(
         CloudRunTopicApp.Topics topics,
         [Mock] IOrderStore store
@@ -26,7 +25,7 @@ public class TopicTests
         store.Received().Place(Arg.Is<Order>(order => order.Id == "t-1" && order.Quantity == 3));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task EveryMessageIsHandledSeparately(
         CloudRunTopicApp.Topics topics,
         [Mock] IOrderStore store
@@ -43,7 +42,7 @@ public class TopicTests
     }
 
     /// <summary>Eventarc reads anything outside 2xx as a failed delivery and retries it; the message after a refused one still arrives.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFailedMessageIsNotAcknowledged(
         CloudRunTopicApp.Topics topics,
         [Mock] IOrderStore store
@@ -69,7 +68,7 @@ public class TopicTests
 [KestrelRuntime]
 public class TopicOverASocketTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task ANotificationReachesTheTopicHandler(
         CloudRunTopicApp.Topics topics,
         [Mock] IOrderStore store
@@ -80,7 +79,7 @@ public class TopicOverASocketTests
         store.Received().Place(Arg.Is<Order>(order => order.Id == "s-1" && order.Quantity == 3));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFailedMessageIsNotAcknowledged(
         CloudRunTopicApp.Topics topics,
         [Mock] IOrderStore store
@@ -106,7 +105,7 @@ public class TopicOverASocketTests
 [PipelineDelivery]
 public class PipelineTopicTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task ANotificationReachesTheTopicHandlerThroughThePipeline(
         CloudRunTopicApp.Topics topics,
         [Mock] IOrderStore store

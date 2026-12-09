@@ -81,7 +81,7 @@ public class FirestoreEnvelopeTests
                 data
             )!;
 
-    [Fact]
+    [VerifyTest]
     public void TheCollectionOffTheSubjectIsTheRoute()
     {
         var request = Unwrap(
@@ -95,7 +95,7 @@ public class FirestoreEnvelopeTests
     }
 
     /// <summary>The typed values become the plain JSON a handler's own type is shaped like.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheDocumentsFieldsAreTheBodyAsPlainJson()
     {
         var request = Unwrap("updated", "documents/orders/o-1", Event(Order("o-1", 2), null));
@@ -113,7 +113,7 @@ public class FirestoreEnvelopeTests
     }
 
     /// <summary>A delete binds the old value, because there is no new one.</summary>
-    [Fact]
+    [VerifyTest]
     public void ADeleteBindsTheDocumentThatWasDeleted()
     {
         var request = Unwrap("deleted", "documents/orders/o-9", Event(null, Order("o-9", 5)));
@@ -123,7 +123,7 @@ public class FirestoreEnvelopeTests
         Assert.NotNull(request.OldValue);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASubcollectionDocumentRoutesOnItsOwnCollection()
     {
         var request = Unwrap(
@@ -139,7 +139,7 @@ public class FirestoreEnvelopeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheEventAndTheDocumentNameAreHeaders()
     {
         var request = Unwrap("created", "documents/orders/o-1", Event(Order("o-1", 1), null));
@@ -155,7 +155,7 @@ public class FirestoreEnvelopeTests
     }
 
     /// <summary>A fork keeps the event, so a filter that re-runs the handler still serves [OldValue].</summary>
-    [Fact]
+    [VerifyTest]
     public void ACloneKeepsTheEvent()
     {
         var request = Unwrap(
@@ -169,7 +169,7 @@ public class FirestoreEnvelopeTests
         Assert.Same(request.Event, clone.Event);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DataThatIsNotADocumentEventIsRefused()
     {
         Assert.Throws<InvalidOperationException>(() =>
@@ -177,7 +177,7 @@ public class FirestoreEnvelopeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ACloudEventOfAnotherTypeIsNotRecognised()
     {
         Assert.False(
@@ -187,17 +187,17 @@ public class FirestoreEnvelopeTests
         );
     }
 
-    [Theory]
-    [InlineData("orders/o-1", "orders")]
-    [InlineData("users/u-1/orders/o-1", "orders")]
-    [InlineData("orders", "orders")]
-    [InlineData("", "")]
+    [VerifyTest]
+    [Row("orders/o-1", "orders")]
+    [Row("users/u-1/orders/o-1", "orders")]
+    [Row("orders", "orders")]
+    [Row("", "")]
     public void TheCollectionIsTheSegmentBeforeTheDocument(string path, string collection)
     {
         Assert.Equal(collection, FirestoreEnvelope.Collection(path));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task OldValueBindsThePreviousDocumentInFirestoresOwnForm()
     {
         var request = Unwrap(
@@ -212,7 +212,7 @@ public class FirestoreEnvelopeTests
         Assert.Equal(1, previous.Fields["quantity"].IntegerValue);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task OldValueIsNullOnACreateForAParameterThatCanHoldNull()
     {
         var request = Unwrap("created", "documents/orders/o-1", Event(Order("o-1", 2), null));
@@ -222,7 +222,7 @@ public class FirestoreEnvelopeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task OldValueRefusesAParameterThatCannotHoldNullOnACreate()
     {
         var request = Unwrap("created", "documents/orders/o-1", Event(Order("o-1", 2), null));
@@ -232,7 +232,7 @@ public class FirestoreEnvelopeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task OldValueRefusesARequestThatIsNotAFirestoreChange()
     {
         var context = Substitute.For<IExecutionContext>();

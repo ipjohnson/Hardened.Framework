@@ -12,7 +12,8 @@ namespace Hardened.IntegrationTests.CloudRunTimer.Simulator.Tests;
 /// tier adds over the envelope tests is the real image, the real socket and the real process.
 /// </remarks>
 [Trait("Category", "Simulator")]
-public sealed class ScheduledRequestTests : IClassFixture<ScheduledRequestTests.Service>
+[Fixture<ScheduledRequestTests.Service>]
+public sealed class ScheduledRequestTests
 {
     private readonly Service _service;
 
@@ -21,9 +22,10 @@ public sealed class ScheduledRequestTests : IClassFixture<ScheduledRequestTests.
         _service = service;
     }
 
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private static CancellationToken Token =>
+        VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 
-    [Fact]
+    [VerifyTest]
     public async Task ASchedulerRequestReachesTheTimerHandlerInTheContainer()
     {
         using var response = await _service.Container.SendAsync(
@@ -49,7 +51,7 @@ public sealed class ScheduledRequestTests : IClassFixture<ScheduledRequestTests.
     }
 
     /// <summary>A job wired to another timer's URL is answered as a failure Scheduler will report, not run under the wrong name.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AJobPostingToAnotherTimersUrlIsRefused()
     {
         using var response = await _service.Container.SendAsync(
@@ -64,13 +66,17 @@ public sealed class ScheduledRequestTests : IClassFixture<ScheduledRequestTests.
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
     }
 
-    public sealed class Service : IAsyncLifetime
+    public sealed class Service : ITestFixture<Service>, IAsyncDisposable
     {
         public CloudRunService Container { get; } =
             CloudRunService.For("Hardened.IntegrationTests.CloudRunTimer.SUT");
 
-        public async ValueTask InitializeAsync() =>
-            await Container.StartAsync(TestContext.Current.CancellationToken);
+        public static async ValueTask<Service> StartAsync(TestFixtureContext context)
+        {
+            var service = new Service();
+            await service.Container.StartAsync(context.CancellationToken);
+            return service;
+        }
 
         public async ValueTask DisposeAsync() => await Container.DisposeAsync();
     }

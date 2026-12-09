@@ -2,6 +2,7 @@
 
     <PropertyGroup>
         <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
+        <HardenedTestRunner>VerificationGlue</HardenedTestRunner>
         <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     </PropertyGroup>
 
@@ -10,7 +11,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="DependencyModules.NSubstitute"/>
         <PackageReference Include="NSubstitute"/>
     </ItemGroup>
 
@@ -27,10 +27,6 @@
     <ItemGroup>
         <ProjectReference Include="..\Hardened.Gcp.Functions.Runtime\Hardened.Gcp.Functions.Runtime.csproj"/>
         <ProjectReference Include="..\Hardened.Gcp.CloudRun.Testing\Hardened.Gcp.CloudRun.Testing.csproj"/>
-        <ProjectReference Include="$(DependencyModulesRoot)\src\DependencyModules.xUnit4\DependencyModules.xUnit4.csproj"
-                          Condition="'$(UseLocalDependencyModules)' == 'true'"/>
-        <PackageReference Include="DependencyModules.xUnit4"
-                          Condition="'$(UseLocalDependencyModules)' != 'true'"/>
         <ProjectReference Include="..\..\..\Web\Hardened.Web.Kestrel.Testing\Hardened.Web.Kestrel.Testing.csproj"/>
         <ProjectReference Include="..\Hardened.Gcp.Functions.SourceGenerator\Hardened.Gcp.Functions.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
         <ProjectReference Include="..\..\..\SourceGenerators\Hardened.Library.SourceGenerator\Hardened.Library.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>

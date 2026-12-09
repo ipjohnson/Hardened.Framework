@@ -21,20 +21,21 @@ namespace Hardened.Gcp.CloudRun.Runtime.Tests.Hosting;
 /// </remarks>
 public class CloudRunHostTests
 {
-    [Theory]
-    [InlineData(null, 8080)]
-    [InlineData("", 8080)]
-    [InlineData("9090", 9090)]
-    [InlineData("not a port", 8080)]
-    [InlineData("0", 8080)]
-    [InlineData("70000", 8080)]
-    [InlineData("-1", 8080)]
+    [VerifyTest]
+    [Row(null, 8080)]
+    [Row("", 8080)]
+    [Row("9090", 9090)]
+    [Row("not a port", 8080)]
+    [Row("0", 8080)]
+    [Row("70000", 8080)]
+    [Row("-1", 8080)]
     public void ThePortIsWhatCloudRunSaidOrEightyEighty(string? configured, int expected)
     {
         Assert.Equal(expected, CloudRunHost.Port(configured));
     }
 
-    [Fact]
+    [VerifyTest]
+    [ScheduleGroup(ProcessEnvironment.Group, MaxParallel = 1, Exclusive = true)]
     public void TheEnvironmentIsReadForThePort()
     {
         Environment.SetEnvironmentVariable(CloudRunHost.PortVariable, "9191");
@@ -49,8 +50,10 @@ public class CloudRunHostTests
         }
     }
 
-    [Fact]
-    public async Task RunAsyncStartsTheApplicationAndReturnsWhenTheTokenIsCancelled()
+    [VerifyTest]
+    public async Task RunAsyncStartsTheApplicationAndReturnsWhenTheTokenIsCancelled(
+        CancellationToken cancellationToken
+    )
     {
         var startup = Substitute.For<IStartupService>();
         startup.Startup(Arg.Any<IServiceProvider>()).Returns(true);
@@ -79,7 +82,7 @@ public class CloudRunHostTests
 
         await shutdown.CancelAsync();
 
-        await running.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await running.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
 
         await startup.Received(1).Startup(Arg.Any<IServiceProvider>());
     }
