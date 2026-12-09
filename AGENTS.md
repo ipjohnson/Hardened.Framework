@@ -201,6 +201,31 @@ every failure of a test instead. Two things catch a migration out:
   state goes in a `[ScheduleGroup]` of its own, with `[RunAfter("default")]` when nothing else may
   run beside it.
 
+**`scripts/test-migration` moves an xUnit project.** It is a console project outside `src`, so no
+`Directory.Build.props` or `Directory.Packages.props` reaches it, and it is not in `Hardened.slnx`.
+It rewrites the test attributes, data, collections, `IAsyncLifetime`, the xUnit cancellation token
+and `[Mock]` files, edits the project file, and writes `TestScheduling.cs` with
+`[assembly: RunClassTestsOneAtATime]`, which keeps xUnit's one-test-per-class-at-a-time order.
+`Assert` keeps compiling, because `src/Directory.Build.props` gives a VerificationGlue project
+`xunit.v3.assert`. The tool reads the project file itself rather than through MSBuild, so it
+ignores conditions and does not see an item a `.props` or `.targets` file adds. Move one project
+at a time:
+
+1. `dotnet run --project scripts/test-migration -- src/Web/Hardened.Web.Runtime.Tests` rewrites
+   the project, and the `.cs` files it links from outside its folder through `<Compile Include>`.
+   It prints a `file:line` list of what it left and exits 1 when the list is not empty. A second
+   run changes nothing, so run it again after a fix to see the list shrink.
+2. `dotnet csharpier format src/Web/Hardened.Web.Runtime.Tests`, and each linked folder outside
+   it. The tool writes syntax, not layout.
+3. `dotnet build src/Web/Hardened.Web.Runtime.Tests -p:ContinuousIntegrationBuild=true`.
+4. Fix what the tool and the build name. A file the tool says another project compiles too moves
+   with that project in the same change, or that project stops building. VGT0021 is a test that
+   makes no check: give it a check, and give it `[AllowNoChecks]` only when what it tests is that
+   the code does not throw.
+5. Run `dotnet test --project` on the project here and on `main`, and compare the `total:`
+   figures in the run summaries. A lower count is a test lost with the build green. A class the
+   tool reported as inheriting tests from another assembly is the first place to look.
+
 **An option one runner does not know fails the run.** An MTP application refuses an option no
 extension of its own registered, and exits 5. `--xunit-diagnostics`, `--filter-trait`,
 `--report-xunit-*` and the rest of xUnit's options fail the two NUnit projects and the
@@ -502,7 +527,8 @@ restoring the package, which is what makes a break in it fail the same build.
 
 **Every package version is in `src/Directory.Packages.props`.** A `Version` on a `PackageReference` is
 `NU1008`. A project that genuinely needs a different version says so with `VersionOverride` and a
-comment giving the reason; three do. Adding a package means adding a `PackageVersion` there first.
+comment giving the reason; three do, and `src/Directory.Build.props` gives the VerificationGlue
+test projects `xunit.v3.assert` at `$(HardenedXunitTestVersion)` the same way. Adding a package means adding a `PackageVersion` there first.
 
 **Placement between `Abstract` and `Runtime`.** The contract stays in `Hardened.Requests.Abstract`;
 behaviour moves. A type a function handler needs cannot move to `Hardened.Web.Runtime` — the Lambda
