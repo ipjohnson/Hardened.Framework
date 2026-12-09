@@ -39,7 +39,7 @@ public class NestedOnlyConstraintTests
         return Assert.Single(error.Errors!, e => e.Field == field);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ABodyWithinItsNestedBoundIsAccepted(ITestWebApp app)
     {
         var response = await app.Post("""{"receipt":{"payload":"ok"}}""", "/receipts/sync");
@@ -50,7 +50,7 @@ public class NestedOnlyConstraintTests
     /// <summary>
     /// The nested model is optional, so leaving it out is not a failure.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ABodyWithoutTheNestedModelIsAccepted(ITestWebApp app)
     {
         var response = await app.Post("{}", "/receipts/sync");
@@ -67,7 +67,7 @@ public class NestedOnlyConstraintTests
     /// member while it binds the body, validator or not. A <c>null</c> passes that check, and only
     /// the validator's <c>[Required]</c> refuses it.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ANestedRequiredMemberIsCheckedOnABodyWithNoConstraintOfItsOwn(ITestWebApp app)
     {
         var field = await Rejected(
@@ -80,7 +80,7 @@ public class NestedOnlyConstraintTests
         Assert.Equal("required", field.Code);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ANestedBoundIsCheckedOnABodyWithNoConstraintOfItsOwn(ITestWebApp app)
     {
         var field = await Rejected(
@@ -93,7 +93,7 @@ public class NestedOnlyConstraintTests
         Assert.Equal("string_length", field.Code);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFilingWithinItsBoundsIsAccepted(ITestWebApp app)
     {
         var response = await app.Post(
@@ -113,7 +113,7 @@ public class NestedOnlyConstraintTests
     /// ValidationModules renders a path three or more descents deep as its outermost segment and
     /// the error's parent, and <c>...</c> marks the segments it left out.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AMemberWhoseModelOnlyNestsConstraintsIsDescendedInto(ITestWebApp app)
     {
         var field = await Rejected(

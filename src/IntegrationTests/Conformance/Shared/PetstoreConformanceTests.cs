@@ -1,4 +1,3 @@
-using DependencyModules.xUnit.Attributes;
 using Hardened.Web.Testing;
 using Xunit;
 
@@ -25,8 +24,9 @@ namespace Hardened.IntegrationTests.Conformance;
 /// }
 /// </code>
 /// <para>
-/// <b>Linked source rather than a shared assembly, and that is not a style preference.</b> The test
-/// harness collects its setup attributes from <c>methodInfo.DeclaringType.Assembly</c> — see
+/// <b>Linked source rather than a shared assembly, and that is not a style preference.</b>
+/// VerificationGlue does not run a test a class inherits from another assembly. The test
+/// harness also collects its setup attributes from <c>methodInfo.DeclaringType.Assembly</c> — see
 /// <c>DependencyModules.Testing.Impl.AttributeUtility</c>. For a test method inherited from another
 /// assembly that resolves to <em>this</em> assembly, which carries neither <c>[WebTesting]</c> nor
 /// the <c>[HardenedTestEntryPoint]</c> naming the application, so every parameter fails to resolve
@@ -112,7 +112,7 @@ public abstract class PetstoreConformanceTests
 
     private string Because(string what) => $"[{FrontEnd}] {what}";
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ListPets_ReturnsOk(ITestWebApp app)
     {
         var response = await app.Get("/pets");
@@ -123,7 +123,7 @@ public abstract class PetstoreConformanceTests
         );
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task GetPet_WithAKnownId_ReturnsOk(ITestWebApp app)
     {
         var response = await app.Get("/pets/1");
@@ -134,7 +134,7 @@ public abstract class PetstoreConformanceTests
         );
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task GetPet_WithAnUnknownId_ReturnsNotFound(ITestWebApp app)
     {
         var response = await app.Get($"/pets/{AbsentPetId}");
@@ -157,7 +157,7 @@ public abstract class PetstoreConformanceTests
     /// about a URL addressing no endpoint at all. One implementation now serves all three, and this
     /// is what keeps that true.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task GetPet_WithAnEmptyToken_ReturnsNotFound(ITestWebApp app)
     {
         var response = await app.Get("/pets/");
@@ -171,7 +171,7 @@ public abstract class PetstoreConformanceTests
         );
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task CreatePet_ReturnsCreated(ITestWebApp app)
     {
         var response = await app.Post(new { name = "Rex" }, "/pets");
@@ -185,7 +185,7 @@ public abstract class PetstoreConformanceTests
     /// <summary>
     /// A path that exists under another verb is a 405, not a 404 — and it says which verbs it has.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task Pets_WithAnUnsupportedVerb_ReturnsMethodNotAllowed(ITestWebApp app)
     {
         var response = await app.Delete("/pets");
@@ -215,7 +215,7 @@ public abstract class PetstoreConformanceTests
     /// shared ExtractSpecTask base that both formats derive from, and the Smithy fixture simply
     /// never set PublishUrl. It does now.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task Description_IsServedAtTheDeclaredPath(ITestWebApp app)
     {
         var response = await app.Get(DocumentPath);
@@ -253,7 +253,7 @@ public abstract class PetstoreConformanceTests
     /// <summary>
     /// A declared-secure route refuses a caller who presents nothing.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task SecuredRoute_RefusesAnAnonymousCaller(ITestWebApp app)
     {
         var response = await app.Get(SecuredPath);
@@ -277,7 +277,7 @@ public abstract class PetstoreConformanceTests
     /// code-first throws a built-in response type wrapped in <c>ResponseException</c>. Both derive
     /// from <c>StatusCodeException</c>, which is where the two vocabularies already meet.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task DeclaredError_AnswersItsDeclaredStatus(ITestWebApp app)
     {
         var response = await app.Get($"/pets/{ThrottledPetId}");
@@ -300,7 +300,7 @@ public abstract class PetstoreConformanceTests
     /// pattern was declared and then not applied. A 404 means it was compiled into the route, which
     /// answers with no body under an operation that declares its 404 with one.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task MalformedPathToken_IsRefused(ITestWebApp app)
     {
         var response = await app.Get($"/pets/{MalformedPetId}");
@@ -331,7 +331,7 @@ public abstract class PetstoreConformanceTests
     /// of asserting it here rather than in each front-end's own tests.
     /// </para>
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task DeclaredError_AppearsInTheDescription(ITestWebApp app)
     {
         var response = await app.Get(DocumentPath);

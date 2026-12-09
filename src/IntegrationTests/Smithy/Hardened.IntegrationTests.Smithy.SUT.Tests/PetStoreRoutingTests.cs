@@ -16,7 +16,7 @@ namespace Hardened.IntegrationTests.Smithy.SUT.Tests;
 /// </remarks>
 public class PetStoreRoutingTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task GetPet_BindsThePathLabel(ITestWebApp app)
     {
         var response = await app.Get("/pets/1");
@@ -34,7 +34,7 @@ public class PetStoreRoutingTests
     /// The member is called <c>detailed</c> in the model and binds under <c>verbose</c>, which is
     /// what <c>@httpQuery("verbose")</c> says. The wire name is the contract.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task GetPet_BindsTheQueryParameterUnderItsWireName(ITestWebApp app)
     {
         var withNickname = await app.Get("/pets/2?verbose=true");
@@ -57,7 +57,7 @@ public class PetStoreRoutingTests
     /// read that 404 as a <c>PetNotFound</c> and failed. The pattern stays in the route only where
     /// two operations share a route's shape and it is what tells them apart.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task GetPet_RefusesAPathLabelFailingThePattern(ITestWebApp app)
     {
         var response = await app.Get("/pets/NOT_VALID");
@@ -69,7 +69,7 @@ public class PetStoreRoutingTests
         Assert.Contains(error!.Errors, e => e.Field == "petId" && e.Code == "pattern");
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ListPets_ReturnsTheCollection(ITestWebApp app)
     {
         var response = await app.Get("/pets");
@@ -82,7 +82,7 @@ public class PetStoreRoutingTests
         Assert.Equal(2, output.Pets.Count);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ListPets_BindsTheQueryParameter(ITestWebApp app)
     {
         var response = await app.Get("/pets?limit=1");
@@ -92,19 +92,19 @@ public class PetStoreRoutingTests
     }
 
     /// <summary>@range(min: 1, max: 100) on the query member.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ListPets_RejectsALimitOutsideTheDeclaredRange(ITestWebApp app)
     {
         var response = await app.Get("/pets?limit=500");
 
-        response.Assert.BadRequest();
+        response.StatusCode.Should().Be(400);
     }
 
     /// <summary>
     /// <c>@paginated</c> names <c>nextToken</c> on both sides and <c>limit</c> as the page size.
     /// The output's token goes back as the input's, and the last page carries none.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ListPets_PagesThroughTheTokenTheModelNames(ITestWebApp app)
     {
         var first = await app.Get("/pets?limit=1");
@@ -129,7 +129,7 @@ public class PetStoreRoutingTests
     }
 
     /// <summary>Named as the model's member, which the handler passed to IPageTokens.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ListPets_RefusesATokenItDidNotWrite(ITestWebApp app)
     {
         var response = await app.Get("/pets?nextToken=not.a.token");
@@ -146,7 +146,7 @@ public class PetStoreRoutingTests
     /// Every member of the input structure carries no binding trait, so the whole structure is the
     /// JSON body - the case OpenAPI needs a synthesised schema for and Smithy names itself.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task CreatePet_BindsTheInputStructureAsTheBody(ITestWebApp app)
     {
         var response = await app.Post(new { name = "Whiskers", kind = "cat" }, "/pets");
@@ -178,7 +178,7 @@ public class PetStoreRoutingTests
     /// is applied once, in <c>ContextSerializationService</c>.
     /// </para>
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task CreatePet_AppliesTheDeclaredStatusCode(ITestWebApp app)
     {
         var response = await app.Post(new { name = "Rex" }, "/pets");
@@ -187,19 +187,19 @@ public class PetStoreRoutingTests
     }
 
     /// <summary>@length(min: 1, max: 64) on the name member.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task CreatePet_RejectsANameLongerThanTheDeclaredLength(ITestWebApp app)
     {
         var response = await app.Post(new { name = new string('x', 65) }, "/pets");
 
-        response.Assert.BadRequest();
+        response.StatusCode.Should().Be(400);
     }
 
     /// <summary>
     /// An enum member is <c>DOG</c> in the model and <c>dog</c> on the wire, because Smithy carries
     /// both and the generated converter uses the second.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task CreatePet_SerialisesAnEnumByItsWireValue(ITestWebApp app)
     {
         var response = await app.Post(new { name = "Rex", kind = "dog" }, "/pets");
@@ -215,12 +215,12 @@ public class PetStoreRoutingTests
         Assert.DoesNotContain("\"DOG\"", body);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task UnknownRoute_IsNotFound(ITestWebApp app)
     {
         var response = await app.Get("/pets/1/toys");
 
-        response.Assert.NotFound();
+        response.StatusCode.Should().Be(404);
     }
 
     /// <summary>
@@ -242,7 +242,7 @@ public class PetStoreRoutingTests
     /// <c>new PetNotFound("...").AsException()</c> instead, as the Throttled route does.
     /// </para>
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task GetPet_AnswersAMissWithTheDeclaredErrorShape(ITestWebApp app)
     {
         var response = await app.Get("/pets/no-such-pet");
@@ -264,7 +264,7 @@ public class PetStoreRoutingTests
     /// the framework's problem document instead, which the model does not declare at 404, so a
     /// generated client read a <c>PetNotFound</c> whose message was null.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task GetPet_AThrownNotFoundAnswersTheDeclaredErrorShape(ITestWebApp app)
     {
         var response = await app.Get("/pets/rehomed");
@@ -283,7 +283,7 @@ public class PetStoreRoutingTests
     /// The payload was read as a base64 JSON string, so these bytes answered 400 while the served
     /// document declared a binary body.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task PutPetPhoto_ReadsTheRawBytes(ITestWebApp app)
     {
         byte[] photo = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x7F, 0x91, 0xC3];
@@ -306,7 +306,7 @@ public class PetStoreRoutingTests
     /// It was read as a body member, so <c>retryAfter</c> went out in the JSON and no
     /// <c>Retry-After</c> was sent, although the document declared one on the 429.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task GetPet_ThrottledSendsItsRetryAfterAsAHeader(ITestWebApp app)
     {
         var response = await app.Get("/pets/throttled");

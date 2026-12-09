@@ -10,7 +10,7 @@ namespace Hardened.IntegrationTests.OpenApi.SUT.Tests;
 /// </remarks>
 public class RequestInterfaceTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFilterTypedOnTheInterfaceReadsTheTenant(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/tenants/acme/orders");
@@ -19,7 +19,7 @@ public class RequestInterfaceTests
         Assert.Equal("acme", response.Headers[TenantHeaderAttribute.Header].ToString());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnOperationThatClearsTheListIsNotATenantRequest(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/tenants/status");

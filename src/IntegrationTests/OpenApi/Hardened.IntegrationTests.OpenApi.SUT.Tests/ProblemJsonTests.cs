@@ -18,10 +18,10 @@ public class ProblemJsonTests
     private static Action<TestWebRequest> Accepting(string accept) =>
         request => request.Headers[KnownHeaders.Accept] = new StringValues(accept);
 
-    [ModuleTest]
-    [InlineData("*/*")]
-    [InlineData("application/json")]
-    [InlineData("application/problem+json")]
+    [VerifyTest]
+    [Row("*/*")]
+    [Row("application/json")]
+    [Row("application/problem+json")]
     public async Task AFailureDeclaredAsAProblemBesideAJsonSuccessIsOne(
         string accept,
         ITestWebApp app
@@ -40,7 +40,7 @@ public class ProblemJsonTests
         Assert.Equal(404, body.RootElement.GetProperty("status").GetInt32());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheSuccessBesideItIsJson(ITestWebApp app)
     {
         var response = await app.Get("/pets/1/checkup", Accepting("*/*"));
@@ -56,7 +56,7 @@ public class ProblemJsonTests
     /// The 0.42 trial's B-19: the 406 named application/problem+json as something the GET
     /// produces.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task The406NamesTheSuccessAlone(ITestWebApp app)
     {
         var response = await app.Get("/pets/1/checkup", Accepting("application/xml"));
@@ -71,7 +71,7 @@ public class ProblemJsonTests
         );
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFailureDeclaredOnlyAsAProblemIsOne(ITestWebApp app)
     {
         var response = await app.Delete("/pets/missing/checkup");
@@ -84,7 +84,7 @@ public class ProblemJsonTests
         Assert.Contains("\"status\":404", await response.ReadTextAsync());
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheDocumentDeclaresTheProblem(ITestWebApp app)
     {
         using var served = JsonDocument.Parse(

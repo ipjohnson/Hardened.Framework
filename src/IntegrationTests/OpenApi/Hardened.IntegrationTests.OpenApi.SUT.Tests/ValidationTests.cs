@@ -27,7 +27,7 @@ public class ValidationTests
     /// Every pattern in the specification reaches a regex that gives up after two seconds, so a
     /// pattern that backtracks catastrophically on a crafted value cannot hold the request thread.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryPatternRegexHasAMatchTimeout()
     {
         var patterns = typeof(CreatePetRequest).Assembly.GetType(
@@ -52,7 +52,7 @@ public class ValidationTests
     /// <c>name</c>: the payload is reached by descending into the parameters' <c>body</c> member, so
     /// a caller can tell a body failure from a path parameter of the same name.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task CreatePet_MissingRequiredName_Returns400(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(new CreatePetRequest("", "cat"), "/pets");
@@ -70,7 +70,7 @@ public class ValidationTests
     /// maxLength on a body property. The name is present, so this is the constraint after
     /// <c>[Required]</c> rather than instead of it.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task CreatePet_NameTooLong_Returns400(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -89,7 +89,7 @@ public class ValidationTests
     /// The pattern, which is the reason the spec read moved to a build task at all: this goes
     /// through a <c>[GeneratedRegex]</c> member rather than a Regex built at run time.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task CreatePet_TagViolatesPattern_Returns400(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -109,7 +109,7 @@ public class ValidationTests
     /// reached a real operation, so the answer is 400 naming the parameter, not a 404 with no body
     /// under an operation whose document declares its 404 with a <c>Problem</c>.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task GetPet_IdViolatesPattern_Returns400(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/pets/NOT_VALID");
@@ -129,7 +129,7 @@ public class ValidationTests
     /// A route constraint holds every method at its token, so while the pattern was compiled into
     /// the route this answered 404, a status <c>replacePet</c> does not declare.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ReplacePet_IsNotHeldToGetPetsPattern(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Put(new CreatePetRequest("Whiskers"), "/pets/NOT_VALID");
@@ -144,7 +144,7 @@ public class ValidationTests
     /// concerned, so making them say which they came from would be a distinction to decode without
     /// wanting it.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ListPets_LimitAboveMaximum_Returns400(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/pets?limit=500");
@@ -172,7 +172,7 @@ public class ValidationTests
     /// code distinguishes them.
     /// </para>
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ListPets_LimitNotANumber_Returns400(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/pets?limit=abc");
@@ -189,13 +189,13 @@ public class ValidationTests
     /// Omitting an optional parameter is still fine - the point above is about malformed values, not
     /// about making everything mandatory.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ListPets_WithoutLimit_StillSucceeds(ITestWebApp testWebApp)
     {
-        (await testWebApp.Get("/pets")).Assert.Ok();
+        (await testWebApp.Get("/pets")).StatusCode.Should().BeInRange(200, 299);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task SearchPets_QueryTooShort_Returns400(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/pets/search?q=a");
@@ -212,7 +212,7 @@ public class ValidationTests
     /// Binding used to stop at <c>species</c>, so the caller heard nothing of <c>size</c> or
     /// <c>q</c> until it had fixed the first.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task SearchPets_BindingAndConstraintFailures_ReportsAllOfThem(
         ITestWebApp testWebApp
     )
@@ -232,7 +232,7 @@ public class ValidationTests
     /// <summary>
     /// An empty string is present, so <c>minLength</c> answers for it rather than <c>required</c>.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task CreatePet_EmptyName_ReportsTheLength(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(new CreatePetRequest("", null), "/pets");
@@ -250,7 +250,7 @@ public class ValidationTests
     /// Every failing constraint is reported, not just the first. A caller fixing one field at a time
     /// because the server only ever names one is the thing this avoids.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task CreatePet_SeveralViolations_ReportsAllOfThem(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -270,32 +270,32 @@ public class ValidationTests
     /// The other half of the contract: a request that satisfies the constraints is not touched. A
     /// filter that rejected everything would pass every test above.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task CreatePet_Valid_StillSucceeds(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(new CreatePetRequest("Whiskers", "cat"), "/pets");
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ListPets_LimitWithinRange_StillSucceeds(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/pets?limit=50");
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
     /// <summary>
     /// An operation the spec constrains nothing about gets no filter at all, and has to keep
     /// working - the attachment is per-operation rather than blanket.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnUnconstrainedOperationIsUnaffected(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/stores");
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
     #region the name a caller can act on
@@ -309,7 +309,7 @@ public class ValidationTests
     /// wire names with indexed paths; header and query failures leaked the C# identifier the
     /// generator allocated.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AHeaderFailureNamesTheHeader(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -330,7 +330,7 @@ public class ValidationTests
     /// A valid key gets through, so the constraint is the thing being tested rather than the
     /// parameter merely being present.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AValidHeaderIsAccepted(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -339,7 +339,7 @@ public class ValidationTests
             request => request.Headers["Idempotency-Key"] = "0f9ac3b2"
         );
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
     #endregion
@@ -355,7 +355,7 @@ public class ValidationTests
     /// <c>number</c> + <c>decimal</c> is NSwag's, and <c>string</c> + <c>number</c> is
     /// openapi-generator's - its <c>ModelUtils.isDecimalSchema</c> tests exactly that pair.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task MoneySurvivesTheRoundTripExactly(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -379,7 +379,7 @@ public class ValidationTests
     /// ValidationModules parses against the property's own type - because rendering it through
     /// double is the one thing a decimal member exists to avoid.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ABoundOnMoneyIsEnforced(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -398,7 +398,7 @@ public class ValidationTests
     /// The published document keeps the spelling the contract used, so a client generator reads
     /// back what the author wrote.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheDocumentPublishesBothSpellings(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/openapi.json");

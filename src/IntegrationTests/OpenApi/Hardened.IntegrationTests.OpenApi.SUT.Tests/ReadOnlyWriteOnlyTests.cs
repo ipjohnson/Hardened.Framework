@@ -38,18 +38,18 @@ public class ReadOnlyWriteOnlyTests
     /// such a property carries no constraints: <c>required</c> here means "always present in a
     /// response", and validating it against the request would reject every correct client.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task OmittingARequiredReadOnlyPropertyIsNotAValidationError(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(new { email = "someone@example.com" }, "/accounts");
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
     /// <summary>
     /// A write-only property is accepted, so the keyword does not simply drop the value everywhere.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AWriteOnlyValueReachesTheHandler(ITestWebApp testWebApp)
     {
         await testWebApp.Post(
@@ -84,7 +84,7 @@ public class ReadOnlyWriteOnlyTests
     /// behaviour is wrong.
     /// </para>
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheDirectionsAreNotEnforcedWithoutTheAotResolver(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
