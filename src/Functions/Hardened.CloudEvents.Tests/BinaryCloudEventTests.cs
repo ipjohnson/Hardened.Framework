@@ -27,7 +27,7 @@ public class BinaryCloudEventTests
             ["X-Unrelated"] = "ignored",
         };
 
-    [Fact]
+    [VerifyTest]
     public void TheContextAttributesComeFromTheHeaders()
     {
         var cloudEvent = CloudEventReader.ReadBinary(Headers(), Body);
@@ -41,7 +41,7 @@ public class BinaryCloudEventTests
         Assert.Equal("https://example.test/object.json", cloudEvent.DataSchema);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheBodyIsTheDataAndContentTypeIsItsType()
     {
         var cloudEvent = CloudEventReader.ReadBinary(Headers(), Body);
@@ -50,7 +50,7 @@ public class BinaryCloudEventTests
         Assert.Equal("application/json", cloudEvent.DataContentType);
     }
 
-    [Fact]
+    [VerifyTest]
     public void OtherPrefixedHeadersAreExtensionsWithoutThePrefix()
     {
         var cloudEvent = CloudEventReader.ReadBinary(Headers(), Body);
@@ -61,7 +61,7 @@ public class BinaryCloudEventTests
     }
 
     /// <summary>A plain dictionary a test built compares by case; a transport's does not. Both read alike.</summary>
-    [Fact]
+    [VerifyTest]
     public void ACaseSensitiveDictionaryReadsTheSame()
     {
         var headers = Headers(caseInsensitive: false);
@@ -75,7 +75,7 @@ public class BinaryCloudEventTests
         Assert.True(CloudEventReader.IsBinary(headers));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMissingRequiredHeaderIsNamed()
     {
         var headers = Headers();
@@ -89,7 +89,7 @@ public class BinaryCloudEventTests
         Assert.Contains("ce-type", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheBinaryFormIsRecognisedBySpecVersion()
     {
         Assert.True(CloudEventReader.IsBinary(Headers()));
@@ -100,7 +100,7 @@ public class BinaryCloudEventTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReadPicksTheFormFromTheRequest()
     {
         var binary = CloudEventReader.Read("application/json", Headers(), Body);

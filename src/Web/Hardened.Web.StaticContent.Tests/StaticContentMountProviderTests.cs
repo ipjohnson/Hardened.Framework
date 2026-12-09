@@ -217,7 +217,7 @@ public class StaticContentMountProviderTests : IDisposable
     /// With no authorization configured a file is public, which is what every application serving
     /// static content today expects and must keep getting.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFileIsPublicWhenNoAuthorizationIsConfigured()
     {
         using var application = Application();
@@ -235,7 +235,7 @@ public class StaticContentMountProviderTests : IDisposable
     /// refused rather than served. It used to be served, because the pipeline called the static
     /// handler directly and no filter chain, authorization included, ever ran.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task DefaultDenyRefusesAnAnonymousRequestForAFile()
     {
         using var application = Application(requireAuthorization: true);
@@ -261,7 +261,7 @@ public class StaticContentMountProviderTests : IDisposable
     /// A mount that states a requirement is guarded by it whether or not the application turned on
     /// default-deny, which is what makes a directory a place to put authorization.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMountRequirementRefusesACallerWithoutIt()
     {
         using var application = Application(mountRequirement: Requirement.Grant("files:read"));
@@ -278,7 +278,7 @@ public class StaticContentMountProviderTests : IDisposable
     /// The control for the two above: the same request, the same chain, nothing refusing. Without
     /// it an empty body proves only that something went wrong somewhere.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFileIsServedWithNoRefusalRecordedWhenNothingGuardsIt()
     {
         using var application = Application();
@@ -295,7 +295,7 @@ public class StaticContentMountProviderTests : IDisposable
     /// The requirement reaches the handler as first-class data rather than through an attribute,
     /// which is what <c>IExecutionRequestHandlerInfo</c> documents for a handler registered by hand.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMountRequirementReachesTheHandlerInfo()
     {
         var requirement = Requirement.Grant("files:read");
@@ -313,7 +313,7 @@ public class StaticContentMountProviderTests : IDisposable
     /// And a mount with nothing declared carries no requirement, so it inherits whatever the
     /// application's posture is rather than asserting one of its own.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMountWithNothingDeclaredCarriesNoRequirement()
     {
         using var application = Application();
@@ -333,7 +333,7 @@ public class StaticContentMountProviderTests : IDisposable
     /// A HEAD reaches the same handler as the GET. <c>Dispatch</c> is what drops the body, and a
     /// handler is what makes <c>Dispatch</c> run at all - static content never got there before.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHeadRequestIsMatchedToTheSameHandler()
     {
         using var application = Application();
@@ -350,11 +350,11 @@ public class StaticContentMountProviderTests : IDisposable
     /// A verb a file does not answer is a 405 naming what it does, not a 404. The resource exists
     /// and the verb is the problem, and API Gateway and CloudFront cache the two differently.
     /// </summary>
-    [Theory]
-    [InlineData("POST")]
-    [InlineData("PUT")]
-    [InlineData("DELETE")]
-    [InlineData("PATCH")]
+    [VerifyTest]
+    [Row("POST")]
+    [Row("PUT")]
+    [Row("DELETE")]
+    [Row("PATCH")]
     public void AWriteToAFileIsMethodNotAllowed(string method)
     {
         using var application = Application();
@@ -373,7 +373,7 @@ public class StaticContentMountProviderTests : IDisposable
     /// resource, so a write to it declines and becomes a 404. Answering 405 would tell a client
     /// that <c>POST /api/typo</c> reached something.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AWriteToAPathThatOnlyTheFallbackAnswersDeclines()
     {
         File.WriteAllText(Path.Combine(_staticRoot, "index.html"), "<html>shell</html>");
@@ -397,7 +397,7 @@ public class StaticContentMountProviderTests : IDisposable
     #region matching
 
     /// <summary>A path with no file behind it declines, so something else answers.</summary>
-    [Fact]
+    [VerifyTest]
     public void APathWithNoFileDeclines()
     {
         using var application = Application();
@@ -411,7 +411,7 @@ public class StaticContentMountProviderTests : IDisposable
     /// A mount under a prefix serves at the prefixed path. A write to the same file without the
     /// prefix declines rather than answering 405, because the mount does not own that path.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task APrefixedMountAnswersOnlyUnderItsPrefix()
     {
         using var application = Application(configuration =>
@@ -436,7 +436,7 @@ public class StaticContentMountProviderTests : IDisposable
     /// building one per request would ask them per request and make an authorization decision that
     /// is meant to be settled at startup a per-request cost.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheHandlerIsBuiltOnce()
     {
         using var application = Application();
@@ -455,7 +455,7 @@ public class StaticContentMountProviderTests : IDisposable
     /// to be a property of where the registration sat, which stopped being controllable the moment
     /// this shipped as its own package.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMountRegistersAsAFallbackRatherThanAnOrdinaryProvider()
     {
         using var application = Application();
@@ -478,7 +478,7 @@ public class StaticContentMountProviderTests : IDisposable
     /// opt-in, and the web module on its own must leave no mount behind - which is the difference
     /// between a service that cannot serve a file and one that serves whatever is in wwwroot.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheWebModuleAloneRegistersNoMount()
     {
         var services = new ServiceCollection();

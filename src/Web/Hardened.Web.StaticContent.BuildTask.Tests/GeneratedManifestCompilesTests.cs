@@ -130,7 +130,7 @@ public class GeneratedManifestCompilesTests : IDisposable
         return (IStaticContentManifest)Activator.CreateInstance(type!)!;
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyManifestCompiles()
     {
         var manifest = Build();
@@ -143,7 +143,7 @@ public class GeneratedManifestCompilesTests : IDisposable
     /// A tree with every shape the emitter has a branch for: embedded, compressed, left on disk,
     /// aliased to a directory, and named the fall back.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFullManifestCompilesAndCarriesWhatTheScanFound()
     {
         Write("index.html", "<html>shell</html>");
@@ -167,7 +167,7 @@ public class GeneratedManifestCompilesTests : IDisposable
     }
 
     /// <summary>The bytes survive the round trip through generated source unchanged.</summary>
-    [Fact]
+    [VerifyTest]
     public void EmbeddedBytesRoundTrip()
     {
         var content = new byte[512];
@@ -188,7 +188,7 @@ public class GeneratedManifestCompilesTests : IDisposable
     /// <summary>
     /// A file over the threshold carries its path rather than its bytes, and the entry says so.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEntryLeftOnDiskCarriesItsPath()
     {
         Write("movie.bin", new string('b', 5000));
@@ -202,7 +202,7 @@ public class GeneratedManifestCompilesTests : IDisposable
     }
 
     /// <summary>The timestamp survives as a real point in time rather than as ticks nobody reads.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheTimestampRoundTripsAsADate()
     {
         Write("app.js", "x");
@@ -221,7 +221,7 @@ public class GeneratedManifestCompilesTests : IDisposable
     /// A file name carrying characters that mean something in C# still compiles. A quote would
     /// otherwise close the literal and produce a syntax error in a project that did nothing wrong.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAwkwardlyNamedFileStillCompiles()
     {
         try

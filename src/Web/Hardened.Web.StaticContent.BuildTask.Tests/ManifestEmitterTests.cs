@@ -58,7 +58,7 @@ public class ManifestEmitterTests : IDisposable
 
     #region shape
 
-    [Fact]
+    [VerifyTest]
     public void TheManifestIsAGeneratedRegisteredImplementation()
     {
         Write("app.js", "console.log('hi');");
@@ -78,7 +78,7 @@ public class ManifestEmitterTests : IDisposable
     /// Generated code is kept out of the coverage numbers, because it is not the kind of code a
     /// test can meaningfully cover and its size swamps everything the assembly actually wrote.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CoverageExclusionIsOptional()
     {
         Write("app.js", "x");
@@ -91,7 +91,7 @@ public class ManifestEmitterTests : IDisposable
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryFileBecomesAnEntry()
     {
         Write("app.js", "console.log('hi');");
@@ -103,7 +103,7 @@ public class ManifestEmitterTests : IDisposable
         Assert.Contains("\"/css/site.css\"", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheFallBackRouteIsCarried()
     {
         Write("index.html", "<html/>");
@@ -121,7 +121,7 @@ public class ManifestEmitterTests : IDisposable
     /// As a string literal they would live in the <c>#US</c> heap as UTF-16 and cost two bytes per
     /// ASCII character; base64 gives back a third of what compression saved.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EmbeddedContentIsAByteArrayAndNotAString()
     {
         Write("app.js", "hi");
@@ -139,7 +139,7 @@ public class ManifestEmitterTests : IDisposable
     /// An alias shares its target's field rather than emitting the bytes twice. A shell aliased at
     /// both <c>/</c> and <c>/index.html</c> would otherwise ship three copies of itself.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAliasDoesNotDuplicateTheBytes()
     {
         Write("index.html", new string('x', 200));
@@ -153,7 +153,7 @@ public class ManifestEmitterTests : IDisposable
         Assert.True(fields <= 2, $"expected at most 2 byte arrays, found {fields}");
     }
 
-    [Fact]
+    [VerifyTest]
     public void ContentOverTheThresholdIsReferencedByPathRatherThanEmbedded()
     {
         Write("big.bin", new string('a', 5000));
@@ -173,7 +173,7 @@ public class ManifestEmitterTests : IDisposable
     /// quote in a file name is legal on every platform this runs on and would otherwise close the
     /// literal and produce a syntax error in somebody else's project.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APathNeedingEscapingIsEscaped()
     {
         var awkward = "it's \"quoted\" \\ odd.txt";
@@ -197,7 +197,7 @@ public class ManifestEmitterTests : IDisposable
     /// A newline in a file name is legal on every platform this runs on, and would end the string
     /// literal mid-way through - a syntax error in generated code the author never wrote.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APathContainingANewlineIsEscaped()
     {
         try
@@ -219,7 +219,7 @@ public class ManifestEmitterTests : IDisposable
     /// Two files whose readable names collide after truncation still get distinct fields. The
     /// readable part is a convenience; the hash suffix is what actually keeps them apart.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoSimilarlyNamedFilesGetDistinctFields()
     {
         Write(Path.Combine("a-very-long-directory-name-that-truncates", "one.txt"), "1");
@@ -241,7 +241,7 @@ public class ManifestEmitterTests : IDisposable
     /// application that declared a content directory and shipped nothing in it, which is a warning
     /// rather than a reason to emit a file with a dangling array.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptyScanStillEmitsAValidClass()
     {
         var source = Emit();
@@ -262,7 +262,7 @@ public class ManifestEmitterTests : IDisposable
     /// Two emissions of one tree are byte-identical. Anything else makes every build a rebuild,
     /// because the file is an input to the compilation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoEmissionsOfOneTreeAreIdentical()
     {
         Write("app.js", "console.log('hi');");

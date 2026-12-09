@@ -18,7 +18,7 @@ namespace Hardened.SourceGeneration.Testing.Tests;
 /// </summary>
 public class HarnessCatchesBrokenGeneratorsTests
 {
-    [Fact]
+    [VerifyTest]
     public void OutputThatDoesNotCompileFailsTheAssertion()
     {
         var result = GeneratorTestHarness.Run(
@@ -39,7 +39,7 @@ public class HarnessCatchesBrokenGeneratorsTests
     /// The whole point of the failure message: a compiler error with no source attached cannot be
     /// diagnosed, so the offending file is printed with line numbers and the bad line marked.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheFailureMessageContainsTheGeneratedSource()
     {
         var result = GeneratorTestHarness.Run(
@@ -62,7 +62,7 @@ public class HarnessCatchesBrokenGeneratorsTests
     /// on the run result rather than rethrowing, so a harness that ignores it sees an empty run and
     /// passes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AGeneratorThatThrowsFailsTheAssertion()
     {
         var result = GeneratorTestHarness.Run(
@@ -78,7 +78,7 @@ public class HarnessCatchesBrokenGeneratorsTests
     /// <summary>
     /// Two generators emitting the same hint name means one output silently replaced another.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DuplicateHintNamesFailTheAssertion()
     {
         var result = GeneratorTestHarness.Run(
@@ -98,7 +98,7 @@ public class HarnessCatchesBrokenGeneratorsTests
         Assert.Contains("same hint name", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void OutputThatCompilesPassesTheAssertion()
     {
         GeneratorTestHarness
@@ -113,7 +113,7 @@ public class HarnessCatchesBrokenGeneratorsTests
     /// AdditionalFiles is how OpenAPI specifications and templates reach their generators, so a
     /// harness that drops them cannot test either.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AdditionalFilesReachTheGenerator()
     {
         var result = GeneratorTestHarness.Run(
@@ -132,7 +132,7 @@ public class HarnessCatchesBrokenGeneratorsTests
     /// Build properties reach the generator, and the documented defaults apply when a test supplies
     /// none. <c>RootNamespace</c> is read by every Hardened generator.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BuildPropertiesReachTheGenerator()
     {
         var withDefault = GeneratorTestHarness.Run(
@@ -155,7 +155,7 @@ public class HarnessCatchesBrokenGeneratorsTests
     /// Reference anchors have to pull in what the anchor assembly itself references, or source that
     /// legitimately compiles is reported as a generator defect.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ReferenceAnchorsResolveTransitively()
     {
         GeneratorTestHarness
@@ -187,7 +187,7 @@ public class HarnessCatchesBrokenGeneratorsTests
     /// made every test in that suite fail with an NRE pointing into the harness, hiding both the
     /// diagnostic and whatever the generated code did wrong.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnErrorWithNoLocationIsDescribedRatherThanThrowing()
     {
         var result = GeneratorTestHarness.Run(

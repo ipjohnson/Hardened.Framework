@@ -41,7 +41,7 @@ public class RefitReaderTests
 
     #region the envelope, which carries all three
 
-    [Fact]
+    [VerifyTest]
     public async Task AnEnvelopeSuccessCarriesItsBodyAndItsHeaders()
     {
         var call = Task.FromResult<IApiResponse<Todo>>(
@@ -58,7 +58,7 @@ public class RefitReaderTests
     /// Refit has no error mapping: the error body is text on the envelope's exception, read here
     /// as the expectation's type argument through the client's own serializer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnEnvelopeRefusalIsReadAsTheExpectationsBodyType()
     {
         var call = Task.FromResult<IApiResponse<Todo>>(
@@ -71,7 +71,8 @@ public class RefitReaderTests
     }
 
     /// <summary>The non-generic envelope, which a method declared Task&lt;IApiResponse&gt; returns.</summary>
-    [Fact]
+    [VerifyTest]
+    [AllowNoChecks]
     public async Task ABareEnvelopeCarriesNoBody()
     {
         var call = Task.FromResult<IApiResponse>(await Envelope<object>(204, content: null));
@@ -79,7 +80,7 @@ public class RefitReaderTests
         await call.Returns<NoContent>();
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnEnvelopeAtAnotherStatusFailsNamingBoth()
     {
         var call = Task.FromResult<IApiResponse<Todo>>(
@@ -94,7 +95,7 @@ public class RefitReaderTests
         Assert.Contains("answered 409 carrying a Problem", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ReturnsStatusReadsAnEnvelopeAndNamesTheTextItCarried()
     {
         var call = Task.FromResult<IApiResponse<Todo>>(
@@ -111,7 +112,7 @@ public class RefitReaderTests
         Assert.Contains("answered 409 carrying a String", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ContentHeadersAreReadWithTheRest()
     {
         var call = Task.FromResult<IApiResponse<Todo>>(
@@ -124,7 +125,7 @@ public class RefitReaderTests
         Assert.StartsWith("application/json", answer.Headers["Content-Type"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ARetryAfterIsReadFromTheEnvelopesHeaders()
     {
         var call = Task.FromResult<IApiResponse<Todo>>(
@@ -140,7 +141,7 @@ public class RefitReaderTests
     /// <summary>
     /// A status with no record of its own: the marker is a type argument too, and is not the body.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AStatusMarkerIsNotMistakenForTheBodyType()
     {
         var call = Task.FromResult<IApiResponse<Todo>>(
@@ -152,7 +153,7 @@ public class RefitReaderTests
         Assert.Equal("short and stout", refused.Body.Detail);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ABodyTheSerializerCannotReadFailsNamingTheType()
     {
         var call = Task.FromResult<IApiResponse<Todo>>(await Envelope<Todo>(404, "not json"));
@@ -170,7 +171,7 @@ public class RefitReaderTests
     #region the other shape: a method returning the body alone
 
     /// <summary>A refusal throws, and the exception carries what the envelope would have.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AThrownRefusalIsReadLikeAnEnvelope()
     {
         var thrown = await Refusal(404, "{\"detail\":\"No todo has id 9999.\"}");
@@ -180,14 +181,15 @@ public class RefitReaderTests
         Assert.Equal("No todo has id 9999.", refused.Body.Detail);
     }
 
-    [Fact]
+    [VerifyTest]
+    [AllowNoChecks]
     public async Task AThrownRefusalAnswersItsStatus()
     {
         await Task.FromException<Todo>(await Refusal(404, "")).ReturnsStatus<NotFound>();
     }
 
     /// <summary>A success returns the body and nothing else, which cannot be an expectation.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task ASuccessReturnedAloneIsRefusedByName()
     {
         var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -198,7 +200,7 @@ public class RefitReaderTests
         Assert.Contains("--use-api-response", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ASuccessReturningNothingIsRefusedTheSameWay()
     {
         var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -210,7 +212,7 @@ public class RefitReaderTests
     }
 
     /// <summary>A failure that is not the client refusing is not an answer, and is not caught.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnExceptionThatIsNotARefusalPropagates()
     {
         await Assert.ThrowsAsync<TimeoutException>(() =>

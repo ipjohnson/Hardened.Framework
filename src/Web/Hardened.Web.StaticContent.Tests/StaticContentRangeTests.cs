@@ -132,7 +132,7 @@ public class StaticContentRangeTests : IDisposable
     /// A resource says ranges work. Without the header a client assumes they do not, which is why a
     /// video served by the old handler played from the start and could not be scrubbed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AServedFileAdvertisesThatRangesWork()
     {
         var (context, _, _, headers) = Context("/clip.bin");
@@ -141,12 +141,12 @@ public class StaticContentRangeTests : IDisposable
         Assert.Equal("bytes", headers[KnownHeaders.AcceptRanges].ToString());
     }
 
-    [Theory]
-    [InlineData("bytes=0-4", "01234", "bytes 0-4/10")]
-    [InlineData("bytes=5-9", "56789", "bytes 5-9/10")]
-    [InlineData("bytes=3-", "3456789", "bytes 3-9/10")]
-    [InlineData("bytes=-3", "789", "bytes 7-9/10")]
-    [InlineData("bytes=0-0", "0", "bytes 0-0/10")]
+    [VerifyTest]
+    [Row("bytes=0-4", "01234", "bytes 0-4/10")]
+    [Row("bytes=5-9", "56789", "bytes 5-9/10")]
+    [Row("bytes=3-", "3456789", "bytes 3-9/10")]
+    [Row("bytes=-3", "789", "bytes 7-9/10")]
+    [Row("bytes=0-0", "0", "bytes 0-0/10")]
     public async Task ARangeIsAnsweredWith206AndOnlyThoseBytes(
         string range,
         string expected,
@@ -170,7 +170,7 @@ public class StaticContentRangeTests : IDisposable
     /// A range starting past the end is refused with the length attached, which is how a client
     /// that guessed wrong learns what to ask for without a second round trip.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARangePastTheEndIs416WithTheLength()
     {
         var (context, body, response, headers) = Context(
@@ -189,10 +189,10 @@ public class StaticContentRangeTests : IDisposable
     /// A range nothing can parse is ignored and the whole entity sent, per RFC 9110 §14.2. A 416
     /// would say the range was impossible when what happened is that it was not understood.
     /// </summary>
-    [Theory]
-    [InlineData("items=0-4")]
-    [InlineData("bytes=nonsense")]
-    [InlineData("bytes=0-4,6-9")]
+    [VerifyTest]
+    [Row("items=0-4")]
+    [Row("bytes=nonsense")]
+    [Row("bytes=0-4,6-9")]
     public async Task AnUnparseableOrMultipleRangeGetsTheWholeEntity(string range)
     {
         var (context, body, response, headers) = Context("/clip.bin", (KnownHeaders.Range, range));
@@ -208,7 +208,7 @@ public class StaticContentRangeTests : IDisposable
     /// Ranges are refused outright for a mount that turned them off, which is a mount serving
     /// nothing seekable and not wanting a second code path exercised.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMountWithRangesOffNeitherAdvertisesNorHonoursThem()
     {
         var handler = Handler(configuration => configuration.EnableRangeRequests.Returns(false));
@@ -229,7 +229,7 @@ public class StaticContentRangeTests : IDisposable
     /// A compressed representation is never ranged. A byte offset into a gzip stream is not a byte
     /// offset into the resource, and <c>Content-Range</c> cannot say which one it meant.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ACompressedRepresentationIsNotRangeable()
     {
         File.WriteAllText(Path.Combine(_staticRoot, "big.txt"), new string('a', 4000));
@@ -259,7 +259,7 @@ public class StaticContentRangeTests : IDisposable
     /// <c>If-Range</c> is the guard against resuming a download into a file that changed underneath
     /// it: the range holds only while the client's copy is still current.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnIfRangeThatStillMatchesHonoursTheRange()
     {
         var handler = Handler();
@@ -286,7 +286,7 @@ public class StaticContentRangeTests : IDisposable
     /// And one that does not match sends the whole entity rather than an error - the client wants
     /// the resource either way, and has just learned its copy is stale.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnIfRangeThatNoLongerMatchesSendsTheWholeEntity()
     {
         var (context, body, response, _) = Context(
@@ -309,7 +309,7 @@ public class StaticContentRangeTests : IDisposable
     /// A file says when it changed. It is what a cache with no entity-tag falls back on, and there
     /// was no way to get one at all before.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AServedFileSaysWhenItLastChanged()
     {
         var (context, _, _, headers) = Context("/clip.bin");
@@ -334,7 +334,7 @@ public class StaticContentRangeTests : IDisposable
     }
 
     /// <summary>A client holding the current copy, asking by date, is told nothing changed.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnIfModifiedSinceAtOrAfterTheFileIsNotModified()
     {
         var handler = Handler();
@@ -357,7 +357,7 @@ public class StaticContentRangeTests : IDisposable
     }
 
     /// <summary>And one holding an older copy gets the file.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnIfModifiedSinceBeforeTheFileGetsTheFile()
     {
         var (context, body, response, _) = Context(
@@ -382,7 +382,7 @@ public class StaticContentRangeTests : IDisposable
     /// does not match, in which case the date is not consulted at all. A validator is a stronger
     /// statement than a timestamp, and a client that sent both meant the validator.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnEntityTagOutranksTheDateEvenWhenItDoesNotMatch()
     {
         var handler = Handler();
@@ -407,7 +407,7 @@ public class StaticContentRangeTests : IDisposable
     }
 
     /// <summary>A date nothing can parse is ignored rather than refused.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnUnparseableIfModifiedSinceIsIgnored()
     {
         var (context, body, response, _) = Context(
@@ -425,7 +425,7 @@ public class StaticContentRangeTests : IDisposable
     /// <c>If-Range</c> given a date rather than a validator. A client that only ever saw a
     /// <c>Last-Modified</c> has nothing else to send, and the range still has to hold.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnIfRangeDateThatStillMatchesHonoursTheRange()
     {
         var handler = Handler();
@@ -449,7 +449,7 @@ public class StaticContentRangeTests : IDisposable
     }
 
     /// <summary>And a date from before the file changed sends the whole entity.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnIfRangeDateThatNoLongerMatchesSendsTheWholeEntity()
     {
         var (context, body, response, _) = Context(
@@ -475,7 +475,7 @@ public class StaticContentRangeTests : IDisposable
     /// equivalent, not identical, and identical is what splicing bytes into a half-downloaded file
     /// requires - so this is the one place the comparison is strong.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AWeakIfRangeDoesNotHonourTheRange()
     {
         var handler = Handler();
@@ -497,7 +497,7 @@ public class StaticContentRangeTests : IDisposable
     }
 
     /// <summary>An empty If-Range says nothing, so the range stands.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnEmptyIfRangeLeavesTheRangeAlone()
     {
         var (context, _, response, _) = Context(
@@ -519,7 +519,7 @@ public class StaticContentRangeTests : IDisposable
     /// With caching off an edit is visible on the next request. This is the whole of the
     /// development story - no watcher, no change token, no invalidation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WithCachingOffAnEditIsVisibleOnTheNextRequest()
     {
         var handler = Handler(configuration => configuration.CacheContent.Returns(false));
@@ -541,7 +541,7 @@ public class StaticContentRangeTests : IDisposable
     /// And the validator moves with it, so a browser holding the old copy is not told it is still
     /// current. Serving fresh bytes under a stale ETag would make not caching worse than caching.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WithCachingOffTheValidatorMovesWithTheFile()
     {
         var handler = Handler(configuration => configuration.CacheContent.Returns(false));
@@ -567,7 +567,7 @@ public class StaticContentRangeTests : IDisposable
     /// request after; paid per request at the level that produces the smallest result, it is the
     /// slowest thing on the path and buys a browser on localhost nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WithCachingOffTextIsNotCompressed()
     {
         File.WriteAllText(Path.Combine(_staticRoot, "big.txt"), new string('a', 4000));

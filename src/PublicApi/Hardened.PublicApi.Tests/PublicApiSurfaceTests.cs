@@ -108,10 +108,10 @@ public class PublicApiSurfaceTests
         "Hardened.Gcp.CloudRun",
     ];
 
-    public static TheoryData<string> ShippedAssemblies() => new(Shipped);
+    public static IEnumerable<string> ShippedAssemblies() => Shipped;
 
-    [Theory]
-    [MemberData(nameof(ShippedAssemblies))]
+    [VerifyTest]
+    [RowSource(nameof(ShippedAssemblies), DeterministicReplay = true)]
     public void PublicSurfaceMatchesTheApprovedFile(string assemblyName)
     {
         var assembly = Assembly.Load(assemblyName);
@@ -216,7 +216,7 @@ public class PublicApiSurfaceTests
     /// the directory is the honest signal.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryShippedAssemblyBesideThisOneIsCovered()
     {
         var covered = Shipped.ToHashSet(StringComparer.Ordinal);

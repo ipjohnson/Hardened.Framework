@@ -12,7 +12,7 @@ namespace Hardened.Web.StaticContent.Tests;
 /// </summary>
 public class HardenedStaticContentTests
 {
-    [Fact]
+    [VerifyTest]
     public void TwoInstallsOverOneDirectoryCollapseIntoOne()
     {
         Assert.Equal(new HardenedStaticContent(), new HardenedStaticContent());
@@ -31,13 +31,13 @@ public class HardenedStaticContentTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoInstallsOverDifferentDirectoriesBothLoad()
     {
         Assert.NotEqual(new HardenedStaticContent(), new HardenedStaticContent { Path = "assets" });
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnApplicationsOwnSourceWins()
     {
         var own = Substitute.For<IStaticContentSource>();

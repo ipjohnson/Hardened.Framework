@@ -33,7 +33,7 @@ public class SynchronousWriteRegressionTests
                 .ToList()
         );
 
-    [Fact]
+    [VerifyTest]
     public async Task AViewLargerThanTheWriterBufferStillRenders()
     {
         var context = Pipeline.ServerLikeContext(out var body);
@@ -59,7 +59,7 @@ public class SynchronousWriteRegressionTests
     /// The failure was partial output followed by a throw, so a body that is merely non-empty is
     /// not enough: the closing markup has to be there too.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheWholeViewArrivesRatherThanTheFirstBufferful()
     {
         var context = Pipeline.ServerLikeContext(out var body);
@@ -76,7 +76,7 @@ public class SynchronousWriteRegressionTests
     }
 
     /// <summary>A short view was never broken; it must not become so.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AViewSmallerThanTheWriterBufferStillRenders()
     {
         var context = Pipeline.ServerLikeContext(out var body);
@@ -92,7 +92,7 @@ public class SynchronousWriteRegressionTests
     /// The buffer is taken from the pool when one is registered, and rendering still works when
     /// none is - a container composed by hand has no shared-runtime module in it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task RenderingWorksWithoutAPooledBuffer()
     {
         var context = Pipeline.ServerLikeContext(out var body, withPool: false);
@@ -104,7 +104,7 @@ public class SynchronousWriteRegressionTests
         Assert.Contains("fortune number 40", Pipeline.Rendered(body));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task NoByteOrderMarkReachesTheBody()
     {
         var context = Pipeline.ServerLikeContext(out var body);

@@ -36,32 +36,32 @@ public class RefitClientRouteTests
 
     private static readonly RefitClientRoute Route = new();
 
-    [Fact]
+    [VerifyTest]
     public void AnInterfaceWithAVerbIsARefitClient()
     {
         Assert.True(Route.CanBuild(typeof(IHasRoutes)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnInterfaceInheritingItsVerbsIsOneToo()
     {
         Assert.True(Route.CanBuild(typeof(IExtendsRoutes)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnInterfaceWithNoVerbIsNot()
     {
         Assert.False(Route.CanBuild(typeof(INoRoutes)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AClassIsNotWhateverItCarries()
     {
         Assert.False(Route.CanBuild(typeof(NotAnInterface)));
     }
 
     /// <summary>The harness never asks a route to build what it did not claim; the route says so anyway.</summary>
-    [Fact]
+    [VerifyTest]
     public void BuildingWhatItCannotBuildFailsNamingTheShape()
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>
@@ -71,7 +71,7 @@ public class RefitClientRouteTests
         Assert.Contains("is not a Refit client", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheAttributeNamesTheRoute()
     {
         TestClientRouteAttribute attribute = new RefitTestingAttribute();

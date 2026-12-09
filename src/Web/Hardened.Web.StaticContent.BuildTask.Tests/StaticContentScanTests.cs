@@ -77,7 +77,7 @@ public class StaticContentScanTests : IDisposable
 
     #region what a file becomes
 
-    [Fact]
+    [VerifyTest]
     public void AFileBecomesARouteUnderThePrefix()
     {
         Write("app.js", "console.log('hi');");
@@ -88,7 +88,7 @@ public class StaticContentScanTests : IDisposable
     }
 
     /// <summary>Nested directories become nested routes, with forward slashes on every platform.</summary>
-    [Fact]
+    [VerifyTest]
     public void ANestedFileKeepsItsPath()
     {
         Write(Path.Combine("assets", "css", "site.css"), "body{}");
@@ -103,7 +103,7 @@ public class StaticContentScanTests : IDisposable
     /// The hash is of the content and is stable, which is the whole contract of a validator.
     /// SHA-256 rather than MD5, so a FIPS-enforcing host cannot take the static path down.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheHashIsOfTheContent()
     {
         Write("a.txt", "same");
@@ -119,7 +119,7 @@ public class StaticContentScanTests : IDisposable
         Assert.Equal(32, Convert.FromBase64String(Route(scan, "/a.txt").Hash).Length);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFileCarriesItsLengthAndWriteTime()
     {
         Write("a.txt", "0123456789");
@@ -134,7 +134,7 @@ public class StaticContentScanTests : IDisposable
 
     #region embedding and compression
 
-    [Fact]
+    [VerifyTest]
     public void AFileUnderTheThresholdIsEmbedded()
     {
         Write("small.txt", "small");
@@ -149,7 +149,7 @@ public class StaticContentScanTests : IDisposable
     /// Over the threshold the bytes stay on disk and the manifest records where. Embedding makes
     /// assembly size a function of asset size, which is the wrong trade for anything large.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFileOverTheThresholdIsLeftOnDisk()
     {
         Write("big.bin", new string('a', 5000));
@@ -165,7 +165,7 @@ public class StaticContentScanTests : IDisposable
     /// Compressed once, here, at build. It is the cost the runtime used to pay on a cold request -
     /// and pay again for every concurrent request that arrived before the first one finished.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CompressibleContentIsCompressedAtBuild()
     {
         Write("big.txt", new string('a', 5000));
@@ -188,7 +188,7 @@ public class StaticContentScanTests : IDisposable
     /// Compression is kept only when it helps. An already-compressed format reliably grows, and
     /// shipping that costs assembly size to make the response bigger.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ContentThatDoesNotCompressCarriesNoCompressedCopy()
     {
         // Random bytes stand in for a PNG or a woff2: nothing for gzip to find.
@@ -209,7 +209,7 @@ public class StaticContentScanTests : IDisposable
     /// Without it the only way to answer <c>/</c> was the single-page fall back, which then
     /// answered every unknown path too.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnIndexAnswersForItsDirectory()
     {
         Write("index.html", "<html>root</html>");
@@ -223,7 +223,7 @@ public class StaticContentScanTests : IDisposable
     }
 
     /// <summary>An alias shares the file's bytes rather than emitting a second copy of them.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnAliasSharesTheFileItPointsAt()
     {
         Write("index.html", "<html>root</html>");
@@ -238,7 +238,7 @@ public class StaticContentScanTests : IDisposable
     /// file system handed over first - which on an ordinal walk is <c>index.htm</c>, the one nobody
     /// means.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADirectoryWithTwoDefaultDocumentsPrefersTheHtmlOne()
     {
         Write("index.html", "<html>preferred</html>");
@@ -250,7 +250,7 @@ public class StaticContentScanTests : IDisposable
     /// <summary>
     /// A real file at the aliased route wins. Nothing invents a route over one that exists.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFileAtTheDirectoryRouteIsNotOverwritten()
     {
         Write(Path.Combine("assets", "index.html"), "<html>nested</html>");
@@ -268,7 +268,7 @@ public class StaticContentScanTests : IDisposable
 
     #region what the build refuses
 
-    [Fact]
+    [VerifyTest]
     public void AMissingDirectoryIsAnError()
     {
         var scan = StaticContentScan.Scan(
@@ -288,7 +288,7 @@ public class StaticContentScanTests : IDisposable
     /// A link out of the content root is refused at build. Lexical containment cannot see it -
     /// <c>Path.GetFullPath</c> does not follow links - so at run time it is simply served.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ALinkOutOfTheRootIsAnError()
     {
         var outside = Path.Combine(
@@ -323,7 +323,7 @@ public class StaticContentScanTests : IDisposable
     }
 
     /// <summary>A link that stays inside is fine - it is escaping that is the problem.</summary>
-    [Fact]
+    [VerifyTest]
     public void ALinkThatStaysInsideTheRootIsAccepted()
     {
         Write("real.txt", "content");
@@ -350,11 +350,11 @@ public class StaticContentScanTests : IDisposable
     /// A file that looks like a secret is reported. Not a boundary - an author can still ship it -
     /// but the common case is a build step that copied a directory wholesale and nobody looked.
     /// </summary>
-    [Theory]
-    [InlineData(".env")]
-    [InlineData("server.pem")]
-    [InlineData("cert.pfx")]
-    [InlineData("id_rsa")]
+    [VerifyTest]
+    [Row(".env")]
+    [Row("server.pem")]
+    [Row("cert.pfx")]
+    [Row("id_rsa")]
     public void ASecretLookingFileIsAWarning(string name)
     {
         Write(name, "secret");
@@ -369,9 +369,9 @@ public class StaticContentScanTests : IDisposable
     /// same path, so a manifest that shipped it would make opting into the build task the less safe
     /// of the two - which is exactly backwards.
     /// </summary>
-    [Theory]
-    [InlineData(".env")]
-    [InlineData("server.pem")]
+    [VerifyTest]
+    [Row(".env")]
+    [Row("server.pem")]
     public void ASecretLookingFileIsNotInTheManifest(string name)
     {
         Write(name, "secret");
@@ -381,9 +381,9 @@ public class StaticContentScanTests : IDisposable
     }
 
     /// <summary>Hidden paths generally, and the one exception.</summary>
-    [Theory]
-    [InlineData(".git/config")]
-    [InlineData(".npmrc")]
+    [VerifyTest]
+    [Row(".git/config")]
+    [Row(".npmrc")]
     public void AHiddenPathIsNotInTheManifest(string relative)
     {
         Write(relative.Replace('/', Path.DirectorySeparatorChar), "hidden");
@@ -399,7 +399,7 @@ public class StaticContentScanTests : IDisposable
     /// <c>.well-known</c> is served despite being hidden. ACME challenges live under it, so
     /// excluding it breaks certificate renewal in a way nobody connects back to a content setting.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void WellKnownIsInTheManifestDespiteBeingHidden()
     {
         Write(Path.Combine(".well-known", "security.txt"), "Contact: mailto:x@example.com");
@@ -419,7 +419,7 @@ public class StaticContentScanTests : IDisposable
     /// compressed. Emitting it under its own name would serve the raw deflate stream to anyone who
     /// asked for that path and leave <c>/app.js</c> answering nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASiblingOnItsOwnBecomesTheResourceItCompresses()
     {
         WriteGZip("app.js.gz", "console.log('hi');");
@@ -434,7 +434,7 @@ public class StaticContentScanTests : IDisposable
     }
 
     /// <summary>Brotli too, which is why the sibling is decompressed rather than carried.</summary>
-    [Fact]
+    [VerifyTest]
     public void ABrotliSiblingIsRecoveredTheSameWay()
     {
         WriteBrotli("styles.css.br", "body{color:red}");
@@ -448,7 +448,7 @@ public class StaticContentScanTests : IDisposable
     /// A sibling beside its plain twin is dropped: the twin is authoritative, and it is compressed
     /// here anyway.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASiblingBesideItsPlainTwinIsDropped()
     {
         Write("app.js", "the real one");
@@ -461,7 +461,7 @@ public class StaticContentScanTests : IDisposable
     }
 
     /// <summary>A file that only looks compressed is an error rather than a silent omission.</summary>
-    [Fact]
+    [VerifyTest]
     public void ASiblingThatDoesNotDecompressIsAnError()
     {
         Write("broken.js.gz", "this is not gzip");
@@ -471,7 +471,7 @@ public class StaticContentScanTests : IDisposable
         Assert.True(diagnostic.IsError);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyDirectoryIsAWarning()
     {
         var diagnostic = Assert.Single(Scan().Diagnostics);
@@ -484,7 +484,7 @@ public class StaticContentScanTests : IDisposable
 
     #region the fall back file
 
-    [Fact]
+    [VerifyTest]
     public void AFallBackFileResolvesToItsRoute()
     {
         Write("index.html", "<html>shell</html>");
@@ -498,7 +498,7 @@ public class StaticContentScanTests : IDisposable
     /// A fall back file that is not there is a build error. At run time it was an exception raised
     /// on every unknown path, forever - so a typo turned every 404 into a 500 in production.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMissingFallBackFileIsAnError()
     {
         Write("app.js", "console.log('hi');");
@@ -511,7 +511,7 @@ public class StaticContentScanTests : IDisposable
         Assert.Null(scan.FallBackRoute);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoFallBackConfiguredIsNoFallBackRoute()
     {
         Write("app.js", "console.log('hi');");
@@ -529,7 +529,7 @@ public class StaticContentScanTests : IDisposable
     /// reproducible builds both require it, and a compressor stamping a timestamp would break both
     /// while still producing a valid file.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoScansOfOneTreeAgree()
     {
         Write("a.txt", "first");

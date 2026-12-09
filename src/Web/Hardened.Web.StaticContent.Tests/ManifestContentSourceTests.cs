@@ -161,7 +161,7 @@ public class ManifestContentSourceTests : IDisposable
 
     #region serving
 
-    [Fact]
+    [VerifyTest]
     public async Task AnEmbeddedEntryIsServedFromTheAssembly()
     {
         var pipeline = Pipeline(new Manifest([Embedded("/app.js", "console.log('hi');")], null));
@@ -173,7 +173,7 @@ public class ManifestContentSourceTests : IDisposable
     }
 
     /// <summary>The validator comes from the build, so nothing is hashed on the request path.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheValidatorComesFromTheManifest()
     {
         var pipeline = Pipeline(new Manifest([Embedded("/app.js", "x")], null));
@@ -186,7 +186,7 @@ public class ManifestContentSourceTests : IDisposable
     }
 
     /// <summary>And so does the timestamp, so the date conditional works with no file access.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheTimestampComesFromTheManifest()
     {
         var pipeline = Pipeline(new Manifest([Embedded("/app.js", "x")], null));
@@ -206,7 +206,7 @@ public class ManifestContentSourceTests : IDisposable
     /// first request - which is the cost the file system source pays, and pays again for every
     /// concurrent request that beats it to the cache.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ACompressedEntryIsServedWithoutCompressingAnything()
     {
         var pipeline = Pipeline(
@@ -226,7 +226,7 @@ public class ManifestContentSourceTests : IDisposable
     }
 
     /// <summary>And a client that cannot take the coding still gets the resource.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task ACompressedEntryIsInflatedForAClientThatDidNotAskForIt()
     {
         var pipeline = Pipeline(
@@ -245,7 +245,7 @@ public class ManifestContentSourceTests : IDisposable
     /// An entry the build left on disk is read from there, and the path comes from the manifest
     /// rather than from the request - so there is nothing a request can steer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnEntryLeftOnDiskIsReadFromDisk()
     {
         File.WriteAllText(Path.Combine(_staticRoot, "big.bin"), "on disk");
@@ -270,7 +270,7 @@ public class ManifestContentSourceTests : IDisposable
     /// One that is in the manifest and not on disk answers 404 rather than throwing. It is a
     /// deployment that shipped the assembly without its content.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnEntryWhoseFileIsMissingIsNotFound()
     {
         var entry = new StaticContentManifestEntry(
@@ -300,11 +300,11 @@ public class ManifestContentSourceTests : IDisposable
     /// traversal question does not arise here at all - which is a stronger statement than the
     /// containment check the file system source has to make.
     /// </summary>
-    [Theory]
-    [InlineData("/../secret.txt")]
-    [InlineData("/assets/../../secret.txt")]
-    [InlineData("/does-not-exist.js")]
-    [InlineData("/.env")]
+    [VerifyTest]
+    [Row("/../secret.txt")]
+    [Row("/assets/../../secret.txt")]
+    [Row("/does-not-exist.js")]
+    [Row("/.env")]
     public async Task APathNotInTheManifestIsNotServed(string path)
     {
         File.WriteAllText(Path.Combine(_tempRoot, "secret.txt"), "SECRET");
@@ -321,7 +321,7 @@ public class ManifestContentSourceTests : IDisposable
     /// The route is matched exactly. A URL path is case sensitive, and matching loosely would serve
     /// a site in development that 404s in production, or the reverse.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task RouteMatchingIsCaseSensitive()
     {
         var pipeline = Pipeline(new Manifest([Embedded("/app.js", "x")], null));
@@ -336,7 +336,7 @@ public class ManifestContentSourceTests : IDisposable
     /// recorded. This is the shape that made the old cache grow without bound, and it cannot here:
     /// the table is fixed before the process starts.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EveryUnknownPathSharesTheOneFallbackEntry()
     {
         var pipeline = Pipeline(
@@ -353,7 +353,7 @@ public class ManifestContentSourceTests : IDisposable
     }
 
     /// <summary>An empty manifest disables the mount rather than answering everything with nothing.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnEmptyManifestServesNothing()
     {
         var pipeline = Pipeline(new Manifest([], null));
