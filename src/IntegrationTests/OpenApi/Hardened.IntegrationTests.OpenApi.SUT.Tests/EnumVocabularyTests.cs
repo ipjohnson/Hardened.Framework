@@ -25,7 +25,7 @@ namespace Hardened.IntegrationTests.OpenApi.SUT.Tests;
 /// </remarks>
 public class EnumVocabularyTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task ADeclaredValueBindsAsAQueryParameter(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/pets/search?q=Buddy&species=guinea-pig");
@@ -45,24 +45,24 @@ public class EnumVocabularyTests
     /// The inverse of the defect. Accepting both would leave two vocabularies in place and let a
     /// client keep working by accident against a value the contract does not describe.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheCSharpMemberNameDoesNotBindAsAQueryParameter(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/pets/search?q=Buddy&species=GuineaPig");
 
-        response.Assert.BadRequest();
+        response.StatusCode.Should().Be(400);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnUndeclaredValueIsRefusedAsAQueryParameter(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/pets/search?q=Buddy&species=ferret");
 
-        response.Assert.BadRequest();
+        response.StatusCode.Should().Be(400);
     }
 
     /// <summary>An integer enum binds by its declared number.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnIntegerEnumBindsByItsDeclaredNumber(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/pets/search?q=Buddy&size=25");
@@ -72,19 +72,19 @@ public class EnumVocabularyTests
         Assert.Equal(PetSize.Large, response.Deserialize<List<Pet>>()![0].Size);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnUndeclaredNumberIsRefusedForAnIntegerEnum(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/pets/search?q=Buddy&size=7");
 
-        response.Assert.BadRequest();
+        response.StatusCode.Should().Be(400);
     }
 
     /// <summary>
     /// A handler writing its own message names the declared value, and parsing it lands back on
     /// the same member.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ToWireAnswersTheDeclaredValue()
     {
         Assert.Equal("guinea-pig", PetSpeciesConverter.ToWire(PetSpecies.GuineaPig));
@@ -99,7 +99,7 @@ public class EnumVocabularyTests
         Assert.Equal(PetSpecies.GuineaPig, species);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ToWireRefusesAnUndeclaredValue()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => PetSizeConverter.ToWire((PetSize)7));
@@ -108,7 +108,7 @@ public class EnumVocabularyTests
     /// <summary>
     /// The response carries the document's value, not the C# member name.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AResponseCarriesTheDeclaredValue(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Get("/pets/search?q=Buddy&species=guinea-pig&size=5");
@@ -134,7 +134,7 @@ public class EnumVocabularyTests
     /// posting a generated record with an enum in it got a 500 - the request deserializer builds its
     /// own options, honours the type's attribute, and refused the member name this had written.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public void TheSharedSerializerWritesTheDeclaredValue(ITestWebApp testWebApp)
     {
         var serializer = testWebApp.RootServiceProvider.GetRequiredService<IJsonSerializer>();
@@ -157,7 +157,7 @@ public class EnumVocabularyTests
     /// application's own deserializer. This threw <c>JsonException</c> before, which the pipeline
     /// then reported as a 500.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public void ASharedSerializerRoundTripKeepsTheMember(ITestWebApp testWebApp)
     {
         var serializer = testWebApp.RootServiceProvider.GetRequiredService<IJsonSerializer>();
@@ -176,7 +176,7 @@ public class EnumVocabularyTests
     /// <summary>
     /// A body carrying a declared value is accepted through the real pipeline.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ADeclaredValueIsAcceptedInARequestBody(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(
@@ -195,7 +195,7 @@ public class EnumVocabularyTests
     /// The generated converter diagnoses it precisely and raises <c>JsonException</c> to say so,
     /// which used to arrive as a 500 with the parser's text echoed to the caller.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnUndeclaredValueInABodyIs400(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Post(

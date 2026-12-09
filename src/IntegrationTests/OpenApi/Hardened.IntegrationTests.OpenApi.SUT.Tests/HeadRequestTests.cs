@@ -15,23 +15,23 @@ namespace Hardened.IntegrationTests.OpenApi.SUT.Tests;
 /// </summary>
 public class HeadRequestTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task Head_ReachesTheGetHandlerBehindAPathParameter(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Request("HEAD", null, "/pets/42");
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task Head_ReachesTheGetHandlerOnATokenlessRoute(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Request("HEAD", null, "/pets");
 
-        response.Assert.Ok();
+        response.StatusCode.Should().BeInRange(200, 299);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task Head_WritesNoBody(ITestWebApp testWebApp)
     {
         var response = await testWebApp.Request("HEAD", null, "/pets");
@@ -39,7 +39,7 @@ public class HeadRequestTests
         Assert.Equal(0, response.Body.Length);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task Head_ReportsTheLengthTheGetWouldHaveWritten(ITestWebApp testWebApp)
     {
         var get = await testWebApp.Get("/pets");

@@ -16,7 +16,7 @@ public class BinaryRequestBodyTests
     /// <summary>Bytes that are not JSON and not valid UTF-8.</summary>
     private static readonly byte[] Photo = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x7F, 0x91, 0xC3];
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task PutPetPhoto_ReadsTheRawBytes(ITestWebApp app)
     {
         var response = await app.Put(
@@ -30,7 +30,7 @@ public class BinaryRequestBodyTests
         Assert.Equal(Photo.Length, response.Deserialize<PhotoReceipt>().ByteCount);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task PutPetPhoto_IsPublishedAsABinaryBody(ITestWebApp app)
     {
         using var document = JsonDocument.Parse(
