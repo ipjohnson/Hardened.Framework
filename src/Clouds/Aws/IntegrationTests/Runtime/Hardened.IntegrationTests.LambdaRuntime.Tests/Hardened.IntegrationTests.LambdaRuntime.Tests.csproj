@@ -2,13 +2,12 @@
 
     <PropertyGroup>
         <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
+        <HardenedTestRunner>VerificationGlue</HardenedTestRunner>
     </PropertyGroup>
 
     <ItemGroup>
         <!-- The logger the templates install, so the log tests read what a deployed function writes. -->
         <PackageReference Include="Amazon.Lambda.Logging.AspNetCore"/>
-        <PackageReference Include="DependencyModules.NSubstitute"/>
-        <PackageReference Include="NSubstitute"/>
     </ItemGroup>
 
     <!--
@@ -20,10 +19,6 @@
         <ProjectReference Include="..\..\Sqs\Hardened.IntegrationTests.Sqs.SUT\Hardened.IntegrationTests.Sqs.SUT.csproj"/>
         <ProjectReference Include="..\..\LambdaHttp\Hardened.IntegrationTests.LambdaHttp.SUT\Hardened.IntegrationTests.LambdaHttp.SUT.csproj"/>
         <ProjectReference Include="..\..\..\..\..\Shared\Hardened.Shared.Testing\Hardened.Shared.Testing.csproj"/>
-        <ProjectReference Include="$(DependencyModulesRoot)\src\DependencyModules.xUnit4\DependencyModules.xUnit4.csproj"
-                          Condition="'$(UseLocalDependencyModules)' == 'true'"/>
-        <PackageReference Include="DependencyModules.xUnit4"
-                          Condition="'$(UseLocalDependencyModules)' != 'true'"/>
     </ItemGroup>
 
 </Project>

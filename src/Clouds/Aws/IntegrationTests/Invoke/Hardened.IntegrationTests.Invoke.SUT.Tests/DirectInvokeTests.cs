@@ -1,11 +1,10 @@
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.Aws.Lambda.Invoke;
 using Hardened.Aws.Lambda.Runtime.Adapters;
 using Hardened.IntegrationTests.Invoke.SUT;
 using Hardened.Web.Runtime.Responses;
 using Microsoft.Extensions.DependencyInjection;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.Invoke.SUT.Tests;
@@ -22,7 +21,7 @@ namespace Hardened.IntegrationTests.Invoke.SUT.Tests;
 /// </summary>
 public class DirectInvokeTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task ACallersPayloadReachesTheHandler(
         InvokeTestApp.Invocations invocations,
         [Mock] IOrderLog log
@@ -38,7 +37,7 @@ public class DirectInvokeTests
     /// The answer is the payload, and the façade hands it back typed - which is the whole reason
     /// invoke gets a façade shape of its own.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheHandlersReturnValueIsTheResponse(
         InvokeTestApp.Invocations invocations,
         [Mock] IOrderLog log
@@ -54,9 +53,9 @@ public class DirectInvokeTests
     /// The reason this family gets a function of its own. Every one of these would be claimed by an
     /// event adapter if one were registered here, and every one is legitimately the caller's.
     /// </summary>
-    [ModuleTest]
-    [InlineData("records")]
-    [InlineData("requestContext")]
+    [VerifyTest]
+    [Row("records")]
+    [Row("requestContext")]
     public async Task APayloadShapedLikeAnAwsEventIsStillTheCallers(
         string field,
         InvokeTestApp.Invocations invocations,
@@ -86,7 +85,7 @@ public class DirectInvokeTests
     /// here: a caller may send anything, and asking would mean parsing something that need not be
     /// JSON.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public void TheInvokeAdapterIsTheOnlyOne(IServiceProvider provider)
     {
         Assert.IsType<InvokeAdapter>(Assert.Single(provider.GetServices<IPayloadAdapter>()));

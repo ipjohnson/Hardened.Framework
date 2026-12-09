@@ -9,15 +9,9 @@ namespace Hardened.IntegrationTests.Rie.Tests;
 /// invocation returns is the whole observation.
 /// </summary>
 [Trait("Category", "Simulator")]
-public sealed class LambdaHttpImageTests : IClassFixture<LambdaHttpImageTests.Function>
+[Fixture<Function>]
+public sealed class LambdaHttpImageTests
 {
-    private readonly Function _function;
-
-    public LambdaHttpImageTests(Function function)
-    {
-        _function = function;
-    }
-
     private static string Event(string method, string path, string body = "") =>
         $$"""
             {"version":"2.0","rawPath":"{{path}}","rawQueryString":"",
@@ -26,12 +20,15 @@ public sealed class LambdaHttpImageTests : IClassFixture<LambdaHttpImageTests.Fu
              "body":{{JsonSerializer.Serialize(body)}},"isBase64Encoded":false}
             """;
 
-    [Fact]
-    public async Task AGetIsRoutedAndItsPathTokenBound()
+    [VerifyTest]
+    public async Task AGetIsRoutedAndItsPathTokenBound(
+        Function function,
+        CancellationToken cancellationToken
+    )
     {
-        var result = await _function.Emulator.InvokeAsync(
+        var result = await function.Emulator.InvokeAsync(
             Event("GET", "/orders/o-1"),
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         Assert.False(result.Failed, result.Body);
@@ -46,12 +43,12 @@ public sealed class LambdaHttpImageTests : IClassFixture<LambdaHttpImageTests.Fu
         Assert.Equal(7, order.RootElement.GetProperty("quantity").GetInt32());
     }
 
-    [Fact]
-    public async Task APostBindsItsBody()
+    [VerifyTest]
+    public async Task APostBindsItsBody(Function function, CancellationToken cancellationToken)
     {
-        var result = await _function.Emulator.InvokeAsync(
+        var result = await function.Emulator.InvokeAsync(
             Event("POST", "/orders", """{"id":"o-2","quantity":3}"""),
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         using var proxy = JsonDocument.Parse(result.Body);
@@ -65,12 +62,15 @@ public sealed class LambdaHttpImageTests : IClassFixture<LambdaHttpImageTests.Fu
     /// A 404 is an answer, not a failed invocation: the caller is on an HTTP connection and gets the
     /// status the application chose, which is the web-shaped failure policy end to end.
     /// </summary>
-    [Fact]
-    public async Task AnUnmatchedPathIsAnsweredWith404()
+    [VerifyTest]
+    public async Task AnUnmatchedPathIsAnsweredWith404(
+        Function function,
+        CancellationToken cancellationToken
+    )
     {
-        var result = await _function.Emulator.InvokeAsync(
+        var result = await function.Emulator.InvokeAsync(
             Event("GET", "/nothing-here"),
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         Assert.False(result.Failed, result.Body);
@@ -80,7 +80,7 @@ public sealed class LambdaHttpImageTests : IClassFixture<LambdaHttpImageTests.Fu
         Assert.Equal(404, proxy.RootElement.GetProperty("statusCode").GetInt32());
     }
 
-    public sealed class Function : IAsyncLifetime
+    public sealed class Function : ITestFixture<Function>
     {
         public LambdaRuntimeInterfaceEmulator Emulator { get; } =
             new(
@@ -88,8 +88,12 @@ public sealed class LambdaHttpImageTests : IClassFixture<LambdaHttpImageTests.Fu
                 "Hardened.IntegrationTests.RieLambdaHttp.SUT"
             );
 
-        public async ValueTask InitializeAsync() =>
-            await Emulator.StartAsync(TestContext.Current.CancellationToken);
+        public static async ValueTask<Function> StartAsync(TestFixtureContext context)
+        {
+            var function = new Function();
+            await function.Emulator.StartAsync(context.CancellationToken);
+            return function;
+        }
 
         public async ValueTask DisposeAsync() => await Emulator.DisposeAsync();
     }

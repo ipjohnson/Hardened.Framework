@@ -1,4 +1,3 @@
-using DependencyModules.xUnit.Attributes;
 using Hardened.Aws.Lambda.Testing;
 using Hardened.Web.Testing;
 using Xunit;
@@ -14,7 +13,7 @@ public class DeadlineTests
     /// 700 milliseconds remaining leaves 200 before the runtime's 500 millisecond margin, so the
     /// handler's token is cancelled long before its 10 second delay ends.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     [LambdaWebTesting(RemainingTimeMilliseconds = 700)]
     public async Task AShortRemainingTimeCancelsTheHandlersToken(ITestWebApp app)
     {
@@ -27,7 +26,7 @@ public class DeadlineTests
     /// The invocation's deadline comes before the handler's 60 second budget, and the handler
     /// answers its timeout status there, as it would at its own deadline.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     [LambdaWebTesting(RemainingTimeMilliseconds = 700)]
     public async Task ABudgetLongerThanTheInvocationEndsAtTheInvocationsDeadline(ITestWebApp app)
     {

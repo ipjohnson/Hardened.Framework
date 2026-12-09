@@ -1,4 +1,3 @@
-using DependencyModules.xUnit.Attributes;
 using Hardened.Web.Testing;
 using Xunit;
 
@@ -24,13 +23,13 @@ public class EncodedPathTests
         return response.Deserialize<string>()!;
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AMultiByteCharacterBindsDecoded(ITestWebApp app)
     {
         Assert.Equal("café", await Notice(app, "caf%C3%A9"));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEscapedSpaceBindsAsASpace(ITestWebApp app)
     {
         Assert.Equal("a b", await Notice(app, "a%20b"));
@@ -40,7 +39,7 @@ public class EncodedPathTests
     /// API Gateway turns <c>%2F</c> into <c>/</c>, so the token is two segments and nothing
     /// matches.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEscapedSeparatorIsTwoSegments(ITestWebApp app)
     {
         var response = await app.Get("/notices/a%2Fb/dismiss");
@@ -51,7 +50,7 @@ public class EncodedPathTests
     /// <summary>
     /// Decoded twice, so <c>%252F</c> is a <c>/</c> as well.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEscapedPercentSignBeforeASeparatorIsTwoSegments(ITestWebApp app)
     {
         var response = await app.Get("/notices/a%252Fb/dismiss");
@@ -59,13 +58,13 @@ public class EncodedPathTests
         Assert.Equal(404, response.StatusCode);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ADoublyEscapedSpaceBindsAsASpace(ITestWebApp app)
     {
         Assert.Equal("a b", await Notice(app, "a%2520b"));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEscapedQuestionMarkEndsThePath(ITestWebApp app)
     {
         Assert.Equal("a", await Notice(app, "a%3Fb"));
@@ -75,7 +74,7 @@ public class EncodedPathTests
     /// The first decode leaves <c>%do</c>, which the second cannot decode, and API Gateway answers
     /// 400 without invoking the function.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEscapedPercentSignBeforeTextThatIsNotHexIsABadRequest(ITestWebApp app)
     {
         var response = await app.Get("/notices/percent%25done");
@@ -83,19 +82,19 @@ public class EncodedPathTests
         Assert.Equal(400, response.StatusCode);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ADoubledSeparatorCollapses(ITestWebApp app)
     {
         Assert.Equal("a", await Notice(app, "/a"));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ALiteralWithASpaceMatchesItsEncodedRequest(ITestWebApp app)
     {
         Assert.Equal("literal: menu du jour", await Notice(app, "menu%20du%20jour"));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ALiteralWithANonAsciiCharacterMatchesItsEncodedRequest(ITestWebApp app)
     {
         Assert.Equal("literal: crème", await Notice(app, "cr%C3%A8me"));

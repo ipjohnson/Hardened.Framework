@@ -1,13 +1,12 @@
 using System.Text.Json;
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.Aws.Lambda.Runtime.Hosting;
 using Hardened.Aws.Lambda.Runtime.Streaming;
 using Hardened.IntegrationTests.Sqs.SUT;
 using Hardened.Shared.Runtime.Application;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 using LambdaHttpTestApp = Hardened.IntegrationTests.LambdaHttp.SUT.LambdaHttpTestApp;
 
@@ -82,7 +81,7 @@ public class LambdaRuntimeLoopTests
     /// The whole path: poll, adapt, route, bind, handle, answer. Nothing here names an adapter, a
     /// filter or a handler - it speaks the protocol AWS speaks and checks what came back.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnInvocationOverTheRuntimeApiReachesTheHandler(
         IServiceProvider provider,
         [Mock] IOrderStore store
@@ -96,7 +95,7 @@ public class LambdaRuntimeLoopTests
     }
 
     /// <summary>The batch report is what goes back on the wire, not just what the adapter can produce.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task TheBatchReportIsWhatThePostContains(
         IServiceProvider provider,
         [Mock] IOrderStore store
@@ -114,7 +113,7 @@ public class LambdaRuntimeLoopTests
     /// to reach AWS as a posted invocation error - that is what returns the message to the queue.
     /// Answering with a 200 and a body describing the failure would tell SQS to delete it.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFailedHandlerPostsAnInvocationError(
         IServiceProvider provider,
         [Mock] IOrderStore store
@@ -165,7 +164,7 @@ public class LambdaRuntimeLoopTests
     /// tests writing one process-wide variable.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task TheBootstrapRunsTheStartupServicesOnTheProviderItIsGiven()
     {
         var probe = new Probe();
@@ -174,7 +173,7 @@ public class LambdaRuntimeLoopTests
 
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.None));
         services.AddTransient<IHardenedEnvironment>(_ => new EnvironmentImpl("test"));
-        services.AddSingleton(Substitute.For<IOrderStore>());
+        services.AddSingleton(Mock.Of<IOrderStore>());
         services.AddSingleton<IStartupService>(probe);
 
         new SqsTestApp().PopulateServiceCollection(services);
@@ -195,7 +194,7 @@ public class LambdaRuntimeLoopTests
     /// client does on either side of it, which is what a front door taking both kinds of answer has
     /// to read.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task InMixedModeAnEventStreamIsPostedStreamedAndAnOrderAsOnePayload()
     {
         var provider = HttpFunction(LambdaResponseMode.Mixed);
@@ -222,7 +221,7 @@ public class LambdaRuntimeLoopTests
     /// <summary>
     /// The control: in stream mode the same order is posted as a streamed response.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task InStreamModeAnOrderIsPostedStreamed()
     {
         var order = await Serve(HttpFunction(LambdaResponseMode.Stream), HttpEvent("/orders/o-1"));
@@ -299,7 +298,7 @@ public class LambdaRuntimeLoopTests
             builder.AddLambdaLogger(new LambdaLoggerOptions { IncludeException = true })
         );
         services.AddTransient<IHardenedEnvironment>(_ => new EnvironmentImpl("test"));
-        services.AddSingleton(Substitute.For<IOrderStore>());
+        services.AddSingleton(Mock.Of<IOrderStore>());
 
         add(services);
 
@@ -348,7 +347,7 @@ public class LambdaRuntimeLoopTests
     /// before then logs through Amazon.Lambda.Core's fallback, which writes a text line with
     /// <c>{Count}</c> unfilled even on a JSON function, and this test then finds no record.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AStartupServiceLogsInTheFunctionsLogFormat()
     {
         var lines = await ServeAndRead(
@@ -366,7 +365,7 @@ public class LambdaRuntimeLoopTests
         Assert.Contains("Warmed 3 caches", entry.GetProperty("message").GetString());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AFunctionThatLogsTextIsWarnedAtStartup()
     {
         var lines = await ServeAndRead(Function(_ => { }), logFormat: null);
@@ -380,7 +379,7 @@ public class LambdaRuntimeLoopTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AFunctionThatLogsJsonIsNotWarned()
     {
         var lines = await ServeAndRead(Function(_ => { }), "JSON");
@@ -392,7 +391,7 @@ public class LambdaRuntimeLoopTests
     /// A startup service that throws is reported to Lambda as an init error, not only thrown in this
     /// process.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AStartupServiceThatThrowsIsReportedAsAnInitError()
     {
         var provider = Function(services => services.AddSingleton<IStartupService, Refuser>());

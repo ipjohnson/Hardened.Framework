@@ -1,10 +1,9 @@
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.Aws.Lambda.Runtime.Hosting;
 using Hardened.Aws.Lambda.Testing;
 using Hardened.IntegrationTests.Events.SUT;
 using Microsoft.Extensions.DependencyInjection;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.Events.SUT.Tests;
@@ -27,7 +26,7 @@ namespace Hardened.IntegrationTests.Events.SUT.Tests;
 /// </remarks>
 public class HandBuiltDeliveryTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task ADeliveryOverAHandlerReachesTheHandler(
         IServiceProvider provider,
         [Mock] ITriggerLog log
@@ -45,7 +44,7 @@ public class HandBuiltDeliveryTests
     /// <summary>
     /// One handler for every send, which is what makes this the warm arrangement.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task EverySendReachesTheSameHandler(
         IServiceProvider provider,
         [Mock] ITriggerLog log

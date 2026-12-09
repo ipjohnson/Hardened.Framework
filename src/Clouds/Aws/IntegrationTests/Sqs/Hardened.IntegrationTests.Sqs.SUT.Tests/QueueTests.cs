@@ -1,7 +1,6 @@
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.IntegrationTests.Sqs.SUT;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.Sqs.SUT.Tests;
@@ -23,7 +22,7 @@ public class QueueTests
     /// The claim the whole design rests on: a handler that names a queue and nothing else is
     /// reached by a message from that queue.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AQueueMessageReachesTheHandler(
         SqsTestApp.Queues queues,
         [Mock] IOrderStore store
@@ -38,7 +37,7 @@ public class QueueTests
     /// One invocation, one handler call per message. The route was chosen once from the queue the
     /// batch arrived against; the fan-out is the filter.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task EveryMessageInABatchIsHandledSeparately(
         SqsTestApp.Queues queues,
         [Mock] IOrderStore store
@@ -58,7 +57,7 @@ public class QueueTests
     /// Each fork binds its own record's body, so a handler sees what was published rather than the
     /// batch it arrived in.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task EachMessageBindsItsOwnBody(SqsTestApp.Queues queues, [Mock] IOrderStore store)
     {
         await queues.OrdersNew(
@@ -75,7 +74,7 @@ public class QueueTests
     /// off - the default, because a report sent to a mapping that did not ask for one is discarded -
     /// a failed message has to take the whole batch with it.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFailedMessageFailsTheInvocation(
         SqsTestApp.Queues queues,
         [Mock] IOrderStore store

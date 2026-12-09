@@ -1,6 +1,5 @@
 using System.Net.Http.Json;
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.IntegrationTests.LambdaHttp.SUT;
 using Hardened.Web.Testing;
 using Xunit;
@@ -25,7 +24,7 @@ namespace Hardened.IntegrationTests.LambdaHttp.SUT.Tests;
 /// </remarks>
 public class HostClientTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AClientReachesTheHandlerThroughTheHost(HttpClient client)
     {
         var order = await client.GetFromJsonAsync<Order>("/orders/c-1");
@@ -38,13 +37,13 @@ public class HostClientTests
     /// <c>Content-Type</c> reaches the client, on the content where a client reads it. It was
     /// dropped, and a generated client took the missing type to mean there was no body.
     /// </summary>
-    [ModuleTest]
-    public async Task AResponseCarriesItsContentType(HttpClient client)
+    [VerifyTest]
+    public async Task AResponseCarriesItsContentType(
+        HttpClient client,
+        CancellationToken cancellationToken
+    )
     {
-        using var response = await client.GetAsync(
-            "/orders/c-1",
-            TestContext.Current.CancellationToken
-        );
+        using var response = await client.GetAsync("/orders/c-1", cancellationToken);
 
         Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
     }
@@ -54,8 +53,11 @@ public class HostClientTests
     /// without the boundary the type carries, and binary content is sent as base64 only when its
     /// type says it is not text.
     /// </summary>
-    [ModuleTest]
-    public async Task ARequestKeepsItsContentType(HttpClient client)
+    [VerifyTest]
+    public async Task ARequestKeepsItsContentType(
+        HttpClient client,
+        CancellationToken cancellationToken
+    )
     {
         using var file = new ByteArrayContent([0x00, 0xFF, 0x10, 0x80]);
 
@@ -65,16 +67,9 @@ public class HostClientTests
 
         using var form = new MultipartFormDataContent { { file, "file", "bytes.bin" } };
 
-        using var response = await client.PostAsync(
-            "/uploads",
-            form,
-            TestContext.Current.CancellationToken
-        );
+        using var response = await client.PostAsync("/uploads", form, cancellationToken);
 
-        Assert.Equal(
-            "\"00FF1080\"",
-            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Equal("\"00FF1080\"", await response.Content.ReadAsStringAsync(cancellationToken));
     }
 
     /// <summary>
@@ -86,7 +81,7 @@ public class HostClientTests
     /// something a test holds. Both calls answer, which is the whole claim: nothing the first
     /// invocation left behind was needed by the second.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public async Task EachRequestGetsItsOwnEnvironment(HttpClient client)
     {
         var first = await client.GetFromJsonAsync<Order>("/orders/c-1");
@@ -100,7 +95,7 @@ public class HostClientTests
     /// A client marked <c>[Shared]</c> sends every request to the container the test was resolved
     /// from, which is the warm sandbox a test whose subject is the reuse asks for.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ASharedClientStillAnswers([Shared] HttpClient client)
     {
         var order = await client.GetFromJsonAsync<Order>("/orders/c-3");
@@ -118,7 +113,7 @@ public class HostClientTests
     /// about the deployment, not a preference - a sandbox is not promised between invocations, so a
     /// handler leaning on what the last one left behind has to fail here.
     /// </remarks>
-    [ModuleTest]
+    [VerifyTest]
     public void TheHostRebuildsItsContainerPerInvocation(ITestHost host)
     {
         Assert.Equal(TestContainerPolicy.PerInvocation, host.ContainerPolicy);

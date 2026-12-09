@@ -5,7 +5,7 @@ using Hardened.Aws.Lambda.Runtime.Hosting;
 using Hardened.IntegrationTests.Sqs.SUT;
 using Hardened.Shared.Runtime.Application;
 using Microsoft.Extensions.DependencyInjection;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.Sqs.SUT.Tests;
@@ -30,7 +30,7 @@ namespace Hardened.IntegrationTests.Sqs.SUT.Tests;
 public class PartialBatchFailureTests : IDisposable
 {
     private readonly ServiceProvider _provider;
-    private readonly IOrderStore _store = Substitute.For<IOrderStore>();
+    private readonly IOrderStore _store = Mock.Of<IOrderStore>();
 
     public PartialBatchFailureTests()
     {
@@ -83,7 +83,7 @@ public class PartialBatchFailureTests : IDisposable
     /// Every message succeeded. An empty list is the report, not an absent one: SQS reads it as
     /// "delete all of them".
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ASuccessfulBatchReportsNoFailures()
     {
         Assert.Empty(await Invoke("a-1", "a-2"));
@@ -93,7 +93,7 @@ public class PartialBatchFailureTests : IDisposable
     /// The invocation succeeds and names the one message that did not. Without this the whole batch
     /// would be redelivered, including the messages that were handled.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task OnlyTheFailedMessageIsReported()
     {
         Refuse("a-2");
@@ -105,7 +105,7 @@ public class PartialBatchFailureTests : IDisposable
     /// Stopping at the first failure would leave the rest unhandled and unreported, and SQS would
     /// delete them as successfully processed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EveryMessageIsStillAttemptedAfterOneFails()
     {
         Refuse("a-1");
@@ -115,7 +115,7 @@ public class PartialBatchFailureTests : IDisposable
         _store.Received(3).Place(Arg.Any<Order>());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task SeveralFailuresAreAllReported()
     {
         Refuse("a-1");
@@ -129,7 +129,7 @@ public class PartialBatchFailureTests : IDisposable
     /// throw. Failing here would redeliver the batch through the invocation-level path as well,
     /// which is the same messages counted twice against the redrive policy.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AWhollyFailedBatchReportsEveryMessage()
     {
         Refuse("a-1");
