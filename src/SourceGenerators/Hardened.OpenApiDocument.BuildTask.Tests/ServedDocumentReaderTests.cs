@@ -23,9 +23,9 @@ public class ServedDocumentReaderTests : IDisposable
         return path;
     }
 
-    [Theory]
-    [InlineData(PeFixture.Lowering.FieldAddress, "FieldAddress")]
-    [InlineData(PeFixture.Lowering.FieldToken, "FieldToken")]
+    [VerifyTest]
+    [Row(PeFixture.Lowering.FieldAddress, "FieldAddress")]
+    [Row(PeFixture.Lowering.FieldToken, "FieldToken")]
     public void ReadsEitherLowering(PeFixture.Lowering lowering, string expected)
     {
         var compressed = DocumentFixture.Compressed();
@@ -46,10 +46,10 @@ public class ServedDocumentReaderTests : IDisposable
     /// The assemblies the pinned SDK built for the three front ends, which is the lowering a real
     /// build produces today.
     /// </summary>
-    [Theory]
-    [InlineData(TaskHarness.WebApp)]
-    [InlineData(TaskHarness.OpenApiApp)]
-    [InlineData(TaskHarness.SmithyApp)]
+    [VerifyTest]
+    [Row(TaskHarness.WebApp)]
+    [Row(TaskHarness.OpenApiApp)]
+    [Row(TaskHarness.SmithyApp)]
     public void ReadsWhatThePinnedSdkBuilt(string assembly)
     {
         var document = Assert.Single(ServedDocumentReader.Read(TaskHarness.Fixture(assembly)));
@@ -61,13 +61,13 @@ public class ServedDocumentReaderTests : IDisposable
         Assert.StartsWith(ServedDocumentReader.ExpectedPrefix, inflated);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAssemblyWithoutTheGetterCarriesNothing()
     {
         Assert.Empty(ServedDocumentReader.Read(Fixture("empty")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoEntryPointsAreTwoDocuments()
     {
         var path = Fixture(
@@ -92,7 +92,7 @@ public class ServedDocumentReaderTests : IDisposable
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGetterWithNoDataFieldFailsNamingTheEntryPoint()
     {
         var path = Fixture(
@@ -110,7 +110,7 @@ public class ServedDocumentReaderTests : IDisposable
         Assert.Contains("no data field", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADeclaredLengthThatDisagreesWithTheFieldFails()
     {
         var compressed = DocumentFixture.Compressed();

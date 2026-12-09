@@ -37,10 +37,10 @@ public class WriteOpenApiDocumentTests : IDisposable
     /// <summary>
     /// The file is the served document, indented and nothing else.
     /// </summary>
-    [Theory]
-    [InlineData(TaskHarness.WebApp)]
-    [InlineData(TaskHarness.OpenApiApp)]
-    [InlineData(TaskHarness.SmithyApp)]
+    [VerifyTest]
+    [Row(TaskHarness.WebApp)]
+    [Row(TaskHarness.OpenApiApp)]
+    [Row(TaskHarness.SmithyApp)]
     public void TheJsonExportIsTheServedDocumentIndented(string assembly)
     {
         var result = _harness.Run(TaskHarness.Fixture(assembly), "openapi/document.json");
@@ -70,9 +70,9 @@ public class WriteOpenApiDocumentTests : IDisposable
     /// specification-first build task uses. Asserted by serialising both back through it, the way
     /// OpenApiRoundTripTests holds the generator's output to an independent reader.
     /// </summary>
-    [Theory]
-    [InlineData(TaskHarness.WebApp)]
-    [InlineData(TaskHarness.OpenApiApp)]
+    [VerifyTest]
+    [Row(TaskHarness.WebApp)]
+    [Row(TaskHarness.OpenApiApp)]
     public void TheYamlExportIsTheSameDocumentAsTheJsonExport(string assembly)
     {
         Assert.True(_harness.Run(TaskHarness.Fixture(assembly), "out.json").Succeeded);
@@ -98,7 +98,7 @@ public class WriteOpenApiDocumentTests : IDisposable
     /// The export says so now, under <c>031</c>, rather than leaving a file to be discovered
     /// unreadable by whatever was pointed at it. A warning, so the file is still written.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void TheSmithyApplicationRepeatsAnOperationKeyAndStillExportsBothFormats()
     {
         Assert.True(_harness.Run(TaskHarness.Fixture(TaskHarness.SmithyApp), "out.json").Succeeded);
@@ -136,7 +136,7 @@ public class WriteOpenApiDocumentTests : IDisposable
     /// after the second, and the fix - give each operation its own method and path - is one edit to
     /// the model rather than one per operation.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ARepeatedOperationKeyIsReported()
     {
         var result = _harness.Run(TaskHarness.Fixture(TaskHarness.SmithyApp), "reported.json");
@@ -164,9 +164,9 @@ public class WriteOpenApiDocumentTests : IDisposable
     /// <summary>
     /// The applications whose documents key their operations the way OpenAPI does say nothing.
     /// </summary>
-    [Theory]
-    [InlineData(TaskHarness.WebApp)]
-    [InlineData(TaskHarness.OpenApiApp)]
+    [VerifyTest]
+    [Row(TaskHarness.WebApp)]
+    [Row(TaskHarness.OpenApiApp)]
     public void ADocumentWithNoRepeatedKeyIsSilent(string assembly)
     {
         var result = _harness.Run(TaskHarness.Fixture(assembly), "quiet.json");
@@ -175,7 +175,7 @@ public class WriteOpenApiDocumentTests : IDisposable
         Assert.DoesNotContain(WriteOpenApiDocument.RepeatedOperationKeyCode, result.WarningText);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASecondRunLeavesAnUnchangedFileAlone()
     {
         var assembly = TaskHarness.Fixture(TaskHarness.OpenApiApp);
@@ -192,7 +192,7 @@ public class WriteOpenApiDocumentTests : IDisposable
         Assert.Equal(written, File.GetLastWriteTimeUtc(_harness.Under("same.json")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AChangedDocumentIsRewritten()
     {
         var assembly = TaskHarness.Fixture(TaskHarness.OpenApiApp);
@@ -206,7 +206,7 @@ public class WriteOpenApiDocumentTests : IDisposable
         Assert.StartsWith("{\n", File.ReadAllText(_harness.Under("changed.json")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnknownExtensionIsRefusedNamingTheThree()
     {
         var result = _harness.Run(
@@ -225,7 +225,7 @@ public class WriteOpenApiDocumentTests : IDisposable
         Assert.False(File.Exists(_harness.Under("openapi/document.txt")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnknownVersionIsRefusedNamingTheTwo()
     {
         var result = _harness.Run(
@@ -247,7 +247,7 @@ public class WriteOpenApiDocumentTests : IDisposable
     /// The web application streams from several handlers; each is named once, and the file it
     /// wrote carries the lower banner with no item schemas.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void LoweringWarnsOncePerStreamingOperation()
     {
         var result = _harness.Run(
@@ -284,7 +284,7 @@ public class WriteOpenApiDocumentTests : IDisposable
     /// The labels application, because it is the one with no streamed response: the web, OpenAPI
     /// and Smithy applications each declare one now, and lowering any of them names it.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void LoweringAnApplicationWithNoStreamingWarnsNothing()
     {
         var result = _harness.Run(
@@ -299,9 +299,9 @@ public class WriteOpenApiDocumentTests : IDisposable
     }
 
     /// <summary>The lowered file is still a document to the reader, at the version it declares.</summary>
-    [Theory]
-    [InlineData("3.0.0")]
-    [InlineData("3.1.0")]
+    [VerifyTest]
+    [Row("3.0.0")]
+    [Row("3.1.0")]
     public void ALoweredExportStillParses(string version)
     {
         var result = _harness.Run(
@@ -317,7 +317,7 @@ public class WriteOpenApiDocumentTests : IDisposable
         Assert.NotEmpty(parsed.Paths);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoServedDocumentIsReportedWithTheCodeFirstFix()
     {
         var result = _harness.Run(Fixture("none"), "document.json");
@@ -330,9 +330,9 @@ public class WriteOpenApiDocumentTests : IDisposable
         Assert.Contains("[Enable<OpenApiDocumentPublishing>]", result.ErrorText);
     }
 
-    [Theory]
-    [InlineData("HOAT")]
-    [InlineData("HSMT")]
+    [VerifyTest]
+    [Row("HOAT")]
+    [Row("HSMT")]
     public void NoServedDocumentIsReportedWithTheSpecFirstFix(string prefix)
     {
         var result = _harness.Run(Fixture("none"), "document.json", prefix: prefix);
@@ -347,7 +347,7 @@ public class WriteOpenApiDocumentTests : IDisposable
         Assert.DoesNotContain("[Enable<", result.ErrorText);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGetterTheExportCannotReadIsReportedWithTheFallback()
     {
         var result = _harness.Run(
@@ -372,7 +372,7 @@ public class WriteOpenApiDocumentTests : IDisposable
         Assert.Contains("assembly attribute", result.ErrorText);
     }
 
-    [Fact]
+    [VerifyTest]
     public void BytesThatAreNotADocumentAreReported()
     {
         var result = _harness.Run(
@@ -395,7 +395,7 @@ public class WriteOpenApiDocumentTests : IDisposable
         Assert.Contains("do not inflate to an OpenAPI document", result.ErrorText);
     }
 
-    [Fact]
+    [VerifyTest]
     public void MoreThanOneServedDocumentIsReportedNamingBoth()
     {
         var result = _harness.Run(
@@ -425,7 +425,7 @@ public class WriteOpenApiDocumentTests : IDisposable
         Assert.Contains("one document per project", result.ErrorText);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheDocumentFixtureExportsThroughBothLoweringsIdentically()
     {
         var address = Fixture(
@@ -460,7 +460,7 @@ public class WriteOpenApiDocumentTests : IDisposable
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARelativeOutputIsResolvedAgainstTheProjectDirectory()
     {
         var result = _harness.Run(

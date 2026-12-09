@@ -12,7 +12,7 @@ public class DocumentFormatTests
 {
     private static JsonObject Parsed() => (JsonObject)JsonTree.Parse(DocumentFixture.Compact);
 
-    [Fact]
+    [VerifyTest]
     public void TheParserKeepsWhatTheGeneratorWrites()
     {
         var document = Parsed();
@@ -55,7 +55,7 @@ public class DocumentFormatTests
     /// Indented, then parsed again, then indented again: the same bytes. That is the property a
     /// tracked file needs, and it also proves the emitter writes what the parser reads.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void IndentedJsonRoundTripsByteForByte()
     {
         var first = JsonTreeWriter.WriteIndented(Parsed());
@@ -72,7 +72,7 @@ public class DocumentFormatTests
     /// <summary>
     /// And a reader that is not ours agrees the indented file says what the compact one said.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void IndentedJsonIsTheSameDocumentToSystemTextJson()
     {
         using var compact = JsonDocument.Parse(DocumentFixture.Compact);
@@ -117,7 +117,7 @@ public class DocumentFormatTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EmptyContainersAreWrittenInline()
     {
         var indented = JsonTreeWriter.WriteIndented(Parsed());
@@ -131,7 +131,7 @@ public class DocumentFormatTests
     /// The scalars YAML would read as something else are quoted; the ones it reads as strings are
     /// not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void YamlQuotesEverythingOutsideTheSafePattern()
     {
         var yaml = YamlTreeWriter.Write(Parsed());
@@ -175,32 +175,32 @@ public class DocumentFormatTests
         Assert.Contains("x-empty-list: []\n", yaml);
     }
 
-    [Theory]
-    [InlineData("string", true)]
-    [InlineData("application/json", true)]
-    [InlineData("x_y.z/w-v", true)]
-    [InlineData("_private", true)]
-    [InlineData("N0", true)]
-    [InlineData("", false)]
-    [InlineData("-dash", false)]
-    [InlineData(".dot", false)]
-    [InlineData("Yes", false)]
-    [InlineData("OFF", false)]
-    [InlineData("~", false)]
-    [InlineData("12", false)]
-    [InlineData("1.5", false)]
-    [InlineData("1e3", false)]
-    [InlineData("0o17", false)]
-    [InlineData("a b", false)]
-    [InlineData("a:b", false)]
-    [InlineData("#tag", false)]
-    [InlineData("caf\u00e9", false)]
+    [VerifyTest]
+    [Row("string", true)]
+    [Row("application/json", true)]
+    [Row("x_y.z/w-v", true)]
+    [Row("_private", true)]
+    [Row("N0", true)]
+    [Row("", false)]
+    [Row("-dash", false)]
+    [Row(".dot", false)]
+    [Row("Yes", false)]
+    [Row("OFF", false)]
+    [Row("~", false)]
+    [Row("12", false)]
+    [Row("1.5", false)]
+    [Row("1e3", false)]
+    [Row("0o17", false)]
+    [Row("a b", false)]
+    [Row("a:b", false)]
+    [Row("#tag", false)]
+    [Row("caf\u00e9", false)]
     public void ThePlainScalarRuleIsStrict(string value, bool plain)
     {
         Assert.Equal(plain, YamlTreeWriter.IsPlainSafe(value));
     }
 
-    [Fact]
+    [VerifyTest]
     public void YamlLaysOutBlocksTheWayOpenApiIsUsuallyWritten()
     {
         var yaml = YamlTreeWriter.Write(Parsed());
@@ -212,20 +212,20 @@ public class DocumentFormatTests
         Assert.Contains("      tags:\n        - Things\n", yaml);
     }
 
-    [Theory]
-    [InlineData("3.0", "3.0.0")]
-    [InlineData("3.0.0", "3.0.0")]
-    [InlineData("3.1", "3.1.0")]
-    [InlineData(" 3.1.0 ", "3.1.0")]
-    [InlineData("3.2.0", null)]
-    [InlineData("banana", null)]
-    [InlineData("", null)]
+    [VerifyTest]
+    [Row("3.0", "3.0.0")]
+    [Row("3.0.0", "3.0.0")]
+    [Row("3.1", "3.1.0")]
+    [Row(" 3.1.0 ", "3.1.0")]
+    [Row("3.2.0", null)]
+    [Row("banana", null)]
+    [Row("", null)]
     public void OnlyTheTwoLowerVersionsAreAccepted(string value, string? expected)
     {
         Assert.Equal(expected, OpenApiDocumentLowering.Normalise(value));
     }
 
-    [Fact]
+    [VerifyTest]
     public void LoweringToThreeOneDropsItemSchemaAndNamesTheOperation()
     {
         var document = Parsed();
@@ -244,7 +244,7 @@ public class DocumentFormatTests
         Assert.Contains("\"type\": [\n", written);
     }
 
-    [Fact]
+    [VerifyTest]
     public void LoweringToThreeZeroRewritesTheBoundsAndTheNullableType()
     {
         var document = Parsed();
@@ -291,7 +291,7 @@ public class DocumentFormatTests
         Assert.Equal("3.0.0", ((JsonString)document.Get("openapi")!).Value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADocumentWithNoStreamingLosesNothing()
     {
         var document = (JsonObject)
@@ -302,13 +302,13 @@ public class DocumentFormatTests
         Assert.Empty(OpenApiDocumentLowering.Lower(document, "3.1.0"));
     }
 
-    [Theory]
-    [InlineData("{\"a\":1,}")]
-    [InlineData("{a:1}")]
-    [InlineData("[1,2")]
-    [InlineData("{\"a\":\"\\x\"}")]
-    [InlineData("{\"a\":01}")]
-    [InlineData("{} {}")]
+    [VerifyTest]
+    [Row("{\"a\":1,}")]
+    [Row("{a:1}")]
+    [Row("[1,2")]
+    [Row("{\"a\":\"\\x\"}")]
+    [Row("{\"a\":01}")]
+    [Row("{} {}")]
     public void MalformedJsonIsRefusedWithAnOffset(string text)
     {
         var failure = Assert.Throws<FormatException>(() => JsonTree.Parse(text));
