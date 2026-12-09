@@ -26,7 +26,7 @@ public class ExecutionChainForkTests
     /// replayed. Re-running them would double any side effect they had - a metrics filter
     /// would record the request twice.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AForkResumesAtTheForkingFiltersPositionRatherThanTheStart()
     {
         var log = new List<string>();
@@ -52,10 +52,10 @@ public class ExecutionChainForkTests
     /// <summary>
     /// The handler runs once per fork. This is the behaviour every re-invocation depends on.
     /// </summary>
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(10)]
+    [VerifyTest]
+    [Row(1)]
+    [Row(2)]
+    [Row(10)]
     public async Task EachForkRunsTheRemainderOfTheChainAgain(int forks)
     {
         var runs = 0;
@@ -87,7 +87,7 @@ public class ExecutionChainForkTests
     /// Advancing a fork must not advance the chain it came from - otherwise a filter that
     /// forked and then called <c>Next</c> would skip its own successor.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AdvancingAForkDoesNotAdvanceTheOriginalChain()
     {
         var log = new List<string>();
@@ -118,7 +118,7 @@ public class ExecutionChainForkTests
     /// A fork carries the context it was handed, not the forking chain's. Every re-invocation
     /// use passes a cloned context precisely so the second run writes somewhere else.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AForkCarriesTheSuppliedContextRatherThanTheOriginalOne()
     {
         var original = Pipeline.Context(path: "/original");
@@ -151,7 +151,7 @@ public class ExecutionChainForkTests
     /// A cloned response owns its own state. Without this, a fork that produced a 404 would
     /// leave the status behind on the response the caller is going to send.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WritingToAForksClonedResponseLeavesTheOriginalResponseAlone()
     {
         var original = Pipeline.Context();
@@ -185,7 +185,7 @@ public class ExecutionChainForkTests
     /// The same for the request. A fork that rewrites the path is the whole point of cloning
     /// one, and the original request has to survive it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AForksClonedRequestDoesNotMutateTheOriginalRequest()
     {
         var original = Pipeline.Context(method: "GET", path: "/orders");
@@ -216,7 +216,7 @@ public class ExecutionChainForkTests
     /// Two forks taken from the same position write to their own responses without seeing each
     /// other's, which is what makes a fan-out over one request safe.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task SiblingForksDoNotSeeEachOthersResponses()
     {
         var original = Pipeline.Context();
@@ -251,7 +251,7 @@ public class ExecutionChainForkTests
     /// Forking from inside a fork resumes from the inner fork's position, not the outer one's,
     /// so a nested re-invocation does not restart the enclosing one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ANestedForkResumesFromTheInnerForksPosition()
     {
         var log = new List<string>();
@@ -281,7 +281,7 @@ public class ExecutionChainForkTests
     /// A chain that has run to the end reports itself as the last filter, and forking it
     /// yields a chain with nothing left to do rather than one that replays the pipeline.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ForkingAnExhaustedChainYieldsAChainWithNothingLeftToRun()
     {
         var log = new List<string>();
@@ -306,7 +306,7 @@ public class ExecutionChainForkTests
     /// An empty chain is already at its end; <c>Next</c> is a completed task rather than an
     /// index error. Transports call <c>Next</c> on chains they did not build.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnEmptyChainIsAlreadyOnItsLastFilter()
     {
         var chain = Pipeline.Chain(Pipeline.Context());
@@ -322,7 +322,7 @@ public class ExecutionChainForkTests
     /// <c>IsLastFilter</c> is false until the chain has handed out its final filter. The
     /// streaming transports read it to decide whether they still own the response body.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task IsLastFilterBecomesTrueOnlyOnceTheFinalFilterHasBeenHandedOut()
     {
         var context = Pipeline.Context();
@@ -354,7 +354,7 @@ public class ExecutionChainForkTests
     /// when the caller replaces the service provider - a forked request that resolves its own
     /// scope depends on it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AForkedContextKeepsAReplacedServiceProvider()
     {
         var original = Pipeline.Context();
@@ -385,7 +385,7 @@ public class ExecutionChainForkTests
     /// A request cloned for a fork carries the parameters that were bound for the original,
     /// so a re-invocation does not have to deserialize the body a second time.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACloneCarriesTheBoundParametersForward()
     {
         IExecutionRequest request = new TestExecutionRequest(

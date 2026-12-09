@@ -18,21 +18,21 @@ public class StringConverterServiceTests
         _service = new StringConverterService(Array.Empty<IStringConverter>());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseRequired_ReturnsParsedInt()
     {
         var result = _service.ParseRequired<int>("42", "testValue");
         Assert.Equal(42, result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseRequired_ReturnsParsedLong()
     {
         var result = _service.ParseRequired<long>("9999999999", "testValue");
         Assert.Equal(9999999999L, result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseRequired_ReturnsParsedGuid()
     {
         var guid = Guid.NewGuid();
@@ -40,21 +40,21 @@ public class StringConverterServiceTests
         Assert.Equal(guid, result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseRequired_ReturnsParsedDateTime()
     {
         var result = _service.ParseRequired<DateTime>("2024-01-15", "testValue");
         Assert.Equal(new DateTime(2024, 1, 15), result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseRequired_ReturnsParsedString()
     {
         var result = _service.ParseRequired<string>("hello", "testValue");
         Assert.Equal("hello", result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseRequired_ReturnsParsedBool()
     {
         var result = _service.ParseRequired<bool>("true", "testValue");
@@ -70,21 +70,21 @@ public class StringConverterServiceTests
     /// takes a different branch from the required case. Asserting the required forms alone left
     /// that branch to the integration tests.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ParseOptional_ReturnsParsedNullableInt()
     {
         var result = _service.ParseOptional<int?>("42", "testValue");
         Assert.Equal(42, result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseOptional_ReturnsParsedNullableLong()
     {
         var result = _service.ParseOptional<long?>("9999999999", "testValue");
         Assert.Equal(9999999999L, result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseOptional_ReturnsParsedNullableGuid()
     {
         var guid = Guid.NewGuid();
@@ -92,21 +92,21 @@ public class StringConverterServiceTests
         Assert.Equal(guid, result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseOptional_ReturnsParsedNullableBool()
     {
         var result = _service.ParseOptional<bool?>("false", "testValue");
         Assert.False(result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseOptional_ReturnsParsedNullableDateTime()
     {
         var result = _service.ParseOptional<DateTime?>("2024-01-15", "testValue");
         Assert.Equal(new DateTime(2024, 1, 15), result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseOptional_ReturnsNull_WhenNullableValueIsAbsent()
     {
         var result = _service.ParseOptional<int?>("", "testValue");
@@ -117,7 +117,7 @@ public class StringConverterServiceTests
     /// A malformed nullable value is still an error rather than an absent one - the distinction the
     /// class exists to keep - and the conversion branch it takes is not the required one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ParseOptional_Throws_WhenNullableValueIsMalformed()
     {
         Assert.Throws<ValidationException>(() =>
@@ -129,7 +129,7 @@ public class StringConverterServiceTests
     /// Culture-invariant whatever the machine is set to, which is only observable on a type whose
     /// literal form differs between cultures.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ParseRequired_ParsesDateTimeInvariantly()
     {
         var original = Thread.CurrentThread.CurrentCulture;
@@ -153,9 +153,9 @@ public class StringConverterServiceTests
     /// caller handling "you left something out" handles both without knowing that one came from the
     /// URL and the other from the body.
     /// </summary>
-    [Theory]
-    [InlineData("")]
-    [InlineData(null)]
+    [VerifyTest]
+    [Row("")]
+    [Row(null)]
     public void ParseRequired_Throws_WhenValueIsAbsent(string? value)
     {
         var ex = Assert.Throws<ValidationException>(() =>
@@ -167,7 +167,7 @@ public class StringConverterServiceTests
         Assert.Equal(ValidationModules.ValidationCodes.Required, error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseRequired_ThrowsBadRequestException_ForMalformedValue()
     {
         var ex = Assert.Throws<ValidationException>(() =>
@@ -179,7 +179,7 @@ public class StringConverterServiceTests
         Assert.Equal("invalid", error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseWithDefault_ReturnsDefault_ForEmptyString()
     {
         var result = _service.ParseWithDefault("", "testValue", 99);
@@ -191,7 +191,7 @@ public class StringConverterServiceTests
     /// second is a mistake the caller can fix, and quietly substituting a number they did not choose
     /// hides it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ParseWithDefault_Throws_ForMalformedValue()
     {
         var ex = Assert.Throws<ValidationException>(() =>
@@ -201,14 +201,14 @@ public class StringConverterServiceTests
         Assert.Equal("invalid", Assert.Single(ex.ValidationResult.Errors).Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseWithDefault_ReturnsParsedValue_WhenValid()
     {
         var result = _service.ParseWithDefault("42", "testValue", 99);
         Assert.Equal(42, result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseOptional_ReturnsNull_ForEmptyString()
     {
         var result = _service.ParseOptional<int>("", "testValue");
@@ -220,7 +220,7 @@ public class StringConverterServiceTests
     /// null here made ?limit=abc and no limit at all indistinguishable, so the request went through
     /// with the parameter unset and every constraint on it silently unevaluated.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ParseOptional_Throws_ForMalformedValue()
     {
         var ex = Assert.Throws<ValidationException>(() =>
@@ -231,7 +231,7 @@ public class StringConverterServiceTests
     }
 
     /// <summary>A 400 rather than a 500: the exception still carries its client-error lineage.</summary>
-    [Fact]
+    [VerifyTest]
     public void AParseFailureIsAClientError()
     {
         Assert.IsAssignableFrom<BadRequestException>(
@@ -239,7 +239,7 @@ public class StringConverterServiceTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseOptional_ReturnsParsedValue_WhenValid()
     {
         var result = _service.ParseOptional<int>("42", "testValue");
@@ -252,7 +252,7 @@ public class StringConverterServiceTests
     /// One entry per repeat, which is how OpenAPI's default array style and a repeated header line
     /// both arrive.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ParseOptionalMany_ReadsOneItemPerValue()
     {
         Assert.Equal(
@@ -266,19 +266,19 @@ public class StringConverterServiceTests
     /// make of repeated header lines. Nothing in the model says which one a contract asked for, so
     /// both are read.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ParseOptionalMany_SplitsAJoinedValue()
     {
         Assert.Equal(["EUR", "GBP"], _service.ParseOptionalMany<string>("EUR,GBP", "symbols"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseOptionalMany_TrimsAroundTheSeparator()
     {
         Assert.Equal(["EUR", "GBP"], _service.ParseOptionalMany<string>("EUR, GBP", "symbols"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseOptionalMany_CombinesBothSpellings()
     {
         Assert.Equal(
@@ -287,7 +287,7 @@ public class StringConverterServiceTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseOptionalMany_ConvertsEachItem()
     {
         Assert.Equal([1, 2], _service.ParseOptionalMany<int>("1,2", "ids"));
@@ -297,7 +297,7 @@ public class StringConverterServiceTests
     /// Absent is null rather than an empty list, so a handler can tell "sent nothing" from "sent an
     /// empty list" - the distinction ParseOptional draws for every other type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ParseOptionalMany_ReturnsNull_WhenNothingWasSent()
     {
         Assert.Null(_service.ParseOptionalMany<string>(StringValues.Empty, "symbols"));
@@ -307,7 +307,7 @@ public class StringConverterServiceTests
     /// A hole is not an item. <c>?ids=1&amp;ids=&amp;ids=3</c> is two ids, and a lone <c>?ids=</c>
     /// is the empty list rather than a list containing one unparseable thing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ParseOptionalMany_DropsEmptyEntries()
     {
         Assert.Equal(
@@ -316,14 +316,14 @@ public class StringConverterServiceTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseOptionalMany_ReturnsTheEmptyList_ForAnEmptyValue()
     {
         Assert.Empty(_service.ParseOptionalMany<int>(new StringValues(""), "ids")!);
     }
 
     /// <summary>An item that will not convert fails the request, as a scalar one does.</summary>
-    [Fact]
+    [VerifyTest]
     public void ParseOptionalMany_Throws_ForAMalformedItem()
     {
         var exception = Assert.Throws<ValidationException>(() =>
@@ -334,7 +334,7 @@ public class StringConverterServiceTests
     }
 
     /// <summary>Named by the parameter, not by the item, so the error points at what the caller sent.</summary>
-    [Fact]
+    [VerifyTest]
     public void AMalformedItemIsReportedAgainstTheParameter()
     {
         var exception = Assert.Throws<ValidationException>(() =>
@@ -344,13 +344,13 @@ public class StringConverterServiceTests
         Assert.Equal("ids", Assert.Single(exception.ValidationResult.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseRequiredMany_ReadsTheItems()
     {
         Assert.Equal(["EUR", "GBP"], _service.ParseRequiredMany<string>("EUR,GBP", "symbols"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParseRequiredMany_Throws_WhenNothingWasSent()
     {
         var exception = Assert.Throws<ValidationException>(() =>
@@ -363,7 +363,7 @@ public class StringConverterServiceTests
     /// <summary>
     /// A parameter that arrived with nothing in it is as absent as one that did not arrive.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ParseRequiredMany_Throws_WhenEveryEntryIsEmpty()
     {
         Assert.Throws<ValidationException>(() =>
@@ -373,7 +373,7 @@ public class StringConverterServiceTests
 
     #endregion
 
-    [Fact]
+    [VerifyTest]
     public void CustomStringConverter_IsUsedWhenRegistered()
     {
         var converter = Substitute.For<IStringConverter>();
@@ -397,28 +397,28 @@ public class StringConverterServiceTests
     /// filled it in. Enumerated rather than sampled because the failure mode is a gap in a table,
     /// and a sample cannot show a gap.
     /// </remarks>
-    [Theory]
-    [InlineData(typeof(bool), "true")]
-    [InlineData(typeof(byte), "7")]
-    [InlineData(typeof(sbyte), "-7")]
-    [InlineData(typeof(short), "-300")]
-    [InlineData(typeof(ushort), "300")]
-    [InlineData(typeof(int), "42")]
-    [InlineData(typeof(uint), "42")]
-    [InlineData(typeof(long), "9999999999")]
-    [InlineData(typeof(ulong), "9999999999")]
-    [InlineData(typeof(float), "1.5")]
-    [InlineData(typeof(double), "1.5")]
-    [InlineData(typeof(decimal), "1.5")]
-    [InlineData(typeof(char), "x")]
-    [InlineData(typeof(string), "hello")]
-    [InlineData(typeof(DateTime), "2024-01-15")]
-    [InlineData(typeof(DateTimeOffset), "2024-01-15T10:30:00Z")]
-    [InlineData(typeof(DateOnly), "2024-01-15")]
-    [InlineData(typeof(TimeOnly), "10:30:00")]
-    [InlineData(typeof(TimeSpan), "01:30:00")]
-    [InlineData(typeof(Guid), "8a1b0c9d-0000-0000-0000-000000000000")]
-    [InlineData(typeof(Uri), "https://example.com/pets")]
+    [VerifyTest]
+    [Row(typeof(bool), "true")]
+    [Row(typeof(byte), "7")]
+    [Row(typeof(sbyte), "-7")]
+    [Row(typeof(short), "-300")]
+    [Row(typeof(ushort), "300")]
+    [Row(typeof(int), "42")]
+    [Row(typeof(uint), "42")]
+    [Row(typeof(long), "9999999999")]
+    [Row(typeof(ulong), "9999999999")]
+    [Row(typeof(float), "1.5")]
+    [Row(typeof(double), "1.5")]
+    [Row(typeof(decimal), "1.5")]
+    [Row(typeof(char), "x")]
+    [Row(typeof(string), "hello")]
+    [Row(typeof(DateTime), "2024-01-15")]
+    [Row(typeof(DateTimeOffset), "2024-01-15T10:30:00Z")]
+    [Row(typeof(DateOnly), "2024-01-15")]
+    [Row(typeof(TimeOnly), "10:30:00")]
+    [Row(typeof(TimeSpan), "01:30:00")]
+    [Row(typeof(Guid), "8a1b0c9d-0000-0000-0000-000000000000")]
+    [Row(typeof(Uri), "https://example.com/pets")]
     public void EveryDeclarableTypeConverts(Type type, string value)
     {
         Assert.NotNull(Invoke(nameof(IStringConverterService.ParseRequired), type, value));
@@ -429,18 +429,18 @@ public class StringConverterServiceTests
     /// time was this one - <c>Nullable&lt;int&gt;</c> matched nothing, so every optional value-type
     /// parameter bound as null whatever the caller sent.
     /// </summary>
-    [Theory]
-    [InlineData(typeof(int?), "42")]
-    [InlineData(typeof(bool?), "true")]
-    [InlineData(typeof(double?), "1.5")]
-    [InlineData(typeof(DateOnly?), "2024-01-15")]
-    [InlineData(typeof(Guid?), "8a1b0c9d-0000-0000-0000-000000000000")]
+    [VerifyTest]
+    [Row(typeof(int?), "42")]
+    [Row(typeof(bool?), "true")]
+    [Row(typeof(double?), "1.5")]
+    [Row(typeof(DateOnly?), "2024-01-15")]
+    [Row(typeof(Guid?), "8a1b0c9d-0000-0000-0000-000000000000")]
     public void NullableFormsConvertToo(Type type, string value)
     {
         Assert.NotNull(Invoke(nameof(IStringConverterService.ParseOptional), type, value));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EnumsParseByNameAndIgnoreCase()
     {
         Assert.Equal(PetStatus.Available, _service.ParseRequired<PetStatus>("AVAILABLE", "status"));
@@ -450,7 +450,7 @@ public class StringConverterServiceTests
     /// Base64, because that is how a specification carries <c>format: byte</c> through a string
     /// position.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ByteArraysArriveAsBase64()
     {
         Assert.Equal(
@@ -463,7 +463,7 @@ public class StringConverterServiceTests
     /// Wire values are not user input. <c>1.5</c> is one and a half wherever the server runs, and
     /// under a comma-decimal culture the machine default would have read it as fifteen.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ParsingDoesNotFollowTheAmbientCulture()
     {
         var previous = CultureInfo.CurrentCulture;
@@ -480,7 +480,7 @@ public class StringConverterServiceTests
     }
 
     /// <summary>A type nothing can parse still reports as a client error rather than escaping as a 500.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnsupportedTypeReportsAsInvalid()
     {
         var ex = Assert.Throws<ValidationException>(() =>
@@ -498,7 +498,7 @@ public class StringConverterServiceTests
     /// field is invalid and needs nothing more; a log with "abc is not in a correct format" beats one
     /// asserting only that something was wrong.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheUnderlyingParseFailureIsKept()
     {
         var ex = Assert.Throws<ValidationException>(() =>

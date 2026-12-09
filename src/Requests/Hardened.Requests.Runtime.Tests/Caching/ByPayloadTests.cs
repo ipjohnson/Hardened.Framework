@@ -17,13 +17,13 @@ public class ByPayloadTests
         return await ByPayload.Create([]).Key(context);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheSamePayloadKeysTheSame()
     {
         Assert.Equal(await KeyFor("""{"sku":"a"}"""), await KeyFor("""{"sku":"a"}"""));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ADifferentPayloadKeysDifferently()
     {
         Assert.NotEqual(await KeyFor("""{"sku":"a"}"""), await KeyFor("""{"sku":"b"}"""));
@@ -33,8 +33,8 @@ public class ByPayloadTests
     /// The filter runs ahead of the bind, so hashing the body consumes the stream the bind is about
     /// to read. This is the half that puts it back.
     /// </summary>
-    [Fact]
-    public async Task TheBodyIsReadableAgainAfterwards()
+    [VerifyTest]
+    public async Task TheBodyIsReadableAgainAfterwards(CancellationToken cancellationToken)
     {
         var context = Pipeline.Context("POST", "/quotes", body: "payload"u8.ToArray());
 
@@ -42,14 +42,14 @@ public class ByPayloadTests
 
         using var reader = new StreamReader(context.Request.Body);
 
-        Assert.Equal("payload", await reader.ReadToEndAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("payload", await reader.ReadToEndAsync(cancellationToken));
     }
 
     /// <summary>
     /// A GET has no body and pays nothing, rather than hashing an empty stream differently every
     /// time.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARequestWithNoBodyKeysAsEmpty()
     {
         var context = Pipeline.Context();
@@ -62,7 +62,7 @@ public class ByPayloadTests
     /// <c>[CacheResponse&lt;ByPayload&gt;("culture")]</c> from a silently ignored argument into a
     /// failure.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ValuesAreRefused()
     {
         var exception = Assert.Throws<ArgumentException>(() => ByPayload.Create(["culture"]));

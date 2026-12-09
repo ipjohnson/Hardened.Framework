@@ -11,7 +11,8 @@ namespace Hardened.Requests.Runtime.Tests.Validation;
 
 public class ParameterBindingFailuresTests
 {
-    [Fact]
+    [VerifyTest]
+    [AllowNoChecks]
     public void NothingIsThrownWhenEveryParameterBound()
     {
         var failures = new ParameterBindingFailures();
@@ -19,7 +20,7 @@ public class ParameterBindingFailuresTests
         failures.ThrowIfAny(new Payload());
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryFailureIsReportedInTheOrderItWasRecorded()
     {
         var parameters = new Payload();
@@ -43,7 +44,7 @@ public class ParameterBindingFailuresTests
     /// The constraints over what bound are reported after the binding failures, and a constraint
     /// on a field that failed to bind is dropped: it would describe the default, not what was sent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheConstraintsOnTheParametersThatBoundAreReportedBeside()
     {
         var filter = new ValidationFilter<Payload>(
@@ -62,7 +63,7 @@ public class ParameterBindingFailuresTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ConstraintsOnlyOnFieldsThatFailedLeaveTheFailureAsItWas()
     {
         var filter = new ValidationFilter<Payload>(new[] { PayloadValidator.Instance });
@@ -75,7 +76,7 @@ public class ParameterBindingFailuresTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AConstraintUnderAFieldThatFailedIsDropped()
     {
         var filter = new ValidationFilter<Payload>(new[] { NestedValidator.Instance });
@@ -88,7 +89,7 @@ public class ParameterBindingFailuresTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AValidatorThatThrowsLeavesTheBindingFailuresAlone()
     {
         var filter = new ValidationFilter<Payload>(new[] { ThrowingValidator.Instance });
@@ -98,7 +99,7 @@ public class ParameterBindingFailuresTests
         Assert.Equal("status", Assert.Single(result.ValidationResult.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void StopOnFirstErrorAddsNothing()
     {
         var filter = new ValidationFilter<Payload>(
@@ -111,7 +112,7 @@ public class ParameterBindingFailuresTests
         Assert.Equal("status", Assert.Single(result.ValidationResult.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABodyFailureHandsBackWhatWasRead()
     {
         var body = new Payload();
@@ -128,7 +129,7 @@ public class ParameterBindingFailuresTests
     /// A body that could not be read to the end is all defaults, so no constraint under it
     /// describes what was sent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConstraintUnderABodyThatWasNotReadIsDropped()
     {
         var filter = new ValidationFilter<Payload>(new[] { NestedValidator.Instance });

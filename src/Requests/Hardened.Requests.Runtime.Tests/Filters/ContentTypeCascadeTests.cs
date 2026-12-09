@@ -96,7 +96,7 @@ public class ContentTypeCascadeTests
     /// Nothing anywhere is an empty set, which is what makes an unannotated handler take the
     /// service's default serializer rather than declare that it produces nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NothingDeclaredAnywhereIsEmpty()
     {
         Assert.Empty(Compose());
@@ -105,7 +105,7 @@ public class ContentTypeCascadeTests
     /// <summary>
     /// The operation's own declaration is the answer, whatever is registered below it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheOperationBeatsTheRegisteredDefault()
     {
         var resolved = Compose(
@@ -121,7 +121,7 @@ public class ContentTypeCascadeTests
     /// A registered default reaches a handler that declared nothing, which is how a serializer
     /// package makes itself the default for a whole service.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRegisteredDefaultReachesAHandlerThatDeclaredNothing()
     {
         var resolved = Compose(configureServices: services =>
@@ -135,7 +135,7 @@ public class ContentTypeCascadeTests
     /// Two registrations are an application saying two things, and the last one wins - the rule
     /// serializers themselves follow.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheLastRegisteredDefaultWins()
     {
         var resolved = Compose(configureServices: services =>
@@ -159,7 +159,7 @@ public class ContentTypeCascadeTests
     /// <c>Assembly.GetCustomAttributes</c>, the same call <c>TimeoutResolver.ForAssembly</c> makes
     /// for the same rung.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AnAssemblyThatDeclaresNothingFallsThrough()
     {
         Assert.Empty(Compose());

@@ -23,7 +23,7 @@ public class ShortCircuitTests
     /// Everything ordered after the short-circuiting filter is skipped, including the
     /// handler.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFilterThatDoesNotCallNextStopsEverythingAfterIt()
     {
         var log = new List<string>();
@@ -47,7 +47,7 @@ public class ShortCircuitTests
     /// <c>Next</c> returns. A metrics or logging filter wrapping the chain must still record
     /// a request that was refused.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task FiltersWrappingAShortCircuitStillCompleteTheirOwnWork()
     {
         var log = new List<string>();
@@ -76,7 +76,7 @@ public class ShortCircuitTests
     /// A short circuit that sets a status leaves it set - nothing downstream overwrites it,
     /// because nothing downstream runs. This is what makes "403 and stop" expressible.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AShortCircuitedResponseKeepsTheStatusTheFilterSet()
     {
         var context = Pipeline.Context();
@@ -109,7 +109,7 @@ public class ShortCircuitTests
     /// <c>IsLastFilter</c> reports the position, so a short circuit leaves filters unreached
     /// and the flag false.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AShortCircuitLeavesTheChainShortOfItsLastFilter()
     {
         var context = Pipeline.Context();
@@ -129,7 +129,7 @@ public class ShortCircuitTests
     /// A short circuit ahead of the IO filter skips serialization too, so a filter that has
     /// already written the response is not overwritten by the pipeline's own serializer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AShortCircuitBeforeTheIoFilterSkipsSerializationAndTheHandler()
     {
         var log = new List<string>();

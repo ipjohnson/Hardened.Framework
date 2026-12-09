@@ -2,10 +2,14 @@
 
     <PropertyGroup>
         <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
+        <HardenedTestRunner>VerificationGlue</HardenedTestRunner>
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Shared\Hardened.Shared.Runtime.Tests\Hardened.Shared.Runtime.Tests.csproj"/>
+        <PackageReference Include="NSubstitute"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\Hardened.Requests.Testing\Hardened.Requests.Testing.csproj"/>
     </ItemGroup>
 

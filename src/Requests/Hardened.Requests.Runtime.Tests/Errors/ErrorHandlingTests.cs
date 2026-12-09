@@ -22,7 +22,7 @@ public class ErrorHandlingTests
     /// handler's job rather than the router's because a middleware further down may yet have
     /// produced a response.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARequestNothingSetAStatusForBecomesA404()
     {
         var context = Pipeline.Context(path: "/no-such-route");
@@ -38,13 +38,13 @@ public class ErrorHandlingTests
     /// A status somebody already set is left alone. Overwriting it would turn every explicit
     /// 204, 302 or 500 into a 404.
     /// </summary>
-    [Theory]
-    [InlineData(200)]
-    [InlineData(201)]
-    [InlineData(204)]
-    [InlineData(302)]
-    [InlineData(401)]
-    [InlineData(500)]
+    [VerifyTest]
+    [Row(200)]
+    [Row(201)]
+    [Row(204)]
+    [Row(302)]
+    [Row(401)]
+    [Row(500)]
     public async Task AStatusThatWasAlreadySetSurvives(int status)
     {
         var context = Pipeline.Context();
@@ -68,7 +68,7 @@ public class ErrorHandlingTests
     /// The handler runs the chain before deciding. Deciding first would 404 every request in
     /// the application.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheRestOfTheChainRunsBeforeTheNotFoundDecisionIsMade()
     {
         var log = new List<string>();
@@ -90,7 +90,7 @@ public class ErrorHandlingTests
     /// An exception thrown while routing propagates rather than being flattened into a 404 -
     /// a broken route is not a missing one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnExceptionWhileRoutingIsNotTurnedIntoA404()
     {
         var context = Pipeline.Context();
@@ -114,7 +114,7 @@ public class ErrorHandlingTests
     /// rethrown - the response has to be produced by the same pipeline that produced the
     /// request.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AHandlerExceptionIsRecordedOnTheResponseRatherThanRethrown()
     {
         var context = Pipeline.Context();
@@ -134,7 +134,7 @@ public class ErrorHandlingTests
     /// Pinned rather than left implied: this used to log, and a handler fault was the only failure
     /// that produced a line. Restoring it here would report a handler fault twice.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AHandlerExceptionIsNotLoggedHere()
     {
         var logger = Substitute.For<IRequestLogger>();
@@ -153,7 +153,7 @@ public class ErrorHandlingTests
     /// alternative - keeping the first - would report a failure that a retry had already
     /// recovered from.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheMostRecentFailureIsTheOneReported()
     {
         var context = Pipeline.Context();

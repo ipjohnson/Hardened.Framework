@@ -32,7 +32,7 @@ public class HandlerInfoAmendmentTests
             timeout: timeout
         );
 
-    [Fact]
+    [VerifyTest]
     public void ARequirementNothingStatedLeavesTheHandlerAlone()
     {
         var handler = Handler();
@@ -44,7 +44,7 @@ public class HandlerInfoAmendmentTests
     /// The one it already carries. Conventions are asked per handler and most answer what the
     /// handler already said.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRequirementItAlreadyCarriesLeavesTheHandlerAlone()
     {
         var requirement = Requirement.Grant("orders:read");
@@ -53,7 +53,7 @@ public class HandlerInfoAmendmentTests
         Assert.Same(handler, handler.WithRequirement(requirement));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANewRequirementIsCarriedAndNothingElseChanges()
     {
         var handler = Handler(Requirement.Grant("orders:read"));
@@ -68,7 +68,7 @@ public class HandlerInfoAmendmentTests
         Assert.Equal("Get", amended.InvokeMethod);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ATimeoutNothingStatedLeavesTheHandlerAlone()
     {
         var handler = Handler(timeout: new TimeoutPolicy(2000));
@@ -80,7 +80,7 @@ public class HandlerInfoAmendmentTests
     /// Equality rather than reference: a rung resolves to a policy built where it was read, and a
     /// handler already bounded by the same numbers is already correct.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATimeoutEqualToTheOneItCarriesLeavesTheHandlerAlone()
     {
         var handler = Handler(timeout: new TimeoutPolicy(2000));
@@ -88,7 +88,7 @@ public class HandlerInfoAmendmentTests
         Assert.Same(handler, handler.WithTimeout(new TimeoutPolicy(2000)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADifferentTimeoutIsCarriedAndNothingElseChanges()
     {
         var handler = Handler(timeout: new TimeoutPolicy(2000));
@@ -99,7 +99,7 @@ public class HandlerInfoAmendmentTests
         Assert.Equal("/orders", amended.Path);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoWiderRungLeavesTheHandlerAlone()
     {
         var handler = Handler();
@@ -110,7 +110,7 @@ public class HandlerInfoAmendmentTests
     /// <summary>
     /// Appended, because nearest-first is what <c>TimeoutFrom</c> and <c>RequirementFrom</c> read.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AWiderRungIsAppendedToWhatTheHandlerAlreadyDeclared()
     {
         var own = new object();

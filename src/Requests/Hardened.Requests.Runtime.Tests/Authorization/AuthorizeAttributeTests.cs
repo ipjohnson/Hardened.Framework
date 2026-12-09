@@ -20,7 +20,7 @@ public class AuthorizeAttributeTests
 {
     private static readonly IExecutionContext Context = Substitute.For<IExecutionContext>();
 
-    private class CanManagePets : AuthorizationPolicy
+    internal class CanManagePets : AuthorizationPolicy
     {
         protected override Requirement Define() =>
             (Grant("pets:read") & Grant("pets:write")) | Grant("admin:*");
@@ -31,7 +31,7 @@ public class AuthorizeAttributeTests
 
     /// <summary>The scheme the typed forms name. The shape attribute is the document's business.</summary>
     [HttpAuthenticationScheme("bearer")]
-    private sealed class BearerAuth : IAuthenticationScheme;
+    internal sealed class BearerAuth : IAuthenticationScheme;
 
     #region the typed forms
 
@@ -39,7 +39,7 @@ public class AuthorizeAttributeTests
     /// The single type parameter is the scheme, and the requirement is "an authenticated
     /// caller" - the spelling that had none before the slot was re-meant.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AuthorizeScheme_RequiresAnAuthenticatedCaller()
     {
         var requirement = new AuthorizeAttribute<BearerAuth>().Requirement;
@@ -52,7 +52,7 @@ public class AuthorizeAttributeTests
     /// The policy rides second and its tree still decides, conjoined with authenticated - so a
     /// context-only policy cannot admit an anonymous caller by accident.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AuthorizeSchemeAndPolicy_YieldsThePolicysRequirement()
     {
         var requirement = new AuthorizeAttribute<BearerAuth, CanManagePets>().Requirement;
@@ -67,7 +67,7 @@ public class AuthorizeAttributeTests
     /// One requirement per closed type, however many handlers carry the attribute. Writing
     /// <c>[Authorize&lt;BearerAuth, CanManagePets&gt;]</c> on a hundred handlers costs one tree.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Authorize_SharesOneRequirementAcrossEveryInstance()
     {
         Assert.Same(
@@ -83,7 +83,7 @@ public class AuthorizeAttributeTests
     /// <summary>
     /// Grants within one attribute are AND, which is what a single OpenAPI requirement object means.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AuthorizeGrants_RequiresAllTheGrantsInOneAttribute()
     {
         var requirement = new AuthorizeGrantsAttribute("pets:read", "pets:write").Requirement;
@@ -92,7 +92,7 @@ public class AuthorizeAttributeTests
         Assert.False(requirement.IsSatisfiedBy(Holding("pets:read"), Context));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AuthorizeGrants_WithOneGrantRequiresThatGrant()
     {
         var requirement = new AuthorizeGrantsAttribute("admin:*").Requirement;
@@ -107,7 +107,7 @@ public class AuthorizeAttributeTests
     /// all - and <c>params string[]</c> alone flattens the OR away, which is why the structure lives
     /// in the repetition rather than in the arguments.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AuthorizeGrants_MayBeRepeatedToExpressAnAlternative()
     {
         var usage = typeof(AuthorizeGrantsAttribute).GetCustomAttribute<AttributeUsageAttribute>()!;
@@ -120,13 +120,13 @@ public class AuthorizeAttributeTests
     /// mode an authorization attribute must not have. It fails where it is written rather than
     /// silently admitting every caller.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AuthorizeGrants_WithNoGrantsThrows()
     {
         Assert.Throws<ArgumentException>(() => new AuthorizeGrantsAttribute());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AuthorizeGrants_KeepsTheGrantsItWasGiven()
     {
         Assert.Equal(
@@ -145,7 +145,7 @@ public class AuthorizeAttributeTests
     /// distinction that cannot be made by reflection over an open generic without giving up
     /// trimming.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BothFormsAreFoundThroughOneInterface()
     {
         object[] metadata =
@@ -170,17 +170,17 @@ public class AuthorizeAttributeTests
     /// let it be combined with a real requirement and win, which is the opposite of what an opt-out
     /// should do when someone writes both by mistake.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AllowAnonymousCarriesNoRequirement()
     {
         Assert.False(typeof(IAuthorizeAttribute).IsAssignableFrom(typeof(AllowAnonymousAttribute)));
     }
 
-    [Theory]
-    [InlineData(typeof(AuthorizeAttribute<BearerAuth>))]
-    [InlineData(typeof(AuthorizeAttribute<BearerAuth, CanManagePets>))]
-    [InlineData(typeof(AuthorizeGrantsAttribute))]
-    [InlineData(typeof(AllowAnonymousAttribute))]
+    [VerifyTest]
+    [Row(typeof(AuthorizeAttribute<BearerAuth>))]
+    [Row(typeof(AuthorizeAttribute<BearerAuth, CanManagePets>))]
+    [Row(typeof(AuthorizeGrantsAttribute))]
+    [Row(typeof(AllowAnonymousAttribute))]
     public void EveryFormAppliesToAMethodOrAClass(Type attributeType)
     {
         var usage = attributeType.GetCustomAttribute<AttributeUsageAttribute>()!;

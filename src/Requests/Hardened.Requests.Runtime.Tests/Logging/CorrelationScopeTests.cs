@@ -60,7 +60,7 @@ public class CorrelationScopeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheScopeIsTheOneCorrelationIdTheContextIssued()
     {
         var scope = Scope(out var correlationId);
@@ -70,7 +70,7 @@ public class CorrelationScopeTests
         Assert.Equal(correlationId, scope[0].Value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EnumeratingReadsTheSamePairIndexingDoes()
     {
         var scope = Scope(out var correlationId);
@@ -84,7 +84,7 @@ public class CorrelationScopeTests
     /// <summary>
     /// One pair, so anything past it is the caller's mistake rather than an empty answer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void IndexingPastTheOnePairThrows()
     {
         var scope = Scope(out _);
@@ -92,7 +92,7 @@ public class CorrelationScopeTests
         Assert.Throws<ArgumentOutOfRangeException>(() => scope[1]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ToStringNamesTheKeyAndTheValue()
     {
         var scope = Scope(out var correlationId);

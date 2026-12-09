@@ -1,31 +1,29 @@
 ﻿using Hardened.Requests.Abstract.Execution;
 using Hardened.Requests.Runtime.Execution;
 using NSubstitute;
-using SimpleFixture.NSubstitute;
-using SimpleFixture.xUnit;
 using Xunit;
 
 namespace Hardened.Requests.Runtime.Tests.Execution;
 
-[SubFixtureInitialize]
 public class ExecutionChainTests
 {
-    [Theory]
-    [AutoData]
-    public async Task ExecuteZeroHandler(IExecutionContext context)
+    [VerifyTest]
+    public void ExecuteZeroHandler()
     {
+        var context = Substitute.For<IExecutionContext>();
         var chain = new ExecutionChain(
             new List<Func<IExecutionContext, IExecutionFilter>>(),
             context
         );
 
-        await chain.Next();
+        Assert.Same(Task.CompletedTask, chain.Next());
     }
 
-    [Theory]
-    [AutoData]
-    public async Task ExecuteOneHandler(IExecutionFilter filter, IExecutionContext context)
+    [VerifyTest]
+    public async Task ExecuteOneHandler()
     {
+        var filter = Substitute.For<IExecutionFilter>();
+        var context = Substitute.For<IExecutionContext>();
         var chain = new ExecutionChain(
             new List<Func<IExecutionContext, IExecutionFilter>> { _ => filter },
             context
@@ -38,10 +36,11 @@ public class ExecutionChainTests
         await filter.Received(1).Execute(chain);
     }
 
-    [Theory]
-    [AutoData]
-    public async Task ExecuteOneHandlerMultiple(IExecutionFilter filter, IExecutionContext context)
+    [VerifyTest]
+    public async Task ExecuteOneHandlerMultiple()
     {
+        var filter = Substitute.For<IExecutionFilter>();
+        var context = Substitute.For<IExecutionContext>();
         var chain = new ExecutionChain(
             new List<Func<IExecutionContext, IExecutionFilter>> { _ => filter },
             context
@@ -58,10 +57,10 @@ public class ExecutionChainTests
         await filter.Received(1).Execute(chain);
     }
 
-    [Theory]
-    [AutoData]
-    public async Task ExecuteChainFork(IExecutionContext context)
+    [VerifyTest]
+    public async Task ExecuteChainFork()
     {
+        var context = Substitute.For<IExecutionContext>();
         var filter1 = Substitute.For<IExecutionFilter>();
         var filter2 = Substitute.For<IExecutionFilter>();
 

@@ -66,7 +66,7 @@ public class AuthorizationServiceTests
 
     #region the default contributor
 
-    [Fact]
+    [VerifyTest]
     public async Task PrincipalGrants_VouchesForEveryGrantTheCredentialCarries()
     {
         var context = ContextHolding("pets:read", "pets:write");
@@ -86,7 +86,7 @@ public class AuthorizationServiceTests
     /// it" - the next handler may resolve it from a permissions table, and a refusal here would
     /// outrank that and make every resolver useless.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task PrincipalGrants_OmitsWhatItDoesNotFindRatherThanRefusing()
     {
         var context = ContextHolding("pets:read");
@@ -104,7 +104,7 @@ public class AuthorizationServiceTests
     /// Answering a partial subset is the point: a requirement of <c>read | write</c> is satisfied by
     /// the one grant that came back, and a contributor that had to answer yes or no could not say so.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task PrincipalGrants_AnswersAboutSeveralGrantsInOneCall()
     {
         var context = ContextHolding("b");
@@ -117,7 +117,7 @@ public class AuthorizationServiceTests
         Assert.Equal(["b"], resolution.Granted);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task PrincipalGrants_VouchesForNothingForAnAnonymousCaller()
     {
         var resolution = await new PrincipalGrantAuthorizationHandler().Resolve(
@@ -128,7 +128,7 @@ public class AuthorizationServiceTests
         Assert.Empty(resolution.Granted);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task PrincipalGrants_NeverVouchesForAGrantItWasNotAskedAbout()
     {
         var context = ContextHolding("pets:read", "admin:*");
@@ -146,7 +146,7 @@ public class AuthorizationServiceTests
 
     #region the imperative form
 
-    [Fact]
+    [VerifyTest]
     public async Task Authorize_PermitsWhenEveryGrantIsHeld()
     {
         var context = ContextHolding("pets:read", "pets:write");
@@ -161,7 +161,7 @@ public class AuthorizationServiceTests
     /// A conjunction: this asks "may the caller do this specific thing", so every grant named is
     /// part of it and holding some of them is not an answer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Authorize_DoesNotPermitOnAPartialMatch()
     {
         var context = ContextHolding("pets:read");
@@ -176,7 +176,7 @@ public class AuthorizationServiceTests
     /// Nothing was asked, so there is nothing to affirm. Reading an empty question as "all zero
     /// grants are held, therefore allow" would turn it into a permit.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Authorize_AbstainsWhenAskedAboutNothing()
     {
         var context = ContextHolding("pets:read");
@@ -191,7 +191,7 @@ public class AuthorizationServiceTests
     /// A verdict stands whatever the grants say, so a contributor demanding a stronger credential is
     /// not overridden by one that vouched for the grant.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task Authorize_LetsAVerdictOverrideHeldGrants()
     {
         var context = Pipeline.Context(configureServices: services =>
@@ -218,7 +218,7 @@ public class AuthorizationServiceTests
     /// No contributors registered has to reach the same answer as every contributor abstaining,
     /// because they are the same observable state - and neither permits.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task NoHandlersRegisteredAbstains()
     {
         var decision = await new ActivityAuthorizationService().Authorize(
@@ -230,7 +230,7 @@ public class AuthorizationServiceTests
         Assert.False(decision.Permits());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task OneAllowAmongAbstentionsPermits()
     {
         var context = ContextWith(
@@ -241,7 +241,7 @@ public class AuthorizationServiceTests
         Assert.True((await new ActivityAuthorizationService().Authorize(context, "g")).Permits());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task OneDenyOverridesEveryAllow()
     {
         var context = ContextWith(
@@ -256,7 +256,7 @@ public class AuthorizationServiceTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AStepUpSurvivesAnAllow()
     {
         var context = ContextWith(
@@ -275,7 +275,7 @@ public class AuthorizationServiceTests
     /// along may be a database round trip or a call to an entitlement service, and no answer it
     /// could give would change the result.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ADenyStopsLaterContributorsBeingAsked()
     {
         var denying = new StubHandler(AuthorizationDecision.Deny);
@@ -291,7 +291,7 @@ public class AuthorizationServiceTests
     /// A step-up does not stop the walk, because a plain deny still outranks it and a contributor
     /// further along may yet produce one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AStepUpDoesNotStopLaterContributorsBeingAsked()
     {
         var stepUp = new StubHandler(AuthorizationDecision.DenyInsufficientAuthentication);

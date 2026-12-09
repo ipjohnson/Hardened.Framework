@@ -65,8 +65,8 @@ public class ResolverPrecedenceTests
         return context;
     }
 
-    public static TheoryData<string> ResponseSerializers =>
-        new()
+    public static IEnumerable<string> ResponseSerializers =>
+        new List<string>()
         {
             nameof(SystemTextJsonResponseSerializer),
             nameof(AotResponseSerializer),
@@ -77,8 +77,12 @@ public class ResolverPrecedenceTests
     /// The two that carry a reflection tail. <see cref="AotResponseSerializer"/> is absent by
     /// design - it resolves only out of registered contexts, on every host.
     /// </summary>
-    public static TheoryData<string> ReflectingResponseSerializers =>
-        new() { nameof(SystemTextJsonResponseSerializer), nameof(StreamingJsonResponseSerializer) };
+    public static IEnumerable<string> ReflectingResponseSerializers =>
+        new List<string>()
+        {
+            nameof(SystemTextJsonResponseSerializer),
+            nameof(StreamingJsonResponseSerializer),
+        };
 
     private static IResponseSerializer ResponseSerializerNamed(
         string name,
@@ -108,8 +112,8 @@ public class ResolverPrecedenceTests
     /// it is the wire format: an application wanting <c>science-fiction</c> supplies a converter
     /// carrying that vocabulary, and changing this later breaks every consumer.
     /// </remarks>
-    [Theory]
-    [MemberData(nameof(ResponseSerializers))]
+    [VerifyTest]
+    [RowSource(nameof(ResponseSerializers), DeterministicReplay = true)]
     public async Task SerializeResponse_HonoursTheRegisteredContextForAnEnum(string serializerName)
     {
         var serializer = ResponseSerializerNamed(serializerName, CatalogContext.Default);
@@ -127,7 +131,7 @@ public class ResolverPrecedenceTests
     /// Reading has to agree with writing, or the application answers 400 to its own output — which
     /// is how this surfaced, as a test host posting a body the application under test refused.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task DeserializeRequestBody_HonoursTheRegisteredContextForAnEnum()
     {
         var deserializer = new SystemTextJsonRequestDeserializer(
@@ -146,8 +150,8 @@ public class ResolverPrecedenceTests
     /// Reflection still covers what no context declares. A context knows the models the application
     /// wrote and not much else, so putting it first must not amount to withholding the fallback.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(ReflectingResponseSerializers))]
+    [VerifyTest]
+    [RowSource(nameof(ReflectingResponseSerializers), DeterministicReplay = true)]
     public async Task SerializeResponse_StillReflectsATypeNoContextDeclares(string serializerName)
     {
         var serializer = ResponseSerializerNamed(serializerName, CatalogContext.Default);
@@ -161,8 +165,8 @@ public class ResolverPrecedenceTests
     /// <summary>
     /// No resolver registered is still the common case, and still resolves by reflection.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(ReflectingResponseSerializers))]
+    [VerifyTest]
+    [RowSource(nameof(ReflectingResponseSerializers), DeterministicReplay = true)]
     public async Task SerializeResponse_FallsBackToReflectionWhenNothingIsRegistered(
         string serializerName
     )
@@ -185,7 +189,7 @@ public class ResolverPrecedenceTests
     /// <c>NotSupportedException</c> after publishing. A type no registered context declares has to
     /// fail here too, which is what this asserts.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AotResponseSerializer_RefusesATypeNoContextDeclares()
     {
         var serializer = new AotResponseSerializer(
@@ -199,7 +203,7 @@ public class ResolverPrecedenceTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AotResponseSerializer_RefusesEvenWithNoResolversRegistered()
     {
         var serializer = new AotResponseSerializer(Config(), Array.Empty<IJsonTypeInfoResolver>());
@@ -215,7 +219,7 @@ public class ResolverPrecedenceTests
     /// because <c>JsonSerializerImpl</c> and <c>AotJsonSerializer</c> want opposite answers from the
     /// same mutated instance.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SharedJsonSerializerConfiguration_CarriesNoReflectionResolver()
     {
         var options = new Hardened.Shared.Runtime.Json.SharedJsonConfiguration().Options;
@@ -226,7 +230,7 @@ public class ResolverPrecedenceTests
     /// <summary>
     /// The ordering rule itself, stated once where the serializers get it from.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void WithResolvers_PutsRegisteredResolversAheadOfReflection()
     {
         var options = JsonTypeInfoLookup.WithResolvers(
@@ -245,7 +249,7 @@ public class ResolverPrecedenceTests
     /// all makes <c>TypeInfoResolver</c> non-null and silences it. That is the guard the serializers
     /// used to build on, and this pins the difference so the two are not swapped back.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AppendReflectionFallback_AddsReflectionEvenWhenTheChainIsNotEmpty()
     {
         var withGuard = new JsonSerializerOptions(JsonSerializerDefaults.Web);
@@ -266,7 +270,7 @@ public class ResolverPrecedenceTests
         Assert.Contains(appended.TypeInfoResolverChain, r => r is DefaultJsonTypeInfoResolver);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AppendReflectionFallback_DoesNotAddASecondReflectionResolver()
     {
         var options = JsonTypeInfoLookup.AppendReflectionFallback(

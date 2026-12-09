@@ -16,7 +16,7 @@ namespace Hardened.Requests.Runtime.Tests.Execution;
 /// </remarks>
 public class RefusedTests
 {
-    [Fact]
+    [VerifyTest]
     public async Task ARequestNothingRefusedIsNotRefused()
     {
         var context = Pipeline.Context();
@@ -37,7 +37,7 @@ public class RefusedTests
         Assert.False(seen);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ARefusalRecordedAheadIsVisibleToTheNextFilter()
     {
         var context = Pipeline.Context();

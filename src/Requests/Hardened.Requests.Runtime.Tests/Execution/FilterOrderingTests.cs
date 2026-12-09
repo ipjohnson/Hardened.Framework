@@ -113,7 +113,7 @@ public class FilterOrderingTests
     /// serialization - and which nothing shipped ever used.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EveryStageRunsInPipelineOrder()
     {
         var log = new List<string>();
@@ -176,7 +176,7 @@ public class FilterOrderingTests
     /// integers either side of serialization were taken, so a request that was about to be refused
     /// on volume was deserialized first - which is most of what a limiter exists to avoid.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void PrincipalRateLimitingRefusesAheadOfTheBodyRead()
     {
         Assert.True(FilterOrder.RateLimitPrincipal < FilterOrder.Serialization);
@@ -191,7 +191,7 @@ public class FilterOrderingTests
     /// authentication" - <c>Authentication + 100</c> - landed past serialization, validation,
     /// authorization and retry, and there was no spelling that did not.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AFilterCanSitBetweenTwoStages()
     {
         var log = new List<string>();
@@ -226,19 +226,19 @@ public class FilterOrderingTests
     /// registered after it does not. Table-driven across the stages, because each is a separate
     /// branch through the same comparison.
     /// </summary>
-    [Theory]
-    [InlineData(FilterOrder.HandlerCreation, true)]
-    [InlineData(FilterOrder.RateLimitTransport, true)]
-    [InlineData(FilterOrder.Authentication, true)]
-    [InlineData(FilterOrder.RateLimitPrincipal, true)]
-    [InlineData(FilterOrder.GrantAuthorization, true)]
-    [InlineData(FilterOrder.Conditional, true)]
-    [InlineData(FilterOrder.ResponseCache, true)]
-    [InlineData(FilterOrder.BeforeSerialization, true)]
-    [InlineData(FilterOrder.Validation, false)]
-    [InlineData(FilterOrder.Authorization, false)]
-    [InlineData(FilterOrder.Retry, false)]
-    [InlineData(FilterOrder.DefaultValue, false)]
+    [VerifyTest]
+    [Row(FilterOrder.HandlerCreation, true)]
+    [Row(FilterOrder.RateLimitTransport, true)]
+    [Row(FilterOrder.Authentication, true)]
+    [Row(FilterOrder.RateLimitPrincipal, true)]
+    [Row(FilterOrder.GrantAuthorization, true)]
+    [Row(FilterOrder.Conditional, true)]
+    [Row(FilterOrder.ResponseCache, true)]
+    [Row(FilterOrder.BeforeSerialization, true)]
+    [Row(FilterOrder.Validation, false)]
+    [Row(FilterOrder.Authorization, false)]
+    [Row(FilterOrder.Retry, false)]
+    [Row(FilterOrder.DefaultValue, false)]
     public async Task AFilterRunsBeforeSerializationExactlyWhenItsOrderIsLower(
         int order,
         bool expectedBeforeIo
@@ -260,9 +260,9 @@ public class FilterOrderingTests
     /// <see cref="FilterOrder.EndPointInvoke"/> is built into the chain and then silently
     /// never reached. Worth pinning because nothing reports it: the filter simply does not run.
     /// </summary>
-    [Theory]
-    [InlineData(FilterOrder.EndPointInvoke + 1)]
-    [InlineData(int.MaxValue)]
+    [VerifyTest]
+    [Row(FilterOrder.EndPointInvoke + 1)]
+    [Row(int.MaxValue)]
     public async Task AFilterOrderedAfterTheHandlerNeverRuns(int order)
     {
         var log = new List<string>();
@@ -281,7 +281,7 @@ public class FilterOrderingTests
     /// <see cref="FilterOrder.DefaultValue"/>, which puts it after every stage and before the
     /// handler.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFilterWithNoOrderSortsAtTheDefaultValue()
     {
         var log = new List<string>();
@@ -310,7 +310,7 @@ public class FilterOrderingTests
     /// <c>List&lt;T&gt;.Sort</c> is not a stable sort, so a filter that needs to precede
     /// another must say so with a distinct order rather than relying on registration order.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TiedFiltersAllRunTogetherBetweenTheirNeighbours()
     {
         var log = new List<string>();
@@ -344,7 +344,7 @@ public class FilterOrderingTests
     /// appended as separate groups. <c>[Retry]</c> depends on this: it is an attribute on the
     /// handler and has to beat every globally registered filter that would read the body.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AttributeFiltersAndGlobalFiltersShareOneOrdering()
     {
         var log = new List<string>();
@@ -391,7 +391,7 @@ public class FilterOrderingTests
     /// an attempt is the handler call. Controller creation is outside it, which is the documented
     /// cost of the position - every attempt shares the instance.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task RetryIsOrderedBehindSerializationAndAheadOfTheHandler()
     {
         var log = new List<string>();

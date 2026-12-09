@@ -181,7 +181,7 @@ public class FilterChainLogTests
     /// registration that gave no name is named for the type that made it, whether the lambda
     /// captured anything or not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheComposedChainIsWrittenOnceAtDebugOnItsOwnCategory()
     {
         var (factory, logger) = Logging(debug: true);
@@ -206,7 +206,7 @@ public class FilterChainLogTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANamedRegistrationIsWrittenByItsName()
     {
         var (factory, logger) = Logging(debug: true);
@@ -225,7 +225,7 @@ public class FilterChainLogTests
     /// A filter with no order sorts at the default, and the line says so rather than leaving the
     /// position blank.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFilterWithNoOrderIsWrittenAtTheDefaultValue()
     {
         var (factory, logger) = Logging(debug: true);
@@ -244,7 +244,7 @@ public class FilterChainLogTests
     /// A factory with no declaring type at all - an emitted method - is named for the method,
     /// because there is nothing else to name it for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFactoryWithNoDeclaringTypeIsNamedForItsMethod()
     {
         var method = new DynamicMethod(
@@ -276,7 +276,7 @@ public class FilterChainLogTests
     /// nothing is described or written. The generated logging method would ask again before
     /// writing, so a single check is proof the description was never built.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BelowDebugTheLevelIsCheckedOnceAndNothingIsWritten()
     {
         var (factory, logger) = Logging(debug: false);
@@ -291,7 +291,7 @@ public class FilterChainLogTests
     /// A pipeline assembled with no logging at all - the bare chains some tests build - composes
     /// as it always did.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnApplicationWithoutLoggingComposesAsBefore()
     {
         var setup = Compose(loggerFactory: null, filterProviders: new TenantProvider());

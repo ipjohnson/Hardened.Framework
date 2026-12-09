@@ -47,7 +47,7 @@ public class ValidatorResolutionTests
 
     #region ValidateAttribute
 
-    [Fact]
+    [VerifyTest]
     public void TheAttributeYieldsOneFilterAtTheValidationPosition()
     {
         var info = Assert.Single(
@@ -57,7 +57,7 @@ public class ValidatorResolutionTests
         Assert.Equal(FilterOrder.Validation, info.Order);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheAttributeBuildsAValidationFilterForItsType()
     {
         var info = Assert.Single(
@@ -72,7 +72,7 @@ public class ValidatorResolutionTests
     /// <summary>
     /// An empty set is a wiring fault, not an absence of work.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheAttributeThrowsWhenNoValidatorIsRegistered()
     {
         var info = Assert.Single(
@@ -92,7 +92,7 @@ public class ValidatorResolutionTests
     /// filter is built on the first request and kept. Rebuilding it would put a container lookup on
     /// the steady-state request path of every validated handler.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheAttributeBuildsItsFilterOnceAcrossRequests()
     {
         var info = Assert.Single(
@@ -108,7 +108,7 @@ public class ValidatorResolutionTests
     /// <summary>
     /// Two attributes are two filters, and they do not share a cached instance.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoAttributesBuildTheirOwnFilters()
     {
         var context = ContextWith(ValidationFilterTests.PayloadValidator.Instance);
@@ -127,7 +127,7 @@ public class ValidatorResolutionTests
 
     #region ValidationFilterProvider
 
-    [Fact]
+    [VerifyTest]
     public void TheProviderYieldsOneFilterAtTheValidationPosition()
     {
         var info = Assert.Single(
@@ -137,7 +137,7 @@ public class ValidatorResolutionTests
         Assert.Equal(FilterOrder.Validation, info.Order);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheProviderBuildsAValidationFilterForItsType()
     {
         var info = Assert.Single(
@@ -154,7 +154,7 @@ public class ValidatorResolutionTests
     /// validator registration in one run, so an empty set means the application was built against
     /// a different entry point.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheProviderThrowsWhenNoValidatorIsRegistered()
     {
         var info = Assert.Single(
@@ -168,7 +168,7 @@ public class ValidatorResolutionTests
         Assert.Contains(nameof(ValidationFilterTests.Payload), exception.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheProviderBuildsItsFilterOnceAcrossRequests()
     {
         var info = Assert.Single(
@@ -187,7 +187,7 @@ public class ValidatorResolutionTests
     /// Every registered validator reaches the filter, so a hand-written one runs alongside the
     /// generated one rather than one replacing the other.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EveryRegisteredValidatorReachesTheFilter()
     {
         var info = Assert.Single(

@@ -9,7 +9,7 @@ namespace Hardened.Requests.Runtime.Tests.Forms;
 
 public class FormFileBindingTests
 {
-    [Fact]
+    [VerifyTest]
     public void ARequiredFileThatWasSentIsReturned()
     {
         var file = Substitute.For<IFormFile>();
@@ -17,7 +17,7 @@ public class FormFileBindingTests
         Assert.Same(file, FormFileBinding.Required(file, "file"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMissingRequiredFileIsRequiredNamingTheField()
     {
         var exception = Assert.Throws<ValidationException>(() =>
@@ -31,7 +31,7 @@ public class FormFileBindingTests
         Assert.Equal("upload is required.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RequiredFilesAreReturnedWhenAnyWereSent()
     {
         var files = new[] { Substitute.For<IFormFile>() };
@@ -39,7 +39,7 @@ public class FormFileBindingTests
         Assert.Same(files, FormFileBinding.RequiredMany(files, "photos"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoFilesWhereSomeAreRequiredIsRequired()
     {
         var exception = Assert.Throws<ValidationException>(() =>
@@ -49,7 +49,7 @@ public class FormFileBindingTests
         Assert.Equal("photos", Assert.Single(exception.ValidationResult.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void OptionalFilesAreNullWhenNoneWereSent()
     {
         Assert.Null(FormFileBinding.OptionalMany(Array.Empty<IFormFile>()));
@@ -63,7 +63,7 @@ public class FormFileBindingTests
     /// A url-encoded form lists its field names, and has no files - which is the interface's own
     /// answer, for an implementation written before files existed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AUrlEncodedFormListsItsFieldsAndHasNoFiles()
     {
         IFormCollection form = new SimpleFormCollection(
@@ -75,7 +75,7 @@ public class FormFileBindingTests
         Assert.Empty(form.GetFiles("a"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyFormHasNoKeysAndNoFiles()
     {
         IFormCollection form = EmptyFormCollection.Instance;

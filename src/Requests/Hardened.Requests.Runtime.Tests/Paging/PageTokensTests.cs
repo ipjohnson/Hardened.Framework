@@ -54,7 +54,7 @@ public class PageTokensTests
     private static ValidationException Refusal(Action decode) =>
         Assert.Throws<ValidationException>(decode);
 
-    [Fact]
+    [VerifyTest]
     public void ACursorRoundTrips()
     {
         var tokens = Tokens();
@@ -62,9 +62,9 @@ public class PageTokensTests
         Assert.Equal(Cursor, tokens.Decode<StaffCursor>(tokens.Encode(Cursor)));
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("")]
     public void NoTokenIsNoCursor(string? pageToken)
     {
         Assert.Null(Tokens().Decode<StaffCursor>(pageToken));
@@ -74,7 +74,7 @@ public class PageTokensTests
     /// <c>default</c> for an absent token, so a handler that needs to tell absent from zero asks
     /// for the nullable type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AValueTypeCursorRoundTrips()
     {
         var tokens = Tokens();
@@ -87,7 +87,7 @@ public class PageTokensTests
     /// The JSON <c>"a~xy?"</c> encodes to <c>+</c> and <c>/</c> in standard base64, which a query
     /// string would mangle.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATokenIsWrittenInTheUrlSafeAlphabet()
     {
         var tokens = Tokens();
@@ -101,7 +101,7 @@ public class PageTokensTests
         Assert.Equal("a~xy?", tokens.Decode<string>(token));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARefusalNamesTheArgumentTheHandlerPassed()
     {
         string? nextToken = "not a token";
@@ -119,13 +119,13 @@ public class PageTokensTests
     /// Standard base64's two symbols and its padding are refused, as is a length that leaves one
     /// character over, which holds no whole byte.
     /// </summary>
-    [Theory]
-    [InlineData("ab+c")]
-    [InlineData("ab/c")]
-    [InlineData("abc=")]
-    [InlineData("ab c")]
-    [InlineData("a")]
-    [InlineData("abcde")]
+    [VerifyTest]
+    [Row("ab+c")]
+    [Row("ab/c")]
+    [Row("abc=")]
+    [Row("ab c")]
+    [Row("a")]
+    [Row("abcde")]
     public void ATokenOutsideTheUrlSafeAlphabetIsRefused(string pageToken)
     {
         var refusal = Refusal(() => Tokens().Decode<StaffCursor>(pageToken));
@@ -135,7 +135,7 @@ public class PageTokensTests
     }
 
     /// <summary>The deserializer's failure goes to the log as the inner exception.</summary>
-    [Fact]
+    [VerifyTest]
     public void ATokenThatDoesNotReadAsTheCursorIsRefused()
     {
         var tokens = Tokens();
@@ -150,9 +150,9 @@ public class PageTokensTests
     /// A JSON <c>null</c> makes <c>IJsonSerializer</c> throw a plain <c>Exception</c>, which would
     /// be a 500. <c>Encode</c> never writes one.
     /// </summary>
-    [Theory]
-    [InlineData("null")]
-    [InlineData(" null\n")]
+    [VerifyTest]
+    [Row("null")]
+    [Row(" null\n")]
     public void ATokenCarryingANullIsRefused(string json)
     {
         var pageToken = Base64Url(Encoding.UTF8.GetBytes(json));
@@ -161,13 +161,13 @@ public class PageTokensTests
         Refusal(() => Tokens().Decode<long?>(pageToken));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANullCursorCannotBeEncoded()
     {
         Assert.Throws<ArgumentNullException>(() => Tokens().Encode<StaffCursor?>(null));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASignedCursorRoundTrips()
     {
         var tokens = Tokens("page-key");
@@ -176,7 +176,7 @@ public class PageTokensTests
     }
 
     /// <summary>The JSON's bytes, then HMAC-SHA256 of them under the key's UTF-8 bytes.</summary>
-    [Fact]
+    [VerifyTest]
     public void ASignedTokenIsTheJsonFollowedByItsHmac()
     {
         var token = FromBase64Url(Tokens("page-key").Encode(Cursor));
@@ -189,7 +189,7 @@ public class PageTokensTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEditedSignedTokenIsRefused()
     {
         var tokens = Tokens("page-key");
@@ -205,7 +205,7 @@ public class PageTokensTests
     }
 
     /// <summary>What the key is for: the same edit to an unsigned token reads as another cursor.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnEditedUnsignedTokenIsAccepted()
     {
         var tokens = Tokens();
@@ -216,7 +216,7 @@ public class PageTokensTests
         Assert.Equal(Cursor with { Id = 43 }, tokens.Decode<StaffCursor>(Base64Url(token)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnsignedTokenIsRefusedOnceAKeyIsSet()
     {
         var pageToken = Tokens().Encode(Cursor);
@@ -224,7 +224,7 @@ public class PageTokensTests
         Refusal(() => Tokens("page-key").Decode<StaffCursor>(pageToken));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ATokenSignedUnderAnotherKeyIsRefused()
     {
         var pageToken = Tokens("old-key").Encode(Cursor);
@@ -232,14 +232,14 @@ public class PageTokensTests
         Refusal(() => Tokens("new-key").Decode<StaffCursor>(pageToken));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASignedTokenShorterThanAnHmacIsRefused()
     {
         Refusal(() => Tokens("page-key").Decode<StaffCursor>("abcd"));
     }
 
     /// <summary>The HMAC reads as bytes after the JSON document, which the deserializer refuses.</summary>
-    [Fact]
+    [VerifyTest]
     public void ASignedTokenIsRefusedOnceTheKeyIsRemoved()
     {
         var pageToken = Tokens("page-key").Encode(Cursor);
@@ -249,7 +249,7 @@ public class PageTokensTests
         Assert.IsAssignableFrom<JsonException>(refusal.InnerException);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyKeySignsNothing()
     {
         Assert.Equal(Tokens().Encode(Cursor), Tokens("").Encode(Cursor));
@@ -259,7 +259,7 @@ public class PageTokensTests
     /// The serializer <c>[AotSerializerModule]</c> registers reads only the registered resolvers,
     /// so a cursor declared in the application's context round-trips.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UnderTheAotSerializerACursorTheContextDeclaresRoundTrips()
     {
         var tokens = AotTokens(PageCursorContext.Default);
@@ -272,7 +272,7 @@ public class PageTokensTests
     /// A cursor no resolver describes is the application's configuration at fault, so it stays a
     /// <c>NotSupportedException</c>, a 500, rather than becoming a 400 the client cannot fix.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UnderTheAotSerializerACursorNoContextDeclaresIsNotSupported()
     {
         var tokens = AotTokens();
@@ -294,7 +294,7 @@ public class PageTokensTests
             Options.Create<IPageTokenConfiguration>(new PageTokenConfiguration())
         );
 
-    [Fact]
+    [VerifyTest]
     public void TheKeyIsReadFromTheEnvironment()
     {
         var configuration = new PageTokenConfiguration();

@@ -14,7 +14,7 @@ namespace Hardened.Requests.Runtime.Tests.Diagnostics;
 /// test — they are what a dashboard query is written against, so a rename has to fail a test rather
 /// than pass one.
 /// </remarks>
-[Collection(DiagnosticsListenerCollection.Name)]
+[ScheduleGroup(DiagnosticsListenerCollection.Name, MaxParallel = 1, Exclusive = true)]
 public class MeterMetricLoggerProviderTests
 {
     private sealed record Measurement(
@@ -70,7 +70,7 @@ public class MeterMetricLoggerProviderTests
     /// milliseconds. Translating here rather than changing the definition keeps every existing EMF
     /// dashboard pointing at the same numbers it always did.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRequestDurationTakesItsConventionalNameAndUnit()
     {
         using var listening = new Listening();
@@ -89,7 +89,7 @@ public class MeterMetricLoggerProviderTests
     /// There is no convention for how long parameter binding took, so it passes through under its
     /// own name — as does anything an application defines for itself.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMetricWithNoConventionPassesThroughUnchanged()
     {
         using var listening = new Listening();
@@ -104,7 +104,7 @@ public class MeterMetricLoggerProviderTests
         Assert.Equal(12, measurement.Value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void UnitsAreTranslatedToUcum()
     {
         using var listening = new Listening();
@@ -123,7 +123,7 @@ public class MeterMetricLoggerProviderTests
     /// the request duration and only then calls <c>RequestEnd</c>, so a dimension attached at the end
     /// of a request would otherwise arrive after the measurement it describes and be lost.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMeasurementCarriesTagsSetAfterItWasRecorded()
     {
         using var listening = new Listening();
@@ -139,7 +139,7 @@ public class MeterMetricLoggerProviderTests
         Assert.Equal("/orders/{id}", tag.Value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NothingIsRecordedUntilTheRequestEnds()
     {
         using var listening = new Listening();
@@ -157,7 +157,7 @@ public class MeterMetricLoggerProviderTests
     /// <summary>
     /// A host that flushes and then disposes — or disposes twice — records the request once.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task FlushingAndThenDisposingRecordsOnce()
     {
         using var listening = new Listening();
@@ -177,7 +177,7 @@ public class MeterMetricLoggerProviderTests
     /// fresh instrument to every listener on every request, so the instruments are cached against
     /// the process-lifetime meter instead.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoRequestsShareOneInstrument()
     {
         var published = new List<Instrument>();

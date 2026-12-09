@@ -35,7 +35,7 @@ public class GlobalFilterServiceCollectionExtensionsTests
     private static GlobalFilterRegistry RegistryFrom(IServiceCollection services) =>
         new(services.BuildServiceProvider().GetServices<IRequestFilterProvider>());
 
-    [Fact]
+    [VerifyTest]
     public void AProviderRegisteredAsAServiceReachesTheRegistry()
     {
         var services = new ServiceCollection();
@@ -45,7 +45,7 @@ public class GlobalFilterServiceCollectionExtensionsTests
         Assert.Single(RegistryFrom(services).GetFilters(Handler()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void APredicateThatDeclinesInstallsNothing()
     {
         var services = new ServiceCollection();
@@ -55,7 +55,7 @@ public class GlobalFilterServiceCollectionExtensionsTests
         Assert.Empty(RegistryFrom(services).GetFilters(Handler(method: "POST")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void APredicateThatAdmitsInstallsTheProvidersFilters()
     {
         var services = new ServiceCollection();
@@ -70,7 +70,7 @@ public class GlobalFilterServiceCollectionExtensionsTests
     /// than going through <c>RegisterFilter</c>, which takes a function returning one nullable
     /// filter and would drop everything past the first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AProviderYieldingTwoFiltersKeepsBoth()
     {
         var services = new ServiceCollection();
@@ -83,7 +83,7 @@ public class GlobalFilterServiceCollectionExtensionsTests
     /// <summary>
     /// Two registrations are two providers, so a second does not replace the first.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoRegistrationsBothApply()
     {
         var services = new ServiceCollection();

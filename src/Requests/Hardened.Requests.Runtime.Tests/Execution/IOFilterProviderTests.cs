@@ -72,7 +72,7 @@ public class IOFilterProviderTests
     /// The configured interval reaches the streamed filter. Asserted through a stream that is quiet
     /// for longer than it, because the interval is otherwise invisible from outside.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheConfiguredHeartbeatIntervalReachesTheStreamedFilter()
     {
         var filter = Provider(heartbeatInterval: TimeSpan.FromMilliseconds(10))
@@ -104,7 +104,7 @@ public class IOFilterProviderTests
     /// The application's pool reaches the streamed filter, so the buffers items are written into
     /// come from the pool the rest of the pipeline shares.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheStreamPoolReachesTheStreamedFilter()
     {
         var pool = new CountingStreamPool();
@@ -139,7 +139,7 @@ public class IOFilterProviderTests
 
     private static async IAsyncEnumerable<string> QuietThenOne()
     {
-        await Task.Delay(100, TestContext.Current.CancellationToken);
+        await Task.Delay(100, VerificationGlue.Tests.TestContext.Current!.CancellationToken);
 
         yield return "one";
     }
@@ -160,7 +160,7 @@ public class IOFilterProviderTests
         return context;
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task NoConfiguredHeadersLeavesTheResponseHeadersAlone()
     {
         var context = await Run(Provider().ProvideFilter(HandlerInfo(), NoParameters));
@@ -168,7 +168,7 @@ public class IOFilterProviderTests
         Assert.Empty(context.Response.Headers);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ACommonHeaderReachesTheResponse()
     {
         var filter = Provider(configuration => configuration.Add("X-Frame-Options", "DENY"))
@@ -179,7 +179,7 @@ public class IOFilterProviderTests
         Assert.Equal("DENY", context.Response.Headers["X-Frame-Options"].ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task EveryCommonHeaderReachesTheResponse()
     {
         var filter = Provider(configuration =>
@@ -195,7 +195,7 @@ public class IOFilterProviderTests
         Assert.Equal("nosniff", context.Response.Headers["X-Content-Type-Options"].ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AConfiguredActionRunsAgainstTheResponse()
     {
         var filter = Provider(configuration =>
@@ -212,7 +212,7 @@ public class IOFilterProviderTests
     /// A single action is returned unwrapped rather than inside a loop. Behaviourally identical,
     /// which is the point — the optimisation must not change what runs.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ASingleActionRunsExactlyOnce()
     {
         var calls = 0;
@@ -225,7 +225,7 @@ public class IOFilterProviderTests
         Assert.Equal(1, calls);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task SeveralActionsAllRunInOrder()
     {
         var log = new List<string>();
@@ -246,7 +246,7 @@ public class IOFilterProviderTests
     /// Both families configured. The common headers are appended after the actions, so an action
     /// that sets the same name is overwritten by the configured value.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ActionsAndCommonHeadersBothApply()
     {
         var filter = Provider(configuration =>
@@ -262,7 +262,7 @@ public class IOFilterProviderTests
         Assert.Equal("DENY", context.Response.Headers["X-Frame-Options"].ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AMultiValueCommonHeaderKeepsEveryValue()
     {
         var filter = Provider(configuration =>
@@ -281,7 +281,7 @@ public class IOFilterProviderTests
 
     #region streamed filters
 
-    [Fact]
+    [VerifyTest]
     public void TheStreamedFilterIsBuiltForTheItemType()
     {
         var filter = Provider().ProvideAsyncEnumerableFilter<string>(HandlerInfo(), NoParameters);
@@ -293,7 +293,7 @@ public class IOFilterProviderTests
     /// The two-argument overload exists for generated code that predates framings, and must keep
     /// answering newline-delimited JSON.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheTwoArgumentStreamedOverloadFramesAsNdjson()
     {
         var filter = Provider().ProvideAsyncEnumerableFilter<string>(HandlerInfo(), NoParameters);
@@ -307,7 +307,7 @@ public class IOFilterProviderTests
         Assert.Equal(NdjsonFraming.Instance.ContentType, context.Response.ContentType);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ANamedFramingIsUsedInsteadOfTheDefault()
     {
         var filter = Provider()
@@ -322,7 +322,7 @@ public class IOFilterProviderTests
         Assert.Equal(SseFraming.Instance.ContentType, context.Response.ContentType);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ConfiguredHeadersReachAStreamedResponseToo()
     {
         var filter = Provider(configuration => configuration.Add("X-Frame-Options", "DENY"))

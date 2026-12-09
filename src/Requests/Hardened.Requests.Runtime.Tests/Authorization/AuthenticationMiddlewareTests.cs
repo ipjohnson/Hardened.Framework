@@ -36,7 +36,7 @@ public class AuthenticationMiddlewareTests
         return source;
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheFirstAnswerWins()
     {
         var context = Pipeline.Context();
@@ -52,7 +52,7 @@ public class AuthenticationMiddlewareTests
     /// <summary>
     /// Null means "this request carries nothing of mine", so the next source is asked.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ANullAnswerFallsThroughToTheNextSource()
     {
         var context = Pipeline.Context();
@@ -68,7 +68,7 @@ public class AuthenticationMiddlewareTests
     /// A rejected credential is an answer. The source that read the credential decided, so a later
     /// source does not get to authenticate the request some other way.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARejectedCredentialIsAnAnswer()
     {
         var context = Pipeline.Context();
@@ -87,7 +87,7 @@ public class AuthenticationMiddlewareTests
     /// A request no source answers for is left exactly as it started, and still reaches the
     /// handler chain - refusing it is authorization's decision, not this middleware's.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task NoAnswerLeavesTheAnonymousDefaultAndContinues()
     {
         var context = Pipeline.Context();
@@ -105,7 +105,7 @@ public class AuthenticationMiddlewareTests
     /// The principal is on the context before the chain continues, so every filter behind this
     /// middleware - both authorization positions included - judges the same caller.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ThePrincipalIsOnTheContextBeforeTheChainContinues()
     {
         var context = Pipeline.Context();
@@ -148,7 +148,7 @@ public class AuthenticationMiddlewareTests
     /// middleware puts the answer on the request scope as well as on the context, which is what
     /// makes <see cref="ICurrentCaller"/> resolvable in one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheEstablishedCallerIsPutOnTheRequestScope()
     {
         var context = ApplicationContext();
@@ -165,7 +165,7 @@ public class AuthenticationMiddlewareTests
     /// answered for reads what the context holds - the anonymous principal, present rather than
     /// null.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARequestNoSourceAnsweredForReadsTheAnonymousPrincipal()
     {
         var context = ApplicationContext();
@@ -179,7 +179,7 @@ public class AuthenticationMiddlewareTests
     /// <summary>
     /// One request's caller is not another's, which is the whole reason the holder is scoped.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task OneRequestsCallerDoesNotReachAnother()
     {
         var authenticated = ApplicationContext();
@@ -197,7 +197,7 @@ public class AuthenticationMiddlewareTests
     /// Asked for rather than required: a host that composed this middleware without the request
     /// module's registrations still has a caller to establish.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AContextWithoutTheHolderStillAuthenticates()
     {
         var context = Pipeline.Context();

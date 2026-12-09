@@ -76,14 +76,18 @@ public class JsonResponseSerializerTests
         );
     }
 
-    public static TheoryData<string> SerializerNames =>
-        new() { nameof(SystemTextJsonResponseSerializer), nameof(AotResponseSerializer) };
+    public static IEnumerable<string> SerializerNames =>
+        new List<string>()
+        {
+            nameof(SystemTextJsonResponseSerializer),
+            nameof(AotResponseSerializer),
+        };
 
     private static IResponseSerializer SerializerNamed(string name) =>
         Serializers().First(s => s.GetType().Name == name);
 
-    [Theory]
-    [MemberData(nameof(SerializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(SerializerNames), DeterministicReplay = true)]
     public async Task AResponseIsWrittenAsPlainJson(string serializerName)
     {
         var (context, body) = Context(new Payload("hello", 42));
@@ -105,8 +109,8 @@ public class JsonResponseSerializerTests
     /// business, one stage further out, and a serializer that compressed on its own would put a
     /// second encoder inside the filter's.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(SerializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(SerializerNames), DeterministicReplay = true)]
     public async Task AJsonSerializerWritesIdentityBytesWhateverTheClientAccepts(
         string serializerName
     )
@@ -121,8 +125,8 @@ public class JsonResponseSerializerTests
         Assert.Contains("\"plain\"", System.Text.Encoding.UTF8.GetString(written));
     }
 
-    [Theory]
-    [MemberData(nameof(SerializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(SerializerNames), DeterministicReplay = true)]
     public async Task NullResponseValueWritesNothing(string serializerName)
     {
         var (context, body) = Context(responseValue: null);
@@ -132,8 +136,8 @@ public class JsonResponseSerializerTests
         Assert.Empty(body.ToArray());
     }
 
-    [Theory]
-    [MemberData(nameof(SerializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(SerializerNames), DeterministicReplay = true)]
     public async Task ContentTypeIsSetToApplicationJson(string serializerName)
     {
         var (context, _) = Context(new Payload("x", 1));
@@ -154,8 +158,8 @@ public class JsonResponseSerializerTests
     /// there are, and they were served only because it is also the default. The fallback meant for
     /// genuine mismatches was carrying ordinary traffic.
     /// </remarks>
-    [Theory]
-    [MemberData(nameof(SerializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(SerializerNames), DeterministicReplay = true)]
     public void CanProduceAnswersForTheMediaTypeItIsAskedAbout(string serializerName)
     {
         var serializer = SerializerNamed(serializerName);
@@ -168,8 +172,8 @@ public class JsonResponseSerializerTests
         Assert.False(serializer.CanProduce("text/*", context));
     }
 
-    [Theory]
-    [MemberData(nameof(SerializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(SerializerNames), DeterministicReplay = true)]
     public void BothAreRegisteredAsDefaultSerializers(string serializerName)
     {
         Assert.True(SerializerNamed(serializerName).IsDefaultSerializer);
@@ -178,8 +182,8 @@ public class JsonResponseSerializerTests
     /// <summary>
     /// A failure whose body is a problem record is written as application/problem+json, by both.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(SerializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(SerializerNames), DeterministicReplay = true)]
     public async Task AFailureWhoseBodyIsAProblemIsLabelledProblemJson(string serializerName)
     {
         var (context, body) = Context(new PayloadProblem("No payload."));
@@ -196,8 +200,8 @@ public class JsonResponseSerializerTests
     /// Both answer for application/problem+json on a failure, which is what lets an operation
     /// declare it, and on nothing else.
     /// </summary>
-    [Theory]
-    [MemberData(nameof(SerializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(SerializerNames), DeterministicReplay = true)]
     public void BothProduceProblemJsonForAFailureOnly(string serializerName)
     {
         var serializer = SerializerNamed(serializerName);
@@ -218,8 +222,8 @@ public class JsonResponseSerializerTests
     /// The 0.42 trial's B-19: the default encoder sent
     /// <c>'InProgress' is not a value Priority declares.</c>
     /// </remarks>
-    [Theory]
-    [MemberData(nameof(SerializerNames))]
+    [VerifyTest]
+    [RowSource(nameof(SerializerNames), DeterministicReplay = true)]
     public async Task TheDefaultOptionsLeaveAnApostropheAlone(string serializerName)
     {
         var unconfigured = Options.Create<IJsonSerializerConfiguration>(

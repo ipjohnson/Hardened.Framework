@@ -36,7 +36,7 @@ public class IoFilterTests
     /// <summary>
     /// The happy path: bind, run the rest of the chain, serialize what came back.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ASuccessfulRequestBindsRunsAndSerializesInThatOrder()
     {
         var log = new List<string>();
@@ -74,7 +74,7 @@ public class IoFilterTests
     /// rejected.
     /// </para>
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARequestAlreadyRefusedIsNeitherBoundNorHandled()
     {
         var log = new List<string>();
@@ -111,7 +111,7 @@ public class IoFilterTests
     /// Parameters already bound - by a fork, or by a transport that bound them itself - are
     /// left alone rather than deserialized a second time off a stream that has been consumed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ParametersThatAreAlreadyBoundAreNotBoundAgain()
     {
         var context = Pipeline.Context();
@@ -136,7 +136,7 @@ public class IoFilterTests
     /// the response rather than thrown - and the rest of the chain is skipped, because a
     /// handler cannot run without its parameters.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFailureBindingParametersSkipsTheHandlerAndIsRecordedOnTheResponse()
     {
         var logger = Substitute.For<IRequestLogger>();
@@ -177,7 +177,7 @@ public class IoFilterTests
     }
 
     /// <summary>Any other binding failure is recorded as it was thrown.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnotherFailureBindingParametersIsRecordedAsItIs()
     {
         var context = Pipeline.Context(configureServices: services =>
@@ -200,7 +200,7 @@ public class IoFilterTests
     /// A <c>FormatException</c> from the handler is the handler's own parsing, so it stays what it
     /// is and answers 500.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFormatExceptionFromTheHandlerIsNotABindFailure()
     {
         var context = Pipeline.Context(configureServices: services =>
@@ -222,7 +222,7 @@ public class IoFilterTests
     /// A binding failure still produces a response. Skipping serialization here would send an
     /// empty 200 for a request that never bound.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFailureBindingParametersStillSerializesAResponse()
     {
         var serialized = false;
@@ -252,7 +252,7 @@ public class IoFilterTests
     /// caught here. The filters between it and the IO filter do not get to finish - which is
     /// the difference from an exception thrown inside the handler.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnExceptionThrownInAFilterAbortsTheFiltersBelowIt()
     {
         var log = new List<string>();
@@ -290,7 +290,7 @@ public class IoFilterTests
     /// on the response and returns normally. Filters wrapping the handler therefore still run
     /// their post-<c>Next</c> code - the opposite of an exception thrown in a filter.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnExceptionThrownInTheHandlerLetsTheFiltersAroundItFinish()
     {
         var log = new List<string>();
@@ -347,7 +347,7 @@ public class IoFilterTests
     /// the defect.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AnExceptionThrownByAFilterIsReported()
     {
         var failure = new InvalidOperationException("thrown by a filter");
@@ -386,7 +386,7 @@ public class IoFilterTests
     /// IO filter must respect it. Serializing over a body that has already been written
     /// produces two payloads concatenated.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task SerializationIsSkippedWhenTheResponseSaysItShouldNotBeSerialized()
     {
         var serialized = false;
@@ -419,7 +419,7 @@ public class IoFilterTests
     /// Configured response headers are applied even when the request failed, so a CORS or
     /// cache header configured for the application is present on error responses too.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ConfiguredHeaderActionsRunEvenWhenTheRequestFailed()
     {
         var context = Pipeline.Context();
@@ -438,7 +438,7 @@ public class IoFilterTests
     /// No configured headers means no header action at all, and the filter has to cope with
     /// the null rather than assuming one was supplied.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AbsentHeaderActionsAreNotAFailure()
     {
         var context = Pipeline.Context();
