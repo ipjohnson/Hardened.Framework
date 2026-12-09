@@ -11,7 +11,7 @@ public class EventarcEnvelopeTests
 {
     private static readonly EventarcEnvelope Envelope = new();
 
-    [Fact]
+    [VerifyTest]
     public void ABinaryEventRoutesOnSourceAndTypeAndBindsItsData()
     {
         var delivery = Deliveries.CloudEvent(
@@ -31,7 +31,7 @@ public class EventarcEnvelopeTests
         Assert.Equal("00-abc-def-01", request.Headers["ce-traceparent"].ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AStructuredEventReadsTheSame()
     {
         var request = Deliveries.Unwrap(
@@ -49,7 +49,7 @@ public class EventarcEnvelopeTests
     }
 
     /// <summary>A source with slashes keeps them: the handler names it whole.</summary>
-    [Fact]
+    [VerifyTest]
     public void ASourceWithSlashesIsTheRouteAsWritten()
     {
         var delivery = Deliveries.CloudEvent(
@@ -65,7 +65,7 @@ public class EventarcEnvelopeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARequestThatClaimsToBeACloudEventAndIsNotIsRefused()
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>
@@ -79,17 +79,17 @@ public class EventarcEnvelopeTests
         Assert.Contains("ce-id", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ItIsAFallbackAskedAfterTheSpecificEnvelopes()
     {
         Assert.IsAssignableFrom<IFallbackTriggerEnvelope>(Envelope);
     }
 
-    [Theory]
-    [InlineData("POST", "application/json", true, true)]
-    [InlineData("POST", "application/cloudevents+json", false, true)]
-    [InlineData("POST", "application/json", false, false)]
-    [InlineData("GET", "application/json", true, false)]
+    [VerifyTest]
+    [Row("POST", "application/json", true, true)]
+    [Row("POST", "application/cloudevents+json", false, true)]
+    [Row("POST", "application/json", false, false)]
+    [Row("GET", "application/json", true, false)]
     public void ACloudEventInEitherFormIsRecognised(
         string method,
         string contentType,

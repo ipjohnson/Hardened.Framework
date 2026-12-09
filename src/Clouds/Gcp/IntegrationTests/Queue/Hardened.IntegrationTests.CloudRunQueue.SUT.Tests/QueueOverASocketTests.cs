@@ -1,8 +1,7 @@
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.IntegrationTests.CloudRunQueue.SUT;
 using Hardened.Web.Kestrel.Runtime;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.CloudRunQueue.SUT.Tests;
@@ -21,7 +20,7 @@ namespace Hardened.IntegrationTests.CloudRunQueue.SUT.Tests;
 [KestrelRuntime]
 public class QueueOverASocketTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AQueueMessageReachesTheHandler(
         CloudRunQueueApp.Queues queues,
         [Mock] IOrderStore store
@@ -32,7 +31,7 @@ public class QueueOverASocketTests
         store.Received().Place(Arg.Is<Order>(order => order.Id == "s-1" && order.Quantity == 2));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task EveryMessageIsHandledSeparately(
         CloudRunQueueApp.Queues queues,
         [Mock] IOrderStore store
@@ -48,7 +47,7 @@ public class QueueOverASocketTests
         store.Received().Place(Arg.Is<Order>(order => order.Id == "s-2"));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task EachMessageBindsItsOwnBody(
         CloudRunQueueApp.Queues queues,
         [Mock] IOrderStore store
@@ -63,7 +62,7 @@ public class QueueOverASocketTests
         store.Received().Place(Arg.Is<Order>(order => order.Id == "s-2" && order.Quantity == 20));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFailedMessageIsNotAcknowledged(
         CloudRunQueueApp.Queues queues,
         [Mock] IOrderStore store

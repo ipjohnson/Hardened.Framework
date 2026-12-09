@@ -25,14 +25,15 @@ namespace Hardened.IntegrationTests.CloudRunQueue.Simulator.Tests;
 [Trait("Category", "Simulator")]
 public sealed class ShutdownTests
 {
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private static CancellationToken Token =>
+        VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 
     /// <summary>
     /// A push whose handler takes three seconds, a stop half a second in, and then: the response
     /// is a 200, the handler's line was printed, and the process exited on its own with 0 rather
     /// than being killed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task SigtermLetsAnInFlightRequestFinish()
     {
         await using var network = new NetworkBuilder().Build();

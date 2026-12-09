@@ -13,7 +13,7 @@ namespace Hardened.Gcp.Functions.Runtime.Tests.Hosting;
 /// </summary>
 public class CloudFunctionHostTests
 {
-    [Fact]
+    [VerifyTest]
     public async Task AWebRouteIsServed()
     {
         using var fixture = new CloudFunctionFixture();
@@ -32,7 +32,7 @@ public class CloudFunctionHostTests
     /// None of it is this package's code, which is the point - the bridge built the context and
     /// the Cloud Run runtime did the rest.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task APubSubPushReachesTheQueueHandler()
     {
         var store = new RecordingOrderStore();
@@ -61,7 +61,7 @@ public class CloudFunctionHostTests
     /// message is redelivered. What it must not be is a 404 from the web table, which would mean
     /// the front door did not recognise the push at all.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AnUnroutedPushIsNotAcknowledged()
     {
         using var fixture = new CloudFunctionFixture(services =>
@@ -79,7 +79,7 @@ public class CloudFunctionHostTests
     /// <see cref="HostFailurePolicy.Answer500"/>, so the application's own logger sees the failure
     /// and Google's pipeline is handed a finished response rather than an exception.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AThrowingHandlerIsAnsweredRatherThanPropagated()
     {
         using var fixture = new CloudFunctionFixture(services =>
@@ -97,7 +97,7 @@ public class CloudFunctionHostTests
     /// The request scope belongs to the host. The bridge creates none and disposes none, which is
     /// what lets a handler resolve a scoped service the host also resolves.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheRequestScopeIsTheHostsAndSurvivesTheDelivery()
     {
         using var fixture = new CloudFunctionFixture();
@@ -117,7 +117,7 @@ public class CloudFunctionHostTests
     /// <c>[CloudRunRuntime]</c>'s decorator composed the routing table and the function table the
     /// same way it does under Kestrel.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheContainerHoldsTheOneCloudRunDispatch()
     {
         using var fixture = new CloudFunctionFixture();

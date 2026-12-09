@@ -1,8 +1,7 @@
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.Web.Testing;
 using Microsoft.Extensions.DependencyInjection;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.Gcp.Functions.Runtime.Tests.Hosting;
@@ -26,7 +25,7 @@ namespace Hardened.Gcp.Functions.Runtime.Tests.Hosting;
 /// </remarks>
 public class HostEquivalenceTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AWebRouteAnswersTheSameOnBothHosts(ITestWebApp app)
     {
         var pipeline = await app.Get("/ping");
@@ -47,7 +46,7 @@ public class HostEquivalenceTests
     /// the envelope, the front door and the dispatch all run before the same handler is reached
     /// with the same order.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AQueueMessageReachesTheSameHandlerOnBothHosts(
         FunctionsApp.Queues queues,
         [Mock] IOrderStore pipelineStore

@@ -28,7 +28,7 @@ public class CloudFunctionEntryPointTests
         typeof(FunctionsApp).Assembly.GetType(Target)
         ?? throw new InvalidOperationException($"No type named {Target}.");
 
-    [Fact]
+    [VerifyTest]
     public void TheEntryTypeIsTheApplicationsNameAndNamespace()
     {
         Assert.NotNull(typeof(FunctionsApp).Assembly.GetType(Target));
@@ -39,7 +39,7 @@ public class CloudFunctionEntryPointTests
     /// Google's CloudEvent deserializer in front of Hardened's and the six envelope decoders would
     /// stop being the single path; the raw request has to reach the front door.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheEntryTypeIsAnHttpFunction()
     {
         Assert.True(typeof(IHttpFunction).IsAssignableFrom(EntryPoint));
@@ -49,7 +49,7 @@ public class CloudFunctionEntryPointTests
     /// The framework builds the target through the container, so a type it cannot construct is a
     /// start-up failure rather than a compile error.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheEntryTypeTakesOnlyWhatTheStartupRegisters()
     {
         var constructor = Assert.Single(EntryPoint.GetConstructors());
@@ -59,7 +59,7 @@ public class CloudFunctionEntryPointTests
         Assert.Equal(typeof(CloudFunctionHost), parameter.ParameterType);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheStartupIsFoundWhereTheFrameworkLooks()
     {
         var startups = FunctionsStartupAttribute.GetStartupTypes(
@@ -74,7 +74,7 @@ public class CloudFunctionEntryPointTests
     /// <c>UseFunctionsStartups</c> constructs the startup itself, with no container and no
     /// arguments.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheStartupIsConstructibleTheWayTheFrameworkConstructsIt()
     {
         var startups = FunctionsStartupAttribute.GetStartupTypes(

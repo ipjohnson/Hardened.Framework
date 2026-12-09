@@ -10,7 +10,7 @@ public class SchedulerEnvelopeTests
 {
     private static readonly SchedulerEnvelope Envelope = new(SchedulerEnvelope.DefaultPrefix);
 
-    [Fact]
+    [VerifyTest]
     public void TheNameInTheUrlIsTheRoute()
     {
         var delivery = Deliveries.Post(
@@ -31,7 +31,7 @@ public class SchedulerEnvelopeTests
     }
 
     /// <summary>A job configured with a body reaches a handler that binds one.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheBodyIsHandedOnAsItArrived()
     {
         var request = Deliveries.Unwrap(
@@ -43,9 +43,9 @@ public class SchedulerEnvelopeTests
         Assert.Equal("{\"scope\":\"all\"}", Deliveries.Text(request.Body));
     }
 
-    [Theory]
-    [InlineData("nightly-rollup")]
-    [InlineData("projects/p/locations/europe-west1/jobs/nightly-rollup")]
+    [VerifyTest]
+    [Row("nightly-rollup")]
+    [Row("projects/p/locations/europe-west1/jobs/nightly-rollup")]
     public void AJobNameThatAgreesIsAccepted(string job)
     {
         var delivery = Deliveries.Post(
@@ -57,7 +57,7 @@ public class SchedulerEnvelopeTests
     }
 
     /// <summary>A job posting to another timer's URL is a wiring error, refused rather than run under the wrong name.</summary>
-    [Fact]
+    [VerifyTest]
     public void AJobNameThatDisagreesWithTheUrlIsRefused()
     {
         var delivery = Deliveries.Post(
@@ -74,27 +74,27 @@ public class SchedulerEnvelopeTests
     }
 
     /// <summary>A job may be a GET; the path is what says it is a timer.</summary>
-    [Theory]
-    [InlineData("GET", "/_triggers/timer/nightly", true)]
-    [InlineData("POST", "/_triggers/timer/nightly/", true)]
-    [InlineData("POST", "/_triggers/timer/", false)]
-    [InlineData("POST", "/_triggers/timer", false)]
-    [InlineData("POST", "/orders", false)]
+    [VerifyTest]
+    [Row("GET", "/_triggers/timer/nightly", true)]
+    [Row("POST", "/_triggers/timer/nightly/", true)]
+    [Row("POST", "/_triggers/timer/", false)]
+    [Row("POST", "/_triggers/timer", false)]
+    [Row("POST", "/orders", false)]
     public void OnlyThePrefixedPathIsRecognised(string method, string path, bool recognised)
     {
         Assert.Equal(recognised, Envelope.Recognises(Deliveries.Request(method, path, null)));
     }
 
-    [Theory]
-    [InlineData("jobs", "/jobs/")]
-    [InlineData("/jobs", "/jobs/")]
-    [InlineData("/jobs/", "/jobs/")]
+    [VerifyTest]
+    [Row("jobs", "/jobs/")]
+    [Row("/jobs", "/jobs/")]
+    [Row("/jobs/", "/jobs/")]
     public void ThePrefixIsRootedAndEndsInASlash(string configured, string prefix)
     {
         Assert.Equal(prefix, new SchedulerEnvelope(configured).Prefix);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AConfiguredPrefixIsWhatIsRead()
     {
         var envelope = new SchedulerEnvelope("/jobs");

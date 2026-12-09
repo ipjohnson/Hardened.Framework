@@ -9,7 +9,8 @@ namespace Hardened.IntegrationTests.CloudRunWeb.Simulator.Tests;
 /// The web fixture in the image Cloud Run runs, reached over real HTTP: the matrix's ✓ for HTTP.
 /// </summary>
 [Trait("Category", "Simulator")]
-public sealed class HttpServiceImageTests : IClassFixture<HttpServiceImageTests.Service>
+[Fixture<HttpServiceImageTests.Service>]
+public sealed class HttpServiceImageTests
 {
     private readonly Service _service;
 
@@ -18,9 +19,10 @@ public sealed class HttpServiceImageTests : IClassFixture<HttpServiceImageTests.
         _service = service;
     }
 
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private static CancellationToken Token =>
+        VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 
-    [Fact]
+    [VerifyTest]
     public async Task AGetReachesItsHandlerInTheContainer()
     {
         using var response = await _service.Container.SendAsync(
@@ -39,7 +41,7 @@ public sealed class HttpServiceImageTests : IClassFixture<HttpServiceImageTests.
         Assert.Equal(7, order.RootElement.GetProperty("quantity").GetInt32());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task APostBindsItsBodyInTheContainer()
     {
         using var response = await _service.Container.SendAsync(
@@ -57,7 +59,7 @@ public sealed class HttpServiceImageTests : IClassFixture<HttpServiceImageTests.
         Assert.Equal(3, order.RootElement.GetProperty("quantity").GetInt32());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnUnmatchedPathIsA404InTheContainer()
     {
         using var response = await _service.Container.SendAsync(
@@ -71,13 +73,17 @@ public sealed class HttpServiceImageTests : IClassFixture<HttpServiceImageTests.
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    public sealed class Service : IAsyncLifetime
+    public sealed class Service : ITestFixture<Service>, IAsyncDisposable
     {
         public CloudRunService Container { get; } =
             CloudRunService.For("Hardened.IntegrationTests.CloudRunWeb.SUT");
 
-        public async ValueTask InitializeAsync() =>
-            await Container.StartAsync(TestContext.Current.CancellationToken);
+        public static async ValueTask<Service> StartAsync(TestFixtureContext context)
+        {
+            var service = new Service();
+            await service.Container.StartAsync(context.CancellationToken);
+            return service;
+        }
 
         public async ValueTask DisposeAsync() => await Container.DisposeAsync();
     }

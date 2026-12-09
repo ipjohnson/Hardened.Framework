@@ -1,10 +1,9 @@
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.Functions.Testing;
 using Hardened.IntegrationTests.CloudRunChange.SUT;
 using Hardened.Requests.Abstract.Execution;
 using Hardened.Web.Kestrel.Runtime;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.CloudRunChange.SUT.Tests;
@@ -17,7 +16,7 @@ namespace Hardened.IntegrationTests.CloudRunChange.SUT.Tests;
 public class ChangeTests
 {
     /// <summary>A handler that names a collection and binds a plain type is reached with the document, and never sees a typed value.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AChangeReachesTheHandlerAsThePlainDocument(
         CloudRunChangeApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -41,7 +40,7 @@ public class ChangeTests
             );
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task EveryChangeIsHandledSeparately(
         CloudRunChangeApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -57,7 +56,7 @@ public class ChangeTests
         projection.Received().Apply(Arg.Is<Order>(order => order.Id == "a-2"));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task EachChangeBindsItsOwnDocument(
         CloudRunChangeApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -76,7 +75,7 @@ public class ChangeTests
     /// <c>[OldValue]</c> reaches the document as it was, as the handler's own type. The delivery
     /// sends the same document as both values, so the previous one is what was sent.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ThePreviousDocumentIsReachableThroughOldValue(
         CloudRunChangeApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -93,7 +92,7 @@ public class ChangeTests
             );
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AModifyCarriesTheDocumentBeforeAndTheDocumentAfter(
         CloudRunChangeApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -112,7 +111,7 @@ public class ChangeTests
             .Previous(Arg.Is<Order?>(previous => previous != null && previous.Quantity == 1));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ACreateHasNoDocumentBefore(
         CloudRunChangeApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -125,7 +124,7 @@ public class ChangeTests
     }
 
     /// <summary>A delete has no document after, so the handler binds the document as it was.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ADeleteBindsTheDocumentBefore(
         CloudRunChangeApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -139,7 +138,7 @@ public class ChangeTests
         projection.Received().Previous(Arg.Is<Order?>(previous => previous != null));
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFailedChangeIsNotAcknowledged(
         CloudRunChangeApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -159,7 +158,7 @@ public class ChangeTests
 [KestrelRuntime]
 public class ChangeOverASocketTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AChangeReachesTheHandlerAsThePlainDocument(
         CloudRunChangeApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -183,7 +182,7 @@ public class ChangeOverASocketTests
             );
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ThePreviousDocumentIsReachableThroughOldValue(
         CloudRunChangeApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -201,7 +200,7 @@ public class ChangeOverASocketTests
 [PipelineDelivery]
 public class PipelineChangeTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AChangeReachesTheHandlerThroughThePipeline(
         CloudRunChangeApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -215,7 +214,7 @@ public class PipelineChangeTests
     }
 
     /// <summary>The pipeline carries no row before, so a transition reaches the handler as the row it binds.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ATransitionReachesTheHandlerAsTheRowAfter(
         CloudRunChangeApp.Changes changes,
         [Mock] IOrderProjection projection

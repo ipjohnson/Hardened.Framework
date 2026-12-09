@@ -18,12 +18,14 @@ namespace Hardened.IntegrationTests.CloudRunQueue.Simulator.Tests;
 /// nothing in the service knows it is not on Cloud Run.
 /// </para>
 /// <para>
-/// <c>Simulator</c> is the trait the CI split reads: these need Docker and two images, and they
-/// fail rather than skip without either, as every Docker test in this repository does.
+/// These need Docker and two images, and they fail rather than skip without either, as every
+/// Docker test in this repository does. CI runs them in its own step, from
+/// <c>Hardened.Simulators.slnx</c>.
 /// </para>
 /// </remarks>
 [Trait("Category", "Simulator")]
-public sealed class PubSubPushTests : IClassFixture<PubSubPushTests.Stack>
+[Fixture<PubSubPushTests.Stack>]
+public sealed class PubSubPushTests
 {
     private readonly Stack _stack;
 
@@ -32,7 +34,8 @@ public sealed class PubSubPushTests : IClassFixture<PubSubPushTests.Stack>
         _stack = stack;
     }
 
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private static CancellationToken Token =>
+        VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 
     /// <summary>
     /// The whole deployed path: the client publishes, the emulator pushes to the service, Kestrel
@@ -40,7 +43,7 @@ public sealed class PubSubPushTests : IClassFixture<PubSubPushTests.Stack>
     /// function table, the binder binds the order and the handler runs. The line it prints is
     /// the evidence.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AMessagePublishedToTheEmulatorReachesTheHandlerInTheContainer()
     {
         await _stack.Emulator.PublishAsync(
@@ -63,7 +66,7 @@ public sealed class PubSubPushTests : IClassFixture<PubSubPushTests.Stack>
     /// so the emulator pushes the same message again. The store prints its refusal before it
     /// throws, which is what makes a second attempt visible from outside.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AFailedHandlerIsRedelivered()
     {
         await _stack.Emulator.PublishAsync(
@@ -81,11 +84,11 @@ public sealed class PubSubPushTests : IClassFixture<PubSubPushTests.Stack>
         Assert.All(attempts, one => Assert.Equal("true", one.Get("refused")));
     }
 
-    public sealed class Stack : IAsyncLifetime
+    public sealed class Stack : ITestFixture<Stack>, IAsyncDisposable
     {
         private readonly INetwork _network = new NetworkBuilder().Build();
 
-        public Stack()
+        private Stack()
         {
             Service = new CloudRunService(
                 _network,
@@ -101,20 +104,25 @@ public sealed class PubSubPushTests : IClassFixture<PubSubPushTests.Stack>
 
         public TopicName Topic { get; private set; } = null!;
 
-        public async ValueTask InitializeAsync()
+        public static async ValueTask<Stack> StartAsync(TestFixtureContext context)
         {
-            await _network.CreateAsync(Token);
+            var stack = new Stack();
+            var token = context.CancellationToken;
 
-            await Task.WhenAll(Service.StartAsync(Token), Emulator.StartAsync(Token));
+            await stack._network.CreateAsync(token);
+
+            await Task.WhenAll(stack.Service.StartAsync(token), stack.Emulator.StartAsync(token));
 
             // The subscription is named orders, which is what the handler declared; the topic's
             // name is the deployment's business and the handler never sees it.
-            Topic = await Emulator.CreateTopicWithPushSubscription(
+            stack.Topic = await stack.Emulator.CreateTopicWithPushSubscription(
                 "order-events",
                 "orders",
-                Service.PushEndpoint,
-                Token
+                stack.Service.PushEndpoint,
+                token
             );
+
+            return stack;
         }
 
         public async ValueTask DisposeAsync()

@@ -10,7 +10,7 @@ public class InvokeEnvelopeTests
 {
     private static readonly InvokeEnvelope Envelope = new(InvokeEnvelope.DefaultPrefix);
 
-    [Fact]
+    [VerifyTest]
     public void TheOperationInTheUrlIsTheRouteAndTheBodyIsTheCallers()
     {
         var delivery = Deliveries.Post(
@@ -31,11 +31,11 @@ public class InvokeEnvelopeTests
         Assert.Equal("application/json", request.ContentType);
     }
 
-    [Theory]
-    [InlineData("POST", "/_triggers/invoke/place-order", true)]
-    [InlineData("GET", "/_triggers/invoke/place-order", false)]
-    [InlineData("POST", "/_triggers/invoke/", false)]
-    [InlineData("POST", "/orders", false)]
+    [VerifyTest]
+    [Row("POST", "/_triggers/invoke/place-order", true)]
+    [Row("GET", "/_triggers/invoke/place-order", false)]
+    [Row("POST", "/_triggers/invoke/", false)]
+    [Row("POST", "/orders", false)]
     public void OnlyAPostToThePrefixedPathIsRecognised(string method, string path, bool recognised)
     {
         Assert.Equal(
@@ -44,7 +44,7 @@ public class InvokeEnvelopeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AConfiguredPrefixIsWhatIsRead()
     {
         var envelope = new InvokeEnvelope("rpc");

@@ -1,10 +1,9 @@
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.Functions.Testing;
 using Hardened.IntegrationTests.CloudRunEvent.SUT;
 using Hardened.Web.Kestrel.Runtime;
 using Hardened.Web.Testing;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.CloudRunEvent.SUT.Tests;
@@ -23,7 +22,7 @@ public class EventTests
 {
     private const string Route = "/com.acme.orders/OrderPlaced";
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEventReachesItsHandlerAndBindsItsData(
         ITriggerDelivery delivery,
         [Mock] ITriggerLog log
@@ -35,7 +34,7 @@ public class EventTests
     }
 
     /// <summary>The wire shape itself, posted by hand: binary mode, the attributes in headers, the data as the body.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ABinaryCloudEventPostedToTheServiceReachesTheHandler(
         ITestWebApp app,
         [Mock] ITriggerLog log
@@ -59,7 +58,7 @@ public class EventTests
     }
 
     /// <summary>A source the deployment wired that no handler asked for is a failure Eventarc sees, not a message swallowed.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEventNoHandlerDeclaredIsAFailure(
         ITriggerDelivery delivery,
         [Mock] ITriggerLog log
@@ -77,7 +76,7 @@ public class EventTests
 [KestrelRuntime]
 public class EventOverASocketTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEventReachesItsHandlerAndBindsItsData(
         ITriggerDelivery delivery,
         [Mock] ITriggerLog log
@@ -88,7 +87,7 @@ public class EventOverASocketTests
         log.Received().Record("event:s-1");
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEventNoHandlerDeclaredIsAFailure(
         ITriggerDelivery delivery,
         [Mock] ITriggerLog log
@@ -104,7 +103,7 @@ public class EventOverASocketTests
 [PipelineDelivery]
 public class PipelineEventTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnEventReachesItsHandlerThroughThePipeline(
         ITriggerDelivery delivery,
         [Mock] ITriggerLog log

@@ -21,7 +21,8 @@ namespace Hardened.IntegrationTests.CloudRunBlob.Simulator.Tests;
 /// </para>
 /// </remarks>
 [Trait("Category", "Simulator")]
-public sealed class StorageNotificationTests : IClassFixture<StorageNotificationTests.Stack>
+[Fixture<StorageNotificationTests.Stack>]
+public sealed class StorageNotificationTests
 {
     private readonly Stack _stack;
 
@@ -30,9 +31,10 @@ public sealed class StorageNotificationTests : IClassFixture<StorageNotification
         _stack = stack;
     }
 
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private static CancellationToken Token =>
+        VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 
-    [Fact]
+    [VerifyTest]
     public async Task AStorageNotificationThroughTheEmulatorReachesTheHandlerInTheContainer()
     {
         await _stack.Emulator.PublishAsync(
@@ -62,11 +64,11 @@ public sealed class StorageNotificationTests : IClassFixture<StorageNotification
         Assert.Equal(1024, observed.Fields.GetProperty("size").GetInt64());
     }
 
-    public sealed class Stack : IAsyncLifetime
+    public sealed class Stack : ITestFixture<Stack>, IAsyncDisposable
     {
         private readonly INetwork _network = new NetworkBuilder().Build();
 
-        public Stack()
+        private Stack()
         {
             Service = CloudRunService.For("Hardened.IntegrationTests.CloudRunBlob.SUT", _network);
             Emulator = new PubSubEmulator(_network);
@@ -78,21 +80,26 @@ public sealed class StorageNotificationTests : IClassFixture<StorageNotification
 
         public TopicName Topic { get; private set; } = null!;
 
-        public async ValueTask InitializeAsync()
+        public static async ValueTask<Stack> StartAsync(TestFixtureContext context)
         {
-            await _network.CreateAsync(Token);
+            var stack = new Stack();
+            var token = context.CancellationToken;
 
-            await Task.WhenAll(Service.StartAsync(Token), Emulator.StartAsync(Token));
+            await stack._network.CreateAsync(token);
+
+            await Task.WhenAll(stack.Service.StartAsync(token), stack.Emulator.StartAsync(token));
 
             // The topic a bucket's notification configuration would publish to; the subscription's
             // name is the deployment's and the handler never sees it, because a notification
             // routes on the bucket.
-            Topic = await Emulator.CreateTopicWithPushSubscription(
+            stack.Topic = await stack.Emulator.CreateTopicWithPushSubscription(
                 "uploads-notifications",
                 "uploads-to-service",
-                Service.PushEndpoint,
-                Token
+                stack.Service.PushEndpoint,
+                token
             );
+
+            return stack;
         }
 
         public async ValueTask DisposeAsync()

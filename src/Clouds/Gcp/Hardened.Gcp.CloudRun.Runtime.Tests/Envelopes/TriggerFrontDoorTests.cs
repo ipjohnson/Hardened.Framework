@@ -15,7 +15,7 @@ namespace Hardened.Gcp.CloudRun.Runtime.Tests.Envelopes;
 /// </summary>
 public class TriggerFrontDoorTests
 {
-    [Fact]
+    [VerifyTest]
     public async Task ARequestNoEnvelopeRecognisesGoesOnUntouched()
     {
         var harness = new Harness("POST", "text/plain", "hello");
@@ -30,7 +30,7 @@ public class TriggerFrontDoorTests
     }
 
     /// <summary>A JSON POST that is not a push after all is served as if nothing had looked: the bytes are back, rewound.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task ARecognisedRequestThatIsNotAnEnvelopeGetsItsBodyBack()
     {
         var harness = new Harness("POST", "application/json", "{\"title\":\"a todo\"}");
@@ -44,7 +44,7 @@ public class TriggerFrontDoorTests
         Assert.Equal("{\"title\":\"a todo\"}", reader.ReadToEnd());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnUnwrappedEnvelopeForksTheChainAndDoesNotContinueTheOriginal()
     {
         var harness = new Harness("POST", "application/json", "{\"message\":{}}");
@@ -65,7 +65,7 @@ public class TriggerFrontDoorTests
     }
 
     /// <summary>The first envelope to unwrap wins; the ones after it are not asked.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheFirstEnvelopeToUnwrapWins()
     {
         var harness = new Harness("POST", "application/json", "{}");
@@ -81,7 +81,7 @@ public class TriggerFrontDoorTests
     }
 
     /// <summary>The envelopes read one buffered body, not one each.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheBodyIsBufferedOnceForEveryEnvelope()
     {
         var harness = new Harness("POST", "application/json", "{\"a\":1}");
@@ -111,7 +111,7 @@ public class TriggerFrontDoorTests
         Assert.Same(seenByFirst, seenBySecond);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ATriggerRequestIsNotUnwrappedAgain()
     {
         var harness = new Harness("POST", "application/json", "{}");
@@ -129,7 +129,7 @@ public class TriggerFrontDoorTests
         Assert.Equal(0, envelope.Unwrapped);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ADeclaredLengthOverTheLimitIsNotBuffered()
     {
         var harness = new Harness("POST", "application/json", "{}");
@@ -144,7 +144,7 @@ public class TriggerFrontDoorTests
     }
 
     /// <summary>An undeclared body that turns out too large has been consumed, so 413 is the only honest answer.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnUndeclaredBodyOverTheLimitIsAnsweredTooLarge()
     {
         var harness = new Harness(

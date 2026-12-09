@@ -1,4 +1,3 @@
-using DependencyModules.xUnit.Attributes;
 using Hardened.IntegrationTests.CloudRunWeb.SUT;
 using Hardened.Web.Kestrel.Runtime;
 using Hardened.Web.Testing;
@@ -12,7 +11,7 @@ namespace Hardened.IntegrationTests.CloudRunWeb.SUT.Tests;
 /// </summary>
 public class HttpServiceTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AGetReachesItsHandlerWithThePathToken(ITestWebApp app)
     {
         var response = await app.Get("/orders/o-1");
@@ -25,7 +24,7 @@ public class HttpServiceTests
         Assert.Equal(7, order.Quantity);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task APostBindsItsBody(ITestWebApp app)
     {
         var response = await app.Post(new Order { Id = "o-2", Quantity = 3 }, "/orders");
@@ -36,7 +35,7 @@ public class HttpServiceTests
         Assert.Equal(3, order.Quantity);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task ADeleteOnTheSamePathReachesADifferentHandler(ITestWebApp app)
     {
         var response = await app.Delete("/orders/o-1");
@@ -44,7 +43,7 @@ public class HttpServiceTests
         Assert.Equal(200, response.StatusCode);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnUnmatchedPathIsA404(ITestWebApp app)
     {
         var response = await app.Get("/nothing-here");
@@ -53,7 +52,7 @@ public class HttpServiceTests
     }
 
     /// <summary>A JSON POST to a web route is served as a web route; the front door has no envelope to unwrap it into.</summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AJsonPostToAWebRouteIsNotMistakenForAnEnvelope(ITestWebApp app)
     {
         var response = await app.Post(new Order { Id = "o-3", Quantity = 1 }, "/orders");
@@ -67,7 +66,7 @@ public class HttpServiceTests
 [KestrelRuntime]
 public class HttpServiceOverASocketTests
 {
-    [ModuleTest]
+    [VerifyTest]
     public async Task AGetReachesItsHandlerWithThePathToken(ITestWebApp app)
     {
         var response = await app.Get("/orders/o-1");
@@ -76,7 +75,7 @@ public class HttpServiceOverASocketTests
         Assert.Equal("o-1", response.Deserialize<Order>().Id);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task APostBindsItsBody(ITestWebApp app)
     {
         var response = await app.Post(new Order { Id = "o-2", Quantity = 3 }, "/orders");
@@ -84,7 +83,7 @@ public class HttpServiceOverASocketTests
         Assert.Equal(3, response.Deserialize<Order>().Quantity);
     }
 
-    [ModuleTest]
+    [VerifyTest]
     public async Task AnUnmatchedPathIsA404(ITestWebApp app)
     {
         var response = await app.Get("/nothing-here");

@@ -12,7 +12,7 @@ public class PubSubUnwrappedPushEnvelopeTests
 {
     private static readonly PubSubUnwrappedPushEnvelope Envelope = new();
 
-    [Fact]
+    [VerifyTest]
     public void TheSubscriptionHeaderRoutesAndTheBodyIsHandedOnAsItArrived()
     {
         var delivery = Deliveries.Post(
@@ -33,13 +33,13 @@ public class PubSubUnwrappedPushEnvelopeTests
     }
 
     /// <summary>Without metadata writing there is nothing to recognise an unwrapped push by.</summary>
-    [Fact]
+    [VerifyTest]
     public void APostWithoutTheSubscriptionHeaderIsNotRecognised()
     {
         Assert.False(Envelope.Recognises(Deliveries.Post("/", ("tenant", "acme"))));
     }
 
-    [Fact]
+    [VerifyTest]
     public void OnlyAPostIsRecognised()
     {
         Assert.False(

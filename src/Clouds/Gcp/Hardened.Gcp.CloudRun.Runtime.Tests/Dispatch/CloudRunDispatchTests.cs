@@ -31,7 +31,7 @@ public class CloudRunDispatchTests
         return services;
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoDispatchesBecomeOneComposite()
     {
         var services = BothFamilies();
@@ -48,7 +48,7 @@ public class CloudRunDispatchTests
     }
 
     /// <summary>Kestrel resolves the routing table by its own interface, so the composite answers there too.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheCompositeIsTheRoutingTableKestrelResolves()
     {
         var services = BothFamilies();
@@ -63,7 +63,7 @@ public class CloudRunDispatchTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AWebOnlyCollectionIsLeftAlone()
     {
         var services = new ServiceCollection();
@@ -80,7 +80,7 @@ public class CloudRunDispatchTests
         Assert.IsType<StubRouting>(Assert.Single(provider.GetServices<IHandlerDispatch>()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ComposingTwiceComposesOnce()
     {
         var services = BothFamilies();
@@ -97,15 +97,15 @@ public class CloudRunDispatchTests
         Assert.IsType<StubRouting>(composed.Web);
     }
 
-    [Theory]
-    [InlineData("QUEUE")]
-    [InlineData("TOPIC")]
-    [InlineData("TIMER")]
-    [InlineData("EVENT")]
-    [InlineData("CHANGE")]
-    [InlineData("STREAM")]
-    [InlineData("BLOB")]
-    [InlineData("INVOKE")]
+    [VerifyTest]
+    [Row("QUEUE")]
+    [Row("TOPIC")]
+    [Row("TIMER")]
+    [Row("EVENT")]
+    [Row("CHANGE")]
+    [Row("STREAM")]
+    [Row("BLOB")]
+    [Row("INVOKE")]
     public async Task ATriggerSchemeRoutesThroughTheFunctionTable(string scheme)
     {
         var (web, function, chain) = Composed(scheme);
@@ -116,11 +116,11 @@ public class CloudRunDispatchTests
         await web.DidNotReceive().Execute(chain);
     }
 
-    [Theory]
-    [InlineData("GET")]
-    [InlineData("POST")]
-    [InlineData("HEAD")]
-    [InlineData("queue")]
+    [VerifyTest]
+    [Row("GET")]
+    [Row("POST")]
+    [Row("HEAD")]
+    [Row("queue")]
     public async Task AnythingElseRoutesThroughTheWebTable(string method)
     {
         var (web, function, chain) = Composed(method);
@@ -132,7 +132,7 @@ public class CloudRunDispatchTests
     }
 
     /// <summary>An application that compiled no trigger handlers has no function table, and a trigger scheme is the web table's 404.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task WithoutAFunctionTableATriggerSchemeRoutesThroughTheWebTable()
     {
         var (web, _, chain) = Composed("QUEUE");
