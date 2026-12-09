@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="NSubstitute"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Requests\Hardened.Requests.Testing\Hardened.Requests.Testing.csproj"/>
+        <ProjectReference Include="..\Hardened.Web.Kestrel.Runtime\Hardened.Web.Kestrel.Runtime.csproj"/>
+    </ItemGroup>
+
+    <!-- The feature collection Hardened.Web.Kestrel.Runtime.Tests drives the adapter through. -->
+    <ItemGroup>
+        <Compile Include="..\Hardened.Web.Kestrel.Runtime.Tests\Impl\ServerFeatures.cs" Link="Impl\ServerFeatures.cs"/>
+    </ItemGroup>
+
+</Project>

@@ -27,6 +27,7 @@
     -->
     <ItemGroup>
         <InternalsVisibleTo Include="Hardened.Gcp.CloudRun.Runtime.Tests"/>
+        <InternalsVisibleTo Include="Hardened.Gcp.CloudRun.Runtime.Conformance.Tests"/>
     </ItemGroup>
 
     <ItemGroup>

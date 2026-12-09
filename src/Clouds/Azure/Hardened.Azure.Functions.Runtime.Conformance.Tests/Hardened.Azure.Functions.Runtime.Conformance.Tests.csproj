@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
+    </PropertyGroup>
+
+    <!--
+      The meta package, because the suites cover an adapter in each trigger package; the testing
+      package for the function context and request data a test can build outside the worker.
+    -->
+    <ItemGroup>
+        <ProjectReference Include="..\Hardened.Azure.Functions.Testing\Hardened.Azure.Functions.Testing.csproj"/>
+    </ItemGroup>
+
+</Project>

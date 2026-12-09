@@ -48,6 +48,7 @@
       "src\\Requests\\Hardened.Requests.Abstract\\Hardened.Requests.Abstract.csproj",
       "src\\Requests\\Hardened.Requests.Caching.Memory.Tests\\Hardened.Requests.Caching.Memory.Tests.csproj",
       "src\\Requests\\Hardened.Requests.Caching.Memory\\Hardened.Requests.Caching.Memory.csproj",
+      "src\\Requests\\Hardened.Requests.Conformance.Tests\\Hardened.Requests.Conformance.Tests.csproj",
       "src\\Requests\\Hardened.Requests.Jwt.Testing\\Hardened.Requests.Jwt.Testing.csproj",
       "src\\Requests\\Hardened.Requests.Jwt.Tests\\Hardened.Requests.Jwt.Tests.csproj",
       "src\\Requests\\Hardened.Requests.Jwt\\Hardened.Requests.Jwt.csproj",
@@ -90,6 +91,7 @@
       "src\\Web\\Hardened.Web.AspNetCore.Runtime\\Hardened.Web.AspNetCore.Runtime.csproj",
       "src\\Web\\Hardened.Web.AspNetCore.Testing.Tests\\Hardened.Web.AspNetCore.Testing.Tests.csproj",
       "src\\Web\\Hardened.Web.AspNetCore.Testing\\Hardened.Web.AspNetCore.Testing.csproj",
+      "src\\Web\\Hardened.Web.Kestrel.Runtime.Conformance.Tests\\Hardened.Web.Kestrel.Runtime.Conformance.Tests.csproj",
       "src\\Web\\Hardened.Web.Kestrel.Runtime.Tests\\Hardened.Web.Kestrel.Runtime.Tests.csproj",
       "src\\Web\\Hardened.Web.Kestrel.Runtime\\Hardened.Web.Kestrel.Runtime.csproj",
       "src\\Web\\Hardened.Web.Kestrel.Testing.Tests\\Hardened.Web.Kestrel.Testing.Tests.csproj",
@@ -100,6 +102,7 @@
       "src\\Web\\Hardened.Web.StaticContent.BuildTask\\Hardened.Web.StaticContent.BuildTask.csproj",
       "src\\Web\\Hardened.Web.StaticContent.Tests\\Hardened.Web.StaticContent.Tests.csproj",
       "src\\Web\\Hardened.Web.StaticContent\\Hardened.Web.StaticContent.csproj",
+      "src\\Web\\Hardened.Web.Testing.Conformance.Tests\\Hardened.Web.Testing.Conformance.Tests.csproj",
       "src\\Web\\Hardened.Web.Testing.Tests\\Hardened.Web.Testing.Tests.csproj",
       "src\\Web\\Hardened.Web.Testing\\Hardened.Web.Testing.csproj"
     ]

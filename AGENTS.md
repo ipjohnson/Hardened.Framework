@@ -191,7 +191,7 @@ support package. `Hardened.Shared.Testing.Tests` is the first. `VerificationGlue
 1.0.0-preview.1 runs on Microsoft.Testing.Platform 2.5.3 from nuget.org. A check is a fluent
 `Should()` from `VerificationGlue.Fluent`, which `src/Directory.Build.props` adds as a global
 using. A failed check throws and ends the test; `using var scope = VerifyScope.Begin();` collects
-every failure of a test instead. Two things catch a migration out:
+every failure of a test instead. Three things catch a migration out:
 
 - VerificationGlue.Tests adds a global alias that binds a bare `[Mock]` to its own attribute. A
   parameter that DependencyModules' `TestParameterResolver` reads, rather than a `[VerifyTest]`,
@@ -200,6 +200,13 @@ every failure of a test instead. Two things catch a migration out:
 - Every test runs in parallel, the tests of one class included. A test that replaces process-wide
   state goes in a `[ScheduleGroup]` of its own, with `[RunAfter("default")]` when nothing else may
   run beside it.
+- VerificationGlue does not run a test a class inherits from another assembly. The classes that
+  enrol in a `Hardened.Requests.Testing` conformance suite therefore stay on xUnit, in a
+  `.Conformance.Tests` project beside the test project they came from. A project gets one of its
+  own when its adapters need a helper or an internal of that test project, and it links the helper
+  with `<Compile Include ... Link>` rather than copying it. `Hardened.Requests.Conformance.Tests`
+  holds the in-memory and ASP.NET Core enrolments, which need neither. No class outside those
+  projects derives from a conformance suite.
 
 **An option one runner does not know fails the run.** An MTP application refuses an option no
 extension of its own registered, and exits 5. `--xunit-diagnostics`, `--filter-trait`,

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Hardened.Gcp.CloudRun.Testing\Hardened.Gcp.CloudRun.Testing.csproj"/>
+    </ItemGroup>
+
+    <!-- The deliveries Hardened.Gcp.CloudRun.Runtime.Tests hands its envelopes. -->
+    <ItemGroup>
+        <Compile Include="..\Hardened.Gcp.CloudRun.Runtime.Tests\Envelopes\Deliveries.cs" Link="Envelopes\Deliveries.cs"/>
+    </ItemGroup>
+
+</Project>

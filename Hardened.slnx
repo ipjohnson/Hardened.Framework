@@ -66,6 +66,7 @@
     <Project Path="src/Clouds/Gcp/Hardened.Gcp.CloudRun.Storage/Hardened.Gcp.CloudRun.Storage.csproj" />
     <Project Path="src/Clouds/Gcp/Hardened.Gcp.CloudRun.Testing/Hardened.Gcp.CloudRun.Testing.csproj" />
     <Project Path="src/Clouds/Gcp/Hardened.Gcp.CloudRun.Runtime.Tests/Hardened.Gcp.CloudRun.Runtime.Tests.csproj" />
+    <Project Path="src/Clouds/Gcp/Hardened.Gcp.CloudRun.Runtime.Conformance.Tests/Hardened.Gcp.CloudRun.Runtime.Conformance.Tests.csproj" />
     <Project Path="src/Clouds/Gcp/Hardened.Gcp.Functions.Runtime/Hardened.Gcp.Functions.Runtime.csproj" />
     <Project Path="src/Clouds/Gcp/Hardened.Gcp.Functions.SourceGenerator/Hardened.Gcp.Functions.SourceGenerator.csproj" />
     <Project Path="src/Clouds/Gcp/Hardened.Gcp.Functions.Runtime.Tests/Hardened.Gcp.Functions.Runtime.Tests.csproj" />
@@ -111,6 +112,7 @@
     <Project Path="src/Clouds/Azure/Hardened.Azure.Functions.Http/Hardened.Azure.Functions.Http.csproj" />
     <Project Path="src/Clouds/Azure/Hardened.Azure.Functions.Runtime/Hardened.Azure.Functions.Runtime.csproj" />
     <Project Path="src/Clouds/Azure/Hardened.Azure.Functions.Runtime.Tests/Hardened.Azure.Functions.Runtime.Tests.csproj" />
+    <Project Path="src/Clouds/Azure/Hardened.Azure.Functions.Runtime.Conformance.Tests/Hardened.Azure.Functions.Runtime.Conformance.Tests.csproj" />
     <Project Path="src/Clouds/Azure/Hardened.Azure.Functions.ServiceBus/Hardened.Azure.Functions.ServiceBus.csproj" />
     <Project Path="src/Clouds/Azure/Hardened.Azure.Functions.SourceGenerator/Hardened.Azure.Functions.SourceGenerator.csproj" />
     <Project Path="src/Clouds/Azure/Hardened.Azure.Functions.SourceGenerator.Tests/Hardened.Azure.Functions.SourceGenerator.Tests.csproj" />
@@ -162,6 +164,7 @@
     <Project Path="src/Clouds/Aws/Hardened.Aws.Lambda.Sqs/Hardened.Aws.Lambda.Sqs.csproj" />
     <Project Path="src/Clouds/Aws/Hardened.Aws.Lambda.Testing/Hardened.Aws.Lambda.Testing.csproj" />
     <Project Path="src/Clouds/Aws/Hardened.Aws.Lambda.Runtime.Tests/Hardened.Aws.Lambda.Runtime.Tests.csproj" />
+    <Project Path="src/Clouds/Aws/Hardened.Aws.Lambda.Runtime.Conformance.Tests/Hardened.Aws.Lambda.Runtime.Conformance.Tests.csproj" />
     <Project Path="src/Clouds/Aws/Hardened.Aws.DynamoDbClient/Hardened.Aws.DynamoDbClient.csproj" />
     <Project Path="src/Clouds/Aws/Hardened.Aws.DynamoDbClient.Testing/Hardened.Aws.DynamoDbClient.Testing.csproj" />
     <Project Path="src/Clouds/Aws/Hardened.Aws.DynamoDbClient.Tests/Hardened.Aws.DynamoDbClient.Tests.csproj" />
@@ -240,6 +243,7 @@
     <Project Path="src/Requests/Hardened.Requests.Abstract/Hardened.Requests.Abstract.csproj" />
     <Project Path="src/Requests/Hardened.Requests.Caching.Memory.Tests/Hardened.Requests.Caching.Memory.Tests.csproj" />
     <Project Path="src/Requests/Hardened.Requests.Caching.Memory/Hardened.Requests.Caching.Memory.csproj" />
+    <Project Path="src/Requests/Hardened.Requests.Conformance.Tests/Hardened.Requests.Conformance.Tests.csproj" />
     <Project Path="src/Requests/Hardened.Requests.Jwt.Testing/Hardened.Requests.Jwt.Testing.csproj" />
     <Project Path="src/Requests/Hardened.Requests.Jwt.Tests/Hardened.Requests.Jwt.Tests.csproj" />
     <Project Path="src/Requests/Hardened.Requests.Jwt/Hardened.Requests.Jwt.csproj" />
@@ -292,6 +296,7 @@
     <Project Path="src/Web/Hardened.Web.AspNetCore.Runtime/Hardened.Web.AspNetCore.Runtime.csproj" />
     <Project Path="src/Web/Hardened.Web.AspNetCore.Testing.Tests/Hardened.Web.AspNetCore.Testing.Tests.csproj" />
     <Project Path="src/Web/Hardened.Web.AspNetCore.Testing/Hardened.Web.AspNetCore.Testing.csproj" />
+    <Project Path="src/Web/Hardened.Web.Kestrel.Runtime.Conformance.Tests/Hardened.Web.Kestrel.Runtime.Conformance.Tests.csproj" />
     <Project Path="src/Web/Hardened.Web.Kestrel.Runtime.Tests/Hardened.Web.Kestrel.Runtime.Tests.csproj" />
     <Project Path="src/Web/Hardened.Web.Kestrel.Runtime/Hardened.Web.Kestrel.Runtime.csproj" />
     <Project Path="src/Web/Hardened.Web.Kestrel.Testing.Tests/Hardened.Web.Kestrel.Testing.Tests.csproj" />
@@ -302,6 +307,7 @@
     <Project Path="src/Web/Hardened.Web.StaticContent.BuildTask/Hardened.Web.StaticContent.BuildTask.csproj" />
     <Project Path="src/Web/Hardened.Web.StaticContent.Tests/Hardened.Web.StaticContent.Tests.csproj" />
     <Project Path="src/Web/Hardened.Web.StaticContent/Hardened.Web.StaticContent.csproj" />
+    <Project Path="src/Web/Hardened.Web.Testing.Conformance.Tests/Hardened.Web.Testing.Conformance.Tests.csproj" />
     <Project Path="src/Web/Hardened.Web.Testing.Tests/Hardened.Web.Testing.Tests.csproj" />
     <Project Path="src/Web/Hardened.Web.Testing/Hardened.Web.Testing.csproj" />
   </Folder>

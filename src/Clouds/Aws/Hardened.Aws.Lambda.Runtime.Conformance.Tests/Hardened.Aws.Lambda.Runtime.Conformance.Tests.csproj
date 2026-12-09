@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Hardened.Aws.Lambda\Hardened.Aws.Lambda.csproj"/>
+        <ProjectReference Include="..\..\..\Requests\Hardened.Requests.Testing\Hardened.Requests.Testing.csproj"/>
+    </ItemGroup>
+
+    <!-- The context and payload builders Hardened.Aws.Lambda.Runtime.Tests builds its requests with. -->
+    <ItemGroup>
+        <Compile Include="..\Hardened.Aws.Lambda.Runtime.Tests\Infrastructure\Payloads.cs" Link="Infrastructure\Payloads.cs"/>
+        <Compile Include="..\Hardened.Aws.Lambda.Runtime.Tests\Infrastructure\TestLambdaContext.cs" Link="Infrastructure\TestLambdaContext.cs"/>
+        <Compile Include="..\Hardened.Aws.Lambda.Runtime.Tests\Infrastructure\TestSerializerContext.cs" Link="Infrastructure\TestSerializerContext.cs"/>
+    </ItemGroup>
+
+</Project>

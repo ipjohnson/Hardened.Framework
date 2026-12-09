@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="NSubstitute"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Requests\Hardened.Requests.Testing\Hardened.Requests.Testing.csproj"/>
+        <ProjectReference Include="..\Hardened.Web.Testing\Hardened.Web.Testing.csproj"/>
+        <!-- The running-test seam, which the handler reads through CurrentTest. -->
+        <ProjectReference Include="$(DependencyModulesRoot)\src\DependencyModules.xUnit4\DependencyModules.xUnit4.csproj"
+                          Condition="'$(UseLocalDependencyModules)' == 'true'"/>
+        <PackageReference Include="DependencyModules.xUnit4"
+                          Condition="'$(UseLocalDependencyModules)' != 'true'"/>
+    </ItemGroup>
+
+    <!-- The application root and the seam Hardened.Web.Testing.Tests runs the handler with. -->
+    <ItemGroup>
+        <Compile Include="..\Hardened.Web.Testing.Tests\RunnerSeam.cs" Link="RunnerSeam.cs"/>
+        <Compile Include="..\Hardened.Web.Testing.Tests\Transport\SubstitutePipeline.cs" Link="Transport\SubstitutePipeline.cs"/>
+    </ItemGroup>
+
+</Project>
