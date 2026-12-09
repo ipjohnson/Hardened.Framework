@@ -125,7 +125,7 @@ public class TestClientBuilderTests
 {
     private static readonly Assembly TestAssembly = typeof(TestClientBuilderTests).Assembly;
 
-    [Fact]
+    [VerifyTest]
     public void ASingleHttpClientConstructorIsARoute()
     {
         Assert.True(TestClientBuilder.HasRoute(typeof(ConventionClient), TestAssembly));
@@ -138,7 +138,7 @@ public class TestClientBuilderTests
         Assert.Same(context.Http, client.Http);
     }
 
-    [Fact]
+    [VerifyTest]
     public void APublicFactoryInTheTestAssemblyIsARoute()
     {
         Assert.True(TestClientBuilder.HasRoute(typeof(AdaptedClient), TestAssembly));
@@ -151,7 +151,7 @@ public class TestClientBuilderTests
         Assert.Same(context.Http, client.Http);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoConstructorsAreNotTheConvention()
     {
         Assert.False(TestClientBuilder.HasRoute(typeof(AmbiguousClient), TestAssembly));
@@ -160,7 +160,7 @@ public class TestClientBuilderTests
     /// <summary>
     /// The route answers for a shape, so a second client of that shape costs nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARouteTheAssemblyNamedIsARoute()
     {
         Assert.True(TestClientBuilder.HasRoute(typeof(RoutedClient), TestAssembly));
@@ -179,7 +179,7 @@ public class TestClientBuilderTests
     /// A test project that wants one client built its own way says so without giving up the route
     /// for the rest.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFactoryWinsOverARouteThatWouldAlsoBuildIt()
     {
         var context = Context();
@@ -194,7 +194,7 @@ public class TestClientBuilderTests
     /// A mistyped declaration is a mistake about the assembly, and fails at discovery rather than
     /// when a client happens to need the route.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADeclaredTypeThatIsNotARouteFailsAtDiscovery()
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>
@@ -208,7 +208,7 @@ public class TestClientBuilderTests
         Assert.Contains("does not implement ITestClientRoute", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARouteWithNoParameterlessConstructorFailsAtDiscovery()
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>
@@ -231,7 +231,7 @@ public class TestClientBuilderTests
             throw new NotSupportedException();
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoRouteFailsNamingAllThree()
     {
         Assert.False(TestClientBuilder.HasRoute(typeof(OrphanClient), TestAssembly));
@@ -252,8 +252,10 @@ public class TestClientBuilderTests
     /// A handler of the caller's own runs in front of the pipeline, which is what a client testing
     /// package needs to see the responses its client swallows.
     /// </summary>
-    [Fact]
-    public async Task ARouteMayPutItsOwnHandlersInFrontOfThePipeline()
+    [VerifyTest]
+    public async Task ARouteMayPutItsOwnHandlersInFrontOfThePipeline(
+        CancellationToken cancellationToken
+    )
     {
         var host = new SubstitutePipeline();
         var seen = new CountingHandler();
@@ -264,7 +266,7 @@ public class TestClientBuilderTests
 
         Assert.Equal("http://harness/", http.BaseAddress!.ToString());
 
-        await http.GetAsync("/anything", Xunit.TestContext.Current.CancellationToken);
+        await http.GetAsync("/anything", cancellationToken);
 
         Assert.Equal(1, seen.Calls);
     }
@@ -273,8 +275,10 @@ public class TestClientBuilderTests
     /// The handler a host hands out with nothing asked of it answers from the pipeline, as the one
     /// asked for a container per request does.
     /// </summary>
-    [Fact]
-    public async Task TheHostsPlainHandlerAnswersFromThePipeline()
+    [VerifyTest]
+    public async Task TheHostsPlainHandlerAnswersFromThePipeline(
+        CancellationToken cancellationToken
+    )
     {
         var host = TestClientBuilder.HostOf(new SubstitutePipeline().Provider);
 
@@ -283,10 +287,7 @@ public class TestClientBuilderTests
             BaseAddress = host.BaseAddress,
         };
 
-        using var response = await http.GetAsync(
-            "/anything",
-            Xunit.TestContext.Current.CancellationToken
-        );
+        using var response = await http.GetAsync("/anything", cancellationToken);
 
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
     }
@@ -310,9 +311,9 @@ public class TestClientBuilderTests
     /// <c>[Shared]</c> reaches a client a route composes over handlers of its own, which is how the
     /// Kiota route builds every client, as well as the harness's own client.
     /// </summary>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [VerifyTest]
+    [Row(true)]
+    [Row(false)]
     public void AComposedClientReachesTheContainersTheHarnesssOwnDoes(bool reuse)
     {
         var host = new ReuseRecordingHost();
@@ -366,7 +367,7 @@ public class TestClientBuilderTests
             reuseContainer: false
         );
 
-    [Fact]
+    [VerifyTest]
     public void TheHttpClientCarriesTheBaseAddressAndTheCredential()
     {
         var host = new SubstitutePipeline();
@@ -381,11 +382,11 @@ public class TestClientBuilderTests
         Assert.Equal("x", client.DefaultRequestHeaders.GetValues("X-Test-Grants").Single());
     }
 
-    [Theory]
-    [InlineData(typeof(OrphanClient), false)]
-    [InlineData(typeof(ITestClientFactory<ConventionClient>), false)]
-    [InlineData(typeof(TestClientBuilderTests), true)]
-    [InlineData(typeof(ConventionClient), false)]
+    [VerifyTest]
+    [Row(typeof(OrphanClient), false)]
+    [Row(typeof(ITestClientFactory<ConventionClient>), false)]
+    [Row(typeof(TestClientBuilderTests), true)]
+    [Row(typeof(ConventionClient), false)]
     public void TheContainerCanBuildOnlyWhatItsRegistrationsSatisfy(Type type, bool constructible)
     {
         var services = new ServiceCollection();
@@ -396,7 +397,7 @@ public class TestClientBuilderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARegisteredConstructorParameterMakesATypeConstructible()
     {
         var services = new ServiceCollection();
@@ -412,7 +413,7 @@ public class TestClientBuilderTests
     /// The provider itself, an open generic registration and a defaulted parameter all count as
     /// satisfied, because the container satisfies them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void WhatEveryProviderAnswersForCountsAsRegistered()
     {
         var services = new ServiceCollection();
@@ -477,7 +478,7 @@ public class TestClientBuilderTests
         return services.BuildServiceProvider();
     }
 
-    [Fact]
+    [VerifyTest]
     public void AConventionClientParameterIsRegisteredOverThePipeline()
     {
         using var provider = ProviderFor(new Case("Clients"));
@@ -491,7 +492,7 @@ public class TestClientBuilderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFactoryClientParameterIsRegisteredThroughTheFactory()
     {
         using var provider = ProviderFor(new Case("Clients"));
@@ -499,7 +500,7 @@ public class TestClientBuilderTests
         Assert.NotNull(provider.GetRequiredService<AdaptedClient>().Http.BaseAddress);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnHttpClientParameterIsTheHarnessesOwn()
     {
         using var provider = ProviderFor(new Case("Clients"));
@@ -510,7 +511,7 @@ public class TestClientBuilderTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AParameterWithNeitherRouteFailsNamingBoth()
     {
         using var provider = ProviderFor(new Case("Clients"));
@@ -527,7 +528,7 @@ public class TestClientBuilderTests
     /// A bare HttpClient parameter with its own credential is the harness's client carrying it, and
     /// a parameter with no route stands aside for ordinary resolution.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnAttributedHttpClientIsBuiltAndANoRouteTypeStandsAside()
     {
         var method = new Case("Attributed");
@@ -555,7 +556,7 @@ public class TestClientBuilderTests
     /// The provider itself and a type the container can build are left to ordinary resolution:
     /// nothing is registered for either.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheProviderAndAConstructibleTypeAreLeftToTheContainer()
     {
         var host = new SubstitutePipeline();
@@ -580,7 +581,7 @@ public class TestClientBuilderTests
     /// A parameter carrying its own credential is built by the attribute rather than resolved, so
     /// two parameters of one type are two clients with two credentials.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AParameterWithItsOwnCredentialIsBuiltWithIt()
     {
         var method = new Case("Clients");

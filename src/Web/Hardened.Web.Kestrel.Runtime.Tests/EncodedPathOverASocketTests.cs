@@ -31,27 +31,31 @@ namespace Hardened.Web.Kestrel.Runtime.Tests;
 /// </remarks>
 public class EncodedPathOverASocketTests
 {
-    [Theory]
-    [InlineData("/echo/path/%20", "/echo/path/ ")]
-    [InlineData("/echo/path/caf%C3%A9", "/echo/path/café")]
-    [InlineData("/echo/path/caf%c3%a9", "/echo/path/café")]
-    [InlineData("/echo/path/a%5Cb", "/echo/path/a\\b")]
-    [InlineData("/echo/path/a%25b", "/echo/path/a%b")]
-    [InlineData("/echo/path/a%2Fb", "/echo/path/a%2Fb")]
-    [InlineData("/echo/path/a%2fb", "/echo/path/a%2fb")]
-    [InlineData("/echo/path/a%252Fb", "/echo/path/a%2Fb")]
-    [InlineData("/echo/path/a%3Fb", "/echo/path/a?b")]
-    [InlineData("/echo/path/a%23b", "/echo/path/a#b")]
-    [InlineData("/echo/path/%FF", "/echo/path/%FF")]
-    [InlineData("/echo/path/a+b", "/echo/path/a+b")]
-    [InlineData("/echo/path/a%zz", "/echo/path/a%zz")]
-    [InlineData("/echo/path/a%", "/echo/path/a%")]
-    [InlineData("/echo/path/a%2", "/echo/path/a%2")]
-    public async Task KestrelDecodesThePathByTheTableTheHarnessUses(string sent, string expected)
+    [VerifyTest]
+    [Row("/echo/path/%20", "/echo/path/ ")]
+    [Row("/echo/path/caf%C3%A9", "/echo/path/café")]
+    [Row("/echo/path/caf%c3%a9", "/echo/path/café")]
+    [Row("/echo/path/a%5Cb", "/echo/path/a\\b")]
+    [Row("/echo/path/a%25b", "/echo/path/a%b")]
+    [Row("/echo/path/a%2Fb", "/echo/path/a%2Fb")]
+    [Row("/echo/path/a%2fb", "/echo/path/a%2fb")]
+    [Row("/echo/path/a%252Fb", "/echo/path/a%2Fb")]
+    [Row("/echo/path/a%3Fb", "/echo/path/a?b")]
+    [Row("/echo/path/a%23b", "/echo/path/a#b")]
+    [Row("/echo/path/%FF", "/echo/path/%FF")]
+    [Row("/echo/path/a+b", "/echo/path/a+b")]
+    [Row("/echo/path/a%zz", "/echo/path/a%zz")]
+    [Row("/echo/path/a%", "/echo/path/a%")]
+    [Row("/echo/path/a%2", "/echo/path/a%2")]
+    public async Task KestrelDecodesThePathByTheTableTheHarnessUses(
+        string sent,
+        string expected,
+        CancellationToken cancellationToken
+    )
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        var (path, _) = await harness.Probe("GET", sent, TestContext.Current.CancellationToken);
+        var (path, _) = await harness.Probe("GET", sent, cancellationToken);
 
         Assert.Equal(expected, path);
     }
@@ -60,15 +64,19 @@ public class EncodedPathOverASocketTests
     /// The transport answers the request line's target, query removed and nothing decoded. Both
     /// rows reach the pipeline with the same <c>Path</c>, and this is what tells them apart.
     /// </summary>
-    [Theory]
-    [InlineData("/echo/path/a%2Fb", "/echo/path/a%2Fb")]
-    [InlineData("/echo/path/a%252Fb?page=2", "/echo/path/a%252Fb")]
-    [InlineData("/echo/path/caf%C3%A9", "/echo/path/caf%C3%A9")]
-    public async Task TheTransportAnswersTheTargetAsSent(string sent, string expected)
+    [VerifyTest]
+    [Row("/echo/path/a%2Fb", "/echo/path/a%2Fb")]
+    [Row("/echo/path/a%252Fb?page=2", "/echo/path/a%252Fb")]
+    [Row("/echo/path/caf%C3%A9", "/echo/path/caf%C3%A9")]
+    public async Task TheTransportAnswersTheTargetAsSent(
+        string sent,
+        string expected,
+        CancellationToken cancellationToken
+    )
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        var (_, target) = await harness.Probe("GET", sent, TestContext.Current.CancellationToken);
+        var (_, target) = await harness.Probe("GET", sent, cancellationToken);
 
         Assert.Equal(expected, target);
     }
@@ -77,16 +85,12 @@ public class EncodedPathOverASocketTests
     /// The two targets that are not a path. Routing compares the target, decoded, with the path
     /// before it reads a token from it, and neither of these survives the comparison.
     /// </summary>
-    [Fact]
-    public async Task ATargetThatIsNotAPathIsAnsweredAsSent()
+    [VerifyTest]
+    public async Task ATargetThatIsNotAPathIsAnsweredAsSent(CancellationToken cancellationToken)
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        var (asteriskPath, asterisk) = await harness.Probe(
-            "OPTIONS",
-            "*",
-            TestContext.Current.CancellationToken
-        );
+        var (asteriskPath, asterisk) = await harness.Probe("OPTIONS", "*", cancellationToken);
 
         Assert.Equal("*", asterisk);
         Assert.NotEqual("*", asteriskPath);
@@ -94,7 +98,7 @@ public class EncodedPathOverASocketTests
         var (absolutePath, absolute) = await harness.Probe(
             "GET",
             $"http://{harness.Host}/echo/path/a%2Fb?x",
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         // Kestrel decodes %2F as well in an absolute-form target, so the path already has the

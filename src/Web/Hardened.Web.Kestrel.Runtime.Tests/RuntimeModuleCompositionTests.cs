@@ -18,7 +18,7 @@ namespace Hardened.Web.Kestrel.Runtime.Tests;
 /// </remarks>
 public class RuntimeModuleCompositionTests
 {
-    [Fact]
+    [VerifyTest]
     public void KestrelRuntime_RegistersTheWebPipelineOnItsOwn()
     {
         var services = new ServiceCollection();

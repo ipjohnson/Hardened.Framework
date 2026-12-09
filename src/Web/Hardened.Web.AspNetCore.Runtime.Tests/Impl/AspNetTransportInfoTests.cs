@@ -44,10 +44,10 @@ public class AspNetTransportInfoTests
     /// The server's request line, which <c>UsePathBase</c> does not touch: a reader compares it
     /// with the path it was given, and a path base makes the two differ.
     /// </summary>
-    [Theory]
-    [InlineData("/x/a%2Fb", "/x/a%2Fb")]
-    [InlineData("/x/a%252Fb?page=2", "/x/a%252Fb")]
-    [InlineData("*", "*")]
+    [VerifyTest]
+    [Row("/x/a%2Fb", "/x/a%2Fb")]
+    [Row("/x/a%252Fb?page=2", "/x/a%252Fb")]
+    [Row("*", "*")]
     public void TheRequestTargetPathIsTheTargetWithoutItsQuery(string rawTarget, string expected)
     {
         Assert.Equal(
@@ -56,13 +56,13 @@ public class AspNetTransportInfoTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyRequestTargetIsNull()
     {
         Assert.Null(Info(rawTarget: "").Get(KnownTransportKeys.RequestTargetPath));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheClientAddressComesFromTheConnection()
     {
         var info = Info(remote: IPAddress.Parse("203.0.113.7"), remotePort: 51234);
@@ -81,7 +81,7 @@ public class AspNetTransportInfoTests
     /// and reporting what the host believes is the only answer available. Recorded here because it
     /// is a real difference between the two adapters rather than an oversight.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ThePeerReportsWhateverTheHostBelieves()
     {
         var info = Info(remote: IPAddress.Parse("203.0.113.7"), remotePort: 51234);
@@ -90,7 +90,7 @@ public class AspNetTransportInfoTests
         Assert.Equal("51234", info.Get(KnownTransportKeys.NetworkPeerPort));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheServerAddressComesFromTheLocalEndpoint()
     {
         var info = Info(local: IPAddress.Parse("10.0.0.4"), localPort: 443);
@@ -99,10 +99,10 @@ public class AspNetTransportInfoTests
         Assert.Equal("443", info.Get(KnownTransportKeys.ServerPort));
     }
 
-    [Theory]
-    [InlineData("HTTP/1.1", "1.1")]
-    [InlineData("HTTP/2", "2")]
-    [InlineData("HTTP/3", "3")]
+    [VerifyTest]
+    [Row("HTTP/1.1", "1.1")]
+    [Row("HTTP/2", "2")]
+    [Row("HTTP/3", "3")]
     public void TheProtocolVersionDropsTheScheme(string protocol, string expected)
     {
         Assert.Equal(
@@ -111,14 +111,14 @@ public class AspNetTransportInfoTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheSchemeIsSurfaced()
     {
         Assert.Equal("http", Info(scheme: "http").Get(KnownTransportKeys.UrlScheme));
     }
 
     /// <summary>A port of zero is an absence, matching the Kestrel adapter.</summary>
-    [Fact]
+    [VerifyTest]
     public void AZeroPortIsNull()
     {
         var info = Info(remote: IPAddress.Loopback, remotePort: 0, local: IPAddress.Loopback);
@@ -128,7 +128,7 @@ public class AspNetTransportInfoTests
     }
 
     /// <summary>A context with no addresses answers null rather than throwing.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnpopulatedConnectionAnswersNull()
     {
         var info = Info();
@@ -137,13 +137,13 @@ public class AspNetTransportInfoTests
         Assert.Null(info.Get(KnownTransportKeys.ServerAddress));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnknownKeyIsNull()
     {
         Assert.Null(Info().Get("something.else"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryPublishedKeyIsAnswerable()
     {
         var info = Info(

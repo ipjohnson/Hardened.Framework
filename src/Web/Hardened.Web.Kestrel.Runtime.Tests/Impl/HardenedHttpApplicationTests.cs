@@ -23,7 +23,7 @@ namespace Hardened.Web.Kestrel.Runtime.Tests.Impl;
 /// </summary>
 public class HardenedHttpApplicationTests
 {
-    [Fact]
+    [VerifyTest]
     public void CreateContext_BuildsAnExecutionContextFromTheServerFeatures()
     {
         var harness = new Harness();
@@ -36,7 +36,7 @@ public class HardenedHttpApplicationTests
         Assert.Equal("2", context.Execution.Request.QueryString.Get("page"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void CreateContext_LogsTheRequestBeginning()
     {
         var harness = new Harness();
@@ -50,7 +50,7 @@ public class HardenedHttpApplicationTests
     /// Without this a client disconnect never reaches the handler and the application keeps
     /// working on a response nobody will read.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CreateContext_TakesItsCancellationTokenFromTheRequestLifetime()
     {
         var harness = new Harness();
@@ -65,7 +65,7 @@ public class HardenedHttpApplicationTests
         Assert.True(context.Execution.CancellationToken.IsCancellationRequested);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ProcessRequestAsync_RunsTheMiddlewareChain()
     {
         var harness = new Harness();
@@ -77,7 +77,7 @@ public class HardenedHttpApplicationTests
         await harness.Chain.Received(1).Next();
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ProcessRequestAsync_CompletesTheResponse()
     {
         var harness = new Harness();
@@ -96,7 +96,7 @@ public class HardenedHttpApplicationTests
     /// connection once the response has started. Catching here keeps the failure in Hardened's
     /// logger and still sends a 500.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ProcessRequestAsync_SendsFiveHundredWhenTheChainThrows()
     {
         var harness = new Harness();
@@ -113,7 +113,7 @@ public class HardenedHttpApplicationTests
             .RequestFailed(Arg.Any<IExecutionContext>(), Arg.Any<InvalidOperationException>());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ProcessRequestAsync_CompletesTheResponseEvenWhenTheChainThrows()
     {
         var harness = new Harness();
@@ -131,7 +131,7 @@ public class HardenedHttpApplicationTests
     /// Once the status line is on the wire there is nothing left to say, and writing a status
     /// after the headers have gone out is an error rather than a correction.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ProcessRequestAsync_LeavesTheStatusAloneWhenTheResponseHasAlreadyStarted()
     {
         var harness = new Harness();
@@ -152,7 +152,7 @@ public class HardenedHttpApplicationTests
         Assert.Equal(200, features.Response.StatusCode);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DisposeContext_LogsTheRequestEndingAndRecordsItsDuration()
     {
         var harness = new Harness();
@@ -172,7 +172,7 @@ public class HardenedHttpApplicationTests
     /// its EMF line there — so a host that recorded but never disposed produced nothing at all from
     /// any provider that emits on completion.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DisposeContext_FlushesTheMetricLogger()
     {
         var harness = new Harness();
@@ -187,7 +187,7 @@ public class HardenedHttpApplicationTests
     /// The per-request scope is the application's, so nothing else will dispose it. A leak here
     /// would show up as scoped services accumulating for the life of the process.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DisposeContext_DisposesThePerRequestScope()
     {
         var harness = new Harness();

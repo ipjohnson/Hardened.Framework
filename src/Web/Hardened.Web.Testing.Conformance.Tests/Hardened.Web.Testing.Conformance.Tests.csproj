@@ -18,9 +18,8 @@
                           Condition="'$(UseLocalDependencyModules)' != 'true'"/>
     </ItemGroup>
 
-    <!-- The application root and the seam Hardened.Web.Testing.Tests runs the handler with. -->
+    <!-- The application root Hardened.Web.Testing.Tests runs the handler with. -->
     <ItemGroup>
-        <Compile Include="..\Hardened.Web.Testing.Tests\RunnerSeam.cs" Link="RunnerSeam.cs"/>
         <Compile Include="..\Hardened.Web.Testing.Tests\Transport\SubstitutePipeline.cs" Link="Transport\SubstitutePipeline.cs"/>
     </ItemGroup>
 

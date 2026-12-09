@@ -23,7 +23,7 @@ public class TestWebAppTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task PutSendsThePutMethod()
     {
         var (host, app) = Build();
@@ -34,8 +34,8 @@ public class TestWebAppTests
         Assert.Equal("PUT", Assert.Single(host.Contexts).Request.Method);
     }
 
-    [Fact]
-    public async Task ABodyGivenAsMemoryGoesOnTheWireAsItsBytes()
+    [VerifyTest]
+    public async Task ABodyGivenAsMemoryGoesOnTheWireAsItsBytes(CancellationToken cancellationToken)
     {
         var (host, app) = Build();
         var bytes = "raw"u8.ToArray();
@@ -48,17 +48,14 @@ public class TestWebAppTests
 
         using var reader = new StreamReader(body);
 
-        Assert.Equal(
-            "raw",
-            await reader.ReadToEndAsync(Xunit.TestContext.Current.CancellationToken)
-        );
+        Assert.Equal("raw", await reader.ReadToEndAsync(cancellationToken));
     }
 
     /// <summary>
     /// A harness built by hand knows no test assembly, so the factory is looked for in the assembly
     /// that is calling - this one, which declares <see cref="AdaptedClientFactory"/>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AClientBuiltByHandFindsTheFactoryInTheCallingAssembly()
     {
         var (_, app) = Build();

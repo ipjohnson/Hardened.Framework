@@ -11,8 +11,8 @@ namespace Hardened.Web.Testing.Tests.Transport;
 /// </summary>
 public class LastResponseTests
 {
-    [Fact]
-    public async Task ARequestThroughTheHandlerMakesItAvailable()
+    [VerifyTest]
+    public async Task ARequestThroughTheHandlerMakesItAvailable(CancellationToken cancellationToken)
     {
         var host = new SubstitutePipeline(context =>
         {
@@ -24,10 +24,7 @@ public class LastResponseTests
         Assert.False(LastResponse.IsAvailable);
 
         using var client = host.Client();
-        using var response = await client.DeleteAsync(
-            "/things/1",
-            TestContext.Current.CancellationToken
-        );
+        using var response = await client.DeleteAsync("/things/1", cancellationToken);
 
         Assert.True(LastResponse.IsAvailable);
         Assert.Equal(204, LastResponse.Status);
@@ -38,7 +35,7 @@ public class LastResponseTests
     /// With the execution context suppressed, the task below runs with no xUnit test in scope,
     /// which is what a request answered from a thread of the harness's own would look like.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task OutsideARunningTestItSaysSoAndRecordsNothing()
     {
         Task<(string Message, bool Available)> outside;

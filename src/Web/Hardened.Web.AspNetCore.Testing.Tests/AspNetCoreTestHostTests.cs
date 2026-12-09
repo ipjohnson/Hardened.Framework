@@ -22,7 +22,8 @@ namespace Hardened.Web.AspNetCore.Testing.Tests;
 /// </summary>
 public class AspNetCoreTestHostTests
 {
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private static CancellationToken Token =>
+        VerificationGlue.Tests.TestContext.Current!.CancellationToken;
 
     private static Task Answer(IExecutionChain chain, int status, string body)
     {
@@ -50,7 +51,7 @@ public class AspNetCoreTestHostTests
     /// The container the test resolves from is the application's own: the server is in it, and
     /// the application's services are it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheContainerIsTheApplicationsOwn()
     {
         await using var harness = await HostHarness.Start(
@@ -65,7 +66,7 @@ public class AspNetCoreTestHostTests
         Assert.False(host.IsTerminal);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task StartAsync_BindsALoopbackPortTheKernelPicked()
     {
         await using var harness = await HostHarness.Start(
@@ -79,7 +80,7 @@ public class AspNetCoreTestHostTests
         Assert.NotEqual(0, address.Port);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheDefaultCompositionServesThroughHardened()
     {
         await using var harness = await HostHarness.Start(
@@ -102,7 +103,7 @@ public class AspNetCoreTestHostTests
     /// Not terminal: a path Hardened declares nothing for reaches nothing behind it in the
     /// default composition, and ASP.NET's own 404 answers, with no body.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnUnmatchedPathFallsThroughToAspNetsOwn404()
     {
         await using var harness = await HostHarness.Start(chain => chain.Next(), Token);
@@ -114,7 +115,7 @@ public class AspNetCoreTestHostTests
     }
 
     /// <summary>The composition is the pipeline Program.cs has: what it puts behind Hardened answers what Hardened passed on.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task ACompositionsMiddlewareBehindHardenedAnswersWhatItPassedOn()
     {
         await using var harness = await HostHarness.Start(
@@ -129,7 +130,7 @@ public class AspNetCoreTestHostTests
         Assert.Equal("behind", await response.ReadTextAsync());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheEnvironmentNameIsTheHardenedOneInScope()
     {
         await using var plain = await HostHarness.Start(chain => chain.Next(), Token);
@@ -150,7 +151,7 @@ public class AspNetCoreTestHostTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task DisposingTheContainerClosesThePort()
     {
         var harness = await HostHarness.Start(chain => Answer(chain, 200, "\"ok\""), Token);
@@ -166,7 +167,7 @@ public class AspNetCoreTestHostTests
     }
 
     /// <summary>The attribute an application names its host with is the one a test names it with.</summary>
-    [Fact]
+    [VerifyTest]
     public void TheProviderAnswersForTheAspNetCoreRuntimeAttribute()
     {
         Assert.Equal(
@@ -179,7 +180,7 @@ public class AspNetCoreTestHostTests
     /// The runner asks the assembly's builder for every test's container, and a test whose
     /// narrowest host is another gets the plain container it would have had.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ForATestOnAnotherHostTheBuilderBuildsThePlainContainer()
     {
         var services = new ServiceCollection();
@@ -191,7 +192,7 @@ public class AspNetCoreTestHostTests
         Assert.Null(provider.GetService<IServer>());
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithNoHostAtAllTheBuilderNamesTheMissingAttribute()
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>
@@ -201,7 +202,7 @@ public class AspNetCoreTestHostTests
         Assert.Contains("[assembly: WebTesting]", failure.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ACompositionThatIsNotOneIsRefusedByName()
     {
         var failure = Assert.Throws<InvalidOperationException>(() =>

@@ -26,36 +26,33 @@ public class FieldErrorsTests
             new ClientAnswer(400, body, new Dictionary<string, string>(), Content: content)
         );
 
-    [Theory]
-    [InlineData("""{"errors":[{"field":"id","code":"range"}]}""", "Its errors: id (range).")]
-    [InlineData("""{"Errors":[{"Field":"id","Code":"range"}]}""", "Its errors: id (range).")]
-    [InlineData("""{"errors":[{"field":"id"}]}""", "Its errors: id.")]
-    [InlineData("""{"errors":[{"field":"id","code":null}]}""", "Its errors: id.")]
-    [InlineData("""{"errors":[{"code":"required"}]}""", "Its errors: required.")]
-    [InlineData("""{"errors":[{"field":"count","code":7}]}""", "Its errors: count (7).")]
-    [InlineData(
-        """{"errors":[{"field":"a","code":"x"},"text",{"other":1}]}""",
-        "Its errors: a (x)."
-    )]
+    [VerifyTest]
+    [Row("""{"errors":[{"field":"id","code":"range"}]}""", "Its errors: id (range).")]
+    [Row("""{"Errors":[{"Field":"id","Code":"range"}]}""", "Its errors: id (range).")]
+    [Row("""{"errors":[{"field":"id"}]}""", "Its errors: id.")]
+    [Row("""{"errors":[{"field":"id","code":null}]}""", "Its errors: id.")]
+    [Row("""{"errors":[{"code":"required"}]}""", "Its errors: required.")]
+    [Row("""{"errors":[{"field":"count","code":7}]}""", "Its errors: count (7).")]
+    [Row("""{"errors":[{"field":"a","code":"x"},"text",{"other":1}]}""", "Its errors: a (x).")]
     public void TextNamesEachFieldError(string content, string expected)
     {
         Assert.Equal(expected, Describe(null, content));
     }
 
-    [Theory]
-    [InlineData("not json")]
-    [InlineData("[1,2]")]
-    [InlineData("""{"type":"ValidationError"}""")]
-    [InlineData("""{"errors":"bad"}""")]
-    [InlineData("""{"errors":[]}""")]
-    [InlineData("""{"errors":[{"other":1}]}""")]
+    [VerifyTest]
+    [Row("not json")]
+    [Row("[1,2]")]
+    [Row("""{"type":"ValidationError"}""")]
+    [Row("""{"errors":"bad"}""")]
+    [Row("""{"errors":[]}""")]
+    [Row("""{"errors":[{"other":1}]}""")]
     public void TextWithNoFieldErrorsDescribesNothing(string content)
     {
         Assert.Null(Describe(null, content));
     }
 
     /// <summary>Text that describes nothing is still read, so the model is not consulted.</summary>
-    [Fact]
+    [VerifyTest]
     public void TextIsReadBeforeTheModel()
     {
         var model = new ValidationModel([new FieldModel("quantity", "range")]);
@@ -63,10 +60,10 @@ public class FieldErrorsTests
         Assert.Null(Describe(model, """{"errors":[]}"""));
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("")]
+    [Row("   ")]
     public void NoTextReadsTheModel(string? content)
     {
         var model = new ValidationModel([new FieldModel("quantity", "range")]);
@@ -74,7 +71,7 @@ public class FieldErrorsTests
         Assert.Equal("Its errors: quantity (range).", Describe(model, content));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AModelErrorMissingEitherHalfIsNamedByTheOther()
     {
         var model = new PartialValidationModel([
@@ -88,7 +85,7 @@ public class FieldErrorsTests
         Assert.Equal("Its errors: id, required.", Describe(model));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AModelWithNoErrorsDescribesNothing()
     {
         object?[] bodies =
@@ -104,7 +101,7 @@ public class FieldErrorsTests
     }
 
     /// <summary>A failure message is being written, so a model that throws adds nothing to it.</summary>
-    [Fact]
+    [VerifyTest]
     public void AModelThatThrowsDescribesNothing()
     {
         Assert.Null(Describe(new ThrowingModel()));

@@ -2,6 +2,7 @@
 
     <PropertyGroup>
         <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
+        <HardenedTestRunner>VerificationGlue</HardenedTestRunner>
     </PropertyGroup>
 
     <ItemGroup>
@@ -9,14 +10,10 @@
     </ItemGroup>
 
     <ItemGroup>
-        <!-- The three transport conformance suites, which the pipeline handler is held to like
-             every other IExecutionRequest host. -->
+        <!-- TestExecutionContext and TestGrantsPrincipalSource. -->
         <ProjectReference Include="..\..\Requests\Hardened.Requests.Testing\Hardened.Requests.Testing.csproj"/>
         <ProjectReference Include="..\Hardened.Web.Testing\Hardened.Web.Testing.csproj"/>
-          <!-- [ModuleTest] and the running-test seam, for xunit.v3 4.x. -->
-      <ProjectReference Include="$(DependencyModulesRoot)\src\DependencyModules.xUnit4\DependencyModules.xUnit4.csproj"
-                        Condition="'$(UseLocalDependencyModules)' == 'true'"/>
-      <PackageReference Include="DependencyModules.xUnit4"
-                        Condition="'$(UseLocalDependencyModules)' != 'true'"/>
+        <!-- The running-test seam: these tests drive the harness directly and build no container. -->
+        <Compile Include="..\..\Shared\VerificationGlueRunnerSeam.cs" Link="RunnerSeam.cs"/>
     </ItemGroup>
 </Project>

@@ -20,28 +20,29 @@ public class PipelineHttpMessageHandlerTests
     /// table. Here the same escapes reach the handler through an <see cref="HttpClient"/>, which is
     /// what a generated client sends, and arrive decoded the same way.
     /// </summary>
-    [Theory]
-    [InlineData("/echo/path/%20", "/echo/path/ ")]
-    [InlineData("/echo/path/caf%C3%A9", "/echo/path/café")]
-    [InlineData("/echo/path/caf%c3%a9", "/echo/path/café")]
-    [InlineData("/echo/path/a%5Cb", "/echo/path/a\\b")]
-    [InlineData("/echo/path/a%25b", "/echo/path/a%b")]
-    [InlineData("/echo/path/a%2Fb", "/echo/path/a%2Fb")]
-    [InlineData("/echo/path/a%2fb", "/echo/path/a%2fb")]
-    [InlineData("/echo/path/a%252Fb", "/echo/path/a%2Fb")]
-    [InlineData("/echo/path/a%3Fb", "/echo/path/a?b")]
-    [InlineData("/echo/path/a%23b", "/echo/path/a#b")]
-    [InlineData("/echo/path/%FF", "/echo/path/%FF")]
-    [InlineData("/echo/path/a+b", "/echo/path/a+b")]
+    [VerifyTest]
+    [Row("/echo/path/%20", "/echo/path/ ")]
+    [Row("/echo/path/caf%C3%A9", "/echo/path/café")]
+    [Row("/echo/path/caf%c3%a9", "/echo/path/café")]
+    [Row("/echo/path/a%5Cb", "/echo/path/a\\b")]
+    [Row("/echo/path/a%25b", "/echo/path/a%b")]
+    [Row("/echo/path/a%2Fb", "/echo/path/a%2Fb")]
+    [Row("/echo/path/a%2fb", "/echo/path/a%2fb")]
+    [Row("/echo/path/a%252Fb", "/echo/path/a%2Fb")]
+    [Row("/echo/path/a%3Fb", "/echo/path/a?b")]
+    [Row("/echo/path/a%23b", "/echo/path/a#b")]
+    [Row("/echo/path/%FF", "/echo/path/%FF")]
+    [Row("/echo/path/a+b", "/echo/path/a+b")]
     public async Task AnEncodedPathReachesThePipelineTheWayKestrelDecodesIt(
         string sent,
-        string expected
+        string expected,
+        CancellationToken cancellationToken
     )
     {
         var host = new SubstitutePipeline();
 
         using var client = host.Client();
-        using var response = await client.GetAsync(sent, TestContext.Current.CancellationToken);
+        using var response = await client.GetAsync(sent, cancellationToken);
 
         Assert.Equal(expected, Assert.Single(host.Contexts).Request.Path);
     }
@@ -51,18 +52,18 @@ public class PipelineHttpMessageHandlerTests
     /// reads it to bind the first as <c>a/b</c> and the second as <c>a%2Fb</c>, as a socket host
     /// does from its request line.
     /// </summary>
-    [Theory]
-    [InlineData("/echo/path/a%2Fb")]
-    [InlineData("/echo/path/a%252Fb")]
-    public async Task ThePathAsSentIsOnTheTransport(string sent)
+    [VerifyTest]
+    [Row("/echo/path/a%2Fb")]
+    [Row("/echo/path/a%252Fb")]
+    public async Task ThePathAsSentIsOnTheTransport(
+        string sent,
+        CancellationToken cancellationToken
+    )
     {
         var host = new SubstitutePipeline();
 
         using var client = host.Client();
-        using var response = await client.GetAsync(
-            sent + "?page=2",
-            TestContext.Current.CancellationToken
-        );
+        using var response = await client.GetAsync(sent + "?page=2", cancellationToken);
 
         var request = Assert.Single(host.Contexts).Request;
 
@@ -73,8 +74,10 @@ public class PipelineHttpMessageHandlerTests
     /// <summary>
     /// The public constructor, for a test with nothing but a root provider in hand.
     /// </summary>
-    [Fact]
-    public async Task TheHandlerIsConstructibleFromTheRootProviderAlone()
+    [VerifyTest]
+    public async Task TheHandlerIsConstructibleFromTheRootProviderAlone(
+        CancellationToken cancellationToken
+    )
     {
         var host = new SubstitutePipeline();
 
@@ -82,7 +85,7 @@ public class PipelineHttpMessageHandlerTests
         {
             BaseAddress = new Uri("http://harness/"),
         };
-        using var response = await client.GetAsync("/plain", TestContext.Current.CancellationToken);
+        using var response = await client.GetAsync("/plain", cancellationToken);
 
         Assert.Equal("/plain", Assert.Single(host.Contexts).Request.Path);
         Assert.False(Assert.Single(host.Contexts).Request.Headers.ContainsKey("X-Test-Grants"));
@@ -92,11 +95,15 @@ public class PipelineHttpMessageHandlerTests
     /// A message with no base address behind it, which the translation takes as it is: a missing
     /// URI is the root, a relative one is rooted whether or not it was written with a slash.
     /// </summary>
-    [Theory]
-    [InlineData(null, "/")]
-    [InlineData("/things/1?page=2", "/things/1")]
-    [InlineData("things/1", "/things/1")]
-    public async Task AMessageWithoutABaseAddressIsRootedAsWritten(string? uri, string expectedPath)
+    [VerifyTest]
+    [Row(null, "/")]
+    [Row("/things/1?page=2", "/things/1")]
+    [Row("things/1", "/things/1")]
+    public async Task AMessageWithoutABaseAddressIsRootedAsWritten(
+        string? uri,
+        string expectedPath,
+        CancellationToken cancellationToken
+    )
     {
         using var message = new HttpRequestMessage(
             HttpMethod.Get,
@@ -106,7 +113,7 @@ public class PipelineHttpMessageHandlerTests
         var request = await PipelineHttpMessageHandler.CreateRequestAsync(
             message,
             null,
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         Assert.Equal(expectedPath, request.Path);
@@ -117,16 +124,15 @@ public class PipelineHttpMessageHandlerTests
         }
     }
 
-    [Fact]
-    public async Task ARelativeUrlResolvesAgainstTheBaseAddressTheHandlerIgnores()
+    [VerifyTest]
+    public async Task ARelativeUrlResolvesAgainstTheBaseAddressTheHandlerIgnores(
+        CancellationToken cancellationToken
+    )
     {
         var host = new SubstitutePipeline();
 
         using var client = host.Client();
-        using var response = await client.GetAsync(
-            "things/42?page=2",
-            TestContext.Current.CancellationToken
-        );
+        using var response = await client.GetAsync("things/42?page=2", cancellationToken);
 
         var request = Assert.Single(host.Contexts).Request;
 
@@ -134,8 +140,8 @@ public class PipelineHttpMessageHandlerTests
         Assert.Equal("2", request.QueryString.Get("page").ToString());
     }
 
-    [Fact]
-    public async Task TheBodyArrivesAsTheBytesTheClientSent()
+    [VerifyTest]
+    public async Task TheBodyArrivesAsTheBytesTheClientSent(CancellationToken cancellationToken)
     {
         var host = new SubstitutePipeline();
         var malformed = "{\"values\": [1, 2,"u8.ToArray();
@@ -145,11 +151,7 @@ public class PipelineHttpMessageHandlerTests
 
         content.Headers.TryAddWithoutValidation("Content-Type", "application/json");
 
-        using var response = await client.PostAsync(
-            "/registration",
-            content,
-            TestContext.Current.CancellationToken
-        );
+        using var response = await client.PostAsync("/registration", content, cancellationToken);
 
         var request = Assert.Single(host.Contexts).Request;
 
@@ -157,15 +159,12 @@ public class PipelineHttpMessageHandlerTests
 
         using var reader = new StreamReader(request.Body, Encoding.UTF8);
 
-        Assert.Equal(
-            "{\"values\": [1, 2,",
-            await reader.ReadToEndAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Equal("{\"values\": [1, 2,", await reader.ReadToEndAsync(cancellationToken));
         Assert.Equal("application/json", request.ContentType);
     }
 
-    [Fact]
-    public async Task EveryValueOfAHeaderArrives()
+    [VerifyTest]
+    public async Task EveryValueOfAHeaderArrives(CancellationToken cancellationToken)
     {
         var host = new SubstitutePipeline();
 
@@ -174,15 +173,17 @@ public class PipelineHttpMessageHandlerTests
 
         message.Headers.TryAddWithoutValidation("X-Many", new[] { "one", "two" });
 
-        using var response = await client.SendAsync(message, TestContext.Current.CancellationToken);
+        using var response = await client.SendAsync(message, cancellationToken);
 
         var headers = Assert.Single(host.Contexts).Request.Headers;
 
         Assert.Equal(new[] { "one", "two" }, headers["x-many"].ToArray());
     }
 
-    [Fact]
-    public async Task TheResponseCarriesStatusHeadersCookiesContentTypeAndBody()
+    [VerifyTest]
+    public async Task TheResponseCarriesStatusHeadersCookiesContentTypeAndBody(
+        CancellationToken cancellationToken
+    )
     {
         var host = new SubstitutePipeline(context =>
         {
@@ -198,17 +199,14 @@ public class PipelineHttpMessageHandlerTests
         using var response = await client.PostAsync(
             "/things",
             new StringContent(""),
-            TestContext.Current.CancellationToken
+            cancellationToken
         );
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Equal("/things/7", response.Headers.Location!.OriginalString);
         Assert.Contains("session=abc", Assert.Single(response.Headers.GetValues("Set-Cookie")));
         Assert.Equal("text/plain", response.Content.Headers.ContentType!.MediaType);
-        Assert.Equal(
-            "made",
-            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Equal("made", await response.Content.ReadAsStringAsync(cancellationToken));
         Assert.Equal(4, response.Content.Headers.ContentLength);
     }
 
@@ -216,8 +214,10 @@ public class PipelineHttpMessageHandlerTests
     /// The content's length is the body's, whatever the pipeline wrote in the header: a length the
     /// bytes contradict would be a message the client refuses to read.
     /// </summary>
-    [Fact]
-    public async Task AContentLengthThePipelineWroteIsReplacedByTheBodys()
+    [VerifyTest]
+    public async Task AContentLengthThePipelineWroteIsReplacedByTheBodys(
+        CancellationToken cancellationToken
+    )
     {
         var host = new SubstitutePipeline(context =>
         {
@@ -227,20 +227,17 @@ public class PipelineHttpMessageHandlerTests
         });
 
         using var client = host.Client();
-        using var response = await client.GetAsync("/sized", TestContext.Current.CancellationToken);
+        using var response = await client.GetAsync("/sized", cancellationToken);
 
         Assert.Equal(4, response.Content.Headers.ContentLength);
-        Assert.Equal(
-            "four",
-            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Equal("four", await response.Content.ReadAsStringAsync(cancellationToken));
     }
 
     /// <summary>
     /// Cancelling the client call cancels the chain: the token the handler reads is the one the
     /// request carried, not a token of the harness's own.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ACancelledTokenCancelsTheChain()
     {
         var reached = new TaskCompletionSource();
@@ -265,15 +262,15 @@ public class PipelineHttpMessageHandlerTests
         Assert.True(Assert.Single(host.Contexts).CancellationToken.IsCancellationRequested);
     }
 
-    [Fact]
-    public async Task TheCredentialTravelsAsTheTwoTestHeaders()
+    [VerifyTest]
+    public async Task TheCredentialTravelsAsTheTwoTestHeaders(CancellationToken cancellationToken)
     {
         var host = new SubstitutePipeline();
 
         using var client = host.Client(
             new TestCredential(new[] { "todos:write", "todos:read" }, "pia")
         );
-        using var response = await client.GetAsync("/", TestContext.Current.CancellationToken);
+        using var response = await client.GetAsync("/", cancellationToken);
 
         var headers = Assert.Single(host.Contexts).Request.Headers;
 
@@ -281,8 +278,8 @@ public class PipelineHttpMessageHandlerTests
         Assert.Equal("pia", headers["X-Test-Subject"].ToString());
     }
 
-    [Fact]
-    public async Task AHeaderTheCallerSetBeatsTheCredential()
+    [VerifyTest]
+    public async Task AHeaderTheCallerSetBeatsTheCredential(CancellationToken cancellationToken)
     {
         var host = new SubstitutePipeline();
 
@@ -291,7 +288,7 @@ public class PipelineHttpMessageHandlerTests
 
         message.Headers.TryAddWithoutValidation("X-Test-Grants", "-");
 
-        using var response = await client.SendAsync(message, TestContext.Current.CancellationToken);
+        using var response = await client.SendAsync(message, cancellationToken);
 
         Assert.Equal("-", Assert.Single(host.Contexts).Request.Headers["X-Test-Grants"].ToString());
     }

@@ -17,7 +17,7 @@ namespace Hardened.Web.AspNetCore.Runtime.Tests.Impl;
 /// </summary>
 public class AspNetExecutionResponseTests
 {
-    [Fact]
+    [VerifyTest]
     public void Status_IsNullBeforeAnythingSetsIt()
     {
         var response = new AspNetExecutionResponse(new DefaultHttpContext().Response);
@@ -25,7 +25,7 @@ public class AspNetExecutionResponseTests
         Assert.Null(response.Status);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Status_WritesThroughToTheHttpResponse()
     {
         var httpContext = new DefaultHttpContext();
@@ -38,7 +38,7 @@ public class AspNetExecutionResponseTests
     }
 
     /// <summary>Clearing the status returns the response to the default rather than to zero.</summary>
-    [Fact]
+    [VerifyTest]
     public void Status_NullResetsTheHttpResponseToTwoHundred()
     {
         var httpContext = new DefaultHttpContext();
@@ -55,7 +55,7 @@ public class AspNetExecutionResponseTests
     /// null. Without this every successful request logs a blank status at <c>RequestEnd</c>,
     /// because nothing sets a status on an ordinary success path.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Status_ReportsTheResponseStatusOnceTheResponseHasStarted()
     {
         var httpContext = StartableResponseContext.Create(
@@ -72,7 +72,7 @@ public class AspNetExecutionResponseTests
         Assert.Equal(201, response.Status);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Clone_CarriesTheStatus()
     {
         var response = new AspNetExecutionResponse(new DefaultHttpContext().Response)
@@ -85,7 +85,7 @@ public class AspNetExecutionResponseTests
         Assert.Equal(418, clone.Status);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Clone_LeavesAnUnsetStatusUnset()
     {
         var response = new AspNetExecutionResponse(new DefaultHttpContext().Response);
@@ -104,7 +104,7 @@ public class AspNetExecutionResponseTests
     /// serialised, so the call compiled, ran, and the client never saw it. Same defect as the
     /// Kestrel host, and the same one Hardened.Amz fixed on 2026-08-11.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AppendingACookieWritesASetCookieHeader()
     {
         var httpContext = new DefaultHttpContext();
@@ -118,7 +118,7 @@ public class AspNetExecutionResponseTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AppendingSeveralCookiesWritesAHeaderForEach()
     {
         var httpContext = new DefaultHttpContext();
@@ -135,7 +135,7 @@ public class AspNetExecutionResponseTests
     }
 
     /// <summary>Last write for a name wins, matching the other collections.</summary>
-    [Fact]
+    [VerifyTest]
     public void AppendingTheSameCookieTwiceKeepsOnlyTheLastValue()
     {
         var httpContext = new DefaultHttpContext();
@@ -150,7 +150,7 @@ public class AspNetExecutionResponseTests
         Assert.StartsWith("session=second", written.ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void CookieOptionsAreSerialisedOntoTheHeader()
     {
         var httpContext = new DefaultHttpContext();
@@ -169,7 +169,7 @@ public class AspNetExecutionResponseTests
     }
 
     /// <summary>A response that sets no cookie allocates no collection.</summary>
-    [Fact]
+    [VerifyTest]
     public void AResponseThatSetsNoCookieWritesNoHeader()
     {
         var httpContext = new DefaultHttpContext();

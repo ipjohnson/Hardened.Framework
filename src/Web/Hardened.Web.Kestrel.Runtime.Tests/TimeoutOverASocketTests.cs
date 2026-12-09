@@ -44,12 +44,12 @@ public class TimeoutOverASocketTests
     /// </summary>
     private const int ShortBudget = 100;
 
-    [Fact]
-    public async Task TheHandlerIsCancelledWhenTheBudgetRunsOut()
+    [VerifyTest]
+    public async Task TheHandlerIsCancelledWhenTheBudgetRunsOut(CancellationToken cancellationToken)
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        using var response = await harness.Get(TestContext.Current.CancellationToken);
+        using var response = await harness.Get(cancellationToken);
 
         Assert.True(harness.HandlerWasCancelled);
     }
@@ -59,18 +59,17 @@ public class TimeoutOverASocketTests
     /// a token that must be live again. A missing restore is a write on a cancelled token, and
     /// this is what the client would see of it.
     /// </summary>
-    [Fact]
-    public async Task TheOutwardFlushRunsOnALiveTokenAndReachesTheClient()
+    [VerifyTest]
+    public async Task TheOutwardFlushRunsOnALiveTokenAndReachesTheClient(
+        CancellationToken cancellationToken
+    )
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        using var response = await harness.Get(TestContext.Current.CancellationToken);
+        using var response = await harness.Get(cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(
-            Answer,
-            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Equal(Answer, await response.Content.ReadAsStringAsync(cancellationToken));
         Assert.Null(harness.FlushFailure);
     }
 
@@ -78,23 +77,22 @@ public class TimeoutOverASocketTests
     /// The framing check. The client holds one connection, so the request after the one whose
     /// deadline fired reads whatever that one left behind.
     /// </summary>
-    [Fact]
-    public async Task TheConnectionIsReusableAfterADeadlineFired()
+    [VerifyTest]
+    public async Task TheConnectionIsReusableAfterADeadlineFired(
+        CancellationToken cancellationToken
+    )
     {
-        await using var harness = await Harness.Start(TestContext.Current.CancellationToken);
+        await using var harness = await Harness.Start(cancellationToken);
 
-        using (var first = await harness.Get(TestContext.Current.CancellationToken))
+        using (var first = await harness.Get(cancellationToken))
         {
             Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         }
 
-        using var second = await harness.Get(TestContext.Current.CancellationToken);
+        using var second = await harness.Get(cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, second.StatusCode);
-        Assert.Equal(
-            Answer,
-            await second.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        );
+        Assert.Equal(Answer, await second.Content.ReadAsStringAsync(cancellationToken));
     }
 
     /// <summary>

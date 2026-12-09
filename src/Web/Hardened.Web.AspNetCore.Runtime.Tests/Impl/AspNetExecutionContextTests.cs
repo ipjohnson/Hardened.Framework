@@ -50,7 +50,7 @@ public class AspNetExecutionContextTests
     /// Both providers are the request's scope. A root provider that outlived the request would let
     /// a singleton capture a scoped service.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BothServiceProvidersAreTheRequestScope()
     {
         var context = Context(out var httpContext);
@@ -63,7 +63,7 @@ public class AspNetExecutionContextTests
     /// The token is the connection's, so a handler that honours cancellation stops when the client
     /// hangs up rather than running to completion writing to a closed socket.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheCancellationTokenTracksRequestAborted()
     {
         using var aborted = new CancellationTokenSource();
@@ -79,7 +79,7 @@ public class AspNetExecutionContextTests
         Assert.True(context.CancellationToken.IsCancellationRequested);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheRequestAndResponseWrapTheHttpContexts()
     {
         var context = Context(out var httpContext);
@@ -88,13 +88,13 @@ public class AspNetExecutionContextTests
         Assert.Equal(httpContext.Request.Path.Value, context.Request.Path);
     }
 
-    [Fact]
+    [VerifyTest]
     public void KnownServicesComesFromTheContainer()
     {
         Assert.NotNull(Context().KnownServices);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheStartTimeIsTaken()
     {
         Assert.True(Context().StartTime.GetElapsedMilliseconds() >= 0);
@@ -104,20 +104,20 @@ public class AspNetExecutionContextTests
     /// Hardened's own principal, not <c>HttpContext.User</c> — bridging the two is an opt-in
     /// adapter, so moving a handler between hosts does not change how it authenticates.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePrincipalStartsAnonymous()
     {
         Assert.Same(AnonymousCallerPrincipal.Instance, Context().CallerPrincipal);
         Assert.False(Context().CallerPrincipal.IsAuthenticated);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ACorrelationIdIsProducedWhenNoneWasSet()
     {
         Assert.False(string.IsNullOrEmpty(Context().CorrelationId));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheCorrelationIdIsStableWithinOneContext()
     {
         var context = Context();
@@ -132,7 +132,7 @@ public class AspNetExecutionContextTests
     private static IExecutionContext Fork(IExecutionContext context) =>
         context.Clone(null, null, null, null);
 
-    [Fact]
+    [VerifyTest]
     public void AForkIsADifferentContext()
     {
         var context = Context();
@@ -144,7 +144,7 @@ public class AspNetExecutionContextTests
     /// A null argument keeps the current value — which is the whole shape <c>RetryFilter</c> relies
     /// on, since it forks without replacing anything.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AForkKeepsTheRequestAndResponseWhenNoneAreSupplied()
     {
         var context = Context();
@@ -154,7 +154,7 @@ public class AspNetExecutionContextTests
         Assert.Same(context.Response, fork.Response);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AForkTakesASuppliedRequestAndResponse()
     {
         var context = Context();
@@ -167,7 +167,7 @@ public class AspNetExecutionContextTests
         Assert.Same(response, fork.Response);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AForkTakesASuppliedMetricLogger()
     {
         var context = Context();
@@ -176,7 +176,7 @@ public class AspNetExecutionContextTests
         Assert.Same(metrics, context.Clone(null, null, null, metrics).RequestMetrics);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AForkKeepsTheMetricLoggerWhenNoneIsSupplied()
     {
         var context = Context();
@@ -188,7 +188,7 @@ public class AspNetExecutionContextTests
     /// The reference, not a copy. A retried attempt is the same caller, and an authorization filter
     /// re-running on the fork has to reach the same answer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AForkIsTheSameCaller()
     {
         var context = Context();
@@ -204,7 +204,7 @@ public class AspNetExecutionContextTests
     /// would look like several requests in a log, which is exactly the thing a correlation id is
     /// for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AForkReportsOneCorrelationId()
     {
         var context = Context();
@@ -212,7 +212,7 @@ public class AspNetExecutionContextTests
         Assert.Equal(context.CorrelationId, Fork(context).CorrelationId);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AForkKeepsTheHandlerInstanceAndInfo()
     {
         var context = Context();
@@ -239,7 +239,7 @@ public class AspNetExecutionContextTests
     /// machine rather than about the fork. <c>MachineTimestamp</c> is a struct over one tick count,
     /// so comparing the values says exactly what this test means and says it exactly.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AForkKeepsTheStartTime()
     {
         var context = Context();
@@ -251,7 +251,7 @@ public class AspNetExecutionContextTests
     /// The fork still reaches the same connection — its services and cancellation come from the
     /// same <c>HttpContext</c>, so a handler on the fork sees the client hang up.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AForkStillSeesTheSameConnection()
     {
         using var aborted = new CancellationTokenSource();
@@ -269,7 +269,7 @@ public class AspNetExecutionContextTests
     /// <summary>
     /// Forking a fork keeps the caller and the id, which is what three retry attempts actually do.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ForkingAForkStillCarriesTheCallerAndId()
     {
         var context = Context();

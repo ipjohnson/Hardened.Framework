@@ -23,7 +23,7 @@ namespace Hardened.Web.AspNetCore.Runtime.Tests.Impl;
 /// </summary>
 public class AspNetCoreRequestHandlerTests
 {
-    [Fact]
+    [VerifyTest]
     public async Task HandleRequest_LogsTheRequestBeginningAndEnding()
     {
         var harness = new Harness();
@@ -34,7 +34,7 @@ public class AspNetCoreRequestHandlerTests
         harness.RequestLogger.Received(1).RequestEnd(Arg.Any<IExecutionContext>());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task HandleRequest_RecordsTheTotalRequestDuration()
     {
         var harness = new Harness();
@@ -51,7 +51,7 @@ public class AspNetCoreRequestHandlerTests
     /// learns the request finished — <c>EmbeddedMetricLogger</c> writes its EMF line there — so a
     /// host that never disposes gets nothing out of any provider that emits on completion.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task HandleRequest_FlushesTheMetricLogger()
     {
         var harness = new Harness();
@@ -66,7 +66,7 @@ public class AspNetCoreRequestHandlerTests
     /// ASP.NET's own handler took the duration, the end and the flush with it — leaving no record
     /// of the request most worth having one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task HandleRequest_ClosesTheRequestOutWhenTheChainThrows()
     {
         var harness = new Harness(chainEffect: _ => throw new InvalidOperationException("boom"));
@@ -87,7 +87,8 @@ public class AspNetCoreRequestHandlerTests
     /// reach ASP.NET logs the failure against the server instead of the application, and aborts
     /// the connection outright once any bytes have gone out.
     /// </summary>
-    [Fact]
+    [VerifyTest]
+    [AllowNoChecks]
     public async Task HandleRequest_DoesNotLetAChainExceptionReachAspNet()
     {
         var harness = new Harness(chainEffect: _ => throw new InvalidOperationException("boom"));
@@ -95,7 +96,7 @@ public class AspNetCoreRequestHandlerTests
         await harness.Handler.HandleRequest(harness.HttpContext, _ => Task.CompletedTask);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task HandleRequest_ReportsAChainExceptionToTheRequestLogger()
     {
         var thrown = new InvalidOperationException("boom");
@@ -106,7 +107,7 @@ public class AspNetCoreRequestHandlerTests
         harness.RequestLogger.Received(1).RequestFailed(Arg.Any<IExecutionContext>(), thrown);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task HandleRequest_AnswersFiveHundredWhenTheChainThrows()
     {
         var harness = new Harness(chainEffect: _ => throw new InvalidOperationException("boom"));
@@ -120,7 +121,7 @@ public class AspNetCoreRequestHandlerTests
     /// A response already on the wire keeps the status it sent. Setting it would throw in its own
     /// right, which is the failure this whole path exists to stop.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task HandleRequest_LeavesTheStatusAloneWhenTheResponseHasAlreadyStarted()
     {
         var harness = new Harness(
@@ -137,7 +138,7 @@ public class AspNetCoreRequestHandlerTests
     /// The 500 counts as answered, so a failed request is not then handed to whatever is behind
     /// <c>UseHardened</c> to be answered a second time.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task HandleRequest_DoesNotFallThroughAfterTheChainThrew()
     {
         var harness = new Harness(chainEffect: _ => throw new InvalidOperationException("boom"));
@@ -160,7 +161,7 @@ public class AspNetCoreRequestHandlerTests
     /// The fallthrough is not covered. An exception from there belongs to the middleware behind
     /// <c>UseHardened</c>, and to whatever exception handling that application installed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task HandleRequest_LetsAFallthroughExceptionThrough()
     {
         var harness = new Harness();
@@ -179,7 +180,7 @@ public class AspNetCoreRequestHandlerTests
 
     #endregion
 
-    [Fact]
+    [VerifyTest]
     public async Task HandleRequest_RunsTheExecutionChain()
     {
         var harness = new Harness();
@@ -193,7 +194,7 @@ public class AspNetCoreRequestHandlerTests
     /// A chain that produced nothing means Hardened did not handle the request, so it is passed
     /// to whatever comes next in the ASP.NET pipeline.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task HandleRequest_InvokesTheNextDelegateWhenTheResponseHasNotStarted()
     {
         var harness = new Harness();
@@ -215,7 +216,7 @@ public class AspNetCoreRequestHandlerTests
     /// Once the chain has written a response there is nothing for the rest of the pipeline to do,
     /// and handing it on would let the terminal delegate overwrite the status.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task HandleRequest_SkipsTheNextDelegateWhenTheResponseHasStarted()
     {
         var harness = new Harness(startResponse: true);
@@ -251,7 +252,7 @@ public class AspNetCoreRequestHandlerTests
     /// which is the signal the old check had no equivalent of at all.
     /// </para>
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task HandleRequest_SkipsTheNextDelegateWhenTheChainSetAStatusWithNoBody()
     {
         var harness = new Harness(chainEffect: context => context.Response.Status = 204);
@@ -270,7 +271,7 @@ public class AspNetCoreRequestHandlerTests
         Assert.Equal(204, harness.HttpContext.Response.StatusCode);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task HandleRequest_SkipsTheNextDelegateWhenRoutingSelectedAHandler()
     {
         var harness = new Harness(chainEffect: context =>
@@ -290,7 +291,7 @@ public class AspNetCoreRequestHandlerTests
         Assert.False(nextInvoked);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task HandleRequest_SkipsTheNextDelegateWhenTheChainLeftAResponseValue()
     {
         var harness = new Harness(chainEffect: context => context.Response.ResponseValue = "value");

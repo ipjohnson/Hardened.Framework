@@ -50,7 +50,7 @@ public class ContainerPolicyTests
     /// The default is the conservative one: a host that has not thought about it keeps one
     /// container, which is what every host did before there was a choice to make.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHostThatSaysNothingReusesItsContainer()
     {
         ITestHost host = new BareHost();
@@ -62,7 +62,7 @@ public class ContainerPolicyTests
     /// The pipeline rebuilds, and it is the host the overwhelming majority of tests run under, which
     /// is what puts the strict reading where it costs least.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ThePipelineHostBuildsAContainerPerInvocation()
     {
         ITestHost host = new PipelineHost(new ServiceCollection().BuildServiceProvider());
@@ -84,7 +84,7 @@ public class PipelineHostCompositionTests
     /// application root reaches, having composed its own chain already. Appending routing behind
     /// that would put a second terminal handler in a chain that has one.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public async Task AHostOverAnAlreadyComposedContainerAppendsNothing()
     {
         var services = new ServiceCollection();

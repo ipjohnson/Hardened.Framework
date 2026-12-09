@@ -73,7 +73,7 @@ public class AspNetCoreExtensionsTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void UseHardenedRegistersTheWebHandlerWithTheMiddlewareService()
     {
         var middleware = Substitute.For<IMiddlewareService>();
@@ -88,7 +88,7 @@ public class AspNetCoreExtensionsTests
     /// The handler it registers is the one resolved from the container, not a fresh one — the
     /// service holds the routing table.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRegisteredFilterIsTheResolvedWebHandler()
     {
         var middleware = Substitute.For<IMiddlewareService>();
@@ -109,7 +109,7 @@ public class AspNetCoreExtensionsTests
     /// <summary>
     /// Returned so it chains, which is how every ASP.NET pipeline is written.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UseHardenedReturnsTheBuilder()
     {
         var builder = Builder(
@@ -125,7 +125,7 @@ public class AspNetCoreExtensionsTests
     /// that called <c>UseHardened</c> without the module registered would otherwise accept traffic
     /// and refuse all of it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UseHardenedThrowsWhenTheMiddlewareServiceIsMissing()
     {
         Assert.Throws<InvalidOperationException>(() =>
@@ -133,7 +133,7 @@ public class AspNetCoreExtensionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void UseHardenedThrowsWhenTheWebHandlerServiceIsMissing()
     {
         Assert.Throws<InvalidOperationException>(() =>
@@ -148,7 +148,7 @@ public class AspNetCoreExtensionsTests
     /// framework's own authentication and CORS filters come from, so a host that runs none of them
     /// serves every request with no principal and refuses the authorized ones.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UseHardenedRunsTheRegisteredStartupServices()
     {
         var startup = new RecordingStartupService(_ => { });
@@ -163,7 +163,7 @@ public class AspNetCoreExtensionsTests
         Assert.Equal(1, startup.Runs);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EachStartupServiceReceivesTheApplicationServices()
     {
         IServiceProvider? received = null;
@@ -185,7 +185,7 @@ public class AspNetCoreExtensionsTests
     /// backwards. The web handler is terminal - it does not call <c>Next()</c> - so a filter a
     /// startup service appends after it never runs.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheWebHandlerIsRegisteredAfterTheStartupServicesHaveRun()
     {
         var middleware = Substitute.For<IMiddlewareService>();
@@ -218,7 +218,7 @@ public class AspNetCoreExtensionsTests
     /// <c>ApplicationLogic.Start</c> afterwards. Running the set twice would install the
     /// authentication middleware and the CORS filter twice over.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task StartAfterUseHardenedRunsTheStartupServicesNoSecondTime()
     {
         var startup = new RecordingStartupService(_ => { });
@@ -270,7 +270,7 @@ public class AspNetCoreExtensionsTests
     /// and not <c>HARDENED_ENVIRONMENT</c>. The Hardened line is what tells a reader which
     /// environment the application is actually running as.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UseHardenedLogsTheHardenedEnvironmentName()
     {
         var provider = new RecordingLoggerProvider();
@@ -293,7 +293,7 @@ public class AspNetCoreExtensionsTests
 
     #region the middleware itself
 
-    [Fact]
+    [VerifyTest]
     public async Task TheMiddlewareHandsTheRequestToTheResolvedHandler()
     {
         var handler = Substitute.For<IAspNetCoreRequestHandler>();
@@ -320,7 +320,7 @@ public class AspNetCoreExtensionsTests
     /// Resolved from <c>RequestServices</c> rather than captured at startup, so a handler
     /// registered scoped gets the request's scope.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheHandlerIsResolvedPerRequest()
     {
         var services = new ServiceCollection();
@@ -352,7 +352,7 @@ public class AspNetCoreExtensionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheNextDelegateIsPassedThroughSoTheHandlerCanFallThrough()
     {
         var handler = Substitute.For<IAspNetCoreRequestHandler>();

@@ -19,13 +19,13 @@ public class FeatureExecutionResponseTests
     private static FeatureExecutionResponse Response(ServerFeatures features) =>
         new(features.Response, features.ResponseBody);
 
-    [Fact]
+    [VerifyTest]
     public void Status_IsNullBeforeAnythingSetsIt()
     {
         Assert.Null(Response(new ServerFeatures()).Status);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Status_WritesThroughToTheServer()
     {
         var features = new ServerFeatures();
@@ -35,7 +35,7 @@ public class FeatureExecutionResponseTests
         Assert.Equal(404, features.Response.StatusCode);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Status_NullResetsTheServerToTwoHundred()
     {
         var features = new ServerFeatures();
@@ -53,7 +53,7 @@ public class FeatureExecutionResponseTests
     /// null. Without this, nothing sets a status on an ordinary success path and every successful
     /// request logs a blank status at <c>RequestEnd</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Status_ReportsTheServerStatusOnceTheResponseHasStarted()
     {
         var features = new ServerFeatures();
@@ -67,7 +67,7 @@ public class FeatureExecutionResponseTests
         Assert.Equal(201, response.Status);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ResponseStarted_TracksTheServerFeature()
     {
         var features = new ServerFeatures();
@@ -80,7 +80,7 @@ public class FeatureExecutionResponseTests
         Assert.True(response.ResponseStarted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Body_DefaultsToTheStreamTheServerSupplied()
     {
         var features = new ServerFeatures();
@@ -92,7 +92,7 @@ public class FeatureExecutionResponseTests
     /// A filter that swaps the stream — the compression filter does — must be able to read back
     /// what it set, rather than the write going one way and the read the other.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Body_CanBeReplacedByAFilter()
     {
         var replacement = new MemoryStream();
@@ -103,7 +103,7 @@ public class FeatureExecutionResponseTests
         Assert.Same(replacement, response.Body);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ContentType_WritesThroughToTheResponseHeaders()
     {
         var features = new ServerFeatures();
@@ -113,7 +113,7 @@ public class FeatureExecutionResponseTests
         Assert.Equal("application/json", features.Response.Headers.ContentType);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Clone_CarriesTheStatusAndTheBodyOverride()
     {
         var replacement = new MemoryStream();
@@ -128,7 +128,7 @@ public class FeatureExecutionResponseTests
         Assert.Same(replacement, clone.Body);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Clone_LeavesAnUnsetStatusUnset()
     {
         Assert.Null(Response(new ServerFeatures()).Clone().Status);
@@ -138,7 +138,7 @@ public class FeatureExecutionResponseTests
     /// Kestrel needs this. A response that wrote no body never sends its headers otherwise, and
     /// the connection is left waiting on a request the application considers finished.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task CompleteAsync_CompletesTheServerBody()
     {
         var features = new ServerFeatures();
@@ -158,7 +158,7 @@ public class FeatureExecutionResponseTests
     /// same defect until 2026-08-11, where it at least threw NotImplementedException rather than
     /// silently accepting the cookie.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void AppendingACookieWritesASetCookieHeader()
     {
         var features = new ServerFeatures();
@@ -169,7 +169,7 @@ public class FeatureExecutionResponseTests
         Assert.Equal("session=abc123; HttpOnly; Secure", features.Response.Headers["Set-Cookie"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AppendingSeveralCookiesWritesAHeaderForEach()
     {
         var features = new ServerFeatures();
@@ -186,7 +186,7 @@ public class FeatureExecutionResponseTests
     }
 
     /// <summary>Last write for a name wins, which is the semantic Hardened.Amz documents.</summary>
-    [Fact]
+    [VerifyTest]
     public void AppendingTheSameCookieTwiceKeepsOnlyTheLastValue()
     {
         var features = new ServerFeatures();
@@ -201,7 +201,7 @@ public class FeatureExecutionResponseTests
         Assert.StartsWith("session=second", written.ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void CookieOptionsAreSerialisedOntoTheHeader()
     {
         var features = new ServerFeatures();
