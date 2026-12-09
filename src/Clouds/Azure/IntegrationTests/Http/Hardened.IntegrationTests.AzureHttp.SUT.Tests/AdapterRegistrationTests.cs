@@ -1,4 +1,3 @@
-using DependencyModules.xUnit.Attributes;
 using Hardened.Azure.Functions.Http;
 using Hardened.Azure.Functions.Runtime.Adapters;
 using Hardened.Azure.Functions.Testing;
@@ -25,7 +24,7 @@ public class AdapterRegistrationTests
     /// <summary>
     /// Verbs bound the adapter. Nothing in the application mentions the HTTP trigger or Azure.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public void TheVerbsRegisteredTheHttpAdapter(IServiceProvider provider)
     {
         Assert.IsType<HttpAdapter>(Assert.Single(provider.GetServices<ITriggerAdapter>()));
@@ -36,7 +35,7 @@ public class AdapterRegistrationTests
     /// connection, and a failed invocation would give them the host's 500 with nothing the
     /// application chose in it.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public void TheHttpAdapterAnswersFailuresRatherThanRethrowing(IServiceProvider provider)
     {
         var adapter = Assert.Single(provider.GetServices<ITriggerAdapter>());
@@ -48,7 +47,7 @@ public class AdapterRegistrationTests
     /// One function, catching every method under every path, and the provider and the build task
     /// describe it the same way.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheProviderAndTheBuildTaskAgree()
     {
         Assert.Empty(

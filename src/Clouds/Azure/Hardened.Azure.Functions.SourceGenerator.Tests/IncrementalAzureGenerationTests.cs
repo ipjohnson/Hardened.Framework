@@ -51,7 +51,7 @@ public class IncrementalAzureGenerationTests
         );
 
     /// <summary>The unchanged compilation. Anything less than fully cached here is a bug.</summary>
-    [Fact]
+    [VerifyTest]
     public void RerunningOverIdenticalSourceReusesEveryOutput()
     {
         var result = Rerun(Application(), Application());
@@ -65,7 +65,7 @@ public class IncrementalAzureGenerationTests
     /// to the previous one - which is what the wrappers around the collected handlers and the
     /// bound modules exist for.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AddingACommentReusesEveryOutput()
     {
         var result = Rerun(
@@ -81,7 +81,7 @@ public class IncrementalAzureGenerationTests
     /// A member beside the handler that is not a handler. The shim does not depend on it, so the
     /// worker code must not be rewritten for it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AddingAnUnattributedMethodReusesEveryOutput()
     {
         var result = Rerun(Application(), Application(extraMembers: "public void Helper() { }"));
@@ -91,7 +91,7 @@ public class IncrementalAzureGenerationTests
     }
 
     /// <summary>Renaming the queue is a different function, and the output has to say so.</summary>
-    [Fact]
+    [VerifyTest]
     public void RenamingTheQueueRegeneratesTheFunction()
     {
         var result = Rerun(Application("orders"), Application("returns"));

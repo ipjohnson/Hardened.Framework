@@ -24,8 +24,10 @@ namespace Hardened.IntegrationTests.AzureHttp.SUT.Tests;
 /// </remarks>
 public class WorkerStartupTests
 {
-    [Fact]
-    public async Task TheStartupServicesRunOnceBeforeTheWorkerConnects()
+    [VerifyTest]
+    public async Task TheStartupServicesRunOnceBeforeTheWorkerConnects(
+        CancellationToken cancellationToken
+    )
     {
         var probe = new StartupProbe();
         var worker = new WorkerStandIn(probe);
@@ -40,7 +42,7 @@ public class WorkerStartupTests
             })
             .Build();
 
-        await host.StartAsync(TestContext.Current.CancellationToken);
+        await host.StartAsync(cancellationToken);
 
         try
         {
@@ -49,7 +51,7 @@ public class WorkerStartupTests
         }
         finally
         {
-            await host.StopAsync(TestContext.Current.CancellationToken);
+            await host.StopAsync(cancellationToken);
         }
     }
 

@@ -35,7 +35,7 @@ public class MetadataAgreementTests
             File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "functions.metadata"))
         );
 
-    [Fact]
+    [VerifyTest]
     public async Task TheProviderAndTheBuildTaskListTheSameFunctions()
     {
         var declared = await Declared();
@@ -51,10 +51,10 @@ public class MetadataAgreementTests
         );
     }
 
-    [Theory]
-    [InlineData("entryPoint")]
-    [InlineData("scriptFile")]
-    [InlineData("language")]
+    [VerifyTest]
+    [Row("entryPoint")]
+    [Row("scriptFile")]
+    [Row("language")]
     public async Task EveryFunctionAgreesOn(string property)
     {
         var declared = await Declared();
@@ -83,7 +83,7 @@ public class MetadataAgreementTests
     /// Binding for binding, as JSON rather than as text: the host reads the document, so key order
     /// and spacing are not part of the contract, and the values are.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EveryFunctionAgreesOnItsBindings()
     {
         var declared = await Declared();

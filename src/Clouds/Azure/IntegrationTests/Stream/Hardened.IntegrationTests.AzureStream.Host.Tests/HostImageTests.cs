@@ -13,7 +13,8 @@ namespace Hardened.IntegrationTests.AzureStream.Host.Tests;
 /// same trait: these need Docker and three pulled images, and fail rather than skip without them.
 /// </remarks>
 [Trait("Category", "Simulator")]
-public sealed class HostImageTests : IClassFixture<HostImageTests.FunctionApp>
+[Fixture<HostImageTests.FunctionApp>]
+public sealed class HostImageTests
 {
     private readonly FunctionApp _app;
 
@@ -22,12 +23,14 @@ public sealed class HostImageTests : IClassFixture<HostImageTests.FunctionApp>
         _app = app;
     }
 
-    [Fact]
-    public async Task TheHostIndexesExactlyTheFunctionsTheProviderDeclares()
+    [VerifyTest]
+    public async Task TheHostIndexesExactlyTheFunctionsTheProviderDeclares(
+        CancellationToken cancellationToken
+    )
     {
         var log = await _app.Simulator.HostLogContaining(
             "Found the following functions:",
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         const string prefix = "Host.Functions.";
@@ -56,19 +59,23 @@ public sealed class HostImageTests : IClassFixture<HostImageTests.FunctionApp>
     /// forked by the batch filter in partition order, bound by the handler's binder from each
     /// event's own bytes, and reported on the container's output. Nothing here is in-process.
     /// </summary>
-    [Fact]
-    public async Task EventsPublishedToTheEmulatorReachTheHandlerInOrder()
+    [VerifyTest]
+    public async Task EventsPublishedToTheEmulatorReachTheHandlerInOrder(
+        CancellationToken cancellationToken
+    )
     {
-        await _app.Publish("""{"id":"host-1","count":1}""", """{"id":"host-2","count":2}""");
+        await _app.Publish(
+            cancellationToken,
+            """{"id":"host-1","count":1}""",
+            """{"id":"host-2","count":2}"""
+        );
 
         await _app.Simulator.Observed.WaitFor(
             one => one.Has("id", "host-2"),
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
-        var observed = (
-            await _app.Simulator.Observed.Current(TestContext.Current.CancellationToken)
-        )
+        var observed = (await _app.Simulator.Observed.Current(cancellationToken))
             .Where(one => one.Get("kind") == "stream")
             .Select(one => one.Get("id") ?? "")
             .ToArray();
@@ -77,33 +84,43 @@ public sealed class HostImageTests : IClassFixture<HostImageTests.FunctionApp>
 
         await _app.Simulator.HostLogContaining(
             "Executed 'Functions.Stream_clickstream' (Succeeded",
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
     }
 
-    public sealed class FunctionApp : IAsyncLifetime
+    public sealed class FunctionApp : ITestFixture<FunctionApp>
     {
         public StreamHostSimulator Simulator { get; } =
             new(ApplicationOutput.Of("Hardened.IntegrationTests.AzureStream.SUT"));
 
         private EventHubProducerClient? _producer;
 
-        public async ValueTask InitializeAsync()
+        public static async ValueTask<FunctionApp> StartAsync(TestFixtureContext context)
         {
-            await Simulator.StartAsync(TestContext.Current.CancellationToken);
+            var app = new FunctionApp();
 
-            _producer = new EventHubProducerClient(
-                Simulator.PublisherConnectionString,
-                StreamHostSimulator.Hub
-            );
+            try
+            {
+                await app.Simulator.StartAsync(context.CancellationToken);
+
+                app._producer = new EventHubProducerClient(
+                    app.Simulator.PublisherConnectionString,
+                    StreamHostSimulator.Hub
+                );
+
+                return app;
+            }
+            catch
+            {
+                await app.DisposeAsync();
+                throw;
+            }
         }
 
         /// <summary>Publishes JSON events to the hub in one batch, as an application would.</summary>
-        public async Task Publish(params string[] bodies)
+        public async Task Publish(CancellationToken cancellationToken, params string[] bodies)
         {
-            using var batch = await _producer!.CreateBatchAsync(
-                TestContext.Current.CancellationToken
-            );
+            using var batch = await _producer!.CreateBatchAsync(cancellationToken);
 
             foreach (var body in bodies)
             {
@@ -112,7 +129,7 @@ public sealed class HostImageTests : IClassFixture<HostImageTests.FunctionApp>
                 Assert.True(batch.TryAdd(eventData), "the event did not fit the batch");
             }
 
-            await _producer.SendAsync(batch, TestContext.Current.CancellationToken);
+            await _producer.SendAsync(batch, cancellationToken);
         }
 
         public async ValueTask DisposeAsync()

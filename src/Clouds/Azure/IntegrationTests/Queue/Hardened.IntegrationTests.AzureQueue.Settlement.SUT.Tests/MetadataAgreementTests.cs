@@ -10,7 +10,7 @@ namespace Hardened.IntegrationTests.AzureQueue.Settlement.SUT.Tests;
 /// </summary>
 public class MetadataAgreementTests
 {
-    [Fact]
+    [VerifyTest]
     public async Task TheProviderAndTheBuildTaskAgree()
     {
         Assert.Empty(
@@ -24,7 +24,7 @@ public class MetadataAgreementTests
     /// The one line on the application reached the binding: without it the host would complete
     /// every message the function abandoned.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheBindingTurnsOffTheHostsCompletion()
     {
         var function = Assert.Single(

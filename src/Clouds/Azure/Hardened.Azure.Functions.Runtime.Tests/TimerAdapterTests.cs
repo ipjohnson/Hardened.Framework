@@ -20,7 +20,7 @@ public class TimerAdapterTests
     /// <summary>
     /// Three families bind a string, so the type alone says nothing; the scheme decides.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void HandlesAStringOnlyUnderTheTimerScheme()
     {
         Assert.True(Adapter.Handles(new FunctionsTrigger("TIMER", "/nightly", "{}")));
@@ -28,7 +28,7 @@ public class TimerAdapterTests
         Assert.False(Adapter.Handles(new FunctionsTrigger("TIMER", "/nightly", new object())));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheRouteIsTheShimsAndTheBodyIsTheTimersJson()
     {
         const string timer = """{"Schedule":{"AdjustForDST":true},"IsPastDue":false}""";
@@ -47,9 +47,9 @@ public class TimerAdapterTests
     /// <summary>
     /// The one fact lifted into a header, so a handler skipping late runs need not bind the body.
     /// </summary>
-    [Theory]
-    [InlineData("""{"IsPastDue":true}""", "true")]
-    [InlineData("""{"isPastDue":false}""", "false")]
+    [VerifyTest]
+    [Row("""{"IsPastDue":true}""", "true")]
+    [Row("""{"isPastDue":false}""", "false")]
     public void WhetherTheRunIsLateIsAHeader(string timer, string expected)
     {
         var request = Adapter.CreateRequest(
@@ -60,7 +60,7 @@ public class TimerAdapterTests
         Assert.Equal(expected, request.Headers[TimerAdapter.PastDueHeader].ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyTimerHasNoBodyAndNoPastDueHeader()
     {
         var request = Adapter.CreateRequest(

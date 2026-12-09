@@ -7,7 +7,7 @@ using Hardened.IntegrationTests.AzureQueue.Settlement.SUT;
 using Hardened.IntegrationTests.AzureQueue.SUT;
 using Hardened.Shared.Runtime.Application;
 using Microsoft.Extensions.DependencyInjection;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.AzureQueue.Settlement.SUT.Tests;
@@ -22,7 +22,7 @@ namespace Hardened.IntegrationTests.AzureQueue.Settlement.SUT.Tests;
 /// queue fixture's is entirely the failure policy: not the code, not the messages, not the route.
 /// </para>
 /// <para>
-/// <b>Built by hand rather than through [ModuleTest], and this is the case that shows why.</b>
+/// <b>Built by hand rather than through a test container, and this is the case that shows why.</b>
 /// What is asserted is which messages the adapter completed and which it abandoned, by id, and
 /// that is visible only on the settlement channel the worker binds - so the tests hand the
 /// invocation handler the batch and a recording channel directly, the way the SQS fixture hands
@@ -32,7 +32,7 @@ namespace Hardened.IntegrationTests.AzureQueue.Settlement.SUT.Tests;
 public class SettlementTests : IDisposable
 {
     private readonly ServiceProvider _provider;
-    private readonly IOrderStore _store = Substitute.For<IOrderStore>();
+    private readonly IOrderStore _store = Mock.Of<IOrderStore>();
 
     public SettlementTests()
     {
@@ -91,7 +91,7 @@ public class SettlementTests : IDisposable
     /// Every message succeeded, so every message is completed. Nothing else would remove them
     /// from the queue: the host's own completion is off for this function.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ASuccessfulBatchCompletesEveryMessage()
     {
         var actions = await Invoke("a-1", "a-2");
@@ -105,7 +105,7 @@ public class SettlementTests : IDisposable
     /// again, and the rest are completed. Without this the whole batch would be redelivered,
     /// including the messages that were handled.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task OnlyTheFailedMessageIsAbandoned()
     {
         Refuse("a-2");
@@ -120,7 +120,7 @@ public class SettlementTests : IDisposable
     /// Stopping at the first failure would leave the rest unhandled and unsettled, and their
     /// locks would expire into a redelivery of messages that were never attempted.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EveryMessageIsStillAttemptedAfterOneFails()
     {
         Refuse("a-1");
@@ -132,7 +132,7 @@ public class SettlementTests : IDisposable
         _store.Received(3).Place(Arg.Any<Order>());
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task SeveralFailuresAreAllAbandoned()
     {
         Refuse("a-1");
@@ -149,7 +149,7 @@ public class SettlementTests : IDisposable
     /// rather than a throw. Failing the invocation as well would count the same messages twice
     /// against the delivery limit.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AWhollyFailedBatchAbandonsEveryMessage()
     {
         Refuse("a-1");
@@ -165,7 +165,7 @@ public class SettlementTests : IDisposable
     /// Without the settlement channel there is nothing to settle through, so the function is back
     /// to the default: a failed message fails the invocation and the host abandons the batch.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WithoutASettlementChannelAFailureFailsTheInvocation()
     {
         Refuse("a-2");

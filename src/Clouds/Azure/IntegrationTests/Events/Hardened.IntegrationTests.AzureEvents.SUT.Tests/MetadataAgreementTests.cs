@@ -17,7 +17,7 @@ public class MetadataAgreementTests
             AppContext.BaseDirectory
         );
 
-    [Fact]
+    [VerifyTest]
     public async Task TheProviderAndTheBuildTaskAgree()
     {
         Assert.Empty(
@@ -31,7 +31,7 @@ public class MetadataAgreementTests
     /// Four triggers, four functions: one per source for the entity-bound families and one for
     /// every event handler.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EveryTriggerHasItsFunction()
     {
         var names = (await Declared()).Select(function => function.Name ?? "").Order().ToArray();
@@ -46,7 +46,7 @@ public class MetadataAgreementTests
     /// The subscription the application named reached the topic function's binding, and the
     /// schedule is the app setting named after the timer rather than an expression in the code.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheBindingsCarryWhatTheApplicationSaid()
     {
         var declared = await Declared();

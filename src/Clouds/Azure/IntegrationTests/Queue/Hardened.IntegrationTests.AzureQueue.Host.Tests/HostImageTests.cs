@@ -18,7 +18,8 @@ namespace Hardened.IntegrationTests.AzureQueue.Host.Tests;
 /// </para>
 /// </remarks>
 [Trait("Category", "Simulator")]
-public sealed class HostImageTests : IClassFixture<HostImageTests.Function>
+[Fixture<HostImageTests.Function>]
+public sealed class HostImageTests
 {
     private readonly Function _function;
 
@@ -33,12 +34,14 @@ public sealed class HostImageTests : IClassFixture<HostImageTests.Function>
     /// returned - so the list the host logs is the provider's, and it has to hold the one queue
     /// function and nothing else.
     /// </summary>
-    [Fact]
-    public async Task TheHostIndexesExactlyTheFunctionsTheProviderDeclares()
+    [VerifyTest]
+    public async Task TheHostIndexesExactlyTheFunctionsTheProviderDeclares(
+        CancellationToken cancellationToken
+    )
     {
         var log = await _function.Simulator.HostLogContaining(
             "Found the following functions:",
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         // The host lists each function on its own line as Host.Functions.<name> under that
@@ -69,14 +72,16 @@ public sealed class HostImageTests : IClassFixture<HostImageTests.Function>
     /// through Hardened's generated executor and shim, forked by the batch filter, bound by the
     /// handler's binder, and reported on the container's output. Nothing here is in-process.
     /// </summary>
-    [Fact]
-    public async Task AMessagePublishedToTheEmulatorReachesTheHandler()
+    [VerifyTest]
+    public async Task AMessagePublishedToTheEmulatorReachesTheHandler(
+        CancellationToken cancellationToken
+    )
     {
-        await _function.Publish("""{"id":"host-1","quantity":4}""");
+        await _function.Publish("""{"id":"host-1","quantity":4}""", cancellationToken);
 
         var observed = await _function.Simulator.Observed.WaitFor(
             one => one.Has("id", "host-1"),
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         Assert.Equal("queue", observed.Get("kind"));
@@ -86,7 +91,7 @@ public sealed class HostImageTests : IClassFixture<HostImageTests.Function>
         // printing on its way to failing it.
         await _function.Simulator.HostLogContaining(
             "Executed 'Functions.Queue_orders' (Succeeded",
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
     }
 
@@ -95,16 +100,14 @@ public sealed class HostImageTests : IClassFixture<HostImageTests.Function>
     /// batch, and the queue delivers the message again. The second observation of the same order
     /// is the evidence; the emulator is configured to deliver three times before dead-lettering.
     /// </summary>
-    [Fact]
-    public async Task AHandlerThatThrowsAbandonsTheBatchAndTheMessageIsRedelivered()
+    [VerifyTest]
+    public async Task AHandlerThatThrowsAbandonsTheBatchAndTheMessageIsRedelivered(
+        CancellationToken cancellationToken
+    )
     {
-        await _function.Publish("""{"id":"host-refused","quantity":-1}""");
+        await _function.Publish("""{"id":"host-refused","quantity":-1}""", cancellationToken);
 
-        var observations = await Redelivered(
-            "host-refused",
-            2,
-            TestContext.Current.CancellationToken
-        );
+        var observations = await Redelivered("host-refused", 2, cancellationToken);
 
         Assert.True(
             observations.Count >= 2,
@@ -113,7 +116,7 @@ public sealed class HostImageTests : IClassFixture<HostImageTests.Function>
 
         await _function.Simulator.HostLogContaining(
             "Executed 'Functions.Queue_orders' (Failed",
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
     }
 
@@ -151,28 +154,42 @@ public sealed class HostImageTests : IClassFixture<HostImageTests.Function>
         }
     }
 
-    public sealed class Function : IAsyncLifetime
+    public sealed class Function : ITestFixture<Function>
     {
         public FunctionsHostSimulator Simulator { get; } =
             new(ApplicationOutput.Of("Hardened.IntegrationTests.AzureQueue.SUT"));
 
         private ServiceBusClient? _client;
 
-        public async ValueTask InitializeAsync()
+        public static async ValueTask<Function> StartAsync(TestFixtureContext context)
         {
-            await Simulator.StartAsync(TestContext.Current.CancellationToken);
+            var function = new Function();
 
-            _client = new ServiceBusClient(Simulator.PublisherConnectionString);
+            try
+            {
+                await function.Simulator.StartAsync(context.CancellationToken);
+
+                function._client = new ServiceBusClient(
+                    function.Simulator.PublisherConnectionString
+                );
+
+                return function;
+            }
+            catch
+            {
+                await function.DisposeAsync();
+                throw;
+            }
         }
 
         /// <summary>Publishes one JSON message to the queue, as an application would.</summary>
-        public async Task Publish(string body)
+        public async Task Publish(string body, CancellationToken cancellationToken)
         {
             await using var sender = _client!.CreateSender(FunctionsHostSimulator.Queue);
 
             await sender.SendMessageAsync(
                 new ServiceBusMessage(body) { ContentType = "application/json" },
-                TestContext.Current.CancellationToken
+                cancellationToken
             );
         }
 

@@ -1,8 +1,7 @@
 using DependencyModules.Testing.Attributes;
-using DependencyModules.xUnit.Attributes;
 using Hardened.IntegrationTests.AzureChange.SUT;
 using Hardened.Requests.Abstract.Execution;
-using NSubstitute;
+using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.AzureChange.SUT.Tests;
@@ -25,7 +24,7 @@ public class ChangeTests
     /// The claim the adapter rests on: a handler that names a container and binds a plain type is
     /// reached with the document, and never sees the feed.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AChangeReachesTheHandlerAsThePlainDocument(
         AzureChangeTestApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -53,7 +52,7 @@ public class ChangeTests
     /// The feed carries a document as it is now, so a transition reaches the handler as the
     /// document after.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task ATransitionReachesTheHandlerAsTheDocumentAfter(
         AzureChangeTestApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -75,7 +74,7 @@ public class ChangeTests
     /// One invocation, one handler call per change. The route was chosen once from the container
     /// the batch arrived against; the fan-out is the filter.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task EveryChangeInABatchIsHandledSeparately(
         AzureChangeTestApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -95,7 +94,7 @@ public class ChangeTests
     /// Each fork binds its own document, so a handler sees the document that changed rather than
     /// the batch it arrived in.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task EachChangeBindsItsOwnDocument(
         AzureChangeTestApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -114,7 +113,7 @@ public class ChangeTests
     /// One container is one route: a change on the audit container reaches its own handler and
     /// not the orders one.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AChangeOnAnotherContainerReachesItsOwnHandler(
         AzureChangeTestApp.Changes changes,
         [Mock] IOrderProjection projection
@@ -131,7 +130,7 @@ public class ChangeTests
     /// app retries. Nothing reports individual changes, so a failed change has to take the whole
     /// batch with it.
     /// </summary>
-    [ModuleTest]
+    [VerifyTest]
     public async Task AFailedChangeFailsTheInvocation(
         AzureChangeTestApp.Changes changes,
         [Mock] IOrderProjection projection

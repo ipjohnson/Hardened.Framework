@@ -2,6 +2,7 @@
 
     <PropertyGroup>
         <TargetFramework>$(HardenedTestTargetFramework)</TargetFramework>
+        <HardenedTestRunner>VerificationGlue</HardenedTestRunner>
         <OutputType>Exe</OutputType>
     </PropertyGroup>
 

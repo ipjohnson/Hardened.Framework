@@ -28,7 +28,7 @@ public class AzureFunctionsGeneratorTests
     /// The three things the worker needs, from one handler: the shim carrying the real binding
     /// attribute, the provider, and the executor. Compiled, not matched.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AQueueHandlerCompilesToAShimAProviderAndAnExecutor()
     {
         var result = Generate(QueueHandler, ("HardenedQueueModule", ServiceBusModule))
@@ -54,7 +54,7 @@ public class AzureFunctionsGeneratorTests
     /// what the pipeline dispatches on, with the batch and its settlement actions bundled and the
     /// trigger dispatch named. A shim carrying another route would invoke and route to nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheShimCarriesTheHandlersRoute()
     {
         var result = Generate(QueueHandler, ("HardenedQueueModule", ServiceBusModule))
@@ -72,7 +72,7 @@ public class AzureFunctionsGeneratorTests
     /// The registration the runtime calls through <c>UseHardened</c>: the entry point implements
     /// the interface and registers both generated types.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheEntryPointRegistersTheProviderAndTheExecutor()
     {
         var result = Generate(QueueHandler, ("HardenedQueueModule", ServiceBusModule))
@@ -89,7 +89,7 @@ public class AzureFunctionsGeneratorTests
     /// The provider, run: it lists exactly the functions the handlers declare, no more and no
     /// fewer, each with the entry point and script file the host loads it by.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task TheProviderListsExactlyTheFunctionsTheHandlersDeclare()
     {
         var result = Generate(
@@ -127,7 +127,7 @@ public class AzureFunctionsGeneratorTests
     /// The Azure generator writes no shim for it and adds no diagnostic of its own, because the
     /// property named in HRDF001 is the whole of the fix.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AHandlerWithNoBoundModuleReportsHRDF001AsToday()
     {
         var result = Generate(
@@ -160,7 +160,7 @@ public class AzureFunctionsGeneratorTests
     /// <c>[ServiceBusModule(Subscription = ...)]</c> on the application cannot be described to the
     /// host and is an error naming the setting and where to write it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATopicHandlerWithoutASubscriptionIsReported()
     {
         var result = Generate(
@@ -184,7 +184,7 @@ public class AzureFunctionsGeneratorTests
     /// The subscription supplied on the module reaches both halves: the shim's attribute and the
     /// binding the host indexes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ATopicHandlerWithASubscriptionCompilesToASubscriptionFunction()
     {
         var result = Generate(
@@ -215,7 +215,7 @@ public class AzureFunctionsGeneratorTests
     /// A setting written as something the generator cannot evaluate. The shim could carry it; the
     /// metadata the host reads could not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASettingThatIsNotALiteralIsReported()
     {
         var result = Generate(
@@ -236,7 +236,7 @@ public class AzureFunctionsGeneratorTests
     /// host's auto-completion is turned off on the binding so the adapter can complete what the
     /// handler accepted.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ReportingItemFailuresTurnsOffTheHostsAutoCompletion()
     {
         var result = Generate(
@@ -257,7 +257,7 @@ public class AzureFunctionsGeneratorTests
     /// Two sources whose names produce one function name. The host refuses duplicate function
     /// names, case-insensitively, so this is an error and only the first shim is written.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TwoSourcesProducingOneFunctionNameAreReported()
     {
         var result = Generate(
@@ -288,7 +288,7 @@ public class AzureFunctionsGeneratorTests
     /// No Azure runtime package referenced, no worker code: a handler library and an application
     /// on another cloud compile the same handlers and must not gain a dependency on the worker.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NoBoundModuleAtAllWritesNothing()
     {
         var result = Generate(QueueHandler).AssertNoErrors();
@@ -302,7 +302,7 @@ public class AzureFunctionsGeneratorTests
     /// written, because <c>UseHardened</c> has to compile, and the provider honestly lists no
     /// function.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnApplicationWithNoServedHandlerRegistersAnEmptyProvider()
     {
         var result = Generate("", ("HardenedQueueModule", ServiceBusModule)).AssertNoErrors();

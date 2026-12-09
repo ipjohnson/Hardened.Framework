@@ -21,7 +21,7 @@ public class FamilyGenerationTests
     /// The schedule is an app setting named after the trigger, not an expression in the code, and
     /// the timer arrives as the host's JSON in a string.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ATimerHandlerCompilesToATimerFunctionScheduledByAnAppSetting()
     {
         var result = Generate(
@@ -53,7 +53,7 @@ public class FamilyGenerationTests
     /// named and a connection whether or not it named one: the extension has no default, and a
     /// trigger without a connection fails the host at startup.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AStreamHandlerCompilesToABatchedEventHubsFunction()
     {
         var result = Generate(
@@ -93,7 +93,7 @@ public class FamilyGenerationTests
     /// answers the host with. The host advances the checkpoint on a failed invocation, so this is
     /// the one way a thrown batch comes back.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AStreamHandlersRetryPolicyIsOnTheFunctionAndInTheMetadata()
     {
         var result = Generate(
@@ -117,7 +117,7 @@ public class FamilyGenerationTests
     }
 
     /// <summary>The same policy on a change feed function, whose lease the extension checkpoints the same way.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AChangeHandlersRetryPolicyIsOnTheFunctionAndInTheMetadata()
     {
         var result = Generate(
@@ -139,7 +139,7 @@ public class FamilyGenerationTests
     }
 
     /// <summary>A module with no policy declares none, so the host applies its default of no retry.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AStreamHandlerWithoutARetryPolicyDeclaresNone()
     {
         var result = Generate(
@@ -159,7 +159,7 @@ public class FamilyGenerationTests
     /// Half a policy is a function whose failures nothing retries, written by an application that
     /// asked for retries, so the missing half is reported the way a missing database is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ARetryCountWithoutADelayIsReported()
     {
         var result = Generate(
@@ -179,7 +179,7 @@ public class FamilyGenerationTests
     }
 
     /// <summary>The connection the application names replaces the default.</summary>
-    [Fact]
+    [VerifyTest]
     public async Task AStreamHandlersConnectionComesFromTheModule()
     {
         var result = Generate(
@@ -202,7 +202,7 @@ public class FamilyGenerationTests
     /// A change feed function needs the database its container lives in, which the neutral
     /// trigger has no slot for; without it the build fails naming the module property to write.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AChangeHandlerWithoutADatabaseIsReported()
     {
         var result = Generate(
@@ -224,7 +224,7 @@ public class FamilyGenerationTests
     /// With the database named, the feed arrives as the host's JSON array in a string, and the
     /// binding carries the database, the container and the lease container's creation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AChangeHandlerWithADatabaseCompilesToAChangeFeedFunction()
     {
         var result = Generate(
@@ -259,7 +259,7 @@ public class FamilyGenerationTests
     /// A blob function binds the client rather than the content, fed by Event Grid rather than by
     /// scanning the container.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ABlobHandlerCompilesToAnEventGridFedBlobFunction()
     {
         var result = Generate(
@@ -288,7 +288,7 @@ public class FamilyGenerationTests
     /// Every event handler shares one function, because an Event Grid subscription delivers to
     /// one function and which handler runs is a question about the event.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task EventHandlersCompileToOneEventGridFunction()
     {
         var result = Generate(
@@ -319,7 +319,7 @@ public class FamilyGenerationTests
     /// way a Lambda host names its API Gateway module, and that is enough for the one HTTP
     /// function to be written: a generator sees only the compilation it runs in.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task AnApplicationNamingTheHttpModuleServesRoutesFromAnotherProject()
     {
         var result = Generate(
@@ -339,7 +339,7 @@ public class FamilyGenerationTests
     /// The web verbs compile to one anonymous function catching every method under every path,
     /// answering with the worker's response data, and the provider lists its return binding.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task WebVerbsCompileToOneCatchAllHttpFunction()
     {
         var result = Generate(

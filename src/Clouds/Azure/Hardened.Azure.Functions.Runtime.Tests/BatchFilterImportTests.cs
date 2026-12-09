@@ -16,7 +16,7 @@ namespace Hardened.Azure.Functions.Runtime.Tests;
 /// </summary>
 public class BatchFilterImportTests
 {
-    [Fact]
+    [VerifyTest]
     public void TwoBatchedTriggerModulesPutOneBatchFilterInEachChain()
     {
         var services = new ServiceCollection();
