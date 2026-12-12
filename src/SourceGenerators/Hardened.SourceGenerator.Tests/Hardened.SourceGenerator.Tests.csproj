@@ -24,6 +24,15 @@
         <ProjectReference Include="..\Hardened.SourceGeneration.Testing\Hardened.SourceGeneration.Testing.csproj"/>
         <ProjectReference Include="..\..\Functions\Hardened.Functions.Runtime\Hardened.Functions.Runtime.csproj"/>
         <ProjectReference Include="..\..\Web\Hardened.Web.Runtime\Hardened.Web.Runtime.csproj"/>
+
+        <!--
+            The shipped function generator, for its caching tests alone. It compiles its own copy of
+            Hardened.SourceGenerator, so it is aliased: in the global namespace every shared type
+            would be ambiguous with the copy referenced above (CS0433). The tests reach it through
+            functiongenerator:: and name nothing else in it.
+        -->
+        <ProjectReference Include="..\Hardened.Function.SourceGenerator\Hardened.Function.SourceGenerator.csproj"
+                          Aliases="functiongenerator"/>
     </ItemGroup>
 
     <!--
