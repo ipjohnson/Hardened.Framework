@@ -73,6 +73,95 @@ internal static class OpenApiGenerator
         IReadOnlyList<Microsoft.CodeAnalysis.IIncrementalGenerator>? additionalGenerators = null
     )
     {
+        var (sources, models, taskEmitted) = Prepare(specs, source, buildProperties, configure);
+
+        var result = GeneratorTestHarness.Run(
+            sources,
+            [new SpecSourceGenerator(), .. additionalGenerators ?? []],
+            Anchors,
+            models,
+            buildProperties,
+            additionalReferences: additionalReferences
+        );
+
+        // GeneratedSources carries both halves, because that is what the project ends up compiling.
+        // Splitting them would make every assertion depend on which side of the task/generator line
+        // a given type happens to fall on today - and that line moves. Where the distinction is the
+        // point, a test should be in Hardened.OpenApi.BuildTask.Tests instead.
+        // The [GeneratedRegex] partials are implemented by the .NET regex generator, which runs on
+        // the consumer's compilation in a real build but is not in this driver - so they arrive here
+        // unimplemented and the compiler says CS8795. That is the harness's scope rather than a
+        // defect: a spec with a pattern builds in Hardened.IntegrationTests.OpenApi.SUT, which is
+        // what proves the arrangement works. Every other diagnostic is still enforced.
+        var compilationDiagnostics = result
+            .CompilationDiagnostics.Where(diagnostic =>
+                !(diagnostic.Id == "CS8795" && diagnostic.GetMessage().Contains("Patterns.P_"))
+            )
+            .ToImmutableArray();
+
+        var combined = new Dictionary<string, string>(taskEmitted, StringComparer.Ordinal);
+
+        foreach (var generated in result.GeneratedSources)
+        {
+            combined[generated.Key] = generated.Value;
+        }
+
+        return new GeneratorResult(
+            combined,
+            result.GeneratorDiagnostics,
+            compilationDiagnostics,
+            result.Compilation,
+            result.GeneratorExceptions,
+            result.DuplicateHintNames
+        );
+    }
+
+    /// <summary>
+    /// Runs the generator over one specification and <paramref name="first"/>, then runs the same
+    /// driver again over the specification and <paramref name="second"/>.
+    /// </summary>
+    /// <remarks>
+    /// The specification goes through the same parse and emit as <see cref="Run(string, string,
+    /// string, IReadOnlyDictionary{string, string}?, Action{ServiceSpecModel}?)"/>, so the
+    /// generator reads a model and emits handlers and a routing table. Handing it the yaml instead
+    /// reaches only the diagnostic file, because the generator reads nothing but the model.
+    /// The outputs compared are the generator's alone; the task's sources are its input.
+    /// </remarks>
+    internal static IncrementalRunResult RunIncremental(
+        string spec,
+        string first,
+        string second,
+        string specFileName = "petstore.yaml"
+    )
+    {
+        var specs = new Dictionary<string, string> { [specFileName] = spec };
+        var before = Prepare(specs, first, null, null);
+        var after = Prepare(specs, second, null, null);
+
+        return GeneratorTestHarness.RunIncremental(
+            before.Sources,
+            after.Sources,
+            [new SpecSourceGenerator()],
+            Anchors,
+            before.Models
+        );
+    }
+
+    /// <summary>
+    /// What the build task hands the compiler for <paramref name="specs"/>: the C# it writes into
+    /// <c>@(Compile)</c> beside <paramref name="source"/>, and the model files the generator reads.
+    /// </summary>
+    private static (
+        Dictionary<string, string> Sources,
+        Dictionary<string, string> Models,
+        Dictionary<string, string> TaskEmitted
+    ) Prepare(
+        IReadOnlyDictionary<string, string> specs,
+        string source,
+        IReadOnlyDictionary<string, string>? buildProperties,
+        Action<ServiceSpecModel>? configure
+    )
+    {
         // Must resolve exactly as the generator does, and against the same defaults the harness
         // supplies. The two halves emit into one namespace and bind across it, so a harness that
         // resolves differently produces a handler referencing a service interface that was emitted
@@ -173,45 +262,7 @@ internal static class OpenApiGenerator
             models[ModelFileNameFor(spec.Key)] = SpecModelSerializer.Write(model);
         }
 
-        var result = GeneratorTestHarness.Run(
-            sources,
-            [new SpecSourceGenerator(), .. additionalGenerators ?? []],
-            Anchors,
-            models,
-            buildProperties,
-            additionalReferences: additionalReferences
-        );
-
-        // GeneratedSources carries both halves, because that is what the project ends up compiling.
-        // Splitting them would make every assertion depend on which side of the task/generator line
-        // a given type happens to fall on today - and that line moves. Where the distinction is the
-        // point, a test should be in Hardened.OpenApi.BuildTask.Tests instead.
-        // The [GeneratedRegex] partials are implemented by the .NET regex generator, which runs on
-        // the consumer's compilation in a real build but is not in this driver - so they arrive here
-        // unimplemented and the compiler says CS8795. That is the harness's scope rather than a
-        // defect: a spec with a pattern builds in Hardened.IntegrationTests.OpenApi.SUT, which is
-        // what proves the arrangement works. Every other diagnostic is still enforced.
-        var compilationDiagnostics = result
-            .CompilationDiagnostics.Where(diagnostic =>
-                !(diagnostic.Id == "CS8795" && diagnostic.GetMessage().Contains("Patterns.P_"))
-            )
-            .ToImmutableArray();
-
-        var combined = new Dictionary<string, string>(taskEmitted, StringComparer.Ordinal);
-
-        foreach (var generated in result.GeneratedSources)
-        {
-            combined[generated.Key] = generated.Value;
-        }
-
-        return new GeneratorResult(
-            combined,
-            result.GeneratorDiagnostics,
-            compilationDiagnostics,
-            result.Compilation,
-            result.GeneratorExceptions,
-            result.DuplicateHintNames
-        );
+        return (sources, models, taskEmitted);
     }
 
     private static string? Property(IReadOnlyDictionary<string, string>? properties, string key) =>

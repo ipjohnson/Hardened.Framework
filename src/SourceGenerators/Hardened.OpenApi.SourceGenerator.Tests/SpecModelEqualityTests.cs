@@ -634,16 +634,10 @@ public class SpecModelEqualityTests
     [VerifyTest]
     public void AnEditThatCannotAffectTheSpecRegeneratesIdenticalOutput()
     {
-        var result = GeneratorTestHarness.RunIncremental(
-            new Dictionary<string, string> { ["Test.cs"] = OpenApiGenerator.MinimalEntryPoint },
-            new Dictionary<string, string>
-            {
-                ["Test.cs"] =
-                    OpenApiGenerator.MinimalEntryPoint + Environment.NewLine + "// a comment",
-            },
-            [new SpecSourceGenerator()],
-            null,
-            new Dictionary<string, string> { ["petstore.yaml"] = Specs.EverySchemaShape }
+        var result = OpenApiGenerator.RunIncremental(
+            Specs.EverySchemaShape,
+            OpenApiGenerator.MinimalEntryPoint,
+            OpenApiGenerator.MinimalEntryPoint + Environment.NewLine + "// a comment"
         );
 
         Assert.NotEmpty(result.FirstRun);

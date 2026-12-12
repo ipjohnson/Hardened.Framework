@@ -202,6 +202,56 @@ public class HarnessCatchesBrokenGeneratorsTests
         Assert.Contains("no location", failure.Message);
     }
 
+    /// <summary>
+    /// A model compared by reference is a new value on every run, so an edit that changes nothing
+    /// the generator reads still recomputes its output. The caching suites rely on the harness
+    /// saying so.
+    /// </summary>
+    [VerifyTest]
+    public void AModelComparedByReferenceIsReportedAsRecomputed()
+    {
+        var result = GeneratorTestHarness.RunIncremental(
+            new Dictionary<string, string> { ["Test.cs"] = ClassSource },
+            new Dictionary<string, string> { ["Test.cs"] = ClassSource + "\n// a comment" },
+            [new ClassNameGenerator(byReference: true)]
+        );
+
+        Assert.False(result.AllOutputsCached, string.Join(", ", result.OutputReasons));
+        Assert.Equal(result.FirstRun, result.SecondRun);
+    }
+
+    /// <summary>The same edit over a model compared by value is served from cache.</summary>
+    [VerifyTest]
+    public void AModelComparedByValueIsReportedAsCached()
+    {
+        var result = GeneratorTestHarness.RunIncremental(
+            new Dictionary<string, string> { ["Test.cs"] = ClassSource },
+            new Dictionary<string, string> { ["Test.cs"] = ClassSource + "\n// a comment" },
+            [new ClassNameGenerator(byReference: false)]
+        );
+
+        Assert.True(result.AllOutputsCached, string.Join(", ", result.OutputReasons));
+    }
+
+    /// <summary>
+    /// Post-initialization output records no step, so a run with nothing tracked is not reported
+    /// as cached. Otherwise a caching test over the wrong generator would pass by checking nothing.
+    /// </summary>
+    [VerifyTest]
+    public void ARunWithNoTrackedOutputIsNotReportedAsCached()
+    {
+        var result = GeneratorTestHarness.RunIncremental(
+            new Dictionary<string, string> { ["Test.cs"] = ClassSource },
+            new Dictionary<string, string> { ["Test.cs"] = ClassSource },
+            [new EmittingGenerator("Fine.g.cs", "namespace TestApp { public class Fine { } }")]
+        );
+
+        Assert.Empty(result.OutputReasons);
+        Assert.False(result.AllOutputsCached);
+    }
+
+    private const string ClassSource = "namespace TestApp; public class Marker { }";
+
     private sealed class EmittingGenerator(string hintName, string source) : IIncrementalGenerator
     {
         public void Initialize(IncrementalGeneratorInitializationContext context) =>
@@ -272,6 +322,46 @@ public class HarnessCatchesBrokenGeneratorsTests
                 }
             );
         }
+    }
+
+    /// <summary>
+    /// Emits a file per class declaration, from the class name alone or from a wrapper around it
+    /// that has no equality of its own.
+    /// </summary>
+    private sealed class ClassNameGenerator(bool byReference) : IIncrementalGenerator
+    {
+        public void Initialize(IncrementalGeneratorInitializationContext context)
+        {
+            var names = context.SyntaxProvider.CreateSyntaxProvider(
+                static (node, _) =>
+                    node is Microsoft.CodeAnalysis.CSharp.Syntax.ClassDeclarationSyntax,
+                (syntax, _) =>
+                {
+                    var name = (
+                        (Microsoft.CodeAnalysis.CSharp.Syntax.ClassDeclarationSyntax)syntax.Node
+                    )
+                        .Identifier
+                        .Text;
+
+                    return byReference ? new NameBox(name) : (object)name;
+                }
+            );
+
+            context.RegisterSourceOutput(
+                names,
+                (ctx, model) =>
+                {
+                    var name = model is NameBox box ? box.Name : (string)model;
+
+                    ctx.AddSource($"{name}.g.cs", $"// {name}");
+                }
+            );
+        }
+    }
+
+    private sealed class NameBox(string name)
+    {
+        public string Name { get; } = name;
     }
 
     private sealed class BuildPropertyEchoGenerator(string property) : IIncrementalGenerator

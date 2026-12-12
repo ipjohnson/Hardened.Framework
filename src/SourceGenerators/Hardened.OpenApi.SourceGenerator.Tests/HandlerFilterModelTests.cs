@@ -311,15 +311,10 @@ public class HandlerFilterModelTests
     [VerifyTest]
     public void AnEditInsideTheHandlerThatChangesNoFilterRegeneratesIdenticalOutput()
     {
-        var result = GeneratorTestHarness.RunIncremental(
-            new Dictionary<string, string> { ["Test.cs"] = HandlerWithAMethodFilter },
-            new Dictionary<string, string>
-            {
-                ["Test.cs"] = HandlerWithAMethodFilter + Environment.NewLine + "// unrelated",
-            },
-            [new SpecSourceGenerator()],
-            null,
-            new Dictionary<string, string> { ["petstore.yaml"] = Specs.Minimal }
+        var result = OpenApiGenerator.RunIncremental(
+            Specs.Minimal,
+            HandlerWithAMethodFilter,
+            HandlerWithAMethodFilter + Environment.NewLine + "// unrelated"
         );
 
         Assert.NotEmpty(result.FirstRun);
