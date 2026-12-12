@@ -234,7 +234,7 @@
 
       VerificationGlue.Tests is the runner of every .Tests project that does not set
       HardenedTestRunner. It runs on Microsoft.Testing.Platform 2.5.3 from nuget.org. It brings
-      VerificationGlue and VerificationGlue.Mocks at its own version.
+      VerificationGlue, VerificationGlue.Mocks and VerificationGlue.Data at its own version.
 
       Testcontainers.DynamoDb is pinned, was "4.*". Same reproducibility argument as AWSSDK.
     -->
@@ -254,7 +254,7 @@
         <PackageVersion Include="SimpleFixture.xUnit" Version="4.0.0-RC191" />
         <PackageVersion Include="Testcontainers" Version="4.14.0" />
         <PackageVersion Include="Testcontainers.DynamoDb" Version="4.14.0" />
-        <PackageVersion Include="VerificationGlue.Tests" Version="1.0.0-preview.1" />
+        <PackageVersion Include="VerificationGlue.Tests" Version="1.0.0-rc.1" />
         <PackageVersion Include="xunit.v3.mtp-v2" Version="$(HardenedXunitTestVersion)" />
         <PackageVersion Include="xunit.v3.assert" Version="3.2.2" />
         <PackageVersion Include="xunit.v3.extensibility.core" Version="3.2.2" />

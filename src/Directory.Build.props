@@ -104,8 +104,9 @@
       NUnit and brings its own references. A .Conformance.Tests project sets it to xUnit, because
       VerificationGlue does not run a test a class inherits from another assembly.
 
-      VerificationGlue.Tests brings VerificationGlue and VerificationGlue.Mocks, and its build props
-      make the project an MTP application. Such a project takes DependencyModules.Testing for [Mock]
+      VerificationGlue.Tests brings VerificationGlue, VerificationGlue.Mocks and VerificationGlue.Data,
+      and its build props make the project an MTP application. Such a project takes
+      DependencyModules.Testing for [Mock]
       and the module attributes, and no DependencyModules.xUnit4 or mock support package:
       VerificationGlue builds each test's container through ModuleTestComposition and makes every
       [Mock] parameter a VerificationGlue mock. A repeated test ID is VGT0001, a build error, rather
