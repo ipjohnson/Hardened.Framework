@@ -35,19 +35,11 @@ public class CloudRunHostTests
     }
 
     [VerifyTest]
-    [ScheduleGroup(ProcessEnvironment.Group, MaxParallel = 1, Exclusive = true)]
+    [OwnProcess]
+    [EnvVar(CloudRunHost.PortVariable, "9191")]
     public void TheEnvironmentIsReadForThePort()
     {
-        Environment.SetEnvironmentVariable(CloudRunHost.PortVariable, "9191");
-
-        try
-        {
-            Assert.Equal(9191, CloudRunHost.Port());
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(CloudRunHost.PortVariable, null);
-        }
+        Assert.Equal(9191, CloudRunHost.Port());
     }
 
     [VerifyTest]

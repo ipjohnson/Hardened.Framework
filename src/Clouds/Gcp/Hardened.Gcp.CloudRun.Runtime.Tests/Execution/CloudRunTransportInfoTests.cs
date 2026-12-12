@@ -69,23 +69,12 @@ public class CloudRunTransportInfoTests
     }
 
     [VerifyTest]
-    [ScheduleGroup(ProcessEnvironment.Group, MaxParallel = 1, Exclusive = true)]
+    [OwnProcess]
+    [EnvVar(CloudRunTransportInfo.ServiceVariable, "from-environment")]
     public void TheEnvironmentIsReadWhenNothingIsStated()
     {
-        Environment.SetEnvironmentVariable(
-            CloudRunTransportInfo.ServiceVariable,
-            "from-environment"
-        );
+        var transport = new CloudRunTransportInfo(Connection);
 
-        try
-        {
-            var transport = new CloudRunTransportInfo(Connection);
-
-            Assert.Equal("from-environment", transport.Get(CloudRunTransportInfo.ServiceKey));
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(CloudRunTransportInfo.ServiceVariable, null);
-        }
+        Assert.Equal("from-environment", transport.Get(CloudRunTransportInfo.ServiceKey));
     }
 }

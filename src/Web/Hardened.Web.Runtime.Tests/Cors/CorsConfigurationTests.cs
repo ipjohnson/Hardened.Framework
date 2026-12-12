@@ -5,6 +5,12 @@ namespace Hardened.Web.Runtime.Tests.Cors;
 
 public class CorsConfigurationTests
 {
+    /// <summary>
+    /// The variable the environment tests point a configuration at. Each of them runs in its own
+    /// process, so no other test sees it set.
+    /// </summary>
+    private const string Variable = "HARDENED_CORS_TEST";
+
     [VerifyTest]
     public void AllowedOriginIsMatched()
     {
@@ -146,26 +152,17 @@ public class CorsConfigurationTests
     /// configure a suffix without code.
     /// </summary>
     [VerifyTest]
+    [OwnProcess]
+    [EnvVar(Variable, "*.example.com, https://other.test")]
     public void LoadFromEnvironment_UnderstandsWildcards()
     {
-        var variable = "CORS_TEST_" + Guid.NewGuid().ToString("N");
+        var config = new CorsConfiguration { EnvironmentVariable = Variable };
 
-        Environment.SetEnvironmentVariable(variable, "*.example.com, https://other.test");
+        config.LoadFromEnvironment();
 
-        try
-        {
-            var config = new CorsConfiguration { EnvironmentVariable = variable };
-
-            config.LoadFromEnvironment();
-
-            Assert.True(config.IsOriginAllowed("https://app.example.com"));
-            Assert.True(config.IsOriginAllowed("https://other.test"));
-            Assert.False(config.IsOriginAllowed("https://nope.test"));
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(variable, null);
-        }
+        Assert.True(config.IsOriginAllowed("https://app.example.com"));
+        Assert.True(config.IsOriginAllowed("https://other.test"));
+        Assert.False(config.IsOriginAllowed("https://nope.test"));
     }
 
     /// <summary>
@@ -173,46 +170,28 @@ public class CorsConfigurationTests
     /// without a code change.
     /// </summary>
     [VerifyTest]
+    [OwnProcess]
+    [EnvVar(Variable, "X-Fleet-Id, X-Request-Id")]
     public void LoadFromEnvironment_ReadsAllowedHeaders()
     {
-        var variable = "CORS_TEST_" + Guid.NewGuid().ToString("N");
+        var config = new CorsConfiguration { HeadersEnvironmentVariable = Variable };
 
-        Environment.SetEnvironmentVariable(variable, "X-Fleet-Id, X-Request-Id");
+        config.LoadFromEnvironment();
 
-        try
-        {
-            var config = new CorsConfiguration { HeadersEnvironmentVariable = variable };
-
-            config.LoadFromEnvironment();
-
-            Assert.True(config.AreHeadersAllowed(["x-fleet-id", "X-Request-Id", "Authorization"]));
-            Assert.False(config.AreHeadersAllowed(["X-Other"]));
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(variable, null);
-        }
+        Assert.True(config.AreHeadersAllowed(["x-fleet-id", "X-Request-Id", "Authorization"]));
+        Assert.False(config.AreHeadersAllowed(["X-Other"]));
     }
 
     [VerifyTest]
+    [OwnProcess]
+    [EnvVar(Variable, "*")]
     public void LoadFromEnvironment_TreatsAStarAsAnyOrigin()
     {
-        var variable = "CORS_TEST_" + Guid.NewGuid().ToString("N");
+        var config = new CorsConfiguration { EnvironmentVariable = Variable };
 
-        Environment.SetEnvironmentVariable(variable, "*");
+        config.LoadFromEnvironment();
 
-        try
-        {
-            var config = new CorsConfiguration { EnvironmentVariable = variable };
-
-            config.LoadFromEnvironment();
-
-            Assert.True(config.AllowAnyOrigin);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(variable, null);
-        }
+        Assert.True(config.AllowAnyOrigin);
     }
 
     /// <summary>
@@ -233,28 +212,17 @@ public class CorsConfigurationTests
     }
 
     [VerifyTest]
+    [OwnProcess]
+    [EnvVar(Variable, "https://a.example.com, https://b.example.com ,https://c.example.com")]
     public void LoadFromEnvironmentReadsCommaSeparatedOrigins()
     {
-        var variable = "CORS_TEST_" + Guid.NewGuid().ToString("N");
-        Environment.SetEnvironmentVariable(
-            variable,
-            "https://a.example.com, https://b.example.com ,https://c.example.com"
-        );
+        var config = new CorsConfiguration { EnvironmentVariable = Variable };
+        config.LoadFromEnvironment();
 
-        try
-        {
-            var config = new CorsConfiguration { EnvironmentVariable = variable };
-            config.LoadFromEnvironment();
-
-            Assert.True(config.IsOriginAllowed("https://a.example.com"));
-            Assert.True(config.IsOriginAllowed("https://b.example.com"));
-            Assert.True(config.IsOriginAllowed("https://c.example.com"));
-            Assert.Equal(3, config.AllowedOrigins.Count);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(variable, null);
-        }
+        Assert.True(config.IsOriginAllowed("https://a.example.com"));
+        Assert.True(config.IsOriginAllowed("https://b.example.com"));
+        Assert.True(config.IsOriginAllowed("https://c.example.com"));
+        Assert.Equal(3, config.AllowedOrigins.Count);
     }
 
     [VerifyTest]
@@ -271,43 +239,24 @@ public class CorsConfigurationTests
     }
 
     [VerifyTest]
+    [OwnProcess]
+    [EnvVar(Variable, "   ")]
     public void LoadFromEnvironmentIsANoOpWhenBlank()
     {
-        var variable = "CORS_TEST_" + Guid.NewGuid().ToString("N");
-        Environment.SetEnvironmentVariable(variable, "   ");
+        var config = new CorsConfiguration { EnvironmentVariable = Variable };
+        config.LoadFromEnvironment();
 
-        try
-        {
-            var config = new CorsConfiguration { EnvironmentVariable = variable };
-            config.LoadFromEnvironment();
-
-            Assert.Empty(config.AllowedOrigins);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(variable, null);
-        }
+        Assert.Empty(config.AllowedOrigins);
     }
 
     [VerifyTest]
+    [OwnProcess]
+    [EnvVar(Variable, "https://a.example.com,,https://b.example.com,")]
     public void LoadFromEnvironmentSkipsEmptyEntries()
     {
-        var variable = "CORS_TEST_" + Guid.NewGuid().ToString("N");
-        Environment.SetEnvironmentVariable(
-            variable,
-            "https://a.example.com,,https://b.example.com,"
-        );
+        var config = new CorsConfiguration { EnvironmentVariable = Variable };
+        config.LoadFromEnvironment();
 
-        try
-        {
-            var config = new CorsConfiguration { EnvironmentVariable = variable };
-            config.LoadFromEnvironment();
-
-            Assert.Equal(2, config.AllowedOrigins.Count);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(variable, null);
-        }
+        Assert.Equal(2, config.AllowedOrigins.Count);
     }
 }

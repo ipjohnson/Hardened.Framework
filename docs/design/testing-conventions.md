@@ -217,3 +217,22 @@ sees xunit assemblies it never uses.
 
 A shipped library must never depend on `Microsoft.NET.Test.Sdk`. `Hardened.Amz.Function.Lambda.Testing`
 did, alongside both xunit generations, which made the package impossible for a consumer to use.
+
+## 13. A test that sets a process environment variable runs in its own process
+
+A test that sets a process environment variable carries VerificationGlue's `[OwnProcess]`. The test
+then runs in a child process of the test executable, and the variable cannot reach any other test.
+It needs no schedule group, no variable name made unique with a GUID, and no `finally` that puts the
+old value back. `Environment.SetEnvironmentVariable` appears in a test project only inside such a
+test.
+
+Give a constant value with `[EnvVar(name, value)]`, which sets it before the child starts. A null
+value removes the variable from the child. Set the variable in the test body only when its value is
+known at run time, as `LambdaRuntimeLoopTests` does with the address of its Runtime API stub.
+
+The coverage run counts what the child runs. The child loads the same instrumented assemblies,
+and `KestrelListen.FromEnvironment`, which only an `[OwnProcess]` test calls, keeps its coverage.
+
+Each such test starts the test executable again, which costs a fraction of a second. Keep the tests
+of a class that read no variable out of `[OwnProcess]`, by putting the attribute on the methods that
+need it rather than on the class.

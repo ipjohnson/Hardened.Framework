@@ -22,7 +22,20 @@ namespace Hardened.IntegrationTests.LambdaRuntime.Tests;
 /// for work, read the deadline off the response headers, and post an answer or a failure back. This
 /// runs <see cref="HardenedLambdaBootstrap"/> against a real socket speaking the real protocol.
 /// </para>
+///
+/// <para>
+/// The runtime client reads the function's settings from the process environment, so each test runs
+/// in its own process. The process starts with what the Lambda service sets for a function, and the
+/// test sets the Runtime API address once its stub is listening.
+/// </para>
 /// </summary>
+[OwnProcess]
+[EnvVar("AWS_LAMBDA_DOTNET_DEBUG_RUN_ONCE", "true")]
+[EnvVar("AWS_LAMBDA_FUNCTION_NAME", "orders-function")]
+[EnvVar("AWS_LAMBDA_FUNCTION_MEMORY_SIZE", "512")]
+[EnvVar("AWS_LAMBDA_FUNCTION_VERSION", "$LATEST")]
+[EnvVar("AWS_LAMBDA_LOG_GROUP_NAME", "/aws/lambda/orders-function")]
+[EnvVar("AWS_LAMBDA_LOG_STREAM_NAME", "stream")]
 public class LambdaRuntimeLoopTests
 {
     private const string OneOrder = """
@@ -61,21 +74,11 @@ public class LambdaRuntimeLoopTests
     }
 
     /// <summary>
-    /// Sets what the Lambda service sets for a function, with the stub as its Runtime API.
+    /// Makes the stub the function's Runtime API. Its port is known only once it listens, so the
+    /// address cannot be an <c>[EnvVar]</c>.
     /// </summary>
-    private static void PointAt(RuntimeApiStub runtime)
-    {
+    private static void PointAt(RuntimeApiStub runtime) =>
         Environment.SetEnvironmentVariable("AWS_LAMBDA_RUNTIME_API", runtime.Address);
-        Environment.SetEnvironmentVariable("AWS_LAMBDA_DOTNET_DEBUG_RUN_ONCE", "true");
-        Environment.SetEnvironmentVariable("AWS_LAMBDA_FUNCTION_NAME", "orders-function");
-        Environment.SetEnvironmentVariable("AWS_LAMBDA_FUNCTION_MEMORY_SIZE", "512");
-        Environment.SetEnvironmentVariable("AWS_LAMBDA_FUNCTION_VERSION", "$LATEST");
-        Environment.SetEnvironmentVariable(
-            "AWS_LAMBDA_LOG_GROUP_NAME",
-            "/aws/lambda/orders-function"
-        );
-        Environment.SetEnvironmentVariable("AWS_LAMBDA_LOG_STREAM_NAME", "stream");
-    }
 
     /// <summary>
     /// The whole path: poll, adapt, route, bind, handle, answer. Nothing here names an adapter, a
@@ -157,11 +160,6 @@ public class LambdaRuntimeLoopTests
     /// The startup set is the middleware chain: authentication installs its middleware there,
     /// authorization installs its filter provider, CORS installs its configuration. A function that
     /// skips it serves every request anonymous and every route open, with nothing logged.
-    /// </para>
-    /// <para>
-    /// In this class rather than a file of its own, because the runtime client reads its address
-    /// from the environment and xUnit runs two classes as two collections in parallel - which is two
-    /// tests writing one process-wide variable.
     /// </para>
     /// </remarks>
     [VerifyTest]
@@ -308,21 +306,19 @@ public class LambdaRuntimeLoopTests
     }
 
     /// <summary>
-    /// Serves one invocation with the function's log format set to <paramref name="logFormat"/>,
-    /// and returns the lines the runtime wrote.
+    /// Serves one invocation and returns the lines the runtime wrote, in the log format the test
+    /// sets in <c>AWS_LAMBDA_LOG_FORMAT</c>.
     /// </summary>
     /// <remarks>
-    /// <c>AWS_LAMBDA_DOTNET_DISABLE_CONSOLE_CAPTURE</c> is the runtime client's own switch for
-    /// leaving <c>Console.Out</c> alone. Its writer then writes to the <c>Console.Out</c> it found
-    /// when the bootstrap was built, which is the writer set here.
+    /// <c>AWS_LAMBDA_DOTNET_DISABLE_CONSOLE_CAPTURE</c>, which each caller sets, is the runtime
+    /// client's own switch for leaving <c>Console.Out</c> alone. Its writer then writes to the
+    /// <c>Console.Out</c> it found when the bootstrap was built, which is the writer set here.
     /// </remarks>
-    private static async Task<string[]> ServeAndRead(IServiceProvider provider, string? logFormat)
+    private static async Task<string[]> ServeAndRead(IServiceProvider provider)
     {
         var console = Console.Out;
         using var log = new StringWriter();
 
-        Environment.SetEnvironmentVariable("AWS_LAMBDA_LOG_FORMAT", logFormat);
-        Environment.SetEnvironmentVariable("AWS_LAMBDA_DOTNET_DISABLE_CONSOLE_CAPTURE", "true");
         Console.SetOut(log);
 
         try
@@ -332,8 +328,6 @@ public class LambdaRuntimeLoopTests
         finally
         {
             Console.SetOut(console);
-            Environment.SetEnvironmentVariable("AWS_LAMBDA_LOG_FORMAT", null);
-            Environment.SetEnvironmentVariable("AWS_LAMBDA_DOTNET_DISABLE_CONSOLE_CAPTURE", null);
         }
 
         return log.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
@@ -348,11 +342,12 @@ public class LambdaRuntimeLoopTests
     /// <c>{Count}</c> unfilled even on a JSON function, and this test then finds no record.
     /// </remarks>
     [VerifyTest]
+    [EnvVar("AWS_LAMBDA_LOG_FORMAT", "JSON")]
+    [EnvVar("AWS_LAMBDA_DOTNET_DISABLE_CONSOLE_CAPTURE", "true")]
     public async Task AStartupServiceLogsInTheFunctionsLogFormat()
     {
         var lines = await ServeAndRead(
-            Function(services => services.AddSingleton<IStartupService, Warmer>()),
-            "JSON"
+            Function(services => services.AddSingleton<IStartupService, Warmer>())
         );
 
         var entry = lines
@@ -366,9 +361,11 @@ public class LambdaRuntimeLoopTests
     }
 
     [VerifyTest]
+    [EnvVar("AWS_LAMBDA_LOG_FORMAT", null)]
+    [EnvVar("AWS_LAMBDA_DOTNET_DISABLE_CONSOLE_CAPTURE", "true")]
     public async Task AFunctionThatLogsTextIsWarnedAtStartup()
     {
-        var lines = await ServeAndRead(Function(_ => { }), logFormat: null);
+        var lines = await ServeAndRead(Function(_ => { }));
 
         Assert.Contains(
             lines,
@@ -380,9 +377,11 @@ public class LambdaRuntimeLoopTests
     }
 
     [VerifyTest]
+    [EnvVar("AWS_LAMBDA_LOG_FORMAT", "JSON")]
+    [EnvVar("AWS_LAMBDA_DOTNET_DISABLE_CONSOLE_CAPTURE", "true")]
     public async Task AFunctionThatLogsJsonIsNotWarned()
     {
-        var lines = await ServeAndRead(Function(_ => { }), "JSON");
+        var lines = await ServeAndRead(Function(_ => { }));
 
         Assert.DoesNotContain(lines, line => line.Contains("logs in Lambda's text format"));
     }

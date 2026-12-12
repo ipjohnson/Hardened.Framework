@@ -134,36 +134,17 @@ public class CorsStartupServiceTests
     /// only way an operator can allow an origin without a code change.
     /// </summary>
     [VerifyTest]
+    [OwnProcess]
+    [EnvVar(CorsConfiguration.DefaultEnvironmentVariable, "https://from-environment.example.com")]
     public void TheModulesCorsConfigurationIsLoadedFromTheEnvironment()
     {
-        var previous = Environment.GetEnvironmentVariable(
-            CorsConfiguration.DefaultEnvironmentVariable
-        );
+        var services = new ServiceCollection();
 
-        Environment.SetEnvironmentVariable(
-            CorsConfiguration.DefaultEnvironmentVariable,
-            "https://from-environment.example.com"
-        );
+        new HardenedWebModule().ConfigureServices(services);
 
-        try
-        {
-            var services = new ServiceCollection();
+        var configuration = services.BuildServiceProvider().GetRequiredService<CorsConfiguration>();
 
-            new HardenedWebModule().ConfigureServices(services);
-
-            var configuration = services
-                .BuildServiceProvider()
-                .GetRequiredService<CorsConfiguration>();
-
-            Assert.True(configuration.IsOriginAllowed("https://from-environment.example.com"));
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(
-                CorsConfiguration.DefaultEnvironmentVariable,
-                previous
-            );
-        }
+        Assert.True(configuration.IsOriginAllowed("https://from-environment.example.com"));
     }
 
     /// <summary>
