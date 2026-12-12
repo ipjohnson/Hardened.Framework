@@ -46,39 +46,32 @@ public class ShutdownTests
     }
 
     /// <summary>
-    /// The variable is process-wide, so the port is one the kernel just handed back and the
-    /// variable is put back afterwards; no other test reads it.
+    /// The port is one the kernel just handed back, so it is set in the test rather than with
+    /// <c>[EnvVar]</c>.
     /// </summary>
     [VerifyTest]
+    [OwnProcess]
     public async Task FromEnvironmentListensOnThePortTheVariableNames(
         CancellationToken cancellationToken
     )
     {
         var port = FreePort();
-        var previous = Environment.GetEnvironmentVariable(KestrelListen.PortVariable);
 
         Environment.SetEnvironmentVariable(KestrelListen.PortVariable, port.ToString());
 
-        try
-        {
-            await using var app = HardenedKestrelApplication.Create(
-                new Harness().CreateServices(),
-                kestrel => KestrelListen.FromEnvironment(kestrel)
-            );
+        await using var app = HardenedKestrelApplication.Create(
+            new Harness().CreateServices(),
+            kestrel => KestrelListen.FromEnvironment(kestrel)
+        );
 
-            await app.StartAsync(cancellationToken);
+        await app.StartAsync(cancellationToken);
 
-            Assert.Contains(
-                app.Addresses,
-                address => address.EndsWith(":" + port, StringComparison.Ordinal)
-            );
+        Assert.Contains(
+            app.Addresses,
+            address => address.EndsWith(":" + port, StringComparison.Ordinal)
+        );
 
-            await app.StopAsync(cancellationToken);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(KestrelListen.PortVariable, previous);
-        }
+        await app.StopAsync(cancellationToken);
     }
 
     /// <summary>
