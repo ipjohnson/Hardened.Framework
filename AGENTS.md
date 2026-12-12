@@ -192,7 +192,7 @@ set `HardenedTestRunner`. The six `.Conformance.Tests` projects set it to `xUnit
 runner group matches a `.NUnitTests` name. A new test project names no runner.
 
 A VerificationGlue project references `DependencyModules.Testing` rather than
-`DependencyModules.xUnit4` and a mock support package. `VerificationGlue.Tests` 1.0.0-preview.1
+`DependencyModules.xUnit4` and a mock support package. `VerificationGlue.Tests` 1.0.0-rc.1
 runs on Microsoft.Testing.Platform 2.5.3 from nuget.org. A check is a fluent `Should()` from
 `VerificationGlue.Fluent`, which `src/Directory.Build.props` adds as a global using. A failed check
 throws and ends the test; `using var scope = VerifyScope.Begin();` collects every failure of a test
