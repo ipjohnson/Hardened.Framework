@@ -38,8 +38,9 @@ var port = int.TryParse(Environment.GetEnvironmentVariable("PORT"), out var conf
 #endif
 
 // Registered by the application, not the framework: only the application knows where its
-// environment name and arguments come from. HARDENED_ENVIRONMENT names it. Unset, it is
-// "production" where the AWS Lambda service started the process and "development" elsewhere.
+// environment name and arguments come from. HARDENED_ENVIRONMENT names it, then DOTNET_ENVIRONMENT
+// and ASPNETCORE_ENVIRONMENT. With none of them set it is "production". The launch profile and
+// local.settings.json set HARDENED_ENVIRONMENT=development for a local run.
 var environment = new EnvironmentImpl(arguments: args);
 
 #if (kestrel)

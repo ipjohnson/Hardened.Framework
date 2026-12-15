@@ -5,8 +5,7 @@ namespace Hardened.Shared.Runtime.Tests.Application;
 
 /// <summary>
 /// The two places <see cref="EnvironmentImpl"/> reaches past its dictionary into the host: the
-/// <c>HARDENED_ENVIRONMENT</c> variable that names an unnamed environment, and the fallback read in
-/// <c>Value&lt;T&gt;</c>.
+/// variables that name an unnamed environment, and the fallback read in <c>Value&lt;T&gt;</c>.
 /// </summary>
 /// <remarks>
 /// Each test runs in its own process, started with the variable it names in <c>[EnvVar]</c>, so no
@@ -38,14 +37,54 @@ public class ProcessEnvironmentTests
     }
 
     /// <summary>
-    /// Documented default: with no name and no variable, the environment is <c>development</c> —
-    /// the safe end of the range to default to.
+    /// Documented default: with no name and no variable, the environment is <c>production</c>. A
+    /// host deployed without naming an environment serves nothing gated on <c>development</c>.
     /// </summary>
     [VerifyTest]
     [EnvVar("HARDENED_ENVIRONMENT", null)]
-    public void TheDefaultEnvironmentIsDevelopment()
+    [EnvVar("DOTNET_ENVIRONMENT", null)]
+    [EnvVar("ASPNETCORE_ENVIRONMENT", null)]
+    public void TheDefaultEnvironmentIsProduction()
+    {
+        Assert.Equal("production", new EnvironmentImpl().Name);
+    }
+
+    /// <summary>
+    /// With <c>HARDENED_ENVIRONMENT</c> unset, <c>DOTNET_ENVIRONMENT</c> names the environment,
+    /// lower-cased.
+    /// </summary>
+    [VerifyTest]
+    [EnvVar("HARDENED_ENVIRONMENT", null)]
+    [EnvVar("DOTNET_ENVIRONMENT", "Development")]
+    [EnvVar("ASPNETCORE_ENVIRONMENT", null)]
+    public void DotNetEnvironmentNamesAnUnnamedEnvironment()
     {
         Assert.Equal("development", new EnvironmentImpl().Name);
+    }
+
+    /// <summary>
+    /// With <c>HARDENED_ENVIRONMENT</c> and <c>DOTNET_ENVIRONMENT</c> unset,
+    /// <c>ASPNETCORE_ENVIRONMENT</c> names the environment, lower-cased.
+    /// </summary>
+    [VerifyTest]
+    [EnvVar("HARDENED_ENVIRONMENT", null)]
+    [EnvVar("DOTNET_ENVIRONMENT", null)]
+    [EnvVar("ASPNETCORE_ENVIRONMENT", "Production")]
+    public void AspNetCoreEnvironmentNamesAnUnnamedEnvironment()
+    {
+        Assert.Equal("production", new EnvironmentImpl().Name);
+    }
+
+    /// <summary>
+    /// <c>HARDENED_ENVIRONMENT</c> wins over both .NET variables, and keeps the case it is given.
+    /// </summary>
+    [VerifyTest]
+    [EnvVar("HARDENED_ENVIRONMENT", "Staging")]
+    [EnvVar("DOTNET_ENVIRONMENT", "Development")]
+    [EnvVar("ASPNETCORE_ENVIRONMENT", "Development")]
+    public void HardenedEnvironmentWinsOverTheDotNetVariables()
+    {
+        Assert.Equal("Staging", new EnvironmentImpl().Name);
     }
 
     /// <summary>

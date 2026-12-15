@@ -61,11 +61,12 @@ client project generates the client from that file. `dotnet new` does not write 
 The root `.config/dotnet-tools.json` pins the Kiota tool, `microsoft.openapi.kiota`. The client
 project restores and runs it during the build.
 
-`src/Todos.Host/Properties/launchSettings.json` holds a launch profile that opens a browser at
-`http://localhost:5080/docs`. The application serves the reference page at `/docs` only in the
-`development` environment. The [environment](/guide/environments) is `development` when
-`HARDENED_ENVIRONMENT` is not set. With `HARDENED_ENVIRONMENT=production`, `/docs` answers 404 and
-`/openapi.json` answers 200.
+`src/Todos.Host/Properties/launchSettings.json` holds a launch profile that sets
+`HARDENED_ENVIRONMENT=development` and opens a browser at `http://localhost:5080/docs`.
+`dotnet run` and the IDE both apply it. The application serves the reference page at `/docs` only in
+the `development` environment. The [environment](/guide/environments) is `production` when no
+variable names one. With `dotnet run --no-launch-profile`, `/docs` answers 404 and `/openapi.json`
+answers 200.
 
 `hardened-web` takes these options, in addition to the
 [options on every template](#options-on-every-template):

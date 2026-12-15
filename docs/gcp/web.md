@@ -208,6 +208,18 @@ Deploy a service this way only when it has no trigger handlers. Anyone can then 
 handler with a body shaped like its source's delivery.
 [Handlers in one service](/gcp/#handlers-in-one-service) covers why.
 
+The service runs as `production`, so it does not serve `/docs` or take an
+`[IfEnvironment("development")]` registration. The template's `Dockerfile` sets
+`HARDENED_ENVIRONMENT=production`, and a host that names no environment is `production` as well.
+`--set-env-vars` names another one:
+
+```bash
+gcloud run deploy todos --source . --region us-central1 --allow-unauthenticated \
+    --set-env-vars HARDENED_ENVIRONMENT=staging
+```
+
+[Environments](/guide/environments#set-the-name) covers where the name comes from.
+
 A Cloud Functions 2nd gen function deploys with
 [`gcloud functions deploy`](https://docs.cloud.google.com/sdk/gcloud/reference/functions/deploy).
 The template's solution holds several projects. The deployment runs in the solution directory:
@@ -224,6 +236,9 @@ gcloud functions deploy todos --gen2 --runtime dotnet8 --region us-central1 \
 | `--entry-point` | Names the entry type by its full name |
 | `--trigger-http` | Makes the function an HTTP function |
 | `--set-build-env-vars` | Names the host project as a path, in the build variable [`GOOGLE_BUILDABLE`](https://docs.cloud.google.com/docs/buildpacks/service-specific-configs) |
+
+The function names no environment, so it runs as `production`. `--set-env-vars
+HARDENED_ENVIRONMENT=staging` names another one.
 
 A [`.gcloudignore`](https://github.com/GoogleCloudPlatform/functions-framework-dotnet/blob/main/docs/deployment.md)
 file with these lines, in the solution directory, keeps local build output out of the upload:

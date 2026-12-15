@@ -355,7 +355,7 @@
           ]
         },
         {
-          "comment": "The Functions host's configuration and the settings Core Tools reads belong to the one host that has a host; the launch profile goes with them, because F5 on a function app is `func start` rather than the project.",
+          "comment": "The Functions host's configuration and the settings Core Tools reads belong to the one host that has a host; the launch profile goes with them, because F5 on a function app is `func start` rather than the project, and local.settings.json names the development environment instead.",
           "condition": "(!azureFunctions)",
           "exclude": [
             "src/Hardened1.Host/host.json",
@@ -364,13 +364,6 @@
         },
         {
           "condition": "(azureFunctions)",
-          "exclude": [
-            "src/Hardened1.Host/Properties/launchSettings.json"
-          ]
-        },
-        {
-          "comment": "The launch profile exists to open /docs on F5. Without the page there is nothing for it to open, and a profile pointing at a 404 is worse than no profile.",
-          "condition": "(!OpenApiUi)",
           "exclude": [
             "src/Hardened1.Host/Properties/launchSettings.json"
           ]

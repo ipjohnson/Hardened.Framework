@@ -366,12 +366,24 @@ public class EnvironmentMatchingTests
     }
 
     /// <summary>
-    /// A function the Lambda service started, with no <c>HARDENED_ENVIRONMENT</c>, is production.
-    /// It was development, and served <c>/docs</c>. Read through a delegate, because setting the
-    /// process's own variable would race every other test that builds an environment.
+    /// A process that names no environment is production, wherever it runs. It was development
+    /// everywhere but Lambda, and served <c>/docs</c>. Read through a delegate, because setting the
+    /// process's own variables would race every other test that builds an environment.
     /// </summary>
     [VerifyTest]
-    public void AProcessTheLambdaServiceStartedDefaultsToProduction()
+    [Row(null)]
+    [Row("")]
+    public void AProcessThatNamesNoEnvironmentDefaultsToProduction(string? value)
+    {
+        Assert.Equal("production", EnvironmentImpl.DefaultName(_ => value));
+    }
+
+    /// <summary>
+    /// The Lambda service's variable no longer decides anything. A function it started is
+    /// production because nothing named another environment.
+    /// </summary>
+    [VerifyTest]
+    public void TheLambdaRuntimeVariableDoesNotNameTheEnvironment()
     {
         Assert.Equal(
             "production",
@@ -381,11 +393,62 @@ public class EnvironmentMatchingTests
         );
     }
 
+    /// <summary>
+    /// A deployment configured the .NET way names its environment through either variable, in
+    /// .NET's own capitalisation, and gets the lower-case name the rest of Hardened compares.
+    /// </summary>
     [VerifyTest]
-    [Row(null)]
-    [Row("")]
-    public void AnyOtherProcessDefaultsToDevelopment(string? runtimeApi)
+    [Row("DOTNET_ENVIRONMENT", "Production", "production")]
+    [Row("DOTNET_ENVIRONMENT", "Development", "development")]
+    [Row("ASPNETCORE_ENVIRONMENT", "Production", "production")]
+    [Row("ASPNETCORE_ENVIRONMENT", "Development", "development")]
+    [Row("ASPNETCORE_ENVIRONMENT", "Staging", "staging")]
+    public void ADotNetVariableNamesTheEnvironmentInLowerCase(
+        string variable,
+        string value,
+        string expected
+    )
     {
-        Assert.Equal("development", EnvironmentImpl.DefaultName(_ => runtimeApi));
+        Assert.Equal(
+            expected,
+            EnvironmentImpl.DefaultName(name => name == variable ? value : null)
+        );
+    }
+
+    /// <summary>
+    /// <c>DOTNET_ENVIRONMENT</c> is read before <c>ASPNETCORE_ENVIRONMENT</c>.
+    /// </summary>
+    [VerifyTest]
+    public void DotNetEnvironmentIsReadBeforeAspNetCoreEnvironment()
+    {
+        var variables = new Dictionary<string, string>
+        {
+            ["DOTNET_ENVIRONMENT"] = "Staging",
+            ["ASPNETCORE_ENVIRONMENT"] = "Development",
+        };
+
+        Assert.Equal(
+            "staging",
+            EnvironmentImpl.DefaultName(name => variables.GetValueOrDefault(name))
+        );
+    }
+
+    /// <summary>
+    /// An empty <c>DOTNET_ENVIRONMENT</c> is unset, so <c>ASPNETCORE_ENVIRONMENT</c> still names the
+    /// environment rather than an empty name winning.
+    /// </summary>
+    [VerifyTest]
+    public void AnEmptyDotNetEnvironmentFallsThroughToAspNetCoreEnvironment()
+    {
+        var variables = new Dictionary<string, string>
+        {
+            ["DOTNET_ENVIRONMENT"] = "",
+            ["ASPNETCORE_ENVIRONMENT"] = "Development",
+        };
+
+        Assert.Equal(
+            "development",
+            EnvironmentImpl.DefaultName(name => variables.GetValueOrDefault(name))
+        );
     }
 }

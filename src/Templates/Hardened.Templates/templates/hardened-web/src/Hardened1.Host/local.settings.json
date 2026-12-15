@@ -1,6 +1,7 @@
 {
   "IsEncrypted": false,
   "Values": {
+    "HARDENED_ENVIRONMENT": "development",
     "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
     "AzureWebJobsStorage": "UseDevelopmentStorage=true"
   }

@@ -165,8 +165,8 @@ console, including lines for each request.
 
 `AddHardenedEnvironment(args)` registers the environment. Without it, `RunAsync` throws an
 `InvalidOperationException` that names `IHardenedEnvironment`. The environment's name comes from
-the environment variable `HARDENED_ENVIRONMENT`. The name is `development` when
-`HARDENED_ENVIRONMENT` is unset.
+the environment variable `HARDENED_ENVIRONMENT`. The name is `production` when no variable names
+one.
 [Environments](/guide/environments) covers the environment.
 
 `PopulateServiceCollection` registers the application module, the modules it imports and the

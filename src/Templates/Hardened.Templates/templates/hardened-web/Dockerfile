@@ -9,6 +9,9 @@ RUN dotnet publish src/Hardened1.Host/Hardened1.Host.csproj --configuration Rele
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
 COPY --from=build /app .
+# Production is also the default. Named here so the image says which environment it runs as; a
+# deployment that sets HARDENED_ENVIRONMENT itself overrides it.
+ENV HARDENED_ENVIRONMENT=production
 # Cloud Run sets PORT and sends to it; Program.cs reads it, 5080 when it is unset.
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "Hardened1.Host.dll"]

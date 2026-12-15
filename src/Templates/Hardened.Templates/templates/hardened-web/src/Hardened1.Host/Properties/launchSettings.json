@@ -1,11 +1,19 @@
 {
   "$schema": "https://json.schemastore.org/launchsettings.json",
   "profiles": {
+//#if (OpenApiUi)
     "Hardened1.Host (+Browser)": {
       "commandName": "Project",
       "launchBrowser": true,
       "launchUrl": "docs",
-      "applicationUrl": "http://localhost:5080"
+//#else
+    "Hardened1.Host": {
+      "commandName": "Project",
+//#endif
+      "applicationUrl": "http://localhost:5080",
+      "environmentVariables": {
+        "HARDENED_ENVIRONMENT": "development"
+      }
     }
   }
 }

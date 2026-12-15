@@ -226,11 +226,11 @@ The tests invoke the function through its adapters with no tool running.
 ## Running under SAM
 
 `sam local invoke` and `sam local start-api`, from the AWS SAM CLI, run the function in Lambda's
-runtime image. That image sets `AWS_LAMBDA_RUNTIME_API`, so the run differs from `dotnet run` in
-two ways:
+runtime image. The run differs from `dotnet run` in two ways:
 
-- `LambdaEmulator.StartIfLocal` starts nothing.
-- The environment's name is `production` unless `HARDENED_ENVIRONMENT` is set.
+- The image sets `AWS_LAMBDA_RUNTIME_API`, so `LambdaEmulator.StartIfLocal` starts nothing.
+- The launch profile does not apply, so the environment's name is `production` unless
+  `HARDENED_ENVIRONMENT` is set.
   [Environments](/guide/environments) covers how the name is chosen.
 
 A class registered with `[IfNotEnvironment("development", "test")]` is therefore the one that
