@@ -9,9 +9,10 @@
 # repository variable names the nuget.org account that owns the policy.
 # There is no long-lived key to store or renew. Renaming this file breaks the policy.
 #
-# This is separate from build-package.yaml, which keeps publishing {line}-preview{run} to
-# GitHub Packages on every merge to main. That remains the continuous feed; this is the
-# deliberate one, and a version pushed to nuget.org can be unlisted but never removed.
+# This is separate from build-package.yaml, which keeps publishing {line}-preview{run}, or
+# {release}.preview.{run} after a dotted prerelease, to GitHub Packages on every merge to main.
+# That remains the continuous feed; this is the deliberate one, and a version pushed to nuget.org
+# can be unlisted but never removed.
 
 on:
   push:
