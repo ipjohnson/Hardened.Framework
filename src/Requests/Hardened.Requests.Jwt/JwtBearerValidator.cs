@@ -17,6 +17,8 @@ namespace Hardened.Requests.Jwt;
 /// asymmetric algorithm, and its <c>iss</c>, <c>aud</c>, <c>exp</c> and <c>nbf</c> are what
 /// <see cref="JwtBearerConfiguration"/> allows. <c>alg: none</c> and the <c>HS</c> family are
 /// refused: a symmetric key is shared with every party that can sign, so it cannot say who signed.
+/// A token without a <c>sub</c> is refused too, unless
+/// <see cref="IJwtBearerConfiguration.RequireSubject"/> is false.
 /// </para>
 /// <para>
 /// A refused token answers <see cref="AnonymousCallerPrincipal.Rejected"/> with a short reason,
@@ -27,6 +29,8 @@ public sealed class JwtBearerValidator
 {
     /// <summary>The scheme an accepted caller's principal names.</summary>
     public const string SchemeName = "bearer";
+
+    internal const string NoSubject = "The token has no subject.";
 
     private static readonly string[] Algorithms =
     [
@@ -83,9 +87,17 @@ public sealed class JwtBearerValidator
 
         var result = await _handler.ValidateTokenAsync(read, Parameters(keys));
 
-        return result.IsValid && result.SecurityToken is JsonWebToken accepted
-            ? Principal(accepted)
-            : AnonymousCallerPrincipal.Rejected(Describe(result.Exception));
+        if (!result.IsValid || result.SecurityToken is not JsonWebToken accepted)
+        {
+            return AnonymousCallerPrincipal.Rejected(Describe(result.Exception));
+        }
+
+        if (_configuration.RequireSubject && string.IsNullOrEmpty(accepted.Subject))
+        {
+            return AnonymousCallerPrincipal.Rejected(NoSubject);
+        }
+
+        return Principal(accepted);
     }
 
     private TokenValidationParameters Parameters(IReadOnlyList<SecurityKey> keys) =>

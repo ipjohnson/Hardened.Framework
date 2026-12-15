@@ -17,7 +17,10 @@ namespace Hardened.Requests.Jwt.Tests;
 /// </summary>
 public class JwtBearerValidatorTests
 {
-    private static IOptions<IJwtBearerConfiguration> Configuration(string grantClaim = "scope") =>
+    private static IOptions<IJwtBearerConfiguration> Configuration(
+        string grantClaim = "scope",
+        bool requireSubject = true
+    ) =>
         Options.Create<IJwtBearerConfiguration>(
             new JwtBearerConfiguration
             {
@@ -25,14 +28,16 @@ public class JwtBearerValidatorTests
                 Audience = TestJwtIssuer.DefaultAudience,
                 GrantClaim = grantClaim,
                 ClockSkewSeconds = 60,
+                RequireSubject = requireSubject,
             }
         );
 
     private static (JwtBearerValidator Validator, TestJwtIssuer Issuer) Build(
-        string grantClaim = "scope"
+        string grantClaim = "scope",
+        bool requireSubject = true
     )
     {
-        var configuration = Configuration(grantClaim);
+        var configuration = Configuration(grantClaim, requireSubject);
         var issuer = new TestJwtIssuer(configuration);
 
         return (new JwtBearerValidator(configuration, issuer), issuer);
@@ -94,11 +99,55 @@ public class JwtBearerValidatorTests
     }
 
     [VerifyTest]
-    public async Task ATokenWithNoSubjectHasNoSubject()
+    public void TheDefaultRequiresASubject()
+    {
+        Assert.True(new JwtBearerConfiguration().RequireSubject);
+    }
+
+    [VerifyTest]
+    [Row(null)]
+    [Row("")]
+    public async Task ATokenWithNoSubjectIsRefused(string? subject)
     {
         var (validator, issuer) = Build();
 
-        var caller = await validator.Validate(issuer.Token(jwt => jwt.Subject = null), Context());
+        var rejected = await Rejected(validator, issuer.Token(jwt => jwt.Subject = subject));
+
+        Assert.Equal("The token has no subject.", rejected.RejectionDescription);
+    }
+
+    /// <summary>
+    /// The subject is checked after the signature, so a forged token is told what is wrong with its
+    /// signature rather than that it has no subject.
+    /// </summary>
+    [VerifyTest]
+    public async Task AnUntrustedTokenWithNoSubjectIsToldAboutItsSignature()
+    {
+        var (validator, issuer) = Build();
+
+        var rejected = await Rejected(
+            validator,
+            issuer.Token(jwt =>
+            {
+                jwt.Subject = null;
+                jwt.SignedByUntrustedKey = true;
+            })
+        );
+
+        Assert.Equal("No known key signed the token.", rejected.RejectionDescription);
+    }
+
+    [VerifyTest]
+    [Row(null)]
+    [Row("")]
+    public async Task ATokenWithNoSubjectHasNoSubjectWhenNoneIsRequired(string? subject)
+    {
+        var (validator, issuer) = Build(requireSubject: false);
+
+        var caller = await validator.Validate(
+            issuer.Token(jwt => jwt.Subject = subject),
+            Context()
+        );
 
         Assert.True(caller!.IsAuthenticated);
         Assert.Null(caller.Subject);

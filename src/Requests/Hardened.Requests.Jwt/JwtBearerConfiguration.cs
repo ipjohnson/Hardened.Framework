@@ -51,4 +51,11 @@ public partial class JwtBearerConfiguration
     /// <summary>How far a token's <c>exp</c> and <c>nbf</c> may be off, in seconds.</summary>
     [FromEnvironmentVariable("JWT_CLOCK_SKEW_SECONDS")]
     private int _clockSkewSeconds = 60;
+
+    /// <summary>
+    /// Whether a token must carry a non-empty <c>sub</c>. A token without one is refused when this
+    /// is true, and authenticates a caller with no subject when it is false.
+    /// </summary>
+    [FromEnvironmentVariable("JWT_REQUIRE_SUBJECT")]
+    private bool _requireSubject = true;
 }

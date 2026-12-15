@@ -174,6 +174,7 @@ the configuration model, so an application can amend each value in code:
 | `JWT_JWKS_URL` | None | The JWKS the signing keys are read from, when `JWT_AUTHORITY` is not set |
 | `JWT_GRANT_CLAIM` | `scope` | The claim a caller's grants are read from. A string value is split on spaces, and an array gives one grant for each element |
 | `JWT_CLOCK_SKEW_SECONDS` | `60` | How far a token's `exp` and `nbf` may be off |
+| `JWT_REQUIRE_SUBJECT` | `true` | Whether a token must carry a non-empty `sub`. With `false`, a token without one authenticates a caller whose `Subject` is null |
 
 An application without `JWT_ISSUER`, `JWT_AUDIENCE`, or one of `JWT_AUTHORITY` and `JWT_JWKS_URL`
 stops at startup, with one message that names everything missing. So does one whose
@@ -185,10 +186,16 @@ A token is accepted when all of these hold:
   signed with an `HS` algorithm, or not signed, is refused.
 - Its `iss` and `aud` are the configured ones.
 - It carries an `exp`, and its `exp` and `nbf` hold within the skew.
+- It carries a non-empty `sub`, unless `JWT_REQUIRE_SUBJECT` is `false`.
 
 An accepted token becomes a `CallerPrincipal`. Its scheme is `bearer`, its subject is the `sub`,
 its issuer is the `iss`, and its grants come from the `JWT_GRANT_CLAIM` claim. `TryGetClaim` reads
 every other claim.
+
+By default, a token without a `sub` is refused, and a route that requires a caller answers 401.
+Every caller the JWT source authenticates then has a `Subject`. An issuer whose service tokens carry
+no `sub`, such as some client credentials flows, needs `JWT_REQUIRE_SUBJECT` set to `false`. A
+handler then has to read who the caller is from another claim.
 
 A refused token leaves the request anonymous, as [Rejecting a credential](#rejecting-a-credential)
 describes. A handler that requires a caller answers 401, and the challenge says why:
@@ -216,6 +223,7 @@ token.
 | Is not valid yet | `The token is not valid until <time>.` |
 | Has an `nbf` after its `exp` | `The token is invalid.` |
 | Has no `exp` | `The token has no expiry.` |
+| Has no `sub`, or an empty one, and `JWT_REQUIRE_SUBJECT` is not `false` | `The token has no subject.` |
 | Is for another audience | `The token is not for this audience.` |
 | Is from another issuer | `The token's issuer is not accepted.` |
 | Has a `kid` the JWKS does not hold, or has no `kid` and no key verifies it | `No known key signed the token.` |
@@ -323,7 +331,7 @@ public class TodoAuthenticationTests
 
 | Member | Starts as |
 |---|---|
-| `Subject` | `integration-test`. Null leaves out `sub` |
+| `Subject` | `integration-test`. Null leaves out `sub`, which the application refuses unless `JWT_REQUIRE_SUBJECT` is `false` |
 | `Grants` | Empty. Written into the `JWT_GRANT_CLAIM` claim, joined with spaces |
 | `Claims` | Empty. Any other claims |
 | `Issuer`, `Audience` | The ones the application accepts |

@@ -1,6 +1,7 @@
 using Hardened.IntegrationTests.Jwt.SUT;
 using Hardened.Requests.Abstract.Headers;
 using Hardened.Requests.Jwt.Testing;
+using Hardened.Shared.Testing.Attributes;
 
 namespace Hardened.IntegrationTests.Jwt.SUT.Tests;
 
@@ -46,6 +47,39 @@ public class JwtBearerTests
 
         Assert.Equal(401, response.StatusCode);
         Assert.Equal("Bearer", response.Headers[Challenge].ToString());
+    }
+
+    /// <summary>
+    /// A token signed by the trusted key and accepted on every other count, but with no
+    /// <c>sub</c>.
+    /// </summary>
+    [VerifyTest]
+    public async Task ATokenWithNoSubjectIsToldItIsInvalid(ITestWebApp app, TestJwtIssuer issuer)
+    {
+        var response = await app.Get("/me", Bearer(issuer.Token(jwt => jwt.Subject = null)));
+
+        Assert.Equal(401, response.StatusCode);
+        Assert.Equal(
+            "Bearer error=\"invalid_token\", error_description=\"The token has no subject.\"",
+            response.Headers[Challenge].ToString()
+        );
+    }
+
+    [VerifyTest]
+    [EnvironmentValue("JWT_REQUIRE_SUBJECT", "false")]
+    public async Task ATokenWithNoSubjectIsTheCallerWhenNoneIsRequired(
+        ITestWebApp app,
+        TestJwtIssuer issuer
+    )
+    {
+        var response = await app.Get("/me", Bearer(issuer.Token(jwt => jwt.Subject = null)));
+
+        response.Assert.Ok();
+
+        var caller = response.Deserialize<Caller>()!;
+
+        Assert.Null(caller.Subject);
+        Assert.Equal(TestJwtIssuer.DefaultIssuer, caller.Issuer);
     }
 
     [VerifyTest]
