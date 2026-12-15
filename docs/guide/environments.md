@@ -24,7 +24,22 @@ module, `TodosLibrary`, has `[BasePath("/todos")]`, so the handler above answers
 The name comes from the environment variable `HARDENED_ENVIRONMENT`:
 
 ```bash
-HARDENED_ENVIRONMENT=production dotnet run --project src/Todos.Host
+HARDENED_ENVIRONMENT=staging dotnet run --project src/Todos.Host --no-launch-profile
+```
+
+```http
+GET /todos/environment
+
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+"staging"
+```
+
+The name is `production` when no variable names one:
+
+```bash
+dotnet run --project src/Todos.Host --no-launch-profile
 ```
 
 ```http
@@ -36,35 +51,46 @@ Content-Type: application/json
 "production"
 ```
 
-The name is `development` when the variable is unset:
+A host deployed without naming an environment therefore does not serve `/docs` or take an
+`[IfEnvironment("development")]` registration. This holds on every host.
 
-```http
-GET /todos/environment
-
-HTTP/1.1 200 OK
-Content-Type: application/json
-
-"development"
-```
-
-On AWS Lambda the name is `production` when the variable is unset. The Lambda service sets
-`AWS_LAMBDA_RUNTIME_API` before the function starts, and that decides it. A deployed function that
-leaves `HARDENED_ENVIRONMENT` out of its configuration therefore does not serve `/docs`. The
-template's `Program.cs` builds its environment before it starts the local Lambda emulator, which
-sets the same variable, so a function run from an IDE or `dotnet run` is still `development`.
+A local run of a template project is `development`. The launch profile in
+`src/Todos.Host/Properties/launchSettings.json` sets `HARDENED_ENVIRONMENT=development`, and
+`dotnet run` and the IDE both apply it. The profile's variables replace the ones the shell set, so
+`--no-launch-profile` is how to run a template project as another environment. On Azure Functions,
+`local.settings.json` sets the variable for `func start` instead.
 
 The interface is in the `Hardened.Shared.Runtime` package, in the namespace
 `Hardened.Shared.Runtime.Application`.
 
 ## Set the name
 
-The name keeps the case it is given. `HARDENED_ENVIRONMENT=Development` gives the name
-`Development`. A `HARDENED_ENVIRONMENT` set to an empty string gives an empty name, not
-`development`.
+`EnvironmentImpl` takes the first of these that gives a name:
 
-`ASPNETCORE_ENVIRONMENT` and `DOTNET_ENVIRONMENT` do not change the name. A command-line argument
-does not change it either. After `dotnet run --project src/Todos.Host -- --environment production`,
-the name is `development`. `Arguments` holds `--environment` and `production`.
+| Source | Name |
+|---|---|
+| The `name` constructor argument | As given |
+| `HARDENED_ENVIRONMENT` | As given |
+| `DOTNET_ENVIRONMENT` | In lower case |
+| `ASPNETCORE_ENVIRONMENT` | In lower case |
+| None of them | `production` |
+
+`HARDENED_ENVIRONMENT` keeps the case it is given. `HARDENED_ENVIRONMENT=Development` gives the
+name `Development`. A `HARDENED_ENVIRONMENT` set to an empty string gives an empty name, not
+`production`.
+
+The two .NET variables are read only when `HARDENED_ENVIRONMENT` is unset, so a deployment
+configured the ASP.NET Core way names the Hardened environment too. Their names are lower-cased,
+because .NET spells its environments `Development` and `Production`. `DOTNET_ENVIRONMENT=Production`
+gives the name `production`, which an amendment scoped to `production` matches. An empty .NET
+variable counts as unset.
+
+A command-line argument does not change the name. After
+`dotnet run --project src/Todos.Host --no-launch-profile -- --environment staging`, the name is
+`production`. `Arguments` holds `--environment` and `staging`.
+
+The template's `Dockerfile` sets `HARDENED_ENVIRONMENT=production`. A Cloud Run service built from
+it runs as `production` unless the deployment sets the variable.
 
 Four features read the name:
 
@@ -121,7 +147,7 @@ Each host registers the environment in one place:
 
 | Call | Registers |
 |---|---|
-| `AddHardenedEnvironment(arguments)` | A new `EnvironmentImpl` named from `HARDENED_ENVIRONMENT`, with `arguments` as its `Arguments`. `arguments` is optional |
+| `AddHardenedEnvironment(arguments)` | A new `EnvironmentImpl` named as [Set the name](#set-the-name) describes, with `arguments` as its `Arguments`. `arguments` is optional |
 | `AddHardenedEnvironment(environment)` | The environment it is given |
 
 Either line below can replace `services.AddHardenedEnvironment(environment);` in the template's
@@ -143,7 +169,7 @@ services.AddHardenedEnvironment(new EnvironmentImpl("staging"));
 
 | Parameter | Type | When omitted | Sets |
 |---|---|---|---|
-| `name` | `string?` | `HARDENED_ENVIRONMENT`, or when it is unset `production` where `AWS_LAMBDA_RUNTIME_API` is set and `development` elsewhere. `EnvironmentImpl.DefaultName` decides it | `Name` |
+| `name` | `string?` | `HARDENED_ENVIRONMENT`, then `DOTNET_ENVIRONMENT` and `ASPNETCORE_ENVIRONMENT` in lower case, then `production`. `EnvironmentImpl.DefaultName` decides the part after `HARDENED_ENVIRONMENT` | `Name` |
 | `environmentValues` | `IDictionary<string, string>?` | No values | The values `Value` reads before the process's environment variables |
 | `arguments` | `IReadOnlyList<string>?` | Empty | `Arguments` |
 | `customData` | `IDictionary<string, object>?` | No custom data | The objects `CustomData` returns |

@@ -54,7 +54,8 @@ public static class HardenedEnvironmentServiceCollectionExtensions
     /// <paramref name="arguments"/>.
     /// </summary>
     /// <remarks>
-    /// The name comes from <c>HARDENED_ENVIRONMENT</c>, or <c>development</c> when it is unset.
+    /// The name comes from <c>HARDENED_ENVIRONMENT</c>, then <see cref="EnvironmentImpl.DefaultName"/>,
+    /// which is <c>production</c> when no variable names one.
     /// This is the one-line form for a host that has nothing to say about its environment beyond
     /// the arguments it was started with.
     /// </remarks>

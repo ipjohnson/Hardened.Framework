@@ -26,12 +26,21 @@ dotnet build
 dotnet test
 func start --script-root src/Hardened1/bin/Debug/net8.0
 ```
+
+`func start` runs it as `development`, because `src/Hardened1/local.settings.json` sets
+`HARDENED_ENVIRONMENT=development`. A deployed function app that names no environment runs as
+`production`.
 #else
 ```bash
 dotnet build
 dotnet test
 dotnet run --project src/Hardened1
 ```
+
+`dotnet run` and F5 run it as `development`, because the launch profile in
+`src/Hardened1/Properties/launchSettings.json` sets `HARDENED_ENVIRONMENT=development`. The profile's
+variables apply over the ones already set, so `--no-launch-profile` is how to run it as another
+environment. With no environment named, it runs as `production`, as a deployment does.
 #endif
 
 #if (aws)

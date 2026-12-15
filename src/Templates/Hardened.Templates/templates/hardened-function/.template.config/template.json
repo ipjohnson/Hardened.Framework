@@ -221,6 +221,13 @@
             "src/Hardened1/host.json",
             "src/Hardened1/local.settings.json"
           ]
+        },
+        {
+          "comment": "F5 on a function app is `func start` rather than the project, and local.settings.json names the development environment there instead.",
+          "condition": "(azure)",
+          "exclude": [
+            "src/Hardened1/Properties/launchSettings.json"
+          ]
         }
       ]
     }

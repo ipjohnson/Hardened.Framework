@@ -93,8 +93,8 @@ if [ ${#COMBOS[@]} -eq 0 ]; then
     # which is the mode that needs net11.0 and so is the one most likely to drift.
     #
     # The eighth field is the reference page, and false is the only value of any flag no row
-    # passed. Turning it off drops launchSettings.json from the output altogether, so the row is
-    # checked on the file as well as on the port.
+    # passed. Turning it off drops the browser from the launch profile, so the row is checked on
+    # the file as well as on the port.
     COMBOS=(kestrel:code aspnet:code cloud-run:code azure-functions:code kestrel:openapi
             kestrel:code:throws kestrel:openapi:throws
             kestrel:code:union kestrel:openapi:union
@@ -218,6 +218,58 @@ PY
             FAILED=1
         fi
     fi
+
+    check_environment_files "$out"
+}
+
+# Where a local run gets its development environment, checked on the files. With no environment
+# named, a host runs as production, so a project whose entry point has neither a launch profile nor
+# a local.settings.json naming development runs as production under F5 and `dotnet run`, and every
+# probe below passes it on the production half. A Dockerfile names production itself.
+check_environment_files() {
+    python3 - "$1" <<'PY' || FAILED=1
+import json, pathlib, sys
+
+out = pathlib.Path(sys.argv[1])
+wrong = []
+
+for program in sorted(out.glob("src/*/Program.cs")):
+    project = program.parent
+    profile = project / "Properties" / "launchSettings.json"
+    settings = project / "local.settings.json"
+
+    if settings.exists():
+        try:
+            named = json.loads(settings.read_text()).get("Values", {}).get("HARDENED_ENVIRONMENT")
+        except ValueError as error:
+            wrong.append(f"{settings} is not JSON: {error}")
+            continue
+        if named != "development":
+            wrong.append(f"{settings} sets HARDENED_ENVIRONMENT to {named!r}, not 'development'")
+    elif profile.exists():
+        try:
+            profiles = json.loads(profile.read_text()).get("profiles", {})
+        except ValueError as error:
+            wrong.append(f"{profile} is not JSON: {error}")
+            continue
+        if not profiles:
+            wrong.append(f"{profile} has no profile")
+        for name, body in profiles.items():
+            named = (body.get("environmentVariables") or {}).get("HARDENED_ENVIRONMENT")
+            if named != "development":
+                wrong.append(f"{profile} profile '{name}' sets HARDENED_ENVIRONMENT to {named!r}, not 'development'")
+    else:
+        wrong.append(f"{project} has neither a launch profile nor local.settings.json, so a local run is production")
+
+dockerfile = out / "Dockerfile"
+if dockerfile.exists() and "ENV HARDENED_ENVIRONMENT=production" not in dockerfile.read_text():
+    wrong.append(f"{dockerfile} does not set HARDENED_ENVIRONMENT=production")
+
+for line in wrong:
+    print("   FAILED: " + line)
+
+sys.exit(1 if wrong else 0)
+PY
 }
 
 # The test project's two options, checked on the files rather than on the build. The wrong runner
@@ -646,20 +698,21 @@ for COMBO in "${COMBOS[@]}"; do
     check_test_options "$OUT" Sample.Tests "$TESTS" "$MOCKS"
 
     # The whole of what --openapi-ui false removes that a running application cannot show. The
-    # profile is excluded by the template rather than emptied, so an exclusion that stopped
-    # applying leaves a launch profile pointing at a page the application no longer serves - and
-    # every other check here passes either way. azure-functions drops the same file for its own
-    # reason, so the assertion is only made where the flag is the only thing that could have.
+    # profile stays, because it is what names the development environment, and only the browser
+    # it opens at /docs goes - a profile still pointing at a page the application no longer serves
+    # passes every other check here. azure-functions has no profile, so the assertion is only made
+    # where one exists.
     if [ "$HOST" != azure-functions ]; then
         PROFILE="$OUT/src/Sample.Host/Properties/launchSettings.json"
 
-        if [ "$UI" = "false" ] && [ -e "$PROFILE" ]; then
-            echo "   FAILED: --openapi-ui false left $PROFILE behind"
-            FAILED=1
-        fi
-
-        if [ "$UI" != "false" ] && [ ! -s "$PROFILE" ]; then
+        if [ ! -s "$PROFILE" ]; then
             echo "   FAILED: $PROFILE did not reach the output"
+            FAILED=1
+        elif [ "$UI" = "false" ] && grep -q '"launchUrl"' "$PROFILE"; then
+            echo "   FAILED: --openapi-ui false left a launch profile that opens /docs"
+            FAILED=1
+        elif [ "$UI" != "false" ] && ! grep -q '"launchUrl": "docs"' "$PROFILE"; then
+            echo "   FAILED: $PROFILE does not open /docs"
             FAILED=1
         fi
     fi
@@ -775,8 +828,16 @@ for COMBO in "${COMBOS[@]}"; do
     # application holding the port. Everything below matches on the generated output directory,
     # which is unique per combination, and each probe gets its own port - without both, the
     # second probe silently talks to the first probe's process.
+    #
+    # The environment is never exported for development. The launch profile, or local.settings.json
+    # under the Functions host, is what names it, which is the run a developer gets. Production is
+    # run with no environment variable at all and without the profile, which is the run a
+    # deployment that names nothing gets. The Functions host has no way to skip
+    # local.settings.json, and a variable already set wins over it there, so production is
+    # exported for that host alone.
     serve() {
         local port="$1" env_name="$2" log="$3"
+        local unset=(env -u HARDENED_ENVIRONMENT -u DOTNET_ENVIRONMENT -u ASPNETCORE_ENVIRONMENT)
         if [ "$HOST" = azure-functions ]; then
             # The Functions host, from Core Tools, starting the built worker: there is no server
             # in the project to `dotnet run`. The host's route prefix is cleared by the
@@ -786,10 +847,16 @@ for COMBO in "${COMBOS[@]}"; do
             # functions.
             local root
             root=$(dirname "$(find "$OUT/src/Sample.Host/bin/Debug" -maxdepth 2 -name functions.metadata | head -1)")
-            ( cd "$OUT/src/Sample.Host" && HARDENED_ENVIRONMENT="$env_name" \
+            if [ "$env_name" = production ]; then
+                unset+=(HARDENED_ENVIRONMENT=production)
+            fi
+            ( cd "$OUT/src/Sample.Host" && "${unset[@]}" \
                 func start --no-build --port "$port" --script-root "$root" >"$log" 2>&1 & )
+        elif [ "$env_name" = production ]; then
+            ( cd "$OUT/src/Sample.Host" && PORT="$port" "${unset[@]}" \
+                dotnet run --no-build --no-launch-profile >"$log" 2>&1 & )
         else
-            ( cd "$OUT/src/Sample.Host" && PORT="$port" HARDENED_ENVIRONMENT="$env_name" \
+            ( cd "$OUT/src/Sample.Host" && PORT="$port" "${unset[@]}" \
                 dotnet run --no-build >"$log" 2>&1 & )
         fi
 

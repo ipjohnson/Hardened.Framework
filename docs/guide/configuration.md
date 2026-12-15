@@ -265,15 +265,17 @@ The name in the second argument must match the environment's name exactly, inclu
 
 | `HARDENED_ENVIRONMENT` | `GET /todos` returned |
 |---|---|
-| unset (`development`) | two todos |
+| unset, with no .NET variable (`production`) | one todo |
+| `development` | two todos |
 | `production` | one todo |
 | `Production` | two todos |
 | `staging` | two todos |
 
 ::: warning
 An amendment scoped to `production` does not run when `HARDENED_ENVIRONMENT` is `Production`.
-Nothing reports it. `Matches`, `[IfEnvironment]` and `[IfNotEnvironment]` ignore case. The rest of
-the application treats `Production` as `production`.
+Nothing reports it. A name read from `DOTNET_ENVIRONMENT` or `ASPNETCORE_ENVIRONMENT` is
+lower-cased, so `DOTNET_ENVIRONMENT=Production` does run it. `Matches`, `[IfEnvironment]` and
+`[IfNotEnvironment]` ignore case. The rest of the application treats `Production` as `production`.
 :::
 
 Another overload of `Amend` takes a function. The function receives the environment as well as the

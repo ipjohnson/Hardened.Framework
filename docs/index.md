@@ -143,7 +143,8 @@ public partial class Application;
 | `[HardenedOpenApiUi(Title = "Todos", Environments = "development")]` | Serves a reference page for the API at `/docs` in the `development` environment |
 | `[TodosLibrary]` | Imports the library module. The generator writes the `TodosLibraryAttribute` class from the module |
 
-The environment is `development` when the environment variable `HARDENED_ENVIRONMENT` is not set.
+`dotnet run` runs in `development`, through the template's launch profile. A host that names no
+environment runs as `production`.
 `src/Todos.Host/Program.cs` starts the host. [Hosts](/guide/hosts) shows it for each host.
 
 ## A test

@@ -13,6 +13,7 @@
 //#if (timer)
     "Hardened:Timers:nightly": "0 0 2 * * *",
 //#endif
+    "HARDENED_ENVIRONMENT": "development",
     "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
     "AzureWebJobsStorage": "UseDevelopmentStorage=true"
   }

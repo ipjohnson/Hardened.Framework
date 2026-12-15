@@ -354,7 +354,7 @@ branch names and PR titles.
   - `IAppConfig`: `Amend` ordering, environment-scoped `Amend`, the `Func` overload, `ProvideValue`,
     multiple `IConfigurationPackage`s
   - `ConfigurationManager.GetConfiguration<T>` on an unregistered type throws with a useful message
-  - `EnvironmentImpl`: `HARDENED_ENVIRONMENT`, `development` default, dictionary-over-process
+  - `EnvironmentImpl`: `HARDENED_ENVIRONMENT`, the .NET variables, `production` default, dictionary-over-process
     precedence, `CustomData`, `Matches`/`MatchesVariable`
   - `ApplicationLogic`: concurrent `IStartupService`s, one returning `false`, one throwing,
     `StartWithWait` timeout

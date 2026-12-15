@@ -51,6 +51,18 @@ dotnet run --project src/Hardened1.Host
 ```
 
 It listens on **5080** and prints its address. Set `PORT` to change it.
+
+`dotnet run` and F5 run it as `development`, because the launch profile in
+`src/Hardened1.Host/Properties/launchSettings.json` sets `HARDENED_ENVIRONMENT=development`.
+`dotnet run` applies a profile's variables over the ones already set, so the profile names no
+`PORT`, and a `HARDENED_ENVIRONMENT` set in the shell does not reach the application. Run without
+the profile to choose the environment yourself:
+
+```bash
+dotnet run --project src/Hardened1.Host --no-launch-profile
+```
+
+With no environment named, it runs as `production`, as a deployment does.
 #endif
 #if (lambda)
 
@@ -67,7 +79,8 @@ serialiser, with the debugger attached to it. The tool's own page is at <http://
 
 On Cloud Run the same host runs in a container. `PORT` is what Cloud Run sets, and
 `CloudRunHost.RunAsync` in `Program.cs` is what drains a request in flight when Cloud Run sends
-`SIGTERM`. The `Dockerfile` is the deployment artifact:
+`SIGTERM`. The `Dockerfile` is the deployment artifact, and it sets
+`HARDENED_ENVIRONMENT=production`:
 
 ```bash
 gcloud run deploy hardened1 --source . --region us-central1 --allow-unauthenticated
@@ -84,7 +97,9 @@ runs it locally, building `src/Hardened1.Host` and starting it as the host's wor
 The host listens on **7071** and serves the routes through the one anonymous HTTP function the
 build wrote for them; `host.json` clears the host's `api` route prefix so the paths below are the
 paths a deployment answers. `local.settings.json` holds the settings a deployment would put in the
-environment. To deploy, create the function app and publish this host into it:
+environment, and sets `HARDENED_ENVIRONMENT=development` so `func start` runs as `development`. A
+deployed function app that names no environment runs as `production`. To deploy, create the
+function app and publish this host into it:
 
 ```bash
 az group create --name hardened1 --location eastus
@@ -140,10 +155,8 @@ There is a reference page at <http://localhost:5080/docs> and the document behin
 printed on startup so it does not have to be remembered.
 
 Visual Studio and Rider open it on F5 — pick the **Hardened1.Host (+Browser)** configuration, which
-comes from `src/Hardened1.Host/Properties/launchSettings.json`. That profile names no environment
-variables on purpose: `dotnet run` applies a profile's variables over the ones already set, so a
-`PORT` pinned there would override the caller's. The `dotnet` CLI also ignores `launchBrowser`, so
-from a terminal browse to the page yourself.
+comes from `src/Hardened1.Host/Properties/launchSettings.json`. The `dotnet` CLI ignores
+`launchBrowser`, so from a terminal browse to the page yourself.
 #endif
 
 #if (hasClient)

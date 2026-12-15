@@ -260,7 +260,8 @@ Content-Type: application/json
 
 The template's `Program.cs` listens on `localhost` only, through `app.Urls.Add`.
 `HARDENED_ENVIRONMENT` names the Hardened environment on this host, as on the others.
-`ASPNETCORE_ENVIRONMENT` sets only ASP.NET Core's hosting environment.
+`ASPNETCORE_ENVIRONMENT` sets ASP.NET Core's hosting environment, and names the Hardened one, lower-cased,
+when neither `HARDENED_ENVIRONMENT` nor `DOTNET_ENVIRONMENT` is set.
 ASP.NET Core logs that one at startup as `Hosting environment: Production` unless it is set.
 `app.UseHardened()` logs the Hardened environment beside it, in the `Hardened.Hosting.Lifetime`
 category:

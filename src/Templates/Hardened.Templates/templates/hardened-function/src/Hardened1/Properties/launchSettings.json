@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "Hardened1": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "HARDENED_ENVIRONMENT": "development"
+      }
+    }
+  }
+}

@@ -25,22 +25,31 @@ public class EnvironmentImpl : IHardenedEnvironment
 
     /// <summary>
     /// The name an environment takes when neither the constructor nor <c>HARDENED_ENVIRONMENT</c>
-    /// gives one: <c>production</c> where the AWS Lambda service started the process, and
-    /// <c>development</c> anywhere else.
+    /// gives one: <c>DOTNET_ENVIRONMENT</c>, then <c>ASPNETCORE_ENVIRONMENT</c>, in lower case,
+    /// and <c>production</c> when neither is set.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// A deployed function whose configuration left out <c>HARDENED_ENVIRONMENT</c> ran as
-    /// <c>development</c>, and served <c>/docs</c> and anything else gated on it, with nothing at
-    /// startup to say so. The Lambda service sets <c>AWS_LAMBDA_RUNTIME_API</c> before the process
-    /// starts. The template's <c>Program.cs</c> builds its environment before
-    /// <c>LambdaEmulator.StartIfLocal</c> sets the same variable for a local run, so a function run
-    /// from an IDE or <c>dotnet run</c> is still <c>development</c>.
+    /// A host deployed without <c>HARDENED_ENVIRONMENT</c> ran as <c>development</c>, and served
+    /// <c>/docs</c> and every <c>[IfEnvironment("development")]</c> registration, with nothing at
+    /// startup to say so. A local run names <c>development</c> instead: each template's launch
+    /// profile sets <c>HARDENED_ENVIRONMENT</c>, and so does its <c>local.settings.json</c> on
+    /// Azure Functions.
+    /// </para>
+    /// <para>
+    /// A name from the .NET variables is lower-cased because .NET spells its environments
+    /// <c>Development</c> and <c>Production</c>, and <c>AppConfig.Amend</c> compares a name
+    /// exactly. An empty .NET variable counts as unset.
     /// </para>
     /// </remarks>
     /// <param name="variable">Reads an environment variable, or answers null when it is unset.</param>
     public static string DefaultName(Func<string, string?> variable) =>
-        string.IsNullOrEmpty(variable("AWS_LAMBDA_RUNTIME_API")) ? "development" : "production";
+        DotNetName(variable("DOTNET_ENVIRONMENT"))
+        ?? DotNetName(variable("ASPNETCORE_ENVIRONMENT"))
+        ?? "production";
+
+    private static string? DotNetName(string? value) =>
+        string.IsNullOrEmpty(value) ? null : value.ToLowerInvariant();
 
     public IReadOnlyList<string> Arguments { get; }
 

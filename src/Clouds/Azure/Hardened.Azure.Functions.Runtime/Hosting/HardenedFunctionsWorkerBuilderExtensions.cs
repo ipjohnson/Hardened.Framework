@@ -44,8 +44,9 @@ public static class HardenedFunctionsWorkerBuilderExtensions
     /// </summary>
     /// <param name="builder">The worker builder <c>ConfigureFunctionsWorkerDefaults</c> hands over.</param>
     /// <param name="environment">
-    /// The application's environment, or the process's own: <c>HARDENED_ENVIRONMENT</c> and the
-    /// command line the host started the worker with.
+    /// The application's environment, or the process's own: named as
+    /// <see cref="EnvironmentImpl"/> names it, with the command line the host started the worker
+    /// with.
     /// </param>
     /// <remarks>
     /// The constraint on <see cref="IHardenedFunctionsApplication"/> is what the generator

@@ -194,8 +194,8 @@ A module that implements both interfaces gets both calls. The methods run in thi
 
 `ConfigureServices` can therefore read or replace the module's attribute registrations.
 
-With the code below, the application logs at `Debug` in `development`, which is the environment when
-`HARDENED_ENVIRONMENT` is unset. It does not log at `Debug` in `production`.
+With the code below, the application logs at `Debug` in `development`, which is the environment
+`dotnet run` gives a template project. It does not log at `Debug` in `production`.
 
 ```csharp
 using DependencyModules.Runtime.Interfaces;

@@ -14,7 +14,7 @@ namespace Hardened.Shared.Runtime.Tests.Application;
 /// <see cref="IModuleEnvironment"/> in the collection and falls back to its own default, so
 /// <c>[IfEnvironment]</c> answers against <c>ASPNETCORE_ENVIRONMENT</c> - defaulting to
 /// <c>Production</c> - while everything else in the application answers against
-/// <c>HARDENED_ENVIRONMENT</c>, defaulting to <c>development</c>.
+/// <c>HARDENED_ENVIRONMENT</c>. With <c>HARDENED_ENVIRONMENT=development</c> the two disagree.
 /// </remarks>
 public class HardenedEnvironmentServiceCollectionExtensionsTests
 {

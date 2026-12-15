@@ -36,8 +36,10 @@ info: Todos.Host[0] Listening on http://localhost:5080
 info: Todos.Host[0] Browse http://localhost:5080/docs to access your API.
 ```
 
-The reference page is at `/docs`. The host serves it only in the `development` environment. The
-environment is `development` when the environment variable `HARDENED_ENVIRONMENT` is not set.
+The reference page is at `/docs`. The host serves it only in the `development` environment.
+`dotnet run` runs in `development` because the project's launch profile,
+`src/Todos.Host/Properties/launchSettings.json`, sets `HARDENED_ENVIRONMENT=development`. A host
+that names no environment runs as `production` and does not serve the page.
 
 The OpenAPI document is at `/openapi.json`. [The OpenAPI document](/guide/openapi-document) covers
 the document and the reference page.

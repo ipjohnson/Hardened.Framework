@@ -43,8 +43,8 @@ The `hardened-web` template creates four projects:
 | `tests/Todos.Tests` | Tests that send requests through the application in process |
 
 The application serves its OpenAPI document at `/openapi.json`. In the `development` environment it
-also serves a reference page at `/docs`. The environment is `development` when
-`HARDENED_ENVIRONMENT` is not set. `dotnet test` runs the tests.
+also serves a reference page at `/docs`. `dotnet run` runs as `development`, through the launch
+profile. A host that names no environment runs as `production`. `dotnet test` runs the tests.
 
 Template options select the host, the contract style, the response model, the client and the test
 libraries. [Project templates](#project-templates) lists them.
