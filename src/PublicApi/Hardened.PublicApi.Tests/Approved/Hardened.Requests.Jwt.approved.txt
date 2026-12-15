@@ -9,6 +9,7 @@ namespace Hardened.Requests.Jwt
         string GrantClaim { get; }
         string Issuer { get; }
         string JwksUrl { get; }
+        bool RequireSubject { get; }
     }
     public interface IJwtSigningKeySource
     {
@@ -37,6 +38,7 @@ namespace Hardened.Requests.Jwt
         public string GrantClaim { get; set; }
         public string Issuer { get; set; }
         public string JwksUrl { get; set; }
+        public bool RequireSubject { get; set; }
     }
     [Hardened.Shared.Runtime.Attributes.HardenedModule]
     public class JwtBearerModule : DependencyModules.Runtime.Interfaces.IDependencyModule, DependencyModules.Runtime.Interfaces.IServiceCollectionConfiguration
