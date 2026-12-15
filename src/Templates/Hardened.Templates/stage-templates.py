@@ -55,8 +55,12 @@ PREVIEW_SOURCE = """  <!-- This project pins a preview of Hardened, and previews
 
 
 def preview_source(version):
-    """The feed a preview scaffold needs, or nothing for a released one."""
-    return PREVIEW_SOURCE if "-preview" in version else ""
+    """The feed a preview scaffold needs, or nothing for a released one.
+
+    build-package.yaml writes a preview as 0.48.0-preview004321 after a plain line and as
+    1.0.0-rc.1.preview.4321 after a dotted prerelease, so both spellings count.
+    """
+    return PREVIEW_SOURCE if "-preview" in version or ".preview." in version else ""
 
 source, destination = sys.argv[1], sys.argv[2]
 

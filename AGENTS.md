@@ -436,8 +436,9 @@ unmeasured rather than untested.
 ## Releasing
 
 A `v*` tag drives `release.yaml`, and the tag is the source of truth for the version. The current
-line is `0.47.0-rc1000`; there was no 0.7.0, 0.23.0 through 0.29.0 were skipped, and
-`v0.46.0-rc1000` was tagged but never published. Do not describe versions as `1.0.0-*`.
+line is `1.0.0-rc.1`. The 0.x line ended at `0.47.0-rc1000`; there was no 0.7.0, 0.23.0 through
+0.29.0 were skipped, and `v0.46.0-rc1000` was tagged but never published. A 1.0 prerelease is
+written in the dotted form, such as `1.0.0-rc.2`, and the `-rc1000` suffix belongs to the 0.x line.
 
 **The release pull request is three edits.** `hardened` in `docs/.vitepress/version.json`, the
 version the pages build at; `RELEASE_LINE` in `build-package.yaml`; and the line above. It was

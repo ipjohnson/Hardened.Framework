@@ -512,9 +512,10 @@ The templates refuse three combinations: `--response-model union` with `--host a
 
 ## Packages
 
-Every package is on nuget.org. All packages release together on one version line, and a release
-version has the form `0.N.0-rc1000`. Use the same version for every Hardened package in a solution,
-because the generated code and the runtime that it calls ship together.
+Every package is on nuget.org. All packages release together on one version line. Releases through
+`0.47.0-rc1000` have the form `0.N.0-rc1000`, and the 1.0 line starts at `1.0.0-rc.1`. Use the same
+version for every Hardened package in a solution, because the generated code and the runtime that it
+calls ship together.
 
 The templates reference the packages that each project needs. A project assembled by hand needs the
 runtime packages and the source generator packages. Analyzers do not flow through a package
