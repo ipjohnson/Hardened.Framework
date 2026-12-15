@@ -110,38 +110,51 @@ jobs:
       # The version this run stamps into every assembly and every package, resolved before anything
       # is built.
       #
-      # The continuous feed's version has to sort BELOW the released one, or a consumer
-      # configured with both feeds silently gets a preview instead of the release.
+      # The continuous feed's version has to sort below the next release on nuget.org, or a
+      # consumer configured with both feeds silently gets a preview instead of the release.
       #
       # It did. nuget.org carried 0.1.0-rc1 while this pushed 1.0.0-preview10193, and 1.0.0
       # is the higher version whatever the label says - so adding the GitHub feed to a project
       # quietly downgraded it onto an unreleased build.
       #
-      # Two rules keep that from recurring:
+      # It also has to sort above the last release, or the feed has nothing that supersedes it.
       #
-      #   1. The prefix tracks the release line, not 1.0.0. Under the same prefix, "preview"
-      #      sorts below "rc" and below a stable release, so previews stay underneath.
-      #      RELEASE_LINE must be bumped when a release line opens - which release.yaml's
-      #      package-count check is the precedent for: a number someone has to change is what
-      #      makes it a deliberate edit rather than a silent one.
+      # RELEASE_LINE takes one of two forms, and each has its own rule:
       #
-      #   2. Zero-padded to a fixed width. NuGet compares alphanumeric prerelease labels
-      #      lexically, so preview9999 sorts above preview10000. The old scheme dodged this by
-      #      starting the counter above 9999; padding fixes it rather than deferring it to
-      #      run 100000.
+      #   1. A plain version, such as 0.48.0, is the line the last release opened. A preview is
+      #      $RELEASE_LINE-preview%06d. Under the same prefix, "preview" sorts below "rc" and
+      #      below a stable release, so previews stay underneath the line's releases and above
+      #      the line before it. The run number is zero-padded to a fixed width because NuGet
+      #      compares an alphanumeric identifier lexically, so preview9999 sorts above
+      #      preview10000. The old scheme dodged this by starting the counter above 9999;
+      #      padding fixes it rather than deferring it to run 100000.
+      #
+      #   2. A prerelease, such as 1.0.0-rc.1, names the release just shipped. A preview is
+      #      $RELEASE_LINE.preview.$GITHUB_RUN_NUMBER, such as 1.0.0-rc.1.preview.4321. The
+      #      plain form would give 1.0.0-preview004321, which sorts below 1.0.0-rc.1. A label
+      #      that extends the release's own label sorts above it, and "1" against "2" sorts it
+      #      below 1.0.0-rc.2. The run number is an identifier of its own, which NuGet compares
+      #      numerically, so it needs no padding.
+      #
+      # RELEASE_LINE moves in every release pull request - which release.yaml's package-count
+      # check is the precedent for: a number someone has to change is what makes it a
+      # deliberate edit rather than a silent one.
       - name: Resolve version
         id: version
         env:
-          # The open line, which is the one previews belong under - not the last one released.
-          # The line has released through v0.47.0-rc1000; there was no 0.7.0 or 0.46.0, and 0.23.0
-          # through 0.29.0 were skipped so the consolidation got a number of its own.
+          # The line previews belong under, in one of the two forms above. The line has released
+          # through v0.47.0-rc1000; there was no 0.7.0 or 0.46.0, and 0.23.0 through 0.29.0 were
+          # skipped so the consolidation got a number of its own.
           #
           # This sat at 0.23.0 for the whole of v0.30.0-rc1000, so every preview that release
           # opened was stamped below it and the feed had nothing that could supersede the release.
           # It now moves in the same pull request as the tag it opens the line after.
           RELEASE_LINE: 0.48.0
         run: |
-          VERSION="$RELEASE_LINE-preview$(printf '%06d' "$GITHUB_RUN_NUMBER")"
+          case "$RELEASE_LINE" in
+            *-*) VERSION="$RELEASE_LINE.preview.$GITHUB_RUN_NUMBER" ;;
+            *)   VERSION="$RELEASE_LINE-preview$(printf '%06d' "$GITHUB_RUN_NUMBER")" ;;
+          esac
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
           # For every step after this one. MSBuild reads an environment variable as a property, so

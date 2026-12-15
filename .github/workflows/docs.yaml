@@ -62,12 +62,16 @@ jobs:
       #
       # Finding nothing is the pass here, unlike the check this replaces: the token is what the
       # pages carry, and its substitution is proven by the build below rather than by a grep.
+      #
+      # Any prerelease label that starts with a lowercase letter counts, so 0.47.0-rc1000,
+      # 1.0.0-rc.1 and 1.0.0-rc.1.preview.4321 all fail. The token's label is upper case, which
+      # is what keeps it out. node_modules is what npm ci above installed, not a page.
       - name: Check no page hardcodes a version
         run: |
           set -euo pipefail
-          COPYABLE='(Version="|<HardenedVersion>|Hardened\.Templates@)[0-9]+\.[0-9]+\.[0-9]+-rc[0-9]+'
+          COPYABLE='(Version="|<HardenedVersion>|Hardened\.Templates@)[0-9]+\.[0-9]+\.[0-9]+-[a-z]'
 
-          HARDCODED=$(grep -rnE "$COPYABLE" . --include='*.md' --exclude-dir=design \
+          HARDCODED=$(grep -rnE "$COPYABLE" . --include='*.md' --exclude-dir=design --exclude-dir=node_modules \
                       | grep -v 'Hardened\.Amz\.' || true)
 
           if [ -n "$HARDCODED" ]; then

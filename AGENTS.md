@@ -440,10 +440,17 @@ line is `0.47.0-rc1000`; there was no 0.7.0, 0.23.0 through 0.29.0 were skipped,
 `v0.46.0-rc1000` was tagged but never published. Do not describe versions as `1.0.0-*`.
 
 **The release pull request is three edits.** `hardened` in `docs/.vitepress/version.json`, the
-version the pages build at; `RELEASE_LINE` in `build-package.yaml`, bumped to the line the release
-*opens* rather than the one it ships; and the line above. It was fifty-five citations swept by hand
-across twenty pages until the pages took a token, and `release.yaml` checked the sweep in its last
-step, below the push to nuget.org.
+version the pages build at; `RELEASE_LINE` in `build-package.yaml`; and the line above. It was
+fifty-five citations swept by hand across twenty pages until the pages took a token, and
+`release.yaml` checked the sweep in its last step, below the push to nuget.org.
+
+**What `RELEASE_LINE` names depends on the release.** A preview must sort above the last release
+and below the next one. A release in the dotted prerelease form, such as `1.0.0-rc.1`, sets
+`RELEASE_LINE` to the version it *ships*, and previews are `1.0.0-rc.1.preview.<run>`. That sorts
+above `1.0.0-rc.1` and below `1.0.0-rc.2`. `1.0.0-preview<run>` would sort below the release,
+because "preview" sorts below "rc". Any other release sets it to the line it *opens*, such as
+`0.48.0` after `0.47.0-rc1000`, and previews are `0.48.0-preview<run>` with the run number padded
+to six digits.
 
 **A page names no version.** It carries `0.0.0-HARDENED-VERSION`, the same token
 `stage-templates.py` stamps into each template's `Directory.Packages.props`, and a Vite plugin in
