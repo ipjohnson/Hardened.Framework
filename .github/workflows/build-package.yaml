@@ -143,13 +143,14 @@ jobs:
         id: version
         env:
           # The line previews belong under, in one of the two forms above. The line has released
-          # through v0.47.0-rc1000; there was no 0.7.0 or 0.46.0, and 0.23.0 through 0.29.0 were
-          # skipped so the consolidation got a number of its own.
+          # through v1.0.0-rc.1. The 0.x line ended at v0.47.0-rc1000; there was no 0.7.0 or
+          # 0.46.0, and 0.23.0 through 0.29.0 were skipped so the consolidation got a number of its
+          # own.
           #
           # This sat at 0.23.0 for the whole of v0.30.0-rc1000, so every preview that release
           # opened was stamped below it and the feed had nothing that could supersede the release.
-          # It now moves in the same pull request as the tag it opens the line after.
-          RELEASE_LINE: 0.48.0
+          # It now moves in the release pull request, before the tag is pushed.
+          RELEASE_LINE: 1.0.0-rc.1
         run: |
           case "$RELEASE_LINE" in
             *-*) VERSION="$RELEASE_LINE.preview.$GITHUB_RUN_NUMBER" ;;

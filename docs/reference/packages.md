@@ -227,23 +227,25 @@ unlisted version exactly succeeds.
 
 ## Versions
 
-A release is tagged `v{line}-rc1000`. The tag without its `v` is the version of every package. The current release
-is `0.0.0-HARDENED-VERSION`. Reference every Hardened package at the same version. The templates set
-the version of every Hardened package to `$(HardenedVersion)`.
+A release is tagged `v` followed by its version. The tag without its `v` is the version of every
+package. The current release is `0.0.0-HARDENED-VERSION`. Releases through `0.47.0-rc1000` have the
+form `0.N.0-rc1000`, and the 1.0 line starts at `1.0.0-rc.1`. Reference every Hardened package at
+the same version. The templates set the version of every Hardened package to `$(HardenedVersion)`.
 
 Each push to `main` whose build passes publishes every package to GitHub Packages as
-`{line}-preview{build}`. `{line}` is the next release's line. `{build}` is the workflow run number,
-zero-padded to six digits. A preview sorts below the release of its line. The feed is
+`{release}.preview.{build}`. `{release}` is the last release, and `{build}` is the workflow run
+number. A preview sorts above the release it follows and below the next one. The feed is
 `https://nuget.pkg.github.com/ipjohnson/index.json`. GitHub Packages asks for a GitHub token to
 restore, even for a public package.
 
 GitHub Packages also holds versions `1.0.0-preview10132` to `1.0.0-preview10199` of 18 packages.
-`Hardened.Web.Runtime` is one of them. These versions sort above every release. A restore that asks
-for a version on neither feed resolves to the lowest version above it.
+`Hardened.Web.Runtime` is one of them. These versions sort above every 0.x release and below
+`1.0.0-rc.1`. A restore that asks for a version on neither feed resolves to the lowest version above
+it.
 
 ::: warning
-With GitHub Packages configured, a version that is not published yet restores as a `1.0.0-preview`
-build. NuGet warns `NU1603`, and the restore succeeds.
+With GitHub Packages configured, a version that is not published yet can restore as a preview build.
+NuGet warns `NU1603`, and the restore succeeds.
 :::
 
 ## Limits
