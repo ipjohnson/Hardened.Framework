@@ -1,4 +1,4 @@
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Hardened.Refit.Testing.Tests")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(@"Hardened.Refit.Testing.Tests, PublicKey=00240000048000009400000006020000002400005253413100040000010001005b8ec27a8e3af63baa7d7c9050e81069a523a96b89cfa63984ccdacd08affea81bbdd679eecb512aed5c5d0640757d3f274b17d5f14c2a139c9e82c2e3895860f763d56ece61e802e0f46c5eeafbbaf2e3f1c4a0f18a32062afee7eb87aa58a40c6a9ae37411255efad4a529127035536c10f78eb1d1a460d01320f890f9859f")]
 namespace Hardened.Refit.Testing
 {
     public sealed class RefitClientRoute : Hardened.Web.Testing.ITestClientReader, Hardened.Web.Testing.ITestClientRoute

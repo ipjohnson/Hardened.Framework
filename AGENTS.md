@@ -25,7 +25,8 @@ are found by walking up from each project, so they sit beside the projects they 
 each named on the command line by the workflow or gate script that reads it.
 
 **What a project gets without asking.** `src/Directory.Build.props` sets `ImplicitUsings`,
-`Nullable` and `IsPackable=false` for every project, and gives each project named `.Tests`
+`Nullable` and `IsPackable=false` for every project, strong-names it with `src/Hardened.snk`, and
+gives each project named `.Tests`
 VerificationGlue; a test project on NUnit sets `HardenedTestRunner` to `NUnit`, and one on xUnit
 sets it to `xUnit`. Every project named
 `.Tests` or `.NUnitTests` is made an executable test project with the code coverage extension. A project names
@@ -536,6 +537,12 @@ restoring the package, which is what makes a break in it fail the same build.
 `NU1008`. A project that genuinely needs a different version says so with `VersionOverride` and a
 comment giving the reason; three do, and `src/Directory.Build.props` gives the VerificationGlue
 test projects `xunit.v3.assert` at `$(HardenedXunitTestVersion)` the same way. Adding a package means adding a `PackageVersion` there first.
+
+**The strong-name key is part of every assembly's identity.** Replacing or removing
+`src/Hardened.snk` breaks every consumer that binds by full name, so it does not change. Its private
+half is checked in on purpose. An `<InternalsVisibleTo>` item needs no key, because the SDK appends
+`$(PublicKey)`. An `[assembly: InternalsVisibleTo]` attribute written in C# has to spell the key
+out, and a friend outside `src`, such as a mocking library's proxy assembly, needs its own key.
 
 **Placement between `Abstract` and `Runtime`.** The contract stays in `Hardened.Requests.Abstract`;
 behaviour moves. A type a function handler needs cannot move to `Hardened.Web.Runtime` — the Lambda
