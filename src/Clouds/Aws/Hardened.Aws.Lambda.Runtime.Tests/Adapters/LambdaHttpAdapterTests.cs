@@ -243,7 +243,8 @@ public class LambdaHttpAdapterTests
     }
 
     /// <summary>
-    /// An HTTP API integration set to 1.0 states the version, and its path starts with the stage.
+    /// An HTTP API integration set to 1.0 states the version, and on the API's own host its path
+    /// starts with the stage.
     /// </summary>
     [VerifyTest]
     public void AnHttpApiFormatOnePathLosesItsStage()
@@ -252,13 +253,35 @@ public class LambdaHttpAdapterTests
             Payloads.Payload(
                 """
                 {"version":"1.0","httpMethod":"GET","path":"/prod/orders/42",
-                 "requestContext":{"stage":"prod","path":"/prod/orders/42"}}
+                 "requestContext":{"domainName":"abcdefgh.execute-api.us-east-1.amazonaws.com",
+                   "stage":"prod","path":"/prod/orders/42"}}
                 """
             ),
             TestLambdaContext.Instance
         );
 
         Assert.Equal("/orders/42", request.Path);
+    }
+
+    /// <summary>
+    /// A custom domain's mapping sends the path without the stage, so a first segment named like
+    /// the stage is the client's.
+    /// </summary>
+    [VerifyTest]
+    public void AnHttpApiFormatOnePathBehindACustomDomainRoutesAsSent()
+    {
+        var request = _adapter.CreateRequest(
+            Payloads.Payload(
+                """
+                {"version":"1.0","httpMethod":"GET","path":"/orders/nope",
+                 "requestContext":{"domainName":"api.example.com","stage":"orders",
+                   "path":"/orders/nope"}}
+                """
+            ),
+            TestLambdaContext.Instance
+        );
+
+        Assert.Equal("/orders/nope", request.Path);
     }
 
     /// <summary>
@@ -329,6 +352,8 @@ public class LambdaHttpAdapterTests
 
     // ------------------------------------------------------------------ the stage prefix
 
+    private const string ExecuteApi = "abcdefgh.execute-api.us-east-1.amazonaws.com";
+
     /// <summary>
     /// The stage is removed only as a whole segment. The stage "todo" once routed "/todos/1" as
     /// "s/1".
@@ -341,7 +366,58 @@ public class LambdaHttpAdapterTests
     [Row("/orders", null, "/orders")]
     public void TheStageIsRemovedOnlyAsAWholeSegment(string path, string? stage, string expected)
     {
-        Assert.Equal(expected, LambdaHttpRequest.StripStagePath(path, stage));
+        Assert.Equal(expected, LambdaHttpRequest.StripStagePath(path, stage, ExecuteApi));
+    }
+
+    /// <summary>
+    /// Only the API's own host puts the stage in front of the path. A custom domain's mapping
+    /// sends it without, and a function URL has none.
+    /// </summary>
+    [VerifyTest]
+    [Row("api.example.com")]
+    [Row("abcdefgh.lambda-url.us-east-1.on.aws")]
+    [Row("")]
+    [Row(null)]
+    public void TheStageIsLeftOnAPathFromAnyOtherHost(string? domainName)
+    {
+        Assert.Equal(
+            "/orders/nope",
+            LambdaHttpRequest.StripStagePath("/orders/nope", "orders", domainName)
+        );
+    }
+
+    /// <summary>
+    /// A route whose first segment is the stage's name, through a custom domain and through the
+    /// API's own host.
+    /// </summary>
+    [VerifyTest]
+    [Row("api.example.com", "/orders/nope")]
+    [Row(ExecuteApi, "/nope")]
+    public void ARouteNamedLikeTheStageIsStrippedOnlyOnTheExecuteApiHost(
+        string domainName,
+        string expected
+    )
+    {
+        Assert.Equal(expected, PathOf(FormatTwo(domainName, "/orders/nope", "orders")));
+    }
+
+    [VerifyTest]
+    [Row(ExecuteApi, true)]
+    [Row("ABCDEFGH.EXECUTE-API.EU-WEST-1.AMAZONAWS.COM", true)]
+    [Row("abcdefgh.execute-api.cn-north-1.amazonaws.com.cn", true)]
+    [Row("execute-api.us-east-1.amazonaws.com", false)]
+    [Row(".execute-api.us-east-1.amazonaws.com", false)]
+    [Row("a.b.execute-api.us-east-1.amazonaws.com", false)]
+    [Row("abcdefgh.execute-api..amazonaws.com", false)]
+    [Row("abcdefgh.execute-api.amazonaws.com", false)]
+    [Row("abcdefgh.execute-api.us-east-1.amazonaws.com.example.com", false)]
+    [Row("abcdefgh.lambda-url.us-east-1.on.aws", false)]
+    [Row("api.example.com", false)]
+    [Row("", false)]
+    [Row(null, false)]
+    public void AnApisOwnHostIsToldByItsName(string? domainName, bool expected)
+    {
+        Assert.Equal(expected, LambdaHttpRequest.IsExecuteApiHost(domainName));
     }
 
     // ------------------------------------------------------------------ the encoded path
@@ -385,10 +461,7 @@ public class LambdaHttpAdapterTests
     [VerifyTest]
     public void AnHttpApisStageIsRemovedFromThePathAsItArrived()
     {
-        Assert.Equal(
-            "/notices/%41",
-            PathOf(FormatTwo("api.example.com", "/prod/notices/%41", "prod"))
-        );
+        Assert.Equal("/notices/%41", PathOf(FormatTwo(ExecuteApi, "/prod/notices/%41", "prod")));
     }
 
     [VerifyTest]
@@ -434,10 +507,39 @@ public class LambdaHttpAdapterTests
             PathOf(
                 """
                 {"version":"1.0","httpMethod":"GET","path":"/prod/notices/caf%C3%A9",
-                 "requestContext":{"stage":"prod"}}
+                 "requestContext":{"domainName":"abcdefgh.execute-api.us-east-1.amazonaws.com",
+                   "stage":"prod"}}
                 """
             )
         );
+    }
+
+    // ------------------------------------------------------------------ the headers
+
+    /// <summary>
+    /// A payload format 2.0 header reaches the binder whole, as Kestrel delivers it. Split at its
+    /// comma, an HTTP-date bound as <c>Tue,01 Sep 2026 12:00:00 GMT</c> and never matched.
+    /// </summary>
+    [VerifyTest]
+    public void AFormatTwoHeaderValueKeepsItsCommas()
+    {
+        var request = _adapter.CreateRequest(
+            Payloads.Payload(
+                """
+                {"version":"2.0","rawPath":"/orders",
+                 "headers":{"if-modified-since":"Tue, 01 Sep 2026 12:00:00 GMT","x-tag":"red, green"},
+                 "requestContext":{"domainName":"abcdefgh.execute-api.us-east-1.amazonaws.com",
+                   "stage":"$default","http":{"method":"GET","path":"/orders"}}}
+                """
+            ),
+            TestLambdaContext.Instance
+        );
+
+        var date = request.Headers["If-Modified-Since"];
+
+        Assert.Single(date);
+        Assert.Equal("Tue, 01 Sep 2026 12:00:00 GMT", date.ToString());
+        Assert.Equal(["red, green"], request.Headers["X-Tag"].ToArray());
     }
 
     [VerifyTest]

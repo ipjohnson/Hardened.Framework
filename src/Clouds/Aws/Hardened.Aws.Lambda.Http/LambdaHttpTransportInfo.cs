@@ -74,7 +74,11 @@ public sealed class LambdaHttpTransportInfo : ITransportInfo
             KnownTransportKeys.RequestTargetPath => LambdaHttpRequest.IsFunctionUrl(
                 _request.RequestContext?.DomainName
             )
-                ? LambdaHttpRequest.StripStagePath(_request.RawPath, _request.RequestContext?.Stage)
+                ? LambdaHttpRequest.StripStagePath(
+                    _request.RawPath,
+                    _request.RequestContext?.Stage,
+                    _request.RequestContext?.DomainName
+                )
                 : null,
 
             _ => null,

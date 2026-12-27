@@ -1,6 +1,5 @@
 ﻿using System.Collections;
 using Hardened.Requests.Abstract.Headers;
-using Hardened.Requests.Abstract.Utilities;
 using Microsoft.Extensions.Primitives;
 
 namespace Hardened.Requests.Runtime.Headers;
@@ -34,6 +33,14 @@ public class HeaderCollectionStringValues : IHeaderCollection
         _headers = NewCaseInsensitive();
     }
 
+    /// <summary>
+    /// One value per header, each kept whole.
+    /// </summary>
+    /// <remarks>
+    /// Not split at commas, because only a field defined as a list may be (RFC 9110 §5.3), and an
+    /// HTTP-date such as <c>If-Modified-Since</c> holds one. A list-typed parameter splits the value
+    /// when it binds, as it does on Kestrel.
+    /// </remarks>
     public HeaderCollectionStringValues(IDictionary<string, string>? values)
     {
         _headers = NewCaseInsensitive();
@@ -42,7 +49,7 @@ public class HeaderCollectionStringValues : IHeaderCollection
         {
             foreach (var pair in values)
             {
-                _headers[pair.Key] = pair.Value.ToStringValues();
+                _headers[pair.Key] = pair.Value;
             }
         }
     }

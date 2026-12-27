@@ -119,7 +119,8 @@ public sealed class StaticContentTraversalTests : IDisposable
                 """,
             _ => $$$"""
                 {"version":"1.0","httpMethod":"GET","path":"/prod{{{rawPath}}}",
-                 "requestContext":{"stage":"prod"}}
+                 "requestContext":{"domainName":"abcdefgh.execute-api.us-east-1.amazonaws.com",
+                   "stage":"prod"}}
                 """,
         };
 

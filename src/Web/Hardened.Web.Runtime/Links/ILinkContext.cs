@@ -6,13 +6,8 @@ namespace Hardened.Web.Runtime.Links;
 /// <remarks>
 /// <para>
 /// <b>A static builder alone is wrong on this framework's primary host.</b>
-/// <c>LambdaHttpRequest</c> does
-/// </para>
-/// <code>
-/// Path = StripStagePath(request.RawPath, request.RequestContext?.Stage);
-/// </code>
-/// <para>
-/// so the application sees <c>/api/products/42</c> while the client must call
+/// <c>LambdaHttpRequest</c> removes the stage from a path that reached it through the API's
+/// <c>execute-api</c> host, so the application sees <c>/api/products/42</c> while the client must call
 /// <c>/prod/api/products/42</c>. A root-relative link built from the route template alone drops the
 /// stage and 404s - and the transport already computes the stage before throwing it away.
 /// </para>

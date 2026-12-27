@@ -242,8 +242,10 @@ The default link context removes a trailing `/` from `BasePath`, so `/prod/` bui
 as `/prod`. The `Absolute` method needs both `Scheme` and `Host`. With either one unset, it returns
 the same link as the plain method.
 
-On AWS Lambda behind an API Gateway stage such as `prod`, the adapter removes `/prod` from the path
-before routing. A `BasePath` of `/prod` puts the stage back into the links.
+On AWS Lambda behind an API Gateway stage such as `prod`, a request to the API's `execute-api` host
+carries `/prod` in front of the path, and the adapter removes it before routing. A `BasePath` of
+`/prod` puts the stage back into the links. A custom domain's mapping sends the path without the
+stage, so links served there need no `BasePath`.
 
 ## A custom link context
 

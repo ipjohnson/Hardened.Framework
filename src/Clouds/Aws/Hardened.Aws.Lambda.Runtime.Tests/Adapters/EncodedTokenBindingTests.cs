@@ -50,7 +50,6 @@ public class EncodedTokenBindingTests
         (string FrontDoor, string? Stage)[] frontDoors =
         [
             ("function URL", null),
-            ("function URL", "prod"),
             ("REST API", null),
             ("REST API", "prod"),
             ("load balancer", null),
@@ -95,7 +94,6 @@ public class EncodedTokenBindingTests
     /// </summary>
     [VerifyTest]
     [Row("function URL", null)]
-    [Row("function URL", "prod")]
     [Row("REST API", "prod")]
     [Row("load balancer", null)]
     [Row("HTTP API 1.0", null)]
@@ -178,10 +176,9 @@ public class EncodedTokenBindingTests
     /// The event each front door sends for a request to <paramref name="path"/>.
     /// </summary>
     /// <remarks>
-    /// A REST API names the stage in <c>requestContext</c> and leaves it off <c>path</c>. The
-    /// others carry a named stage in front of the path. A function URL is never deployed to one,
-    /// and is sent one here because the adapter removes a stage from every payload format 2.0
-    /// event.
+    /// A REST API names the stage in <c>requestContext</c> and leaves it off <c>path</c>. An HTTP
+    /// API carries a named stage in front of the path on its <c>execute-api</c> host. A function
+    /// URL is never deployed to one.
     /// </remarks>
     private static string Event(string frontDoor, string? stage, string path)
     {
@@ -205,7 +202,8 @@ public class EncodedTokenBindingTests
                 """,
             "HTTP API 1.0" => $$$"""
                 {"version":"1.0","httpMethod":"GET","path":"{{{staged}}}",
-                 "requestContext":{"stage":"{{{stage ?? "$default"}}}"}}
+                 "requestContext":{"domainName":"abcdefgh.execute-api.us-east-1.amazonaws.com",
+                   "stage":"{{{stage ?? "$default"}}}"}}
                 """,
             _ => throw new ArgumentOutOfRangeException(nameof(frontDoor), frontDoor, null),
         };

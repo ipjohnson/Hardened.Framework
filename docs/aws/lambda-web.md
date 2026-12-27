@@ -70,15 +70,25 @@ it.
 | The request's | Comes from the event's |
 |---|---|
 | Method | `requestContext.http.method` |
-| Path | `rawPath`, with the stage removed, and percent-decoded when a function URL sent it |
+| Path | `rawPath`, with the stage removed on the `execute-api` host, and percent-decoded when a function URL sent it |
 | Query string | `queryStringParameters` |
-| Headers | `headers` |
+| Headers | `headers`, each value whole |
 | Cookies | `cookies` |
 | Body | `body`, decoded from base64 when `isBase64Encoded` is true |
 
-When `rawPath` starts with `/` and the stage's name, the adapter removes them before routing. The
-same route then answers under every stage. [Route links](/guide/route-links) covers putting the
-stage back into the links that the application builds.
+When the request came through the API's own host, `{api-id}.execute-api.{region}.amazonaws.com`,
+and `rawPath` starts with `/` and the stage's name as a whole segment, the adapter removes them
+before routing. The same route then answers under every stage. A custom domain's API mapping sends
+the path without the stage, so on any other host the path is routed as sent. Under the stage
+`orders`, `GET /orders/nope` routes to `/nope` on the `execute-api` host and to `/orders/nope` on
+`api.example.com`. An HTTP API integration on payload format 1.0 follows the same rule for `path`.
+[Route links](/guide/route-links) covers putting the stage back into the links that the
+application builds.
+
+A header value reaches the handler as the event carried it, commas included, as it does on Kestrel.
+`If-Modified-Since: Tue, 01 Sep 2026 12:00:00 GMT` binds whole, and `[ConditionalGet]` answers it.
+A [collection parameter](/guide/parameter-binding#collections) splits the value at its commas when
+it binds.
 
 A handler reads the path decoded, as it does on Kestrel. `GET /notices/caf%C3%A9` binds `café`, and
 a route written as `/notices/menu du jour` matches `GET /notices/menu%20du%20jour`. `%2F` stays
@@ -314,14 +324,6 @@ for it. The AWS [Overview](/aws/) covers the rest of a deployment.
 A load balancer whose target group has multi-value headers off takes one `Set-Cookie` header. When
 the response sets several cookies, only the last one reaches the client. Turning on multi-value
 headers for the target group sends all of them.
-
-For an event in payload format 2.0, the adapter splits every request header value at its commas. A
-`string` parameter bound to such a header reads the parts joined by a comma with no space.
-`X-Date: Tue, 01 Sep 2026 12:00:00 GMT` binds `Tue,01 Sep 2026 12:00:00 GMT`.
-
-For the same reason, `If-Modified-Since` in a payload format 2.0 event never matches. `[ConditionalGet]` answers 200 to a request
-that sends only `If-Modified-Since`. A request with `If-None-Match` gets a 304, as on other hosts.
-[Conditional requests](/guide/conditional-requests) covers both headers.
 
 ## Next
 
