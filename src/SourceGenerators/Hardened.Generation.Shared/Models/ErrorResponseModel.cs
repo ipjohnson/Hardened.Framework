@@ -33,7 +33,9 @@ internal class ErrorResponseModel : IEquatable<ErrorResponseModel>
     /// <para>
     /// In OpenAPI a response is usually anonymous - a status, a description and a schema - and this
     /// stays null, so the error binds to a shipped wrapper instead. It is set only where
-    /// <c>components/responses</c> gave the response a key, which is the author naming it.
+    /// <c>components/responses</c> gave the response a key, which is the author naming it. It is
+    /// cleared again where <c>ShippedResponses.IsShippedProblem</c> finds that response is the
+    /// shipped record for its status over a problem body.
     /// </para>
     /// <para>
     /// Not the schema's name. Two error shapes can carry one schema and one shape can be reused

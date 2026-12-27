@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Hardened.Generation;
 using Hardened.Generation.Models;
 
@@ -276,13 +277,14 @@ internal static class NameAllocator
             if (!allocated.TryGetValue(key, out var names))
             {
                 var desired = ShippedResponses.GeneratedName(error);
+                var declared = ShippedResponses.DeclaredName(error);
 
                 names = new ErrorTypeNames(
                     // Qualified by what distinguishes a case type from the schema it carries, which
                     // is that it is the response rather than the payload. A number would say
                     // nothing, and the document is not what these two collided over.
                     types.Allocate(desired, desired + "Error"),
-                    types.Allocate(desired + "Exception", desired + "ErrorException")
+                    types.Allocate(declared + "Exception", declared + "ErrorException")
                 );
 
                 allocated.Add(key, names);
@@ -347,6 +349,10 @@ internal static class NameAllocator
                 "DateOnly",
                 "JsonElement",
             }
+            // The shipped response records. A schema called NotFound would be ambiguous with
+            // Hardened.Web.Runtime.Responses.NotFound in every handler that imports both
+            // namespaces, so the schema is qualified by the document and the record keeps the name.
+            .Concat(ShippedResponses.RecordNames)
         );
 
         var ordered = new List<SchemaModel>(model.Schemas);

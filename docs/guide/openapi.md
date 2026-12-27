@@ -249,12 +249,12 @@ A `$ref` to a response in another file resolves the same way too:
 
 ```yaml
 responses:
-  '404': { $ref: 'shared.yaml#/components/responses/NotFound' }
+  '404': { $ref: 'shared.yaml#/components/responses/Missing' }
 ```
 
 A named response generates an exception, a response-set case and an `AsException()` factory. The
 build writes each once, however many documents use the response. Two documents that each declare
-`NotFound` themselves get the same result when the two declarations are alike. When they differ,
+`Missing` themselves get the same result when the two declarations are alike. When they differ,
 the build stops with `HOAT036`, which names the response, the type and both files.
 
 A document with `components` and no `paths` is a file of shared shapes. The build generates every
@@ -435,13 +435,20 @@ A declared error becomes a case:
 | A status with a body, such as 404 with `Problem` | The shipped generic record: `NotFound<Problem>` |
 | A status with no body, such as 410 | The shipped record: `Gone` |
 | A registered status with no shipped record, such as 423 | `Status<Http.Locked, Problem>` |
-| A response under `components/responses`, such as `PetMissing` | A generated type named for the key: `PetMissing`, or `PetMissingException` under `Throws` |
+| A response under `components/responses` whose status has a shipped record and whose body has a string `title` and an integer `status`, such as `NotFound` over `Problem` | The shipped generic record, as if the response were written inline: `NotFound<Problem>` |
+| Any other response under `components/responses`, such as `PetMissing` | A generated type named for the key: `PetMissing`, or `PetMissingException` under `Throws` |
+| Such a response whose key is the name of a shipped record, such as `Conflict` over `ApiError` | The key with `Response` appended: `ConflictResponse`. The exception keeps the key: `ConflictException` |
 | An error that declares a header, such as 429 with `Retry-After` | A generated type: `RateLimitedLabProblem(LabProblem Body, string RetryAfter)`, or `RateLimitedLabProblemException` under `Throws` |
 | A status nothing registers, such as 529 | A generated type: `Status529LabProblem`, or `Status529LabProblemException` under `Throws` |
 
 The shipped records and `Http` are in `Hardened.Web.Runtime.Responses`.
 [Declared responses](/guide/responses) lists them. Two operations that declare the same error over
 the same schema share one type.
+
+No generated type takes the name of a shipped record without a type argument, such as `NotFound`
+or `Conflict`. A handler imports both namespaces, and a generated `NotFound` would make
+`new NotFound(...)` ambiguous. A schema with such a name is renamed with the document's name in
+front, such as `TodosNotFound`. The JSON does not change.
 
 ### Throws
 
@@ -535,7 +542,8 @@ record's general detail. The conversion methods are in `<File>Problems`, such as
 
 A declared body of any other shape has no conversion. The handler returns the case itself, such as
 `new Conflict<ApiError>(...)`. A generated case, for a `components/responses` key, a header or an
-unregistered status, has no conversion either.
+unregistered status, has no conversion either. A `components/responses` key over a problem body
+is not a generated case. It is the shipped record's case, so `NotFound` converts into it.
 
 The template's `TodoService` also has `CreateTodo`, which needs the same `using` lines as the first
 example. `CreateTodo` returns a `Conflict`, which converts to the declared 409. Its success case,

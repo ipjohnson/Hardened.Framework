@@ -320,9 +320,35 @@ internal static class OpenApiSpecParser
         DropUndecidableChoices(model);
         InlineNonObjectRefs(model);
         DropIncompatibleBaseTypes(model);
+        BindShippedProblemResponses(model);
         NameAllocator.Apply(model, fileName);
 
         return model;
+    }
+
+    /// <summary>
+    /// Clears the key from each <c>components/responses</c> error that is the shipped record for
+    /// its status, so it binds as an inline one does and generates no type.
+    /// </summary>
+    /// <remarks>
+    /// Before naming, because a named error is allocated a type. See
+    /// <see cref="ShippedResponses.IsShippedProblem"/>.
+    /// </remarks>
+    private static void BindShippedProblemResponses(ServiceSpecModel model)
+    {
+        foreach (var service in model.Services)
+        {
+            foreach (var operation in service.Operations)
+            {
+                foreach (var error in operation.ErrorResponses)
+                {
+                    if (ShippedResponses.IsShippedProblem(error, model.Schemas))
+                    {
+                        error.Name = null;
+                    }
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -3484,6 +3510,8 @@ internal static class OpenApiSpecParser
     /// there is no name to keep - so this is null for almost every declared error and the error
     /// binds to a shipped wrapper instead. A response lifted into <c>components/responses</c> is
     /// the author saying "this one is a thing", and that name becomes the generated type's.
+    /// <see cref="BindShippedProblemResponses"/> clears it again where the response is the shipped
+    /// record for its status over a problem body.
     /// </para>
     /// <para>
     /// Not the schema's name. Two named responses can share one schema - a <c>Problem</c> serving
