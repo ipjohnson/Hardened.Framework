@@ -52,16 +52,14 @@ public sealed class CloudRunEnvelopeDelivery : ITriggerDelivery
     public const string PublishTime = "2026-01-01T00:00:00.000Z";
 
     /// <summary>
-    /// camelCase, which is what a publisher sends and what the handler's binder is set up to read.
+    /// The application's own JSON options, so a message carries what a publisher sends.
     /// </summary>
-    private static readonly JsonSerializerOptions Wire = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-    };
+    private readonly JsonSerializerOptions _wire;
 
     public CloudRunEnvelopeDelivery(IServiceProvider provider)
     {
         _provider = provider;
+        _wire = MessageJson.For(provider);
     }
 
     /// <summary>The resource name of the subscription serving <paramref name="queue"/>.</summary>
@@ -123,7 +121,7 @@ public sealed class CloudRunEnvelopeDelivery : ITriggerDelivery
         }
 
         var operation = path.TrimStart('/');
-        var body = JsonSerializer.SerializeToUtf8Bytes(message, Wire);
+        var body = JsonSerializer.SerializeToUtf8Bytes(message, _wire);
 
         var response = await Host()
             .SendAsync(Post(InvokeEnvelope.DefaultPrefix + operation, body, Json()), Token());
@@ -142,10 +140,10 @@ public sealed class CloudRunEnvelopeDelivery : ITriggerDelivery
 
         response.Body.Position = 0;
 
-        return await JsonSerializer.DeserializeAsync(response.Body, responseType, Wire);
+        return await JsonSerializer.DeserializeAsync(response.Body, responseType, _wire);
     }
 
-    private static IEnumerable<TestHostRequest> Requests(
+    private IEnumerable<TestHostRequest> Requests(
         IReadOnlyList<object> messages,
         string scheme,
         string name,
@@ -315,8 +313,7 @@ public sealed class CloudRunEnvelopeDelivery : ITriggerDelivery
         }
     }
 
-    private static byte[] Serialize(object message) =>
-        JsonSerializer.SerializeToUtf8Bytes(message, Wire);
+    private byte[] Serialize(object message) => JsonSerializer.SerializeToUtf8Bytes(message, _wire);
 
     private static TestHostRequest Post(
         string path,
@@ -370,7 +367,7 @@ public sealed class CloudRunEnvelopeDelivery : ITriggerDelivery
     /// would say about an object. <c>size</c> and <c>generation</c> are written as strings, which
     /// is how proto JSON carries an int64 and what Eventarc actually sends.
     /// </remarks>
-    private static byte[] StorageObject(string bucket, string name, object message)
+    private byte[] StorageObject(string bucket, string name, object message)
     {
         using var document = JsonDocument.Parse(Serialize(message));
 
@@ -400,7 +397,7 @@ public sealed class CloudRunEnvelopeDelivery : ITriggerDelivery
         return buffer.ToArray();
     }
 
-    private static string ObjectName(object message, int index)
+    private string ObjectName(object message, int index)
     {
         using var document = JsonDocument.Parse(Serialize(message));
 
@@ -409,7 +406,7 @@ public sealed class CloudRunEnvelopeDelivery : ITriggerDelivery
             ?? "object-" + index;
     }
 
-    private static string DocumentId(object message, int index)
+    private string DocumentId(object message, int index)
     {
         using var document = JsonDocument.Parse(Serialize(message));
 
@@ -417,7 +414,7 @@ public sealed class CloudRunEnvelopeDelivery : ITriggerDelivery
     }
 
     /// <summary>The message as a Firestore document, in the typed form a document event carries.</summary>
-    private static Document FirestoreDocument(string collection, string id, object message)
+    private Document FirestoreDocument(string collection, string id, object message)
     {
         using var document = JsonDocument.Parse(Serialize(message));
 

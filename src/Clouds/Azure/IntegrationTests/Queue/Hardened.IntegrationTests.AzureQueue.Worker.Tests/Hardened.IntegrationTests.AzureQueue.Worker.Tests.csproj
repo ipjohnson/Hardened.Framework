@@ -13,6 +13,7 @@
 
     <ItemGroup>
         <Compile Include="..\Hardened.IntegrationTests.AzureQueue.SUT.Tests\QueueTests.cs" Link="QueueTests.cs"/>
+        <Compile Include="..\Hardened.IntegrationTests.AzureQueue.SUT.Tests\EnumWireTests.cs" Link="EnumWireTests.cs"/>
     </ItemGroup>
 
     <ItemGroup>

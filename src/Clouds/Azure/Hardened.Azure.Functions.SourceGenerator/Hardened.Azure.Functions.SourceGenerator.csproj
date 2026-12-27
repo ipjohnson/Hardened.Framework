@@ -81,6 +81,14 @@
             <Link>Web\Routing\RouteTemplate.cs</Link>
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Compile>
+        <!--
+            The enum converters, which a message needs as much as a request body does. One file
+            rather than Web/**, for the reason above.
+        -->
+        <Compile Include="../../../SourceGenerators/Hardened.SourceGenerator/Web/EnumWireConverterEmitter.cs">
+            <Link>Web\EnumWireConverterEmitter.cs</Link>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </Compile>
     </ItemGroup>
 
     <Import Project="../../../SourceGenerators/ValidationModulesImpl.props"/>

@@ -6,6 +6,7 @@ using Hardened.SourceGenerator.Models.Request;
 using Hardened.SourceGenerator.Requests;
 using Hardened.SourceGenerator.Shared;
 using Hardened.SourceGenerator.Validation;
+using Hardened.SourceGenerator.Web;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static CSharpAuthor.SyntaxHelpers;
@@ -125,10 +126,17 @@ public static class FunctionIncrementalGenerator
         appClass.Modifiers = ComponentModifier.Public | ComponentModifier.Partial;
 
         CreateFunctionHandlerProviderClass(requestHandlers, appClass, context.CancellationToken);
+
+        // The same vocabulary the web generator gives an enum, so a message that shares an enum
+        // with an API carries the value the API's document publishes. Without it a function read
+        // only the ordinal, and a publisher writing the string had every message refused.
+        var enums = EnumVocabularies.Collect(requestHandlers);
+
         SetupDiForFunctionHandlers(
             requestHandlers,
             appClass,
-            appModel.EntryPointType.Namespace,
+            appModel.EntryPointType,
+            enums,
             context.CancellationToken
         );
 
@@ -142,6 +150,8 @@ public static class FunctionIncrementalGenerator
             appModel.EntryPointType.Name + ".FunctionHandlers.cs",
             GeneratedSource.Header(output.Output())
         );
+
+        EmitEnumConverters(context, appModel, enums);
 
         // The test-time façades, in their own file. Separate because they are a different audience:
         // this one is the routing table, and that one is what a test types.
@@ -159,6 +169,49 @@ public static class FunctionIncrementalGenerator
                 GeneratedSource.Header(facades)
             );
         }
+    }
+
+    /// <summary>
+    /// The enum converters, in a file of their own.
+    /// </summary>
+    /// <remarks>
+    /// Written in the routing table's output mode rather than this generator's Global one. The
+    /// emitter names an enum by its <c>global::</c>-qualified name, and Global mode qualifies that
+    /// again, which does not compile.
+    /// </remarks>
+    private static void EmitEnumConverters(
+        SourceProductionContext context,
+        EntryPointSelector.Model appModel,
+        IReadOnlyList<EnumVocabulary> enums
+    )
+    {
+        if (enums.Count == 0)
+        {
+            return;
+        }
+
+        var csharpFile = new CSharpFileDefinition(appModel.EntryPointType.Namespace);
+        var appClass = csharpFile.AddClass(appModel.EntryPointType.Name);
+
+        appClass.Modifiers = ComponentModifier.Public | ComponentModifier.Partial;
+
+        EnumWireConverterEmitter.Emit(
+            appClass,
+            enums,
+            EnumWireConverterEmitter.FunctionContainerName
+        );
+
+        var output = new OutputContext();
+
+        csharpFile.WriteOutput(output);
+
+        context.AddSource(
+            appModel.EntryPointType.Name
+                + "."
+                + EnumWireConverterEmitter.FunctionContainerName
+                + ".cs",
+            GeneratedSource.Header(output.Output())
+        );
     }
 
     private static void CreateFunctionHandlerProviderClass(
@@ -236,10 +289,12 @@ public static class FunctionIncrementalGenerator
     private static void SetupDiForFunctionHandlers(
         ImmutableArray<RequestHandlerModel> requestHandlers,
         ClassDefinition appClass,
-        string appNamespace,
+        ITypeDefinition entryPointType,
+        IReadOnlyList<EnumVocabulary> enums,
         CancellationToken cancellationToken
     )
     {
+        var appNamespace = entryPointType.Namespace;
         var templateField = appClass.AddField(typeof(int), "_functionHandlersDi");
 
         templateField.Modifiers |= ComponentModifier.Static | ComponentModifier.Private;
@@ -303,6 +358,14 @@ public static class FunctionIncrementalGenerator
                 serviceCollection.InvokeGeneric("AddTransient", new[] { handlerType })
             );
         }
+
+        EnumWireConverterEmitter.Register(
+            diMethod,
+            serviceCollection,
+            entryPointType,
+            enums,
+            EnumWireConverterEmitter.FunctionContainerName
+        );
 
         Validation.ParameterValidatorRegistration.Write(
             diMethod,

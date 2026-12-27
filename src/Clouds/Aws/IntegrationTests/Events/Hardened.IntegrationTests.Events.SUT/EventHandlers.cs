@@ -7,6 +7,14 @@ public class Order
     public string Id { get; set; } = "";
 
     public int Quantity { get; set; }
+
+    public Speed Speed { get; set; }
+}
+
+public enum Speed
+{
+    Normal,
+    Rush,
 }
 
 /// <summary>
@@ -28,6 +36,13 @@ public class EventHandlers
 {
     [Queue("orders-new")]
     public void OnQueued(Order order, ITriggerLog log) => log.Record("queue:" + order.Id);
+
+    /// <summary>
+    /// Records the enum the message carried, which a publisher sends as its string.
+    /// </summary>
+    [Queue("orders-rush")]
+    public void OnRush(Order order, ITriggerLog log) =>
+        log.Record("rush:" + order.Id + ":" + order.Speed);
 
     [Topic("order-events")]
     public void OnPublished(Order order, ITriggerLog log) => log.Record("topic:" + order.Id);

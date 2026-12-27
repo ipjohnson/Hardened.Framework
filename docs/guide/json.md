@@ -73,7 +73,8 @@ context's metadata. They do not apply a `PropertyNamingPolicy` set in the contex
 ## Enum values
 
 The build writes and registers a JSON converter for each enum that a handler's parameters, request
-body or response reach, whichever project declares the enum. The context needs no setting for enums. An enum's values are camelCase
+body or response reach, whichever project declares the enum. A trigger or `[HardenedFunction]`
+handler gets the same converters for the enums its message and its answer reach. The context needs no setting for enums. An enum's values are camelCase
 unless `[JsonEnumNaming]` sets another naming.
 
 The attribute and `EnumNaming` are in `Hardened.Requests.Abstract.Attributes`, in the package
@@ -158,7 +159,9 @@ binds the same values. [Parameter binding](/guide/parameter-binding) covers it. 
 dictionary key is written with the same values.
 
 To put a value in a message, call `ToWire` on the enum's converter. The converter is generated
-inside the `[HardenedModule]` class, under `JsonEnums`. `ToWire` returns the declared value, where
+inside the `[HardenedModule]` class, under `JsonEnums` for the enums of web routes and under
+`FunctionJsonEnums` for the enums of function handlers. An application with both has both, and an
+enum that both reach is in each with the same values. `ToWire` returns the declared value, where
 interpolating the enum writes the C# member name. `TryParseWire` goes the other way:
 
 ```csharp
@@ -179,6 +182,12 @@ Content-Type: application/problem+json
 
 {"errors":[{"field":"reminder.priority","code":"invalid","message":"'InProgress' is not a value Priority declares."}],"detail":"One or more validation errors occurred.","type":"urn:hardened:problem:validation-failed","title":"Request Validation Failed","status":400}
 ```
+
+A function reads its message with the same converters, so a queue message, an event or an invocation
+carries the enum as its string. `{"speed":"rush"}` binds `Speed.Rush`, and `{"speed":1}` fails to
+bind. The trigger façades in `Hardened.Functions.Testing` and each cloud's testing package write a
+message with the application's own converters, so a test sends the string as a publisher does.
+[Payload binding](/guide/triggers#payload-binding) covers the rest of what a message binds.
 
 When two members share a value, the build's converter writes the first one declared. The OpenAPI
 document lists that member alone.

@@ -7,6 +7,14 @@ public class Order
     public string Id { get; set; } = "";
 
     public int Quantity { get; set; }
+
+    public Speed Speed { get; set; }
+}
+
+public enum Speed
+{
+    Normal,
+    Rush,
 }
 
 /// <summary>

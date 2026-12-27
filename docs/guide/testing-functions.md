@@ -106,8 +106,9 @@ kind with no handler gets none. A façade has one method per source.
 [`ITriggerDelivery`](#sending-through-itriggerdelivery).
 
 A façade method takes `params` of the type the handler binds, so one message and several are the
-same call. The call writes each message as JSON with camelCase property names before delivering
-it. The second test in `OrderHandlerTests` sends three messages:
+same call. The call writes each message as JSON with the application's own serializer options and
+JSON resolvers before delivering it. Property names are camelCase, and an enum is written as the
+string the application publishes for it, as a publisher writes it. The second test in `OrderHandlerTests` sends three messages:
 
 ```csharp
     [ModuleTest]
