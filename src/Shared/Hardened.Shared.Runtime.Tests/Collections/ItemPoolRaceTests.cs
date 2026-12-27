@@ -4,8 +4,10 @@ using Hardened.Shared.Runtime.Collections;
 namespace Hardened.Shared.Runtime.Tests.Collections;
 
 /// <summary>
-/// Two threads per core borrow and return in a tight loop, and each marks the item it holds. The
-/// test needs every core to itself to make the interleavings it looks for, so its group runs alone.
+/// Two threads per core borrow and return in a tight loop, and each marks the item it holds. Each
+/// reservation is disposed twice, so a second dispose can land after another thread has borrowed
+/// the same item. The test needs every core to itself to make the interleavings it looks for, so
+/// its group runs alone.
 /// </summary>
 [ScheduleGroup("item-pool-race", MaxParallel = 1, Exclusive = true)]
 public class ItemPoolRaceTests
@@ -25,7 +27,7 @@ public class ItemPoolRaceTests
             {
                 while (stopwatch.Elapsed < Duration && Volatile.Read(ref collisions) == 0)
                 {
-                    using var reservation = pool.Get();
+                    var reservation = pool.Get();
 
                     if (Interlocked.Exchange(ref reservation.Item.Held, 1) != 0)
                     {
@@ -35,6 +37,9 @@ public class ItemPoolRaceTests
                     Thread.SpinWait(8);
 
                     Volatile.Write(ref reservation.Item.Held, 0);
+
+                    reservation.Dispose();
+                    reservation.Dispose();
                 }
             }))
             .ToArray();

@@ -179,6 +179,30 @@ public class ItemPoolTests
     }
 
     /// <summary>
+    /// A second <c>Dispose</c> that comes after the item was handed to another caller does
+    /// nothing. It must not return the item the other caller now holds.
+    /// </summary>
+    [VerifyTest]
+    public void AStaleDisposeDoesNotReturnAnItemAnotherCallerHolds()
+    {
+        var created = 0;
+        using var pool = new ItemPool<int>(() => ++created, _ => { });
+
+        var stale = pool.Get();
+        stale.Dispose();
+
+        using var holder = pool.Get();
+
+        stale.Dispose();
+
+        using var first = pool.Get();
+        using var second = pool.Get();
+
+        first.Item.Should().NotBe(holder.Item);
+        second.Item.Should().NotBe(holder.Item);
+    }
+
+    /// <summary>
     /// The pool keeps two items per core. An item returned to a full pool is dropped, and the
     /// dispose action runs on it because nothing else will.
     /// </summary>
@@ -205,26 +229,38 @@ public class ItemPoolTests
     }
 
     /// <summary>
-    /// Borrowing from a pool that has an item and returning it allocates nothing. The request
-    /// pipeline borrows a stream per request, and the allocation gate measures that pipeline.
+    /// Borrowing from a pool that has an item allocates the reservation and nothing else: on a
+    /// 64-bit runtime, an object header and method table, the pool, the item and a flag, 40 bytes.
+    /// Each borrow gets a reservation of its own so that a stale <c>Dispose</c> cannot return an
+    /// item someone else holds.
     /// </summary>
     [VerifyTest]
-    public void BorrowingAPooledItemAllocatesNothing()
+    public void BorrowingAPooledItemAllocatesOnlyTheReservation()
     {
-        using var pool = new ItemPool<object>(() => new object(), _ => { });
+        const int Borrows = 1000;
+        var created = 0;
+        using var pool = new ItemPool<byte[]>(
+            () =>
+            {
+                created++;
+                return new byte[1024];
+            },
+            _ => { }
+        );
 
         pool.Get().Dispose();
 
         var before = GC.GetAllocatedBytesForCurrentThread();
 
-        for (var i = 0; i < 1000; i++)
+        for (var i = 0; i < Borrows; i++)
         {
             using var reservation = pool.Get();
         }
 
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var perBorrow = (GC.GetAllocatedBytesForCurrentThread() - before) / Borrows;
 
-        allocated.Should().Be(0);
+        created.Should().Be(1);
+        perBorrow.Should().BeInRange(1, 40);
     }
 
     /// <summary>
