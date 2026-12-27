@@ -422,7 +422,9 @@ the document and the page. No attribute is involved. `--contract openapi` writes
 `PublishUrl` serves the generated document as `application/json` whatever the contract file's
 format. The generated document keeps the contract's whole `info` object, including `license` and
 `contact`. It keeps the contract's `servers`, including a relative URL such as `/`, and its
-descriptions. It adds
+descriptions. A parameter whose schema, or whose array's `items`, is a `$ref` to a component keeps
+the `$ref`. A client generated from the document then uses one type for the parameter and for every
+property that refers to the same component. It adds
 what a code-first document adds, such as the [validation 400](#the-400-and-404-the-build-adds). It
 is OpenAPI 3.2.0 whatever version the contract declares.
 

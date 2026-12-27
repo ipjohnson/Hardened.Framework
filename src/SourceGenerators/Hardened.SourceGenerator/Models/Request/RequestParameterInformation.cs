@@ -93,6 +93,18 @@ public class RequestParameterInformation
     internal ParameterModel? SpecParameter { get; set; }
 
     /// <summary>
+    /// The component the contract's parameter schema refers to, and every component it reaches, or
+    /// null when the schema names none.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="SpecParameter"/> holds the referenced type and enum resolved inline, which is what
+    /// the binder and the validator need. The document needs the reference itself: written inline, a
+    /// client generator made one enum for the parameter and another for the model property typed
+    /// with the same component. For an array, this is the reference its items carry.
+    /// </remarks>
+    internal HandlerSchema? SpecSchema { get; set; }
+
+    /// <summary>
     /// The JSON Schema facets the constraints written on this parameter imply, as the inside of
     /// an object, or null when it declares none the document can say.
     /// </summary>
@@ -204,6 +216,7 @@ public class RequestParameterInformation
         {
             Description = Description,
             SpecParameter = SpecParameter,
+            SpecSchema = SpecSchema,
             SchemaFacets = SchemaFacets,
             SchemaDefault = SchemaDefault,
             RequiredByConstraint = RequiredByConstraint,
@@ -265,6 +278,11 @@ public class RequestParameterInformation
         }
 
         if (!Equals(SpecParameter, requestParameterInformation.SpecParameter))
+        {
+            return false;
+        }
+
+        if (!Equals(SpecSchema, requestParameterInformation.SpecSchema))
         {
             return false;
         }
