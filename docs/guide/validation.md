@@ -106,7 +106,7 @@ document publishes for it.
 | `[Required]` | `AllowEmptyStrings` | `required` | The member is listed in the schema's `required` |
 | `[StringLength]` | `(max)`, or `Min` and `Max` | `string_length` | `minLength`, `maxLength` |
 | `[Range]` | `(min, max)`, or `Min` and `Max`. `ExclusiveMin` and `ExclusiveMax` | `range` | `minimum`, `maximum`, or `exclusiveMinimum`, `exclusiveMaximum` |
-| `[Pattern]` | `("regex")`, or `(typeof(T), nameof(T.Member))` for a `[GeneratedRegex]` method | `pattern` | `pattern`, for the string form only |
+| `[Pattern]` | `("regex")`, or `(typeof(T), nameof(T.Member))` for a `[GeneratedRegex]` method | `pattern` | `pattern`, the string or the `[GeneratedRegex]` expression. Nothing when the options include `IgnoreCase`, `Multiline`, `Singleline`, `IgnorePatternWhitespace` or `RightToLeft` |
 | `[ItemCount]` | `(min, max)`, or `Min` and `Max` | `array_bounds` | `minItems`, `maxItems` |
 | `[AllowedValues]` | The permitted values | `enum` | `enum` |
 | `[DeniedValues]` | The refused values | `enum` | Nothing |
@@ -950,8 +950,10 @@ the value's absence a refusal.
 An `IAsyncValidatorFor<T>` registered for a body type is not run.
 
 The OpenAPI document does not publish `[DeniedValues]`, `[EmailAddress]`, `[Phone]`, `[Url]`,
-`[CreditCard]`, `[Base64String]`, `[FileExtensions]`, `[Pattern]` with a `[GeneratedRegex]`, any
-DataAnnotations attribute, or the rules in a rules class. Each of them is still checked.
+`[CreditCard]`, `[Base64String]`, `[FileExtensions]`, any DataAnnotations attribute, or the rules
+in a rules class. It does not publish a `[Pattern]` whose options include `IgnoreCase`,
+`Multiline`, `Singleline`, `IgnorePatternWhitespace` or `RightToLeft`, or one that names a member
+without `[GeneratedRegex]`. Each of them is still checked.
 
 On a `[HardenedModule]` class, `[ValidationMode(ValidationStopMode.StopOnFirstError)]` fails the
 build with `CS1503` in the generated `<Module>.Module.g.cs`:

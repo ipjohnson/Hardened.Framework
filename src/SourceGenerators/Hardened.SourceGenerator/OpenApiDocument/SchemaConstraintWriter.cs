@@ -333,22 +333,95 @@ internal static class SchemaConstraintWriter
     }
 
     /// <summary>
-    /// Only the literal form. <c>[Pattern(typeof(Skus), nameof(Skus.Sku))]</c> points at a
-    /// <c>[GeneratedRegex]</c> member whose expression lives in an attribute on another type - the
-    /// AOT form - and there is no literal here to write. Writing the member's name into
-    /// <c>pattern</c> would put something in the document that is not a regular expression.
+    /// <c>IgnoreCase</c>, <c>Multiline</c>, <c>Singleline</c>, <c>IgnorePatternWhitespace</c> and
+    /// <c>RightToLeft</c>. JSON Schema's <c>pattern</c> has no flags, so the expression without
+    /// them would refuse values the server accepts.
+    /// </summary>
+    private const int OptionsThatChangeTheMatch = 1 | 2 | 16 | 32 | 64;
+
+    /// <summary>
+    /// The expression of <c>[Pattern("...")]</c>, or of the <c>[GeneratedRegex]</c> on the member
+    /// <c>[Pattern(typeof(Skus), nameof(Skus.Sku))]</c> names.
     /// </summary>
     private static void Pattern(AttributeData attribute, List<string> facets)
     {
-        if (
-            attribute.ConstructorArguments.Length != 1
-            || attribute.ConstructorArguments[0].Value is not string pattern
+        var arguments = attribute.ConstructorArguments;
+        string? pattern = null;
+        var options = 0;
+
+        if (arguments.Length == 1 && arguments[0].Value is string literal)
+        {
+            pattern = literal;
+
+            foreach (var named in attribute.NamedArguments)
+            {
+                if (named.Key == "Options" && named.Value.Value is int value)
+                {
+                    options = value;
+                }
+            }
+        }
+        else if (
+            arguments.Length == 2
+            && arguments[0].Value is INamedTypeSymbol provider
+            && arguments[1].Value is string memberName
+            && GeneratedRegex(provider, memberName) is { } generated
         )
+        {
+            (pattern, options) = generated;
+        }
+
+        if (pattern == null || (options & OptionsThatChangeTheMatch) != 0)
         {
             return;
         }
 
         facets.Add("\"pattern\":\"" + JsonSchemaWriter.Escape(pattern) + "\"");
+    }
+
+    /// <summary>
+    /// The expression and options of the <c>[GeneratedRegex]</c> on <paramref name="provider"/>'s
+    /// member <paramref name="memberName"/>, or null when the member carries none.
+    /// </summary>
+    /// <remarks>
+    /// ValidationModules accepts a field or a member with no <c>[GeneratedRegex]</c> as well, and
+    /// the expression such a member returns is only known at run time.
+    /// </remarks>
+    private static (string Pattern, int Options)? GeneratedRegex(
+        INamedTypeSymbol provider,
+        string memberName
+    )
+    {
+        var member = provider.GetMembers(memberName).FirstOrDefault();
+
+        if (member is not (IMethodSymbol or IPropertySymbol))
+        {
+            return null;
+        }
+
+        foreach (var attribute in member.GetAttributes())
+        {
+            if (
+                attribute.AttributeClass?.Name != "GeneratedRegexAttribute"
+                || attribute.AttributeClass.ContainingNamespace?.ToDisplayString()
+                    != "System.Text.RegularExpressions"
+                || attribute.ConstructorArguments.Length == 0
+                || attribute.ConstructorArguments[0].Value is not string pattern
+            )
+            {
+                continue;
+            }
+
+            var options =
+                attribute.ConstructorArguments.Length > 1
+                && attribute.ConstructorArguments[1].Value is int value
+                    ? value
+                    : 0;
+
+            return (pattern, options);
+        }
+
+        return null;
     }
 
     private static void AllowedValues(AttributeData attribute, List<string> facets)
