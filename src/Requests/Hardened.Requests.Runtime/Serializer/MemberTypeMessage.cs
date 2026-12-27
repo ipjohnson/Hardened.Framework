@@ -31,13 +31,15 @@ internal static class MemberTypeMessage
             return exception;
         }
 
+        var path = NonNullableMember.PathOf(exception);
+
         Type? member;
 
         // A resolver that cannot describe a type on the way down throws, and this runs while a 400
         // is being answered.
         try
         {
-            member = MemberType(body, exception.Path);
+            member = MemberType(body, path);
         }
         catch (Exception exp) when (exp is NotSupportedException or InvalidOperationException)
         {
@@ -53,7 +55,7 @@ internal static class MemberTypeMessage
 
         return new JsonException(
             Prefix + (type.FullName ?? type.Name) + ".",
-            exception.Path,
+            path,
             exception.LineNumber,
             exception.BytePositionInLine,
             exception.InnerException

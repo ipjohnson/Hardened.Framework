@@ -6,6 +6,7 @@ using Hardened.Requests.Abstract.Headers;
 using Hardened.Requests.Abstract.Responses;
 using Hardened.Requests.Abstract.Serializer;
 using Hardened.Requests.Runtime.RateLimiting;
+using Hardened.Requests.Runtime.Serializer;
 using Hardened.Requests.Runtime.Validation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -299,7 +300,9 @@ public class ExceptionToModelConverter : IExceptionToModelConverter
                 }
                 : new RequestValidationFieldError
                 {
-                    Field = NotWellFormed(exception) ? body : FieldFrom(exception.Path, body),
+                    Field = NotWellFormed(exception)
+                        ? body
+                        : FieldFrom(NonNullableMember.PathOf(exception), body),
                     Code = "invalid",
                     Message = Readable(WithoutPositionSuffix(exception.Message)),
                 },
@@ -478,7 +481,7 @@ public class ExceptionToModelConverter : IExceptionToModelConverter
                     // body.lines[0].sku, which is the path a validator reports and the only one a
                     // caller with fifty lines can act on. The exception's Path is that object -
                     // $.lines[0] - and $ for the body itself.
-                    Field = FieldFrom(exception.Path, body) + "." + member,
+                    Field = FieldFrom(NonNullableMember.PathOf(exception), body) + "." + member,
                     Code = "required",
                     // The member, not the path, which is what ValidationModules puts in this sentence:
                     // the field is already carried beside it, and repeating the prefix read as though

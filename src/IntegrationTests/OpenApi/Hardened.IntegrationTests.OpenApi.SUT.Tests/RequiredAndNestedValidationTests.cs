@@ -246,4 +246,47 @@ public class RequiredAndNestedValidationTests
         );
         Assert.Equal("'ferret' is not a value PetSpecies declares.", error.Errors[0].Message);
     }
+
+    /// <summary>
+    /// An explicit null for an optional member the contract does not declare nullable.
+    /// </summary>
+    /// <remarks>
+    /// The trial's B-28. <c>dueAt</c> is <c>type: string</c>, which excludes null, and
+    /// <c>{"dueAt":null}</c> answered success. It is refused in the body a missing required member
+    /// is refused in, beside the body's other failures.
+    /// </remarks>
+    [VerifyTest]
+    public async Task AnExplicitNullForANonNullableMemberIsRefused(ITestWebApp testWebApp)
+    {
+        var error = await Rejected(
+            testWebApp,
+            """{"species":"cat","weightGrams":3000,"lines":[{"sku":"TLS-0001","quantity":0}],"dueAt":null}"""
+        );
+
+        Assert.Equal(
+            new[] { ("body.dueAt", "invalid"), ("body.lines[0].quantity", "range") },
+            error.Errors!.Select(e => (e.Field, e.Code))
+        );
+        Assert.Equal("The value may not be null.", error.Errors![0].Message);
+    }
+
+    /// <summary>
+    /// The same member left out is accepted, and a value is read.
+    /// </summary>
+    [VerifyTest]
+    public async Task ANonNullableMemberMayBeAbsentOrAValue(ITestWebApp testWebApp)
+    {
+        var absent = await testWebApp.Post(Valid, "/orders");
+
+        absent.Assert.Ok();
+        Assert.DoesNotContain("dueAt", await absent.ReadTextAsync());
+
+        var present = await testWebApp.Post(
+            """{"species":"cat","weightGrams":3000,"lines":[{"sku":"TLS-0001"}],"dueAt":"2030-01-01T00:00:00Z"}""",
+            "/orders"
+        );
+
+        present.Assert.Ok();
+        Assert.Contains("\"dueAt\":\"2030-01-01T00:00:00", await present.ReadTextAsync());
+    }
 }

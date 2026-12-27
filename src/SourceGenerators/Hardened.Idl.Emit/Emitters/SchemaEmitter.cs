@@ -291,6 +291,13 @@ internal static class SchemaEmitter
             omit.Target = "property";
         }
 
+        if (
+            EmitNullRefusal(parameter, property, csType, modelsNamespace, allSchemas) is { } refusal
+        )
+        {
+            refusal.Target = "property";
+        }
+
         if (EmitMessagePackMember(parameter, property, serializer) is { } key)
         {
             key.Target = "property";
@@ -720,6 +727,52 @@ internal static class SchemaEmitter
                 }
             )
             : null;
+
+    /// <summary>
+    /// <c>NonNullableMemberConverter</c>, for a member a request may leave out and may not send as
+    /// <c>null</c>.
+    /// </summary>
+    /// <remarks>
+    /// See <see cref="PropertyModel.RefusesNull"/>. The converter's type argument is the member's
+    /// type as System.Text.Json sees it: a value type keeps its <c>?</c>, and a reference type's
+    /// annotation is not part of its type. Emitted here and as <c>Converter</c> in
+    /// <c>JsonTypeInfoEmitter</c>, the way <c>[JsonRequired]</c> is.
+    /// </remarks>
+    private static AttributeDefinition? EmitNullRefusal(
+        BaseOutputComponent target,
+        PropertyModel property,
+        string csType,
+        string modelsNamespace,
+        IReadOnlyList<SchemaModel>? allSchemas
+    )
+    {
+        if (!property.RefusesNull)
+        {
+            return null;
+        }
+
+        var memberType = TypeMapper.GetTypeDefinition(
+            modelsNamespace,
+            csType,
+            TypeMapper.IsNonNullableValueType(csType, allSchemas)
+        );
+
+        return target.AddAttribute(
+            TypeDefinition.Get("System.Text.Json.Serialization", "JsonConverterAttribute"),
+            SyntaxHelpers.TypeOf(
+                new GenericTypeDefinition(
+                    TypeDefinitionEnum.ClassDefinition,
+                    NullRefusalNamespace,
+                    NullRefusalConverter,
+                    new[] { memberType }
+                )
+            )
+        );
+    }
+
+    internal const string NullRefusalNamespace = "Hardened.Requests.Runtime.Serializer";
+
+    internal const string NullRefusalConverter = "NonNullableMemberConverter";
 
     private static EnumDefinition EmitEnum(
         IConstructContainer container,

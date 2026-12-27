@@ -130,6 +130,10 @@ Every constraint except `[Required]` passes a null value.
 A member without `[Required]` accepts null, whatever else constrains it. The template's
 `record NewTodo([property: StringLength(64, Min = 1)] string Title)` accepts `{"title":null}`.
 `POST /todos` answers 201 with `{"id":3,"title":null,"done":false}`.
+
+This applies to code-first models and to models generated from a Smithy model. A model generated
+from an OpenAPI document refuses a null for an optional member that the schema does not declare
+nullable, as [Generating from OpenAPI](/guide/openapi#types) describes.
 :::
 
 `[Range]` takes `int`, `long`, `double` or `string` bounds. A `decimal` bound is written as a
@@ -353,6 +357,7 @@ The same body answers each of these refusals:
 | Has a body member of the wrong JSON type | The member's field | `invalid` | The kind of value that goes there, such as `The value is not an integer this field can hold.` or `The value is not a date in the form YYYY-MM-DD.` A member bound through a record's constructor reads the same as a property. |
 | Has a body member of type `DateTimeOffset` whose value states no offset, such as `2030-01-01T00:00:00` | The member's field | `invalid` | `The value is not an RFC 3339 date-time: it states no offset, such as Z or -05:00.` |
 | Has an empty body, or the body `null` | The body parameter's name | `required` | `request is required.` |
+| Sends `null` for an optional member that an OpenAPI document does not declare nullable | The member's field | `invalid` | `The value may not be null.` |
 
 A handler whose body parameter is nullable, such as `NewTodo? request`, receives null for the body
 `null`. An empty body still answers `required`.
