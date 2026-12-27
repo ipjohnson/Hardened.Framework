@@ -24,10 +24,10 @@ namespace Hardened.Idl;
 /// left with it.
 /// </para>
 /// <para>
-/// Codes are the front end's prefix plus 020-024, 026, 027 and 032-035, one number per finder. 032 rather
-/// than the retired 025, because a project still carrying a NoWarn for what 025 used to be would
-/// silence a diagnostic about something else; 028-031 belong to the document export. The prefix
-/// is a
+/// Codes are the front end's prefix plus 020-024, 026, 027, 032-035, 037 and 039, one number per
+/// finder. 032 rather than the retired 025, because a project still carrying a NoWarn for what 025
+/// used to be would silence a diagnostic about something else; 028-031 belong to the document
+/// export. The prefix is a
 /// parameter because this pass runs for every front end and a finding belongs to the document
 /// that caused it: a Smithy model's mixed enum reported as HOAT anything sends its author to the
 /// OpenAPI documentation. 020 up is this pass's block; everything below it belongs to the task
@@ -518,6 +518,7 @@ internal static class SpecDiagnostics
         FindUnboundPathTokens(model, diagnosticPrefix, problems);
         FindMessagePackKeys(model, diagnosticPrefix, problems);
         FindMessagePackUnions(model, diagnosticPrefix, problems);
+        FindValidationBodiesWithoutFieldErrors(model, diagnosticPrefix, problems);
 
         foreach (var schema in model.Schemas)
         {
@@ -701,6 +702,84 @@ internal static class SpecDiagnostics
                         + "is resolved from a discriminator in the payload, which is a JSON-only shape here. "
                         + "It is generated and serialized as JSON as before; an operation that answers it as "
                         + "application/x-msgpack fails at the response. Declare that operation as JSON only.",
+                    fatal: false
+                )
+            );
+        }
+    }
+
+    /// <summary>
+    /// A body declared at an operation's validation status with no member to carry the field
+    /// errors.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A validation failure answers with the body the operation declares at that status, because
+    /// that is what the document publishes there. <see cref="ValidationErrorBody"/> fills its
+    /// <c>errors</c> array or map, or puts the errors' summary in its <c>detail</c> or a Smithy
+    /// error's <c>message</c>. A body with none of those answers with the status alone, and a
+    /// client cannot tell its user which field to fix.
+    /// </para>
+    /// <para>
+    /// A warning, because the body is what the contract says and the build is right to send it.
+    /// Once per schema and status, naming the operations, because one <c>Problem</c> is usually
+    /// declared by every operation. An operation with no parameter and no body cannot fail
+    /// validation, so it is not named. A body with a required member nothing can fill is not
+    /// named either: no shared instance of it exists, so the failure answers with
+    /// <c>RequestValidationError</c> and its field list.
+    /// </para>
+    /// </remarks>
+    private static void FindValidationBodiesWithoutFieldErrors(
+        ServiceSpecModel model,
+        string prefix,
+        List<Problem> problems
+    )
+    {
+        var found = new List<(string Schema, int Status, List<string> Operations)>();
+
+        foreach (var service in model.Services)
+        {
+            foreach (var operation in service.Operations)
+            {
+                if (
+                    !ValidationErrorBody.CanFail(operation)
+                    || ValidationErrorBody.SchemaFor(operation, model.Schemas) is not { } schema
+                )
+                {
+                    continue;
+                }
+
+                var status = ValidationErrorBody.Status(operation);
+
+                if (ValidationErrorBody.Arguments(model.Schemas, schema, status, "") != null)
+                {
+                    continue;
+                }
+
+                var index = found.FindIndex(entry =>
+                    entry.Schema == schema && entry.Status == status
+                );
+
+                if (index == -1)
+                {
+                    found.Add((schema, status, new List<string>()));
+                    index = found.Count - 1;
+                }
+
+                found[index].Operations.Add(operation.OperationId);
+            }
+        }
+
+        foreach (var entry in found)
+        {
+            problems.Add(
+                new Problem(
+                    prefix + "039",
+                    $"Schema '{entry.Schema}' is the body {string.Join(", ", entry.Operations)} "
+                        + $"declare at {entry.Status}, which is the status a validation failure answers "
+                        + "with, and it has no member to carry the field errors. The failure answers with "
+                        + "the status alone. Declare an 'errors' array or map, or a 'detail' string, on "
+                        + "the schema.",
                     fatal: false
                 )
             );

@@ -1032,6 +1032,14 @@ namespace Hardened.Requests.Runtime.Validation
         public object? Body { get; }
         public string Field { get; }
     }
+    public static class DeclaredValidationBody
+    {
+        public static System.Collections.Generic.List<T> Items<T>(Hardened.Requests.Runtime.Validation.RequestValidationError error, System.Func<Hardened.Requests.Runtime.Validation.RequestValidationFieldError, T> item) { }
+        public static System.Collections.Generic.List<string> Lines(Hardened.Requests.Runtime.Validation.RequestValidationError error) { }
+        public static System.Collections.Generic.Dictionary<string, System.Text.Json.JsonElement> MessageArraysByField(Hardened.Requests.Runtime.Validation.RequestValidationError error) { }
+        public static System.Collections.Generic.Dictionary<string, string> MessagesByField(Hardened.Requests.Runtime.Validation.RequestValidationError error) { }
+        public static string Summary(Hardened.Requests.Runtime.Validation.RequestValidationError error) { }
+    }
     public sealed class ParameterBindingException : Hardened.Requests.Runtime.Validation.ValidationException
     {
         public Hardened.Requests.Abstract.Execution.IExecutionRequestParameters Parameters { get; }

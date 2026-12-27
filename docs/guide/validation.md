@@ -386,10 +386,46 @@ filters.
 
 An operation that declares a body of its own at the validation status answers validation failures
 with that body, and the document lists that body alone. That is a handler whose response set
-includes `BadRequest`, or a contract that declares a `Problem` for its 400. The body then carries
-no field errors. They are in the request log. Declare no body at the validation status to send
-`RequestValidationError`. [Declared responses](/guide/responses#what-a-thrown-exception-answers)
-covers the rule.
+includes `BadRequest`, or a contract that declares a `Problem` for its 400, or for the 422 it
+declares. [Declared responses](/guide/responses#what-a-thrown-exception-answers) covers the rule.
+
+A contract's body carries the field errors in the first of its members that can hold them:
+
+| The body's member | What it holds |
+|---|---|
+| `errors`, an array of strings | One entry per field error, such as `body.name: name must be between 1 and 40 characters.` |
+| `errors`, an array of objects | One object per field error. A member named `field`, `name` or `path` takes the field, `code` takes the code, and `message` or `detail` takes the message. A required member with any other name leaves `errors` unfilled |
+| `errors`, a map of strings | Each field's messages, joined with spaces |
+| `errors`, a map of string arrays | Each field's messages, as ASP.NET Core's `ValidationProblemDetails` sends them |
+| `detail`, a string | Every field error in one sentence each, when no `errors` member holds them. With `errors` filled, `detail` is `One or more validation errors occurred.` |
+| `message` on a Smithy `@error` shape | The same as `detail` |
+
+The `type`, `title` and `status` are the status's, as for any other refusal at that status. This
+`Problem` answers a request with an empty `name` and a `copies` of 0:
+
+```yaml
+ValidationProblem:
+  type: object
+  properties:
+    type: { type: string }
+    title: { type: string }
+    status: { type: integer, format: int32 }
+    detail: { type: string }
+    errors:
+      type: object
+      additionalProperties:
+        type: array
+        items: { type: string }
+```
+
+```json
+{"type":"urn:hardened:problem:bad-request","title":"Bad Request","status":400,"detail":"One or more validation errors occurred.","errors":{"body.name":["name must be between 1 and 40 characters."],"body.copies":["copies must be between 1 and 100."]}}
+```
+
+A body with none of these members carries no field errors, and the build warns with `HOAT039`, or
+`HSMT039` for a Smithy model. The field errors are then in the request log alone. A handler whose
+response set includes `BadRequest` sends `BadRequest`'s body, which carries no field errors either.
+Declare no body at the validation status to send `RequestValidationError`.
 
 ## Field names
 
@@ -940,6 +976,7 @@ The build reports these diagnostics:
 | `VM1201` | Warning | `[Required]` is on a non-nullable value type, such as `int`, which is never null |
 | `VM1301` | Error or warning, by `ValidationModules_PatternPolicy` | `[Pattern("...")]` has an inline expression |
 | `VM1503` | Warning | `[ValidateNested]` is on a member whose type is not sealed |
+| `HOAT039`, `HSMT039` | Warning | A contract declares a body at the validation status with no member to carry the field errors, as [The failure response](#the-failure-response) describes |
 
 An omitted `int` member reads as `0`, so `[Required]` on it never fails.
 [JSON serialization](/guide/json) covers the `required` modifier and `[JsonRequired]`, which make

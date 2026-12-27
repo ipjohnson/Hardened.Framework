@@ -89,6 +89,47 @@ public class DeclaredErrorConversionsTests
         return schema;
     }
 
+    /// <summary>A problem with an <c>errors</c> member, as <paramref name="errors"/> declares it.</summary>
+    private static SchemaModel ValidationProblem(PropertyModel errors)
+    {
+        var schema = Problem();
+
+        schema.Name = "ValidationProblem";
+        errors.Name = "errors";
+        schema.Properties.Add(errors);
+
+        return schema;
+    }
+
+    /// <summary>One entry of an <c>errors</c> array.</summary>
+    private static SchemaModel FieldError(params string[] extraRequired)
+    {
+        var schema = new SchemaModel { Name = "FieldError", Kind = SchemaKind.Object };
+
+        foreach (var name in new[] { "field", "message" }.Concat(extraRequired))
+        {
+            schema.Properties.Add(
+                new PropertyModel
+                {
+                    Name = name,
+                    Type = "string",
+                    IsRequired = true,
+                }
+            );
+            schema.Required.Add(name);
+        }
+
+        schema.Properties.Add(new PropertyModel { Name = "code", Type = "string" });
+
+        return schema;
+    }
+
+    private const string Validation =
+        "value is global::Hardened.Requests.Runtime.Validation.RequestValidationError validation";
+
+    private const string Helpers =
+        "global::Hardened.Requests.Runtime.Validation.DeclaredValidationBody";
+
     private static ErrorResponseModel Error(int status, string schema) =>
         new() { StatusCode = status, Ref = "#/components/schemas/" + schema };
 
@@ -227,5 +268,183 @@ public class DeclaredErrorConversionsTests
     public void ABodyARecordCannotFillHasNoConversion()
     {
         Assert.Null(Conversions([Plain("ApiError")], Error(404, "ApiError")));
+    }
+
+    /// <summary>
+    /// A problem at the validation status with no <c>errors</c> member takes the field errors'
+    /// summary in its <c>detail</c>, beside the conversion from the thrown record.
+    /// </summary>
+    [VerifyTest]
+    public void AProblemAtTheValidationStatusTakesTheSummaryInItsDetail()
+    {
+        Assert.Equal(
+            Dictionary
+                + "{ 400, value => value is global::Hardened.Web.Runtime.Responses.BadRequest record"
+                + " ? new global::Fleet.Models.Problem(record.Type, record.Title, record.Status, record.Detail)"
+                + " : "
+                + Validation
+                + " ? new global::Fleet.Models.Problem(global::Hardened.Web.Runtime.Responses.ProblemTypes.BadRequest,"
+                + " \"Bad Request\", 400, "
+                + Helpers
+                + ".Summary(validation)) : null } }",
+            Conversions([Problem()], Error(400, "Problem"))
+        );
+    }
+
+    /// <summary>
+    /// ASP.NET Core's <c>ValidationProblemDetails.errors</c>: a map from each field to an array of
+    /// its messages, which generates as a map of <c>JsonElement</c>.
+    /// </summary>
+    [VerifyTest]
+    public void AnErrorsMapOfArraysTakesEachFieldsMessages()
+    {
+        var conversions = Conversions(
+            [
+                ValidationProblem(
+                    new PropertyModel
+                    {
+                        Type = "object",
+                        IsDictionary = true,
+                        DictionaryValueType = "array",
+                    }
+                ),
+            ],
+            Error(400, "ValidationProblem")
+        );
+
+        Assert.Contains(
+            Validation
+                + " ? new global::Fleet.Models.ValidationProblem(global::Hardened.Web.Runtime.Responses.ProblemTypes.BadRequest,"
+                + " \"Bad Request\", 400, validation.Detail, "
+                + Helpers
+                + ".MessageArraysByField(validation))",
+            conversions
+        );
+    }
+
+    [VerifyTest]
+    public void AnErrorsMapOfStringsTakesEachFieldsMessages()
+    {
+        var conversions = Conversions(
+            [
+                ValidationProblem(
+                    new PropertyModel
+                    {
+                        Type = "object",
+                        IsDictionary = true,
+                        DictionaryValueType = "string",
+                    }
+                ),
+            ],
+            Error(400, "ValidationProblem")
+        );
+
+        Assert.Contains(Helpers + ".MessagesByField(validation))", conversions);
+    }
+
+    [VerifyTest]
+    public void AnErrorsArrayOfStringsTakesOneLinePerFieldError()
+    {
+        var conversions = Conversions(
+            [ValidationProblem(new PropertyModel { IsArray = true, ArrayItemsType = "string" })],
+            Error(400, "ValidationProblem")
+        );
+
+        Assert.Contains(Helpers + ".Lines(validation))", conversions);
+    }
+
+    /// <summary>
+    /// An array of objects is built one entry per field error, each member by its name.
+    /// </summary>
+    [VerifyTest]
+    public void AnErrorsArrayOfObjectsIsBuiltPerFieldError()
+    {
+        var conversions = Conversions(
+            [
+                ValidationProblem(
+                    new PropertyModel
+                    {
+                        IsArray = true,
+                        ArrayItemsRef = "#/components/schemas/FieldError",
+                    }
+                ),
+                FieldError(),
+            ],
+            Error(400, "ValidationProblem")
+        );
+
+        Assert.Contains(
+            Helpers
+                + ".Items(validation, error => new global::Fleet.Models.FieldError("
+                + "error.Field, error.Message, error.Code)))",
+            conversions
+        );
+    }
+
+    /// <summary>
+    /// An entry with a required member no field error holds cannot be built, so the summary goes
+    /// in <c>detail</c> instead.
+    /// </summary>
+    [VerifyTest]
+    public void AnErrorsArrayItCannotBuildLeavesTheSummaryInDetail()
+    {
+        var conversions = Conversions(
+            [
+                ValidationProblem(
+                    new PropertyModel
+                    {
+                        IsArray = true,
+                        ArrayItemsRef = "#/components/schemas/FieldError",
+                    }
+                ),
+                FieldError("severity"),
+            ],
+            Error(400, "ValidationProblem")
+        );
+
+        Assert.Contains(Helpers + ".Summary(validation), default)", conversions);
+    }
+
+    /// <summary>A Smithy error shape takes the summary in its message.</summary>
+    [VerifyTest]
+    public void AnErrorShapeAtTheValidationStatusTakesTheSummaryInItsMessage()
+    {
+        var conversions = Conversions([ErrorShape("InvalidVan")], Named(400, "InvalidVan"));
+
+        Assert.Contains(
+            Validation
+                + " ? new global::Fleet.Models.InvalidVan("
+                + Helpers
+                + ".Summary(validation))",
+            conversions
+        );
+    }
+
+    /// <summary>
+    /// A declared 422 is where validation failures answer, so the 400 beside it takes no
+    /// validation error.
+    /// </summary>
+    [VerifyTest]
+    public void ADeclared422IsTheStatusThatTakesTheValidationError()
+    {
+        var conversions = Conversions([Problem()], Error(400, "Problem"), Error(422, "Problem"));
+
+        Assert.NotNull(conversions);
+
+        var at422 = conversions.IndexOf("{ 422,", System.StringComparison.Ordinal);
+
+        Assert.DoesNotContain("RequestValidationError", conversions.Substring(0, at422));
+        Assert.Contains(Validation, conversions.Substring(at422));
+    }
+
+    /// <summary>A body with no member to carry the field errors is not built from them.</summary>
+    [VerifyTest]
+    public void ABodyWithNowhereForTheFieldErrorsTakesNoValidationError()
+    {
+        var schema = new SchemaModel { Name = "ApiError", Kind = SchemaKind.Object };
+
+        schema.Properties.Add(new PropertyModel { Name = "code", Type = "string" });
+
+        Assert.Null(Conversions([schema], Error(400, "ApiError")));
     }
 }

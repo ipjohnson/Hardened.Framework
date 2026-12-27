@@ -988,18 +988,8 @@ internal static class SpecHandlerModelBuilder
     /// status that names validation refusal. Arm C declared exactly this, the build published it,
     /// and the service answered the stock 400 - the declared status was wired to nothing.
     /// </summary>
-    private static int? DeclaredValidationStatus(OperationModel operation)
-    {
-        foreach (var error in operation.ErrorResponses)
-        {
-            if (error.StatusCode == 422)
-            {
-                return 422;
-            }
-        }
-
-        return null;
-    }
+    private static int? DeclaredValidationStatus(OperationModel operation) =>
+        ValidationErrorBody.Status(operation) == 422 ? 422 : null;
 
     /// <summary>
     /// The generated instance a null return writes, named, or null where there is none.
@@ -1106,6 +1096,12 @@ internal static class SpecHandlerModelBuilder
     /// A status that declares more than one error converts nothing, because there is no saying
     /// which of the two bodies a thrown record meant.
     /// </para>
+    /// <para>
+    /// The validation status also converts a <c>RequestValidationError</c>, where
+    /// <see cref="ValidationErrorBody"/> finds a member of the declared body to carry its field
+    /// errors. That is the body the converter sends for a validation failure, with the fields to
+    /// fix in it rather than only the status.
+    /// </para>
     /// </remarks>
     private static string? DeclaredErrorConversions(
         OperationModel operation,
@@ -1113,7 +1109,7 @@ internal static class SpecHandlerModelBuilder
         string modelsNamespace
     )
     {
-        var entries = new SortedDictionary<int, string>();
+        var arms = new SortedDictionary<int, List<string>>();
 
         foreach (var error in operation.ErrorResponses)
         {
@@ -1126,30 +1122,78 @@ internal static class SpecHandlerModelBuilder
             }
 
             var record = "global::" + ShippedResponses.Namespace + "." + plan.BareRecord;
-            var body =
-                "global::" + modelsNamespace + "." + NamingHelper.ToPascalCase(plan.SchemaName);
             var arguments = string.Join(", ", ProblemConversion.Arguments(plan, schemas, "record"));
 
-            entries[plan.StatusCode] =
-                "{ "
-                + plan.StatusCode.ToString(CultureInfo.InvariantCulture)
-                + ", value => value is "
-                + record
-                + " record ? new "
-                + body
-                + "("
-                + arguments
-                + ") : null }";
+            Arm(arms, plan.StatusCode)
+                .Add(
+                    "value is "
+                        + record
+                        + " record ? new "
+                        + Body(modelsNamespace, plan.SchemaName)
+                        + "("
+                        + arguments
+                        + ")"
+                );
         }
 
-        if (entries.Count == 0)
+        var validationStatus = ValidationErrorBody.Status(operation);
+
+        if (
+            ValidationErrorBody.SchemaFor(operation, schemas) is { } validationSchema
+            && ValidationErrorBody.Arguments(
+                schemas,
+                validationSchema,
+                validationStatus,
+                modelsNamespace
+            )
+                is { } validationArguments
+        )
+        {
+            Arm(arms, validationStatus)
+                .Add(
+                    "value is "
+                        + ValidationErrorBody.ErrorType
+                        + " "
+                        + ValidationErrorBody.Error
+                        + " ? new "
+                        + Body(modelsNamespace, validationSchema)
+                        + "("
+                        + string.Join(", ", validationArguments)
+                        + ")"
+                );
+        }
+
+        if (arms.Count == 0)
         {
             return null;
         }
 
         return "new global::System.Collections.Generic.Dictionary<int, global::System.Func<object, object?>> { "
-            + string.Join(", ", entries.Values)
+            + string.Join(
+                ", ",
+                arms.Select(entry =>
+                    "{ "
+                    + entry.Key.ToString(CultureInfo.InvariantCulture)
+                    + ", value => "
+                    + string.Join(" : ", entry.Value)
+                    + " : null }"
+                )
+            )
             + " }";
+
+        static List<string> Arm(SortedDictionary<int, List<string>> arms, int status)
+        {
+            if (!arms.TryGetValue(status, out var list))
+            {
+                list = new List<string>();
+                arms[status] = list;
+            }
+
+            return list;
+        }
+
+        static string Body(string modelsNamespace, string schemaName) =>
+            "global::" + modelsNamespace + "." + NamingHelper.ToPascalCase(schemaName);
     }
 
     /// <summary>

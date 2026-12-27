@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -170,11 +171,26 @@ internal static class DefaultErrorBody
         string record
     ) => Arguments(schemas, schemaName, statusCode, BodySource.ForRecord(statusCode, record));
 
+    /// <summary>
+    /// The same arguments with the members <paramref name="member"/> answers for filled from it
+    /// first, ahead of the document's default and the problem members.
+    /// </summary>
+    /// <param name="member">
+    /// The expression for a member and its C# type, or null to leave it to the usual sources.
+    /// </param>
+    public static IReadOnlyList<string>? ArgumentsWith(
+        IReadOnlyList<SchemaModel> schemas,
+        string schemaName,
+        int statusCode,
+        Func<PropertyModel, string, string?> member
+    ) => Arguments(schemas, schemaName, statusCode, BodySource.ForStatus(statusCode), member);
+
     private static IReadOnlyList<string>? Arguments(
         IReadOnlyList<SchemaModel> schemas,
         string schemaName,
         int statusCode,
-        BodySource source
+        BodySource source,
+        Func<PropertyModel, string, string?>? member = null
     )
     {
         var schema = Find(schemas, schemaName);
@@ -190,7 +206,9 @@ internal static class DefaultErrorBody
         foreach (var property in SchemaShape.Constructor(schema))
         {
             var csType = TypeMapper.MapPropertyToCSharpType(property);
-            var value = Value(property, csType, source, isProblem, schema.IsErrorShape);
+            var value =
+                member?.Invoke(property, csType)
+                ?? Value(property, csType, source, isProblem, schema.IsErrorShape);
 
             if (value != null)
             {
