@@ -195,9 +195,11 @@ using Hardened.Shared.Runtime.Application;
 using Microsoft.Extensions.Hosting;
 using Orders;
 
+var environment = new EnvironmentImpl(arguments: args);
+
 var host = new HostBuilder()
     .UseServiceProviderFactory(new HardenedServiceProviderFactory())
-    .ConfigureFunctionsWorkerDefaults(worker => worker.UseHardened<Application>())
+    .ConfigureFunctionsWorkerDefaults(worker => worker.UseHardened<Application>(environment))
     .Build();
 
 host.Run();
@@ -213,9 +215,8 @@ it an `IHardenedFunctionsApplication`. [Triggers](/guide/triggers) covers the bu
 project with no adapter package gets at this call.
 
 `UseHardened` takes an optional `IHardenedEnvironment`. Without one, it registers an environment
-built from the process's command line. [Environments](/guide/environments) covers the environment.
-[Hosts](/guide/hosts) shows the web application's `Program.cs`, which passes the environment to
-`UseHardened`.
+built from the process's command line. The template passes the environment it built from `args`.
+[Environments](/guide/environments) covers the environment.
 
 The worker runs the application's startup services, its `IStartupService` registrations, when it
 starts, before it connects to the Functions host. [Modules](/guide/modules) covers startup services.

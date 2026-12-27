@@ -14,12 +14,23 @@
   "optionalParameters": true,
   "generateXmlDocCodeComments": true,
   "generateStatusCodeComments": true,
-  //#if (messagePack)
-  // Two Liquid files in templates/, and nothing else about the generated contracts changes.
+  "codeGeneratorSettings": {
+    // An optional member is nullable, so one the caller leaves unset is null rather than the
+    // type's default. Without this an unset date-time was sent as 0001-01-01 and an unset int as 0,
+    // and the service could not tell them from a value the caller chose.
+    "generateOptionalPropertiesAsNullable": true,
+    // A required member of a reference type is non-nullable and an optional one is nullable, so
+    // the compiler warns where a caller reads an optional member without checking it.
+    "generateNullableReferenceTypes": true
+  },
+  // The Liquid files in templates/, and nothing else about the generated contracts changes.
   // NJsonSchema looks for <name>.liquid in each directory of this list and falls back to its own
-  // embedded template for every name it does not find, and the two it finds here - the class and
-  // property annotation hooks - ship empty. So this adds attributes and overrides no generator.
+  // embedded template for every name it does not find, and the ones it finds here - the property
+  // annotation hook, and on MessagePack the class one too - ship empty. So this adds attributes
+  // and overrides no generator. The property hook is what keeps an unset optional member off the
+  // wire.
   "customTemplateDirectory": "templates",
+  //#if (messagePack)
   // NJsonSchema gives every contract an AdditionalProperties catch-all for JSON extension data,
   // and renders it outside the loop the property template hooks into - so it is a member of a
   // [MessagePackObject] type that no template can key, which is MsgPack004 at build. A

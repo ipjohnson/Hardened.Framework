@@ -314,7 +314,9 @@ Nothing has to be stated in the contract: the names are already there.
 
 `src/Hardened1.Client/templates` holds the two Liquid files that put the same attributes on the
 generated client. NJsonSchema ships both empty and renders them into every class and property, so
-they add attributes and change nothing else about what Refitter writes.
+they add attributes and change nothing else about what Refitter writes. The property template also
+puts System.Text.Json's `JsonIgnore` on each optional member, which keeps an unset one out of a
+JSON body and has no effect on a MessagePack one.
 
 The attributes alone do not change the wire. Refit picks its format from
 `RefitSettings.ContentSerializer`, and the default is System.Text.Json - so
@@ -585,6 +587,19 @@ pair in one commit and let the build say if they disagree. What Refitter writes 
 `src/Hardened1.Client/.refitter`: every operation returns an `IApiResponse<T>`, which is the
 envelope that carries a status and its headers back beside the body, and the models live in
 `Hardened1.Client.Models`.
+
+An optional member of a model is nullable, and one the caller leaves unset is not sent.
+`codeGeneratorSettings` in `.refitter` makes it nullable, and
+`src/Hardened1.Client/templates/Class.Property.Annotations.liquid` puts
+`[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]` on it. A value the caller sets is
+sent, `0` and `false` included.
+
+A required member is always sent, and nothing refuses one the caller did not set. Refitter 2.2.1
+has no setting that generates C# `required` properties. An unset required string is sent as
+`null`. An unset required number, `bool` or enum is sent as its type's default, such as the enum's
+first value, and the service cannot tell it from a value the caller chose. So a required member
+added to the contract does not break a call site that never sets it. Search the call sites for
+each model when a member becomes required.
 
 `tests/Hardened1.Tests/TodoTests.cs` takes the interface as a test parameter. The
 `Hardened.Refit.Testing` package builds it over the same in-process pipeline `ITestWebApp` drives -

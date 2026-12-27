@@ -473,12 +473,30 @@ check_serializer() {
     local templates="$out/src/Sample.Client/templates"
 
     if [ "$serializer" = default ] || [ "$serializer" = json ]; then
-        # The opt-out, checked the way --client none is: no package, no attribute, no templates.
+        # The opt-out, checked the way --client none is: no package, no attribute, no MessagePack
+        # template.
         if grep -q "MessagePack" "$library" "$out/src/Sample/TemplateModuleNameLibrary.cs" \
-               "$out/src/Sample/SampleLibrary.cs" 2>/dev/null || [ -d "$templates" ] || \
+               "$out/src/Sample/SampleLibrary.cs" 2>/dev/null || \
+           grep -rq "MessagePack" "$templates" 2>/dev/null || \
            [ -e "$out/src/Sample.Client/MessagePackContentSerializer.cs" ] || \
            [ -e "$out/tests/Sample.Tests/MessagePackClientFactory.cs" ]; then
             echo "   FAILED: --serializer json left MessagePack in the project"
+            FAILED=1
+        fi
+
+        # A JSON Refit client has one template, the property hook that keeps an unset optional
+        # member off the wire, under the name NJsonSchema looks for. Any other client has none.
+        if [ "$client" = refit ]; then
+            [ -s "$templates/Class.Property.Annotations.liquid" ] || {
+                echo "   FAILED: $templates/Class.Property.Annotations.liquid did not reach the output"
+                FAILED=1
+            }
+            if [ -n "$(find "$templates" -name '*.json.liquid' 2>/dev/null || true)" ]; then
+                echo "   FAILED: a Liquid template reached the output under its template name"
+                FAILED=1
+            fi
+        elif [ -d "$templates" ]; then
+            echo "   FAILED: --client $client left Refitter's templates in the project"
             FAILED=1
         fi
 
@@ -522,7 +540,7 @@ check_serializer() {
             }
         done
 
-        if [ -n "$(find "$templates" -name '*.named.liquid' -o -name '*.keyed.liquid' 2>/dev/null || true)" ]; then
+        if [ -n "$(find "$templates" -name '*.named.liquid' -o -name '*.keyed.liquid' -o -name '*.json.liquid' 2>/dev/null || true)" ]; then
             echo "   FAILED: a Liquid template reached the output under its template name"
             FAILED=1
         fi
@@ -561,6 +579,69 @@ check_serializer() {
             echo "   FAILED: the generated client carries no integer keys"
             FAILED=1
         fi
+    fi
+}
+
+# An optional member the caller leaves unset is not sent by a Refit client. The template's own
+# contract cannot show it, because NewTodo has one required member, so this generates a second
+# client from scripts/probes/OptionalMembers/optional-members.json with the scaffold's own
+# .refitter, Liquid templates and tool pin, and runs a program that serializes a body the way Refit
+# sends one. Before the fix an unset date-time went out as 0001-01-01 and an unset int as 0.
+#
+# $1 the generated folder
+check_optional_members() {
+    local out="$1"
+    local client="$out/src/Sample.Client"
+    local probe="$out/optional-members-probe"
+
+    rm -rf "$probe"
+    cp -R "$REPO/scripts/probes/OptionalMembers" "$probe"
+
+    # The project's settings with only the document changed. Beside the real one, because Refitter
+    # reads customTemplateDirectory relative to where it runs.
+    sed "s|\"openApiPath\": *\"[^\"]*\"|\"openApiPath\": \"$probe/optional-members.json\"|" \
+        "$client/.refitter" > "$client/.refitter.probe"
+
+    if ! ( cd "$client" && dotnet refitter --settings-file .refitter.probe \
+            --output "$probe/Generated.cs" --no-banner --no-logging ) > "$out/optional-members.log" 2>&1; then
+        echo "   FAILED: Refitter could not generate the optional-member probe - see $out/optional-members.log"
+        FAILED=1
+    elif ( cd "$probe" && dotnet run -v q --nologo ) >> "$out/optional-members.log" 2>&1; then
+        echo "   the Refit client sends no optional member the caller left unset"
+        grep -E '^(unset|chosen):' "$out/optional-members.log" | sed 's/^/     /'
+    else
+        echo "   FAILED: the Refit client sends an optional member the caller left unset - see $out/optional-members.log"
+        grep -E '^(unset|chosen):|FAILED' "$out/optional-members.log" | sed 's/^/     /'
+        FAILED=1
+    fi
+
+    rm -rf "$probe" "$client/.refitter.probe"
+}
+
+# A local run of a hardened-function project resolves [IfEnvironment("development")] services and
+# reads its environment as development. scripts/probes/EnvironmentProbe.cs is copied in before the
+# build and writes the environment's name to HARDENED_ENVIRONMENT_PROBE at startup, which it can
+# only do if the module system registered it. Before the fix the template registered
+# IHardenedEnvironment alone, so the module system decided [IfEnvironment] against its own
+# environment, which is Production, and this file was never written.
+#
+# $1 the file the probe writes, $2 the row's label
+check_environment_probe() {
+    local file="$1" label="$2"
+
+    for _ in $(seq 1 40); do
+        [ -s "$file" ] && break
+        sleep 0.5
+    done
+
+    if [ "$(cat "$file" 2>/dev/null)" = development ]; then
+        echo "   $label: a local run resolves [IfEnvironment(\"development\")] and reads development"
+    elif [ -s "$file" ]; then
+        echo "   FAILED: $label: a local run reads its environment as '$(cat "$file")', not development"
+        FAILED=1
+    else
+        echo "   FAILED: $label: a local run did not resolve the [IfEnvironment(\"development\")] probe"
+        FAILED=1
     fi
 }
 
@@ -750,6 +831,13 @@ for COMBO in "${COMBOS[@]}"; do
         fi
 
         rm "$OUT/src/Sample/JsonDomController.cs"
+    fi
+
+    # Not on the MessagePack rows, whose generated models carry MessagePack attributes the probe
+    # program has no package for. Their property templates write the same JsonIgnore, and the
+    # client's own build above compiles it.
+    if [ "$CLIENT" = refit ] && { [ "$SERIALIZER" = default ] || [ "$SERIALIZER" = json ]; }; then
+        check_optional_members "$OUT"
     fi
 
     # The client rows: the document the library's build wrote is what the client generated from,
@@ -1283,7 +1371,7 @@ say "cloud function templates"
 # namespace or its emulator, which this run does not start, so the host reports the listener and
 # the row is judged on the index. Without `func` on PATH the run is skipped with a note.
 probe_azure_function() {
-    local out="$1" flags="$2"
+    local out="$1" flags="$2" env_probe="${3:-}"
 
     if ! command -v func >/dev/null 2>&1; then
         echo "   note: skipping the local run of hardened-function $flags - it needs Azure Functions Core Tools (func) on PATH"
@@ -1294,7 +1382,8 @@ probe_azure_function() {
     # The script root is the build output, for the reason serve() gives.
     local root
     root=$(dirname "$(find "$out/src/Sample/bin/Debug" -maxdepth 2 -name functions.metadata | head -1)")
-    ( cd "$out/src/Sample" && func start --no-build --port "$port" --script-root "$root" >"$out/serve.log" 2>&1 & )
+    ( cd "$out/src/Sample" && HARDENED_ENVIRONMENT_PROBE="$env_probe" \
+        func start --no-build --port "$port" --script-root "$root" >"$out/serve.log" 2>&1 & )
 
     local indexed=""
     for _ in $(seq 1 120); do
@@ -1305,6 +1394,7 @@ probe_azure_function() {
         sleep 1
     done
 
+    [ -n "$env_probe" ] && check_environment_probe "$env_probe" "hardened-function $flags"
     pkill -f "func start --no-build --port $port" 2>/dev/null || true
     pkill -f "$out/src/Sample" 2>/dev/null || true
 
@@ -1385,6 +1475,15 @@ for AMZ in "hardened-function --trigger invoke|default|default" \
     check_test_options "$AMZ_OUT" Sample.Tests "$TESTS" "$MOCKS"
     dotnet nuget add source "$FEED" --name template-verify-local --configfile "$AMZ_OUT/nuget.config" >/dev/null
 
+    # A function row carries the environment probe, which check_environment_probe describes. The
+    # web row's local run is probed through /docs in the web loop above instead.
+    ENV_PROBE=""
+    if [ "$AMZ_TEMPLATE" = hardened-function ]; then
+        cp "$REPO/scripts/probes/EnvironmentProbe.cs" "$AMZ_OUT/src/Sample/EnvironmentProbe.cs"
+        ENV_PROBE="$AMZ_OUT/environment-probe.txt"
+        rm -f "$ENV_PROBE"
+    fi
+
     # The web row carries the mock test; the function has no seam to mock, so its rows prove the
     # runner ran the handler tests and nothing more.
     MOCK_TEST=""
@@ -1395,7 +1494,7 @@ for AMZ in "hardened-function --trigger invoke|default|default" \
         echo "   $AMZ_TEMPLATE $*: builds and tests"
 
         if [[ "$*" == *"--host azure"* ]]; then
-            probe_azure_function "$AMZ_OUT" "$*"
+            probe_azure_function "$AMZ_OUT" "$*" "$ENV_PROBE"
         else
         # The generated Main starts the AWS Lambda Test Tool when nothing else is running the
         # function, which is the whole local story and the reason there is no Harness project any
@@ -1414,7 +1513,7 @@ for AMZ in "hardened-function --trigger invoke|default|default" \
         PROBE_HEADERS=()
         if [[ "$*" == *"--host gcp"* ]]; then
             GCP_PORT=$((5900 + RANDOM % 200))
-            ( cd "$AMZ_OUT/src/Sample" && PORT="$GCP_PORT" \
+            ( cd "$AMZ_OUT/src/Sample" && PORT="$GCP_PORT" HARDENED_ENVIRONMENT_PROBE="$ENV_PROBE" \
                 dotnet run --no-build >"$AMZ_OUT/serve.log" 2>&1 & )
             PROBE_METHOD=POST
             # The request each source actually sends, per trigger, because a Cloud Run function is
@@ -1483,7 +1582,7 @@ for AMZ in "hardened-function --trigger invoke|default|default" \
             PROBE="http://localhost:$LAMBDA_PORT/todos/1"
         else
             ( cd "$AMZ_OUT/src/Sample" && HARDENED_LAMBDA_EMULATOR_PORT="$EMULATOR_PORT" \
-                dotnet run --no-build >"$AMZ_OUT/serve.log" 2>&1 & )
+                HARDENED_ENVIRONMENT_PROBE="$ENV_PROBE" dotnet run --no-build >"$AMZ_OUT/serve.log" 2>&1 & )
             PROBE="http://localhost:$EMULATOR_PORT/"
         fi
         if [ -z "$PROBE" ]; then
@@ -1495,6 +1594,7 @@ for AMZ in "hardened-function --trigger invoke|default|default" \
                 sleep 0.5
             done
 
+            [ -n "$ENV_PROBE" ] && check_environment_probe "$ENV_PROBE" "$AMZ_TEMPLATE $*"
             pkill -f "$AMZ_OUT/src/Sample" 2>/dev/null || true
 
             if grep -q . "$AMZ_OUT/serve.log" 2>/dev/null; then
@@ -1513,6 +1613,7 @@ for AMZ in "hardened-function --trigger invoke|default|default" \
             [ "$CODE" = "200" ] && break
             sleep 0.5
         done
+        [ -n "$ENV_PROBE" ] && check_environment_probe "$ENV_PROBE" "$AMZ_TEMPLATE $*"
         # SIGTERM to the application takes the tool it started down with it.
         pkill -f "$AMZ_OUT/src/Sample" 2>/dev/null || true
         if [ "$CODE" = "200" ]; then
