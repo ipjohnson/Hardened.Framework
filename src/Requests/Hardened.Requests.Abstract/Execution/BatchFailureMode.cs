@@ -46,4 +46,22 @@ public enum BatchFailureMode
     /// </para>
     /// </remarks>
     Checkpoint,
+
+    /// <summary>
+    /// Items are ordered within a group, so a failure stops the later items of its own group and
+    /// no others.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// An SQS FIFO queue. The report names items, as under <see cref="PerItem"/>, and the transport
+    /// deletes every item it does not name. A group's later items are therefore not run and are
+    /// recorded as failed, with the failure that stopped the group, so the transport returns them
+    /// behind the failed item and redelivers the group in order. Items of other groups keep running.
+    /// </para>
+    /// <para>
+    /// The group is <see cref="IBatchRequest.GroupOf"/>. An item whose group is null is in no group
+    /// and is handled as under <see cref="PerItem"/>.
+    /// </para>
+    /// </remarks>
+    PerGroup,
 }

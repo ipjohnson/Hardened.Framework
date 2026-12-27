@@ -32,4 +32,7 @@ public class OrderHandlers
     /// </remarks>
     [Queue("orders-new")]
     public void OnOrder(Order order, IOrderStore store) => store.Place(order);
+
+    [Queue("orders-new.fifo")]
+    public void OnOrderInGroup(Order order, IOrderStore store) => store.Place(order);
 }

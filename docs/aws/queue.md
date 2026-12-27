@@ -187,6 +187,7 @@ An invocation that does not fail answers with a `batchItemFailures` report. With
 | Case | `ReportBatchItemFailures` off | `ReportBatchItemFailures` on |
 |---|---|---|
 | A handler throws, or a body fails binding or validation | The invocation fails, the later messages do not run, and Lambda returns the whole batch | The invocation succeeds, every message runs, and Lambda returns only the messages the report names |
+| The same, on a FIFO queue | The invocation fails, the later messages do not run, and Lambda returns the whole batch | The invocation succeeds, the later messages of the failed message's group do not run, and the report names the failed message and each of them |
 | Every message fails | The invocation fails at the first message | The invocation succeeds, and the report names every message |
 | No handler names the queue | The invocation fails | The invocation fails |
 | A message has a `Binary` attribute | The invocation fails before any handler runs | The invocation fails before any handler runs |
@@ -195,8 +196,8 @@ By default, the first failed message fails the whole invocation with its excepti
 after it in the batch do not run. Lambda then returns every message of the batch to the queue,
 including the messages that ran. Lambda delivers them again after the queue's visibility timeout.
 
-With `ReportBatchItemFailures` on, a failed message does not fail the invocation. Every message in
-the batch runs. The report names each failed message by its `messageId`. This is the function's
+With `ReportBatchItemFailures` on, a failed message does not fail the invocation. On a standard
+queue, every message in the batch runs. The report names each failed message by its `messageId`. This is the function's
 answer to a batch of two whose second message failed:
 
 ```json
@@ -210,11 +211,19 @@ The messages of one invocation run one after another. They share the invocation'
 token. The function's timeout has to cover the whole batch. The AWS [Overview](/aws/) covers when
 that token is cancelled.
 
-On a FIFO queue with reporting on, a failed message does not stop the batch. The later messages of
-the same message group run. The report names only the failed message. Lambda then deletes those
-later messages. It delivers the failed message again after them, so the function handles the
-group's messages out of order. With reporting off, the first failure in a FIFO batch fails the
-invocation. Lambda returns the whole batch, so the group keeps its order.
+On a FIFO queue with reporting on, a failed message stops the rest of its message group. The
+adapter treats a queue whose ARN ends in `.fifo` as a FIFO queue, and reads each message's group
+from its `MessageGroupId` attribute. The later messages of the failed message's group do not run.
+The report names the failed message and each of those later messages. Lambda returns them to the
+queue, and delivers the group again in order. The messages of other groups keep running, and the
+report names only those that failed. This is the `PerGroup` failure mode.
+
+For a FIFO batch of `a-1`, `b-1`, `a-2`, `b-2` and `a-3`, where `a-*` is group `a` and `b-*` is
+group `b`, and where `a-2` fails, the handler runs `a-1`, `b-1`, `a-2` and `b-2`. The report names
+`a-2` and `a-3`.
+
+With reporting off, the first failure in a FIFO batch fails the invocation. Lambda returns the whole
+batch, so every group keeps its order.
 
 The queue's redrive policy moves a message to the dead-letter queue after the message has been
 received `maxReceiveCount` times. Lambda can deliver a message more than once, even when no
@@ -228,7 +237,7 @@ setting:
 
 | Property | Default | When `true` |
 |---|---|---|
-| `ReportBatchItemFailures` | `false` | A failed message does not fail the invocation. Every message runs, and the function answers with the ids of the failed messages |
+| `ReportBatchItemFailures` | `false` | A failed message does not fail the invocation. Every message runs, except the later messages of a failed message's group on a FIFO queue, and the function answers with the ids of the failed and skipped messages |
 
 ```csharp
 using Hardened.Aws.Lambda.Sqs;
@@ -292,6 +301,7 @@ façade call as one SQS event, with a record for each message:
 | `receiptHandle` | `receipt-0`, `receipt-1` |
 | `eventSourceARN` | `arn:aws:sqs:us-east-1:123456789012:orders` |
 | `messageAttributes` | None |
+| `attributes` | None, so on a FIFO queue every message of a call is in one message group |
 
 Under `[FunctionTesting]` alone, the request has no headers. The handler above that reads two
 headers passes its tests under both.

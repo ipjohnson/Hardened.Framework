@@ -30,7 +30,9 @@ namespace Hardened.Requests.Runtime.Filters;
 /// report means two things. Under <see cref="BatchFailureMode.PerItem"/> every item is attempted,
 /// since stopping would leave the rest unhandled and unreported and the transport reads that as
 /// delivered. Under <see cref="BatchFailureMode.Checkpoint"/> the run stops, since the report is a
-/// rewind and every later item is being redelivered anyway.
+/// rewind and every later item is being redelivered anyway. Under
+/// <see cref="BatchFailureMode.PerGroup"/> the later items of the failed item's group are not run
+/// and are recorded as failed, so the transport returns the whole rest of the group in order.
 /// </para>
 /// </remarks>
 public class BatchExecutionFilter : IExecutionFilter
@@ -47,8 +49,24 @@ public class BatchExecutionFilter : IExecutionFilter
             return;
         }
 
+        Dictionary<string, Exception>? stoppedGroups = null;
+
         for (var index = 0; index < batch.Count; index++)
         {
+            var group =
+                batch.FailureMode == BatchFailureMode.PerGroup ? batch.GroupOf(index) : null;
+
+            if (
+                group != null
+                && stoppedGroups != null
+                && stoppedGroups.TryGetValue(group, out var stoppedBy)
+            )
+            {
+                batch.RecordFailure(index, stoppedBy);
+
+                continue;
+            }
+
             var failure = await Item(chain, batch, index);
 
             if (failure == null)
@@ -71,6 +89,12 @@ public class BatchExecutionFilter : IExecutionFilter
                 // transport rewinds to, and a checkpoint batch that stopped without naming
                 // anything would be answered as wholly successful and the failure lost.
                 return;
+            }
+
+            if (group != null)
+            {
+                stoppedGroups ??= new Dictionary<string, Exception>(StringComparer.Ordinal);
+                stoppedGroups[group] = failure;
             }
         }
     }

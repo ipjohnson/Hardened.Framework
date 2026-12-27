@@ -61,6 +61,16 @@ public interface IBatchRequest
     BatchFailureMode FailureMode { get; }
 
     /// <summary>
+    /// The ordered group an item belongs to, or null when it belongs to none.
+    /// </summary>
+    /// <remarks>
+    /// Only consulted under <see cref="BatchFailureMode.PerGroup"/>, where a failed item stops the
+    /// later items of the same group. Two items are in one group when this returns equal strings
+    /// for both, compared ordinally.
+    /// </remarks>
+    string? GroupOf(int index) => null;
+
+    /// <summary>
     /// Records that an item was not handled, so the adapter can name it in the transport's report.
     /// </summary>
     /// <remarks>

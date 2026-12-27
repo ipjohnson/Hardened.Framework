@@ -28,11 +28,13 @@ public class BatchExecutionFilterTests
     private sealed class Delivery : TestExecutionRequest, IBatchRequest
     {
         private readonly List<int> _failed = [];
+        private readonly string?[]? _groups;
 
         public Delivery(
             int count,
             bool reportsItemFailures = true,
-            BatchFailureMode failureMode = BatchFailureMode.PerItem
+            BatchFailureMode failureMode = BatchFailureMode.PerItem,
+            string?[]? groups = null
         )
             : base(
                 "QUEUE",
@@ -44,6 +46,7 @@ public class BatchExecutionFilterTests
             Count = count;
             ReportsItemFailures = reportsItemFailures;
             FailureMode = failureMode;
+            _groups = groups;
         }
 
         public int Count { get; }
@@ -54,7 +57,15 @@ public class BatchExecutionFilterTests
 
         public IReadOnlyList<int> FailedItems => _failed;
 
-        public void RecordFailure(int index, Exception failure) => _failed.Add(index);
+        public readonly List<Exception> Failures = [];
+
+        public void RecordFailure(int index, Exception failure)
+        {
+            _failed.Add(index);
+            Failures.Add(failure);
+        }
+
+        public string? GroupOf(int index) => _groups?[index];
 
         public IExecutionRequest ForItem(int index) =>
             new TestExecutionRequest(
@@ -280,6 +291,134 @@ public class BatchExecutionFilterTests
         var handler = await Run(delivery, new Handler(_ => null));
 
         Assert.Equal(["item-0", "item-1", "item-2"], handler.Saw);
+        Assert.Empty(delivery.FailedItems);
+    }
+
+    /// <summary>
+    /// A failure stops the rest of its own group and nothing else. The skipped items are recorded,
+    /// because SQS deletes every message the report does not name.
+    /// </summary>
+    [VerifyTest]
+    public async Task APerGroupDeliverySkipsAndReportsTheRestOfTheFailedGroup()
+    {
+        var delivery = new Delivery(
+            5,
+            failureMode: BatchFailureMode.PerGroup,
+            groups: ["a", "b", "a", "b", "a"]
+        );
+
+        var handler = await Run(
+            delivery,
+            new Handler(text => text == "item-2" ? new InvalidOperationException("no") : null)
+        );
+
+        Assert.Equal(["item-0", "item-1", "item-2", "item-3"], handler.Saw);
+        Assert.Equal([2, 4], delivery.FailedItems);
+    }
+
+    /// <summary>
+    /// A skipped item is recorded with the failure that stopped its group, so a log written
+    /// against it says why it did not run.
+    /// </summary>
+    [VerifyTest]
+    public async Task ASkippedItemIsRecordedWithTheFailureThatStoppedItsGroup()
+    {
+        var failure = new InvalidOperationException("no");
+        var delivery = new Delivery(
+            3,
+            failureMode: BatchFailureMode.PerGroup,
+            groups: ["a", "a", "a"]
+        );
+
+        await Run(delivery, new Handler(text => text == "item-0" ? failure : null));
+
+        Assert.Equal([0, 1, 2], delivery.FailedItems);
+        Assert.All(delivery.Failures, recorded => Assert.Same(failure, recorded));
+    }
+
+    /// <summary>
+    /// A failure in each of two groups stops each group from its own failed item.
+    /// </summary>
+    [VerifyTest]
+    public async Task EachGroupStopsAtItsOwnFailure()
+    {
+        var delivery = new Delivery(
+            6,
+            failureMode: BatchFailureMode.PerGroup,
+            groups: ["a", "b", "a", "b", "a", "b"]
+        );
+
+        var handler = await Run(
+            delivery,
+            new Handler(text =>
+                text is "item-1" or "item-2" ? new InvalidOperationException("no") : null
+            )
+        );
+
+        Assert.Equal(["item-0", "item-1", "item-2"], handler.Saw);
+        Assert.Equal([1, 2, 3, 4, 5], delivery.FailedItems);
+    }
+
+    /// <summary>
+    /// An item with no group is independent, as under PerItem.
+    /// </summary>
+    [VerifyTest]
+    public async Task APerGroupItemWithNoGroupDoesNotStopAnything()
+    {
+        var delivery = new Delivery(
+            3,
+            failureMode: BatchFailureMode.PerGroup,
+            groups: [null, null, null]
+        );
+
+        var handler = await Run(
+            delivery,
+            new Handler(text => text == "item-0" ? new InvalidOperationException("no") : null)
+        );
+
+        Assert.Equal(["item-0", "item-1", "item-2"], handler.Saw);
+        Assert.Equal([0], delivery.FailedItems);
+    }
+
+    /// <summary>
+    /// Groups are only read under PerGroup. A queue that carries group ids but is not ordered keeps
+    /// running every item.
+    /// </summary>
+    [VerifyTest]
+    public async Task APerItemDeliveryIgnoresGroups()
+    {
+        var delivery = new Delivery(3, groups: ["a", "a", "a"]);
+
+        var handler = await Run(
+            delivery,
+            new Handler(text => text == "item-0" ? new InvalidOperationException("no") : null)
+        );
+
+        Assert.Equal(["item-0", "item-1", "item-2"], handler.Saw);
+        Assert.Equal([0], delivery.FailedItems);
+    }
+
+    /// <summary>
+    /// Without reporting, the first failure fails the invocation, and the whole batch comes back in
+    /// order.
+    /// </summary>
+    [VerifyTest]
+    public async Task APerGroupDeliveryStillRethrowsWhenItCannotReportItemFailures()
+    {
+        var delivery = new Delivery(
+            3,
+            reportsItemFailures: false,
+            failureMode: BatchFailureMode.PerGroup,
+            groups: ["a", "b", "a"]
+        );
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Run(
+                delivery,
+                new Handler(text => text == "item-0" ? new InvalidOperationException("no") : null)
+            )
+        );
+
         Assert.Empty(delivery.FailedItems);
     }
 

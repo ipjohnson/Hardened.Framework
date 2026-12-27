@@ -35,6 +35,8 @@ namespace Hardened.Aws.Lambda.Sqs
     }
     public class SqsRequest : Hardened.Aws.Lambda.Runtime.Execution.LambdaPayloadRequest, Hardened.Requests.Abstract.Execution.IBatchRequest
     {
+        public const string FifoSuffix = ".fifo";
+        public const string MessageGroupIdAttribute = "MessageGroupId";
         public const string MessageIdHeader = "x-amz-sqs-message-id";
         public const string QueueArnHeader = "x-amz-sqs-queue-arn";
         public const string ReceiptHandleHeader = "x-amz-sqs-receipt-handle";
@@ -44,10 +46,12 @@ namespace Hardened.Aws.Lambda.Sqs
         public System.Collections.Generic.IReadOnlyList<int> FailedItems { get; }
         public System.Collections.Generic.IEnumerable<string> FailedMessageIds { get; }
         public Hardened.Requests.Abstract.Execution.BatchFailureMode FailureMode { get; }
+        public bool IsFifo { get; }
         public System.Collections.Generic.IReadOnlyList<Amazon.Lambda.SQSEvents.SQSEvent.SQSMessage> Records { get; }
         public bool ReportsItemFailures { get; }
         public Hardened.Requests.Abstract.Execution.IExecutionRequest ForItem(int index) { }
         public Hardened.Requests.Abstract.Execution.IExecutionRequest ForRecord(Amazon.Lambda.SQSEvents.SQSEvent.SQSMessage record) { }
+        public string? GroupOf(int index) { }
         public void RecordFailure(int index, System.Exception failure) { }
     }
 }

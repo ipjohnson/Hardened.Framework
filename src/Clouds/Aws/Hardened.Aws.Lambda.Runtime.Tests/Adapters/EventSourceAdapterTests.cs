@@ -7,6 +7,7 @@ using Hardened.Aws.Lambda.Runtime.Execution;
 using Hardened.Aws.Lambda.Runtime.Tests.Infrastructure;
 using Hardened.Aws.Lambda.Sns;
 using Hardened.Aws.Lambda.Sqs;
+using Hardened.Requests.Abstract.Execution;
 using Xunit;
 
 namespace Hardened.Aws.Lambda.Runtime.Tests.Adapters;
@@ -187,6 +188,67 @@ public class EventSourceAdapterTests
             """{"batchItemFailures":[{"itemIdentifier":"m1"}]}""",
             Encoding.UTF8.GetString(output.ToArray())
         );
+    }
+
+    private static SQSEvent.SQSMessage Message(string id, string arn, string? group) =>
+        new()
+        {
+            MessageId = id,
+            Body = "{}",
+            EventSourceArn = arn,
+            Attributes =
+                group == null
+                    ? new Dictionary<string, string>()
+                    : new Dictionary<string, string> { ["MessageGroupId"] = group },
+        };
+
+    /// <summary>
+    /// A FIFO queue keeps a group's order, so a failure stops the rest of its group. The group
+    /// comes from the message's MessageGroupId attribute.
+    /// </summary>
+    [VerifyTest]
+    public void AFifoQueueFailsPerGroup()
+    {
+        const string arn = "arn:aws:sqs:us-east-1:123456789012:orders.fifo";
+
+        using var payload = Payloads.Sqs(
+            Message("m0", arn, "customer-1"),
+            Message("m1", arn, "customer-2"),
+            Message("m2", arn, null)
+        );
+
+        var batch = (SqsRequest)
+            new SqsAdapter(reportsItemFailures: true).CreateRequest(
+                payload,
+                TestLambdaContext.Instance
+            );
+
+        Assert.True(batch.IsFifo);
+        Assert.Equal(BatchFailureMode.PerGroup, batch.FailureMode);
+        Assert.Equal("customer-1", batch.GroupOf(0));
+        Assert.Equal("customer-2", batch.GroupOf(1));
+        Assert.Equal("", batch.GroupOf(2));
+    }
+
+    /// <summary>
+    /// A standard queue's messages are independent, even when a fair queue gives them a group.
+    /// </summary>
+    [VerifyTest]
+    public void AStandardQueueFailsPerItemWhateverItsGroups()
+    {
+        const string arn = "arn:aws:sqs:us-east-1:123456789012:orders";
+
+        using var payload = Payloads.Sqs(Message("m0", arn, "tenant-1"));
+
+        var batch = (SqsRequest)
+            new SqsAdapter(reportsItemFailures: true).CreateRequest(
+                payload,
+                TestLambdaContext.Instance
+            );
+
+        Assert.False(batch.IsFifo);
+        Assert.Equal(BatchFailureMode.PerItem, batch.FailureMode);
+        Assert.Null(batch.GroupOf(0));
     }
 
     /// <summary>

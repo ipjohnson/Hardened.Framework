@@ -40,6 +40,9 @@ public class SqsRequest : LambdaPayloadRequest, IBatchRequest
     {
         Records = records;
         ReportsItemFailures = reportsItemFailures;
+        IsFifo =
+            records.Count > 0
+            && records[0].EventSourceArn?.EndsWith(FifoSuffix, StringComparison.Ordinal) == true;
     }
 
     /// <summary>
@@ -99,17 +102,46 @@ public class SqsRequest : LambdaPayloadRequest, IBatchRequest
     /// </remarks>
     public bool ReportsItemFailures { get; }
 
+    /// <summary>The suffix SQS requires on the name of a FIFO queue.</summary>
+    public const string FifoSuffix = ".fifo";
+
+    /// <summary>The system attribute a FIFO message carries its message group in.</summary>
+    public const string MessageGroupIdAttribute = "MessageGroupId";
+
     /// <summary>
-    /// Per item, because a queue has no order to keep and the report names exactly what to
-    /// redeliver.
+    /// Whether the batch came from a FIFO queue, which is a queue whose ARN ends in
+    /// <see cref="FifoSuffix"/>.
+    /// </summary>
+    public bool IsFifo { get; }
+
+    /// <summary>
+    /// <c>PerGroup</c> on a FIFO queue, and <c>PerItem</c> on a standard one.
     /// </summary>
     /// <remarks>
-    /// True even of a FIFO queue. A message group is ordered and SQS stops delivering a group once
-    /// one of its messages is in flight and failing, so ordering is enforced by the queue rather
-    /// than by what this batch does after a failure - and a standard queue's messages are
-    /// independent, which is the case worth optimising for.
+    /// <para>
+    /// SQS deletes every message the report does not name. On a FIFO queue, a group's messages
+    /// that ran after one of them failed would be deleted, and the failed message delivered again
+    /// after them. So a failure stops the rest of its message group, and the report names the
+    /// failed message and every later message of the group. Other groups keep running. This is
+    /// AWS's partial batch guidance for FIFO queues, applied per group.
+    /// </para>
+    /// <para>
+    /// A standard queue's messages are independent, even when a fair queue gives them a
+    /// <c>MessageGroupId</c>, so every message runs and the report names exactly the failed ones.
+    /// </para>
     /// </remarks>
-    public BatchFailureMode FailureMode => BatchFailureMode.PerItem;
+    public BatchFailureMode FailureMode =>
+        IsFifo ? BatchFailureMode.PerGroup : BatchFailureMode.PerItem;
+
+    /// <summary>
+    /// The message's <c>MessageGroupId</c> on a FIFO queue, and null on a standard one.
+    /// </summary>
+    /// <remarks>
+    /// A FIFO message without the attribute is put in one group with every other such message,
+    /// which keeps their order rather than assuming they are independent.
+    /// </remarks>
+    public string? GroupOf(int index) =>
+        IsFifo ? Records[index].Attributes?.GetValueOrDefault(MessageGroupIdAttribute) ?? "" : null;
 
     public IReadOnlyList<int> FailedItems => _failed;
 
