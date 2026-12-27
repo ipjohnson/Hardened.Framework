@@ -625,6 +625,110 @@ public class ExceptionToModelConverterTests
         Assert.Same(thrown, model);
     }
 
+    /// <summary>
+    /// A validation failure under a contract whose validation body can carry field errors answers
+    /// that body with each of them in it.
+    /// </summary>
+    [VerifyTest]
+    public void AValidationFailureFillsTheDeclaredBodysErrors()
+    {
+        var declared = new DeclaredBody("Bad Request");
+
+        var (status, model) = Converter.ConvertExceptionToModel(
+            Context(
+                declaredErrorBodies: new Dictionary<int, object> { { 400, declared } },
+                declaredErrorConversions: ValidationConversions(400)
+            ),
+            new ValidationException(ThreeFieldErrors())
+        );
+
+        Assert.Equal(400, status);
+        Assert.Equal(["name", "code", "copies"], Assert.IsType<DeclaredValidation>(model).Fields);
+    }
+
+    /// <summary>At the 422 the contract declared, where its validation failures answer.</summary>
+    [VerifyTest]
+    public void AValidationFailureAtTheDeclaredStatusFillsThatStatussBody()
+    {
+        var (status, model) = Converter.ConvertExceptionToModel(
+            Context(
+                validationErrorStatus: 422,
+                declaredErrorConversions: ValidationConversions(422)
+            ),
+            new ValidationModules.ValidationException(ThreeFieldErrors())
+        );
+
+        Assert.Equal(422, status);
+        Assert.Equal(3, Assert.IsType<DeclaredValidation>(model).Fields.Length);
+    }
+
+    /// <summary>
+    /// A conversion that does not take a validation error, such as a record-only one, leaves the
+    /// shared declared body in place.
+    /// </summary>
+    [VerifyTest]
+    public void AValidationFailureTheConversionDoesNotTakeAnswersTheDeclaredBody()
+    {
+        var declared = new DeclaredBody("Bad Request");
+
+        var (_, model) = Converter.ConvertExceptionToModel(
+            Context(
+                declaredErrorBodies: new Dictionary<int, object> { { 400, declared } },
+                declaredErrorConversions: new Dictionary<int, Func<object, object?>>
+                {
+                    {
+                        400,
+                        value => value is Thrown record ? new DeclaredBody(record.Detail) : null
+                    },
+                }
+            ),
+            new ValidationException(ThreeFieldErrors())
+        );
+
+        Assert.Same(declared, model);
+    }
+
+    /// <summary>A body the deserializer could not read reaches the declared body the same way.</summary>
+    [VerifyTest]
+    public void AnUnreadableBodyFillsTheDeclaredBodysErrors()
+    {
+        var (status, model) = Converter.ConvertExceptionToModel(
+            Context(declaredErrorConversions: ValidationConversions(400)),
+            new JsonException("'cooking' is not a value Genre declares.")
+        );
+
+        Assert.Equal(400, status);
+        Assert.Equal(["body"], Assert.IsType<DeclaredValidation>(model).Fields);
+    }
+
+    private static ValidationModules.ValidationResult ThreeFieldErrors() =>
+        ValidationModules.ValidationResult.FromErrors(
+            new[]
+            {
+                new ValidationModules.ValidationError("name", "minLength", "name is too short."),
+                new ValidationModules.ValidationError("code", "pattern", "code is malformed."),
+                new ValidationModules.ValidationError("copies", "minimum", "copies is too few."),
+            }
+        );
+
+    private static IReadOnlyDictionary<int, Func<object, object?>> ValidationConversions(
+        int status
+    ) =>
+        new Dictionary<int, Func<object, object?>>
+        {
+            {
+                status,
+                value =>
+                    value is RequestValidationError validation
+                        ? new DeclaredValidation(
+                            validation.Errors.Select(error => error.Field).ToArray()
+                        )
+                        : null
+            },
+        };
+
+    private sealed record DeclaredValidation(string[] Fields);
+
     private sealed record Thrown(string Detail);
 
     private sealed record DeclaredBody(string Message);

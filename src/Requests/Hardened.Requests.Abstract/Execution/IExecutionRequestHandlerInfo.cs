@@ -198,6 +198,12 @@ public interface IExecutionRequestHandlerInfo
     /// <c>TodoNotFound</c> rather than a problem document the contract never declared.
     /// </para>
     /// <para>
+    /// The entry at <see cref="ValidationErrorStatus"/>, or at 400 where that is null, also takes
+    /// the framework's <c>RequestValidationError</c>, where the declared body has a member to carry
+    /// its field errors: an <c>errors</c> array or map, a <c>detail</c>, or a Smithy error's
+    /// <c>message</c>.
+    /// </para>
+    /// <para>
     /// Empty where the operation declares no such body, which leaves a thrown record answering
     /// itself exactly as it did.
     /// </para>

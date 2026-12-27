@@ -633,8 +633,10 @@ keeps the two in agreement. The refusals this covers are the ones the framework 
 authorization, a rate limit, a body over its limit, validation, a body that cannot be read, a
 deadline, a 406 and a 500. A problem type such as `ContentTooLarge` in a response set or in
 `[Throws<T>]` is sent as its `Default`. A contract's declared body is sent with the status and the
-title the build fills in. `RateLimited` and the generic forms have no instance to send, so a
-refusal at their status keeps the framework's shape, and the document lists both.
+title the build fills in. At the validation status it also holds the field errors, in an `errors`
+member or a `detail`, as [Validation](/guide/validation#the-failure-response) describes.
+`RateLimited` and the generic forms have no instance to send, so a refusal at their status keeps
+the framework's shape, and the document lists both.
 
 A `FormatException` from `int.Parse("ten")` in a handler answers 500, like any other exception. A
 `FormatException` thrown while the request is bound answers 400. A custom binding attribute or a

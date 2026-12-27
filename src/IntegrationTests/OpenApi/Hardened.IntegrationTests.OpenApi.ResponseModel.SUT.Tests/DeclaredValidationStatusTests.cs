@@ -16,7 +16,8 @@ namespace Hardened.IntegrationTests.OpenApi.ResponseModel.SUT.Tests;
 /// <para>
 /// The body is the <c>Problem</c> the contract declares at 422, which is what the document
 /// publishes there, rather than the framework's field-level envelope. A client generated from the
-/// document reads the declared shape; the field errors are in the request log.
+/// document reads the declared shape. The <c>Problem</c> has no <c>errors</c> member, so the field
+/// errors are summarized in its <c>detail</c>.
 /// </para>
 /// </remarks>
 public class DeclaredValidationStatusTests
@@ -36,6 +37,7 @@ public class DeclaredValidationStatusTests
 
         Assert.Equal(422, problem!.Status);
         Assert.Equal("Unprocessable Content", problem.Title);
+        Assert.StartsWith("body.name: ", problem.Detail);
     }
 
     [VerifyTest]

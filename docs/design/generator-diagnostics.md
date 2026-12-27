@@ -699,6 +699,7 @@ the other.
 | `036` | Two descriptions of one project declare a schema of one name, and the two declarations differ. The message names the schema and both files. Every description of a project generates into one models namespace, so the first file to declare a schema writes its type and a later file that declares it alike uses that type. Declare it alike in both, or rename it in one. A union that one file streams and the other does not counts as different, because a streamed union is generated with an event form. A named response is held to the same rule: two descriptions that generate one exception or case type name from different declarations are `036`, and the message names the response, the type and both files. The later file is not generated. |
 | `037` | `HOAT` only. A `$ref` to another file does not resolve. Part of the model-diagnostics pass; see below. |
 | `038` | Warning, `HOAT` only. The description names another file through `$ref` and is embedded, so `SourceUrl` serves text that refers to a file the application does not serve. The document at `PublishUrl` is generated from the model, which holds the components the reference named. Turn `EmbedDocument` off on the item. |
+| `039` | Warning. A body declared at the validation status with no member to carry the field errors. Part of the model-diagnostics pass; see below. |
 
 ### The Smithy CLI task (HSMT010–HSMT014)
 
@@ -808,7 +809,7 @@ The `hardened-web` template's project files carry three checks of their own, in 
 | `HTPL003` | The Kiota tool and `Microsoft.Kiota.Bundle` disagree. The tool version in `.config/dotnet-tools.json` and `KiotaBundleVersion` in `Directory.Packages.props` move together; the message names both versions and both files. |
 | `HTPL004` | The Refitter tool could not be restored, so the client cannot be generated (`--client refit`). The pin is in `.config/dotnet-tools.json`; a fresh machine needs network for the first restore, and two builds restoring at once on one machine can fail it. There is no counterpart to `HTPL003` for the Refit pair, because Refitter does not report the Refit version it writes for. |
 
-### The model-diagnostics pass (020–027, 032–035, 037)
+### The model-diagnostics pass (020–027, 032–035, 037, 039)
 
 Problems any description can state that would generate C# which does not compile, found before
 anything is emitted so they are reported against the document rather than as compiler errors in a
@@ -828,6 +829,7 @@ generated file.
 | `034` | Warning. A `oneOf` under a MessagePack serializer, which does not carry one. |
 | `035` | A `@paginated` setting names a member the operation does not have, or one whose target the trait does not allow. The rules are the ones the Smithy CLI reports as errors, and the CLI refuses the same models, so only a committed AST reaches this. |
 | `037` | A `$ref` to another file does not resolve. The file is not a `HardenedOpenApiSpec` of the project, the file does not declare the component, or the component differs from one of that name the referencing description declares. The message names the file and the component. A reference into another file that does resolve is copied into the referencing description before the parser reads it; see below. |
+| `039` | Warning. The body an operation declares at its validation status, 400 or the 422 it declares, has no member to carry the field errors: no `errors` array or map, no `detail` string, and no `message` on a Smithy `@error` shape. A validation failure answers with that body, so it carries the status alone and the field errors are only in the request log. Reported once per schema and status, naming the operations. An operation with no parameter and no body is not named, and neither is a body the build cannot fill, because its operations answer `RequestValidationError`. Declare an `errors` member or a `detail` on the schema; [Validation](/guide/validation#the-failure-response) lists the shapes each takes. |
 
 `028`–`031` were taken by the document export before this pass needed another number, which is
 why its finders after `027` start at `032`.

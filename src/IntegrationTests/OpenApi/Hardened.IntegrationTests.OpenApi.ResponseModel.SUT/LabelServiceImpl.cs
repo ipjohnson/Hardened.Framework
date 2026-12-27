@@ -89,6 +89,22 @@ public class LabelServiceImpl : ILabelService
         return Task.FromResult<CreateLabelResponse>(body);
     }
 
+    public Task<CreateLabelSheetResponse> CreateLabelSheet(
+        LabelSheet body,
+        CancellationToken cancellationToken
+    )
+    {
+        return Task.FromResult<CreateLabelSheetResponse>(body);
+    }
+
+    public Task<CreateLabelBatchResponse> CreateLabelBatch(
+        LabelSheet body,
+        CancellationToken cancellationToken
+    )
+    {
+        return Task.FromResult<CreateLabelBatchResponse>(body);
+    }
+
     /// <summary>The shared instance, for a handler with nothing to add: no allocation for the 404.</summary>
     public Task<ArchiveLabelResponse> ArchiveLabel(
         string labelId,

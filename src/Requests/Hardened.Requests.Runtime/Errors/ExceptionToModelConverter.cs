@@ -50,8 +50,8 @@ public class ExceptionToModelConverter : IExceptionToModelConverter
 
             // The body the operation declares at that status, where it declares one. The
             // document publishes that body there and not this envelope, so a generated client reads
-            // the declared shape. The field errors are in the request log.
-            return (validationStatus, Declared(context, validationStatus) ?? errorModel);
+            // the declared shape, with the field errors in whichever member of it can carry them.
+            return (validationStatus, DeclaredValidation(context, errorModel) ?? errorModel);
         }
 
         // An exception that names its own status, which is how a specification's declared error
@@ -121,12 +121,9 @@ public class ExceptionToModelConverter : IExceptionToModelConverter
         if (exp is JsonException jsonException)
         {
             var bodyStatus = context.HandlerInfo?.ValidationErrorStatus ?? 400;
+            var bodyError = BodyReadError(jsonException, BodyField(context), bodyStatus);
 
-            return (
-                bodyStatus,
-                Declared(context, bodyStatus)
-                    ?? BodyReadError(jsonException, BodyField(context), bodyStatus)
-            );
+            return (bodyStatus, DeclaredValidation(context, bodyError) ?? bodyError);
         }
 
         // A cancellation on a handler something bounded, which is what a deadline expiring looks
@@ -233,6 +230,26 @@ public class ExceptionToModelConverter : IExceptionToModelConverter
         && handlerInfo.DeclaredErrorBodies.TryGetValue(statusCode, out var body)
             ? body
             : null;
+
+    /// <summary>
+    /// The body the operation declares at <paramref name="error"/>'s status, holding its field
+    /// errors where that body has a member for them, or null where the operation declares none.
+    /// </summary>
+    /// <remarks>
+    /// The status's conversion takes a <see cref="RequestValidationError"/> where the declared
+    /// body has an <c>errors</c> array or map, a <c>detail</c>, or a Smithy error's
+    /// <c>message</c>. A body with none of them has no conversion for it, and the shared instance
+    /// is sent, as it is for every other refusal at that status.
+    /// </remarks>
+    private static object? DeclaredValidation(
+        IExecutionContext context,
+        RequestValidationError error
+    ) =>
+        context.HandlerInfo is { } handlerInfo
+        && handlerInfo.DeclaredErrorConversions.TryGetValue(error.Status, out var convert)
+        && convert(error) is { } converted
+            ? converted
+            : Declared(context, error.Status);
 
     /// <summary>
     /// A thrown body as the one the operation declares for <paramref name="statusCode"/>, where it
