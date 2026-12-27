@@ -31,6 +31,16 @@ namespace Hardened.Shared.Runtime.Application
         public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddHardenedEnvironment(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, Hardened.Shared.Runtime.Application.IHardenedEnvironment environment) { }
         public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddHardenedEnvironment(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Collections.Generic.IReadOnlyList<string>? arguments = null) { }
     }
+    public static class HardenedServiceProviderExtensions
+    {
+        public static Microsoft.Extensions.DependencyInjection.ServiceProvider BuildHardenedServiceProvider(this Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    public sealed class HardenedServiceProviderFactory : Microsoft.Extensions.DependencyInjection.IServiceProviderFactory<Microsoft.Extensions.DependencyInjection.IServiceCollection>
+    {
+        public HardenedServiceProviderFactory() { }
+        public Microsoft.Extensions.DependencyInjection.IServiceCollection CreateBuilder(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+        public System.IServiceProvider CreateServiceProvider(Microsoft.Extensions.DependencyInjection.IServiceCollection containerBuilder) { }
+    }
     public interface IApplicationDelegateProvider
     {
         System.Threading.Tasks.Task<Hardened.Shared.Runtime.Application.ApplicationDelegate> ProvideDelegate(Hardened.Shared.Runtime.Application.IHardenedEnvironment environment, System.IServiceProvider serviceProvider);

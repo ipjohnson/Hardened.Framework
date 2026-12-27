@@ -21,7 +21,8 @@ public class HardenedTestEntryPointAttribute
         IModuleEnvironmentProvider,
         ITestServiceSetupAttribute,
         ITestStartupAttribute,
-        ISharedTestRegistration
+        ISharedTestRegistration,
+        IServiceProviderBuilderAttribute
 {
     public HardenedTestEntryPointAttribute(Type entryPoint)
     {
@@ -170,6 +171,45 @@ public class HardenedTestEntryPointAttribute
                 _ => new JsonTestOutputLoggerProvider()
             );
         }
+    }
+
+    /// <summary>
+    /// Builds the test's container with <see cref="ServiceProviderOptions.ValidateScopes"/> and
+    /// <see cref="ServiceProviderOptions.ValidateOnBuild"/>, whatever environment the test names.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A singleton that takes a scoped service then fails the test at container build with
+    /// "Cannot consume scoped service", rather than passing here and failing under load in
+    /// production. A scoped service resolved from the root container fails the same way, so a test
+    /// that needs one creates a scope.
+    /// </para>
+    /// <para>
+    /// The runner takes one builder, the narrowest, and picks between two on one level by metadata
+    /// order. A host that owns the container, such as <c>[assembly: AspNetCoreTesting]</c>, sits on
+    /// the assembly beside this attribute. So this attribute hands the build to any other builder
+    /// the test carries, the narrowest first, and builds the container itself only when there is
+    /// none. That builder validates the same way.
+    /// </para>
+    /// </remarks>
+    public IServiceProvider BuildServiceProvider(
+        ITestMethodContext testMethod,
+        IServiceCollection serviceCollection
+    )
+    {
+        var other = AttributeCollection
+            .FromMethodInfo(testMethod.Method)
+            .GetAttributes<IServiceProviderBuilderAttribute>()
+            .FirstOrDefault(attribute => attribute is not HardenedTestEntryPointAttribute);
+
+        if (other != null)
+        {
+            return other.BuildServiceProvider(testMethod, serviceCollection);
+        }
+
+        return serviceCollection.BuildServiceProvider(
+            new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true }
+        );
     }
 
     public async Task StartupAsync(ITestMethodContext testMethod, IServiceProvider serviceProvider)

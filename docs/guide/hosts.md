@@ -198,6 +198,8 @@ var environment = new EnvironmentImpl(arguments: args);
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Host.UseServiceProviderFactory(new HardenedServiceProviderFactory());
+
 builder.Services.AddHardenedEnvironment(environment);
 
 new Application().PopulateServiceCollection(builder.Services);
@@ -301,7 +303,7 @@ services.AddHardenedEnvironment(environment);
 
 new Application().PopulateServiceCollection(services);
 
-await HardenedLambdaBootstrap.Run(services.BuildServiceProvider());
+await HardenedLambdaBootstrap.Run(services.BuildHardenedServiceProvider());
 ```
 
 `[LambdaHttpModule]` registers the HTTP adapter. It also brings the Lambda invocation loop and the
@@ -439,6 +441,7 @@ using Todos.Host;
 var environment = new EnvironmentImpl(arguments: args);
 
 var host = new HostBuilder()
+    .UseServiceProviderFactory(new HardenedServiceProviderFactory())
     .ConfigureFunctionsWorkerDefaults(worker => worker.UseHardened<Application>(environment))
     .Build();
 
@@ -498,6 +501,17 @@ public class StoreHealthCheck(ITodoStore store) : IHealthCheck
 A check is a singleton, so it must not take a scoped service, such as an EF Core `DbContext`. A
 check over one takes `IServiceScopeFactory` and creates a scope in `Check`.
 [Data access](/guide/data-access#lifetimes) shows one.
+
+In the `development` environment every host builds its container with `ValidateScopes` and
+`ValidateOnBuild`. A singleton that takes a scoped service then fails at startup with
+`Cannot consume scoped service '...' from singleton '...'`, naming both types.
+Every test builds its container the same way, whatever environment it names, so the test fails at
+container build. Production builds with the default options and checks nothing. The Kestrel and
+Cloud Run hosts get this from `HardenedKestrelApplication.Create`. The Lambda host gets it from
+`services.BuildHardenedServiceProvider()`. The ASP.NET Core and Azure Functions hosts get it from
+`UseServiceProviderFactory(new HardenedServiceProviderFactory())`. The template writes each of
+these into `Program.cs`. The Hardened environment decides, so `HARDENED_ENVIRONMENT=development`
+turns validation on for the ASP.NET Core host as well, without `ASPNETCORE_ENVIRONMENT`.
 
 The worst result decides the status of `/health/ready`:
 

@@ -159,7 +159,7 @@ services.AddHardenedEnvironment(new EnvironmentImpl(arguments: args));
 
 new Application().PopulateServiceCollection(services);
 
-await HardenedLambdaBootstrap.Run(services.BuildServiceProvider());
+await HardenedLambdaBootstrap.Run(services.BuildHardenedServiceProvider());
 ```
 
 The project is an executable, with `<OutputType>Exe</OutputType>`. Lambda starts a function whose

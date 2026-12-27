@@ -106,4 +106,17 @@ public class ServiceProviderEmitTests
             $"the environment is registered after the modules read it:{Environment.NewLine}{generated}"
         );
     }
+
+    /// <summary>
+    /// Built the way every Hardened host builds its container, so a singleton that takes a scoped
+    /// service fails here in development rather than under load.
+    /// </summary>
+    [VerifyTest]
+    public void TheContainerIsBuiltWithTheHardenedOptions()
+    {
+        var generated = Generate();
+
+        Assert.Contains("BuildHardenedServiceProvider()", generated);
+        Assert.DoesNotContain(".BuildServiceProvider()", generated);
+    }
 }

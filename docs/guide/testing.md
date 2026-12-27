@@ -187,6 +187,12 @@ Each test gets a container of its own. For each test, the runner takes these ste
 7. It resolves the parameters and calls the method.
 8. When the test has run, it disposes every container the test built.
 
+The container is built with `ValidateScopes` and `ValidateOnBuild`, whatever environment the test
+names. A singleton that takes a scoped service fails the test at step 5 with
+`Cannot consume scoped service`, naming both types. A scoped service taken as a test parameter is
+resolved from the test's root container, so it fails the same way. A test that needs one takes
+`IServiceProvider` and creates a scope.
+
 A startup service that throws fails the test with the service's exception. A startup service that
 returns `false` does not stop the test. [Substituting services](/guide/testing-mocks) covers
 registration attributes, startup attributes, `[TestExport]` and `[Mock]`.

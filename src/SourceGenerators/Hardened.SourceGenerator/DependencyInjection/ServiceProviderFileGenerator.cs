@@ -14,7 +14,7 @@ public class ServiceProviderFileGenerator
     {
         var diFile = new CSharpFileDefinition(model.EntryPointType.Namespace);
 
-        // AddLogging, BuildServiceProvider and GetRequiredService are extension methods, and an
+        // AddLogging and GetRequiredService are extension methods, and an
         // extension method is reachable only through a using of its namespace - global:: cannot
         // name one.
         diFile.AddUsingNamespace(KnownTypes.Namespace.Microsoft.Extensions.DependencyInjection);
@@ -135,6 +135,7 @@ public class ServiceProviderFileGenerator
 
         providerMethod.NewLine();
 
-        providerMethod.Return(serviceCollectionDefinition.Invoke("BuildServiceProvider"));
+        // Validates scopes and every registration in the development environment.
+        providerMethod.Return(serviceCollectionDefinition.Invoke("BuildHardenedServiceProvider"));
     }
 }

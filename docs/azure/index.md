@@ -191,10 +191,12 @@ is `src/Orders/Program.cs`, without the template's comments:
 
 ```csharp
 using Hardened.Azure.Functions.Runtime.Hosting;
+using Hardened.Shared.Runtime.Application;
 using Microsoft.Extensions.Hosting;
 using Orders;
 
 var host = new HostBuilder()
+    .UseServiceProviderFactory(new HardenedServiceProviderFactory())
     .ConfigureFunctionsWorkerDefaults(worker => worker.UseHardened<Application>())
     .Build();
 
