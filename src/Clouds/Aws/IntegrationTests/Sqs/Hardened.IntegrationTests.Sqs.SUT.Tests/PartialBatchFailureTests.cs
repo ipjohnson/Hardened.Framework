@@ -48,20 +48,29 @@ public class PartialBatchFailureTests : IDisposable
             .When(one => one.Place(Arg.Is<Order>(order => order.Id == id)))
             .Do(_ => throw new InvalidOperationException("refused " + id));
 
-    private async Task<string[]> Invoke(params string[] ids)
+    private Task<string[]> Invoke(params string[] ids) =>
+        Invoke("orders-new", ids.Select(id => (id, (string?)null)).ToArray());
+
+    private async Task<string[]> Invoke(string queue, params (string Id, string? Group)[] messages)
     {
-        var records = ids.Select(
-            (id, index) =>
-                $$"""
+        var records = messages.Select(
+            (message, index) =>
+            {
+                var attributes =
+                    message.Group == null ? "{}" : $$"""{"MessageGroupId":"{{message.Group}}"}""";
+
+                return $$"""
                     {
-                      "messageId":"m-{{id}}",
+                      "messageId":"m-{{message.Id}}",
                       "receiptHandle":"r{{index}}",
-                      "body":"{\"id\":\"{{id}}\",\"quantity\":1}",
+                      "body":"{\"id\":\"{{message.Id}}\",\"quantity\":1}",
+                      "attributes":{{attributes}},
                       "eventSource":"aws:sqs",
-                      "eventSourceARN":"arn:aws:sqs:us-east-1:123456789012:orders-new",
+                      "eventSourceARN":"arn:aws:sqs:us-east-1:123456789012:{{queue}}",
                       "awsRegion":"us-east-1"
                     }
-                    """
+                    """;
+            }
         );
 
         var payload = "{\"Records\":[" + string.Join(",", records) + "]}";
@@ -136,6 +145,49 @@ public class PartialBatchFailureTests : IDisposable
         Refuse("a-2");
 
         Assert.Equal(["m-a-1", "m-a-2"], await Invoke("a-1", "a-2"));
+    }
+
+    /// <summary>
+    /// On a FIFO queue a failure stops the rest of its message group. The report names the failed
+    /// message and every later one of its group, so SQS returns them in order. The other group
+    /// runs to the end.
+    /// </summary>
+    [VerifyTest]
+    public async Task AFifoFailureStopsTheRestOfItsGroupAndNoOther()
+    {
+        Refuse("a-2");
+
+        var failed = await Invoke(
+            "orders-new.fifo",
+            ("a-1", "a"),
+            ("b-1", "b"),
+            ("a-2", "a"),
+            ("b-2", "b"),
+            ("a-3", "a"),
+            ("b-3", "b")
+        );
+
+        Assert.Equal(["m-a-2", "m-a-3"], failed);
+
+        _store.Received(5).Place(Arg.Any<Order>());
+        _store.DidNotReceive().Place(Arg.Is<Order>(order => order.Id == "a-3"));
+        _store.Received(1).Place(Arg.Is<Order>(order => order.Id == "b-3"));
+    }
+
+    /// <summary>
+    /// A standard queue keeps running every message after a failure, even when a fair queue gives
+    /// the messages a group.
+    /// </summary>
+    [VerifyTest]
+    public async Task AStandardQueueRunsEveryMessageWhateverItsGroups()
+    {
+        Refuse("a-1");
+
+        var failed = await Invoke("orders-new", ("a-1", "a"), ("a-2", "a"), ("a-3", "a"));
+
+        Assert.Equal(["m-a-1"], failed);
+
+        _store.Received(3).Place(Arg.Any<Order>());
     }
 
     private sealed class Context : ILambdaContext

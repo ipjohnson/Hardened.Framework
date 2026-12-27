@@ -517,6 +517,7 @@ The table is for a batch of three with reporting on, after the second message fa
 |---|---|---|
 | `PerItem`, the mode of a queue | All three | Returns |
 | `Checkpoint`, the mode of a change feed and of a stream | The first two | Returns |
+| `PerGroup`, the mode of an SQS FIFO queue, when all three share a message group | The first two | Returns |
 
 The call does not return the failure report. A test asserts on what the handler did.
 `tests/Orders.Tests/ReportingTests.cs` asserts that every message runs:

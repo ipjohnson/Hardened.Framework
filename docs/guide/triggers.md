@@ -322,12 +322,19 @@ three items fails:
 |---|---|---|
 | `PerItem` | All three | The failed item |
 | `Checkpoint` | The first two | The failed item, the position the source resumes from |
+| `PerGroup`, when the third item is in the second item's group | The first two | The failed item and the third item |
+| `PerGroup`, when the third item is in another group | All three | The failed item |
+
+`PerGroup` is the mode of an ordered queue whose items belong to groups. A failed item stops the
+later items of its own group. Those items do not run, and the source is told they failed, so it
+delivers the group again in order. Items of other groups keep running. `IBatchRequest.GroupOf`
+gives an item's group.
 
 The next table shows how each source delivers, and the module setting that turns reporting on:
 
 | Trigger | AWS | Google Cloud | Azure |
 |---|---|---|---|
-| `[Queue]` | A batch, `PerItem`. Reported with `[SqsModule(ReportBatchItemFailures = true)]` | One message per request | A batch, `PerItem`. Reported with `[ServiceBusModule(ReportsItemFailures = true)]` |
+| `[Queue]` | A batch, `PerItem`, or `PerGroup` on a FIFO queue. Reported with `[SqsModule(ReportBatchItemFailures = true)]` | One message per request | A batch, `PerItem`. Reported with `[ServiceBusModule(ReportsItemFailures = true)]` |
 | `[Topic]` | A batch, `PerItem`. Never reported | One message per request | A batch, `PerItem`. Reported with `[ServiceBusModule(ReportsItemFailures = true)]` |
 | `[Timer]`, `[Event]` | One per invocation | One per request | One per invocation |
 | `[Change]` | A batch, `Checkpoint`. Reported with `[DynamoDbStreamsModule(ReportBatchItemFailures = true)]` | One event per request | A batch, `Checkpoint`. Never reported |

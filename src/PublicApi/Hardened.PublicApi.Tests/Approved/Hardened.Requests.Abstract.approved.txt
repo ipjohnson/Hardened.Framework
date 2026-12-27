@@ -351,6 +351,7 @@ namespace Hardened.Requests.Abstract.Execution
     {
         PerItem = 0,
         Checkpoint = 1,
+        PerGroup = 2,
     }
     public readonly struct CancellationScope : System.IDisposable
     {
@@ -385,6 +386,7 @@ namespace Hardened.Requests.Abstract.Execution
         Hardened.Requests.Abstract.Execution.BatchFailureMode FailureMode { get; }
         bool ReportsItemFailures { get; }
         Hardened.Requests.Abstract.Execution.IExecutionRequest ForItem(int index);
+        string? GroupOf(int index);
         void RecordFailure(int index, System.Exception failure);
     }
     public interface IExecutionChain
