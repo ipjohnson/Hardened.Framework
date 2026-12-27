@@ -4,6 +4,8 @@
         <TargetFramework>$(HardenedTargetFramework)</TargetFramework>
         <Description>Runs Hardened tests against a real DynamoDB in a container, rather than a fake.</Description>
         <IsPackable>true</IsPackable>
+        <!-- See Hardened.Aws.DynamoDbClient.csproj: System.IO.Hashing 11.0.0 from AWSSDK.Core 4.1. -->
+        <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
     </PropertyGroup>
 
     <ItemGroup>
