@@ -36,21 +36,36 @@ internal static class EnumWireNaming
     public const string DefaultNaming = "CamelCase";
 
     /// <summary>
-    /// The naming an enum resolves to: its own attribute, else the assembly's, else the default.
+    /// The naming an enum goes on the wire under, or null when Hardened gives it no vocabulary.
     /// </summary>
-    public static string For(INamedTypeSymbol enumType, string? assemblyNaming) =>
-        Declared(enumType) ?? assemblyNaming ?? DefaultNaming;
-
-    /// <summary>
-    /// The default declared by the assembly an enum is defined in, if it declared one.
-    /// </summary>
+    /// <param name="application">
+    /// The assembly being compiled. Its <c>[assembly: JsonEnumNaming]</c> names every enum whose
+    /// own assembly declared nothing, wherever that enum is declared.
+    /// </param>
     /// <remarks>
-    /// The enum's own assembly rather than the one being compiled: a model type referenced from a
-    /// shared library carries its own vocabulary, and re-naming someone else's enum from the
-    /// consuming application would change a contract that library already publishes.
+    /// <para>
+    /// The enum's own attribute, else the default its declaring assembly declared, else the
+    /// application's, else <see cref="DefaultNaming"/>. A shared library that declares a default
+    /// keeps that vocabulary in every application that serves its types. One that declares none
+    /// is written the way the application writes its own enums.
+    /// </para>
+    /// <para>
+    /// Null leaves the enum to System.Text.Json, which writes the underlying number. The document
+    /// publishes that number rather than a vocabulary the wire does not carry.
+    /// </para>
     /// </remarks>
-    public static string? AssemblyDefault(INamedTypeSymbol enumType) =>
-        enumType.ContainingAssembly == null ? null : Declared(enumType.ContainingAssembly);
+    public static string? NamingFor(INamedTypeSymbol enumType, IAssemblySymbol? application)
+    {
+        if (!HasVocabulary(enumType, application))
+        {
+            return null;
+        }
+
+        return Declared(enumType)
+            ?? Declared(enumType.ContainingAssembly)
+            ?? (application == null ? null : Declared(application))
+            ?? DefaultNaming;
+    }
 
     /// <summary>
     /// The naming declared directly on a symbol, or null when it carries no attribute.
@@ -116,19 +131,21 @@ internal static class EnumWireNaming
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Only enums the application owns. A model graph reaches further than it looks - a property
-    /// typed <c>Exception</c> or <c>Type</c> pulls in <c>System.Reflection.MethodAttributes</c> -
-    /// and renaming a BCL enum's values is redefining a vocabulary that is not the application's to
-    /// redefine. Ownership is the enum's own assembly matching the model's, or that assembly having
-    /// declared a default, which is how a shared model library opts in.
+    /// Every enum a served or bound type reaches, whichever assembly declares it. A model library
+    /// is where shared enums live, and leaving its enums out wrote them as numbers under a document
+    /// that published strings.
     /// </para>
     /// <para>
-    /// <c>[Flags]</c> is excluded whoever owns it. A flags value is a combination of members rather
-    /// than one of them, so there is no member name to write and no single value to read back;
-    /// <c>Static | Final</c> is a number and belongs on the wire as one.
+    /// Three kinds are left to System.Text.Json. An enum the .NET platform declares: a model graph
+    /// reaches further than it looks - a property typed <c>Exception</c> pulls in
+    /// <c>System.Reflection.MethodImplAttributes</c>, which is combined like flags without saying
+    /// so - and its vocabulary is not the application's to redefine. <c>[Flags]</c>, whoever
+    /// declares it: a flags value is a combination of members rather than one of them, so there is
+    /// no member name to write and no single value to read back. And an enum generated code in the
+    /// application cannot name, because the converter has to.
     /// </para>
     /// </remarks>
-    public static bool IsOwned(INamedTypeSymbol enumType, IAssemblySymbol? modelAssembly)
+    public static bool HasVocabulary(INamedTypeSymbol enumType, IAssemblySymbol? application)
     {
         if (HasFlags(enumType))
         {
@@ -142,8 +159,52 @@ internal static class EnumWireNaming
             return false;
         }
 
-        return SymbolEqualityComparer.Default.Equals(assembly, modelAssembly)
-            || Declared(assembly) != null;
+        if (SymbolEqualityComparer.Default.Equals(assembly, application))
+        {
+            return true;
+        }
+
+        return !IsPlatform(assembly) && IsVisibleTo(enumType, application);
+    }
+
+    /// <summary>
+    /// Whether an assembly is part of the .NET platform rather than an application or a library.
+    /// </summary>
+    /// <remarks>
+    /// By name, which is how the platform is laid out: the runtime is <c>System.*</c> with
+    /// <c>mscorlib</c> and <c>netstandard</c> as facades, and ASP.NET Core and the extensions are
+    /// <c>Microsoft.*</c>.
+    /// </remarks>
+    private static bool IsPlatform(IAssemblySymbol assembly)
+    {
+        var name = assembly.Name;
+
+        return name is "mscorlib" or "netstandard" or "System"
+            || name.StartsWith("System.", System.StringComparison.Ordinal)
+            || name.StartsWith("Microsoft.", System.StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Whether code compiled into <paramref name="application"/> can name the enum.
+    /// </summary>
+    private static bool IsVisibleTo(INamedTypeSymbol enumType, IAssemblySymbol? application)
+    {
+        for (INamedTypeSymbol? type = enumType; type != null; type = type.ContainingType)
+        {
+            switch (type.DeclaredAccessibility)
+            {
+                case Accessibility.Public:
+                    continue;
+                case Accessibility.Internal
+                or Accessibility.ProtectedOrInternal
+                    when application != null && type.ContainingAssembly.GivesAccessTo(application):
+                    continue;
+                default:
+                    return false;
+            }
+        }
+
+        return true;
     }
 
     private static bool HasFlags(INamedTypeSymbol enumType) =>

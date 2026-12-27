@@ -17,10 +17,11 @@ namespace Hardened.SourceGenerator.Web;
 /// identifier rather than a wire value. Neither is a vocabulary anyone chose.
 /// </para>
 /// <para>
-/// Generated rather than attributed because the enum belongs to the application: nothing can add
-/// <c>[JsonConverter]</c> to a type someone else declared, and an enum is not partial. A converter
-/// reached through a <c>JsonTypeInfo</c> attaches to the type from outside, which is the same route
-/// a source-generated context uses and works identically under Native AOT.
+/// Generated rather than attributed because the enum is often declared somewhere the application
+/// cannot edit, such as a shared model library: nothing can add <c>[JsonConverter]</c> to a type
+/// from outside, and an enum is not partial. A converter reached through a <c>JsonTypeInfo</c>
+/// attaches to the type from outside, which is the same route a source-generated context uses and
+/// works identically under Native AOT.
 /// </para>
 /// <para>
 /// <c>TryParseWire</c> exists for the binder rather than the serializer. A path or query value

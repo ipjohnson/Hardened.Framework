@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Hardened.IntegrationTests.Web.SUT;
 using Hardened.IntegrationTests.WebApp.SUT.Controllers;
 using Hardened.Requests.Runtime.Validation;
 
@@ -205,6 +206,38 @@ public class EnumVocabularyTests
 
         Assert.Equal(new[] { "AB12", "CD34" }, Values(schemas, "Order", "code"));
         Assert.Equal(new[] { "next-day", "two-day" }, Values(schemas, "Order", "shipping"));
+    }
+
+    /// <summary>
+    /// An enum declared in a referenced library goes out as the string the document publishes.
+    /// </summary>
+    /// <remarks>
+    /// The library declares no <c>[JsonEnumNaming]</c>. The enum got no converter for that reason,
+    /// so the body carried <c>"shade":1</c> under a document declaring a string enum, and a client
+    /// generated from the document failed to read the response.
+    /// </remarks>
+    [VerifyTest]
+    public async Task AReferencedEnumIsWrittenAsTheDocumentPublishes(ITestWebApp testWebApp)
+    {
+        var response = await testWebApp.Get("/enum-vocabulary/paint");
+
+        Assert.Equal(200, response.StatusCode);
+
+        var body = await response.ReadTextAsync();
+
+        Assert.Contains("\"shade\":\"darkGrey\"", body);
+
+        var document = await testWebApp.Get("/openapi.json");
+        var schemas = JsonDocument
+            .Parse(await document.ReadTextAsync())
+            .RootElement.GetProperty("components")
+            .GetProperty("schemas");
+
+        Assert.Equal(new[] { "light", "darkGrey" }, Values(schemas, "Paint", "shade"));
+        Assert.Equal(
+            new Paint("night", Shade.DarkGrey),
+            (await testWebApp.Get("/enum-vocabulary/paint")).Deserialize<Paint>()
+        );
     }
 
     /// <summary>

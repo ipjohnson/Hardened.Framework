@@ -1,3 +1,4 @@
+using Hardened.IntegrationTests.Web.SUT;
 using Hardened.Requests.Abstract.Attributes;
 using Hardened.Web.Runtime.Attributes;
 
@@ -64,6 +65,12 @@ public class EnumVocabularyController
 
     [Get("/order")]
     public Order DeclaredNaming() => new(LegacyCode.AB12, Shipping.NextDay);
+
+    /// <summary>
+    /// A record and an enum declared in a referenced library rather than in this application.
+    /// </summary>
+    [Get("/paint")]
+    public Paint ReferencedEnum() => new("night", Shade.DarkGrey);
 
     /// <summary>
     /// The route that never reaches a JSON converter. <c>?priority=inProgress</c> has to bind to

@@ -349,9 +349,12 @@ public enum LegacyCode { AB12, CD34 }
 **Decide this before the first client.** Changing an enum's vocabulary later breaks every consumer
 and no compiler will say so.
 
-Only enums this assembly declares are given a vocabulary. A `[Flags]` enum is left alone — a
-combination of members has no single member name to write — and so is anything from a referenced
-framework, since renaming those would redefine a contract that is not this application's.
+An enum from a library project gets a vocabulary too. Its own `[JsonEnumNaming]` wins, then the
+library's assembly attribute, then this assembly's. Declare the naming in the library to write its
+enums the same way in every application that serves them. A `[Flags]` enum is left alone, because a
+combination of members has no single member name to write. So is an enum .NET declares, such as
+`DayOfWeek`, since renaming those would redefine a contract that is not this application's. Both go
+out as numbers, and the document publishes them as integers.
 
 **Do not reach for `[JsonConverter(typeof(JsonStringEnumConverter))]`.** It writes the C# member
 name rather than a wire value, it never reaches the published document, and the non-generic form

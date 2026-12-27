@@ -99,6 +99,21 @@ public static class RequestGeneratorHarness
         GeneratorTestHarness.Run(source, new RequestGenerator(), Anchors);
 
     /// <summary>
+    /// Runs the generator over one source file compiled against further assemblies, such as a
+    /// library from <see cref="GeneratorTestHarness.CompileLibrary"/>.
+    /// </summary>
+    public static GeneratorResult Generate(
+        string source,
+        IReadOnlyList<MetadataReference> additionalReferences
+    ) =>
+        GeneratorTestHarness.Run(
+            new Dictionary<string, string> { ["Application.cs"] = source },
+            [new RequestGenerator()],
+            Anchors,
+            additionalReferences: additionalReferences
+        );
+
+    /// <summary>
     /// The handler models the attribute-routed pipeline builds for <paramref name="source"/>.
     /// </summary>
     public static IReadOnlyList<RequestHandlerModel> HandlerModels(string source)

@@ -1,5 +1,8 @@
+using System.Text.Json;
+using Hardened.SourceGeneration.Testing;
 using Hardened.SourceGenerator.Tests.Infrastructure;
 using Hardened.Web.Runtime.Responses;
+using Microsoft.CodeAnalysis;
 using Xunit;
 
 namespace Hardened.SourceGenerator.Tests.Web;
@@ -250,6 +253,196 @@ public class EnumWireConverterTests
             source => source.Contains("TaskStatusWireConverter")
         );
     }
+
+    /// <summary>
+    /// A shared model library, compiled to metadata so the application has no syntax for it.
+    /// </summary>
+    private static MetadataReference ModelLibrary(
+        string assemblyName,
+        string assemblyAttribute = ""
+    ) =>
+        GeneratorTestHarness
+            .CompileLibrary(
+                $$"""
+                using Hardened.Requests.Abstract.Attributes;
+
+                {{assemblyAttribute}}
+
+                namespace SharedModels;
+
+                public enum Shade { Light, DarkGrey }
+
+                public record Paint(string Name, Shade Shade);
+                """,
+                assemblyName,
+                RequestGeneratorHarness.Anchors
+            )
+            .Reference;
+
+    private static string PaintApplication(
+        string assemblyAttribute = "",
+        string moduleAttributes = ""
+    ) =>
+        $$"""
+            using Hardened.Requests.Abstract.Attributes;
+            using Hardened.Shared.Runtime.Attributes;
+            using Hardened.Web.Runtime.Attributes;
+            using SharedModels;
+
+            {{assemblyAttribute}}
+
+            namespace TestApp;
+
+            [HardenedModule]
+            {{moduleAttributes}}
+            public partial class Application { }
+
+            public class PaintController {
+                [Get("/paint")]
+                public Paint Get() => new("night", Shade.DarkGrey);
+
+                [Get("/paint/by-shade")]
+                public string ByShade([FromQueryString] Shade shade) => shade.ToString();
+            }
+            """;
+
+    /// <summary>
+    /// An enum a library declares, reached through a record the library declares. It had no
+    /// converter unless the library declared <c>[assembly: JsonEnumNaming]</c>, so it went out as
+    /// a number under a document that published strings.
+    /// </summary>
+    [VerifyTest]
+    public void AnEnumFromAReferencedAssemblyGetsAConverter()
+    {
+        var routing = RequestGeneratorHarness
+            .Generate(PaintApplication(), [ModelLibrary("ReferencedEnumDefault")])
+            .AssertNoErrors()
+            .SourceContaining("Application.Routing");
+
+        Assert.Contains("class ShadeWireConverter", routing);
+        Assert.Contains("=> \"darkGrey\"", routing);
+        Assert.Contains("\"darkGrey\" => global::SharedModels.Shade.DarkGrey", routing);
+        Assert.Contains("DelegatingStringConverter<global::SharedModels.Shade>", routing);
+    }
+
+    [VerifyTest]
+    public void TheApplicationsNamingAppliesToAReferencedEnum()
+    {
+        var routing = RequestGeneratorHarness
+            .Generate(
+                PaintApplication("[assembly: JsonEnumNaming(EnumNaming.KebabCaseLower)]"),
+                [ModelLibrary("ReferencedEnumApplicationNaming")]
+            )
+            .AssertNoErrors()
+            .SourceContaining("Application.Routing");
+
+        Assert.Contains("=> \"dark-grey\"", routing);
+    }
+
+    /// <summary>
+    /// A library that declared a default keeps it in every application that serves its types.
+    /// </summary>
+    [VerifyTest]
+    public void AReferencedAssemblysOwnNamingWins()
+    {
+        var routing = RequestGeneratorHarness
+            .Generate(
+                PaintApplication("[assembly: JsonEnumNaming(EnumNaming.KebabCaseLower)]"),
+                [
+                    ModelLibrary(
+                        "ReferencedEnumLibraryNaming",
+                        "[assembly: JsonEnumNaming(EnumNaming.SnakeCaseUpper)]"
+                    ),
+                ]
+            )
+            .AssertNoErrors()
+            .SourceContaining("Application.Routing");
+
+        Assert.Contains("=> \"DARK_GREY\"", routing);
+        Assert.DoesNotContain("=> \"dark-grey\"", routing);
+    }
+
+    /// <summary>
+    /// The document publishes the values the converter writes, for the body and the parameter.
+    /// </summary>
+    [VerifyTest]
+    public void TheDocumentPublishesTheReferencedEnumsWireValues()
+    {
+        var document = Document(
+            RequestGeneratorHarness
+                .Generate(
+                    PaintApplication(moduleAttributes: EnableDocument),
+                    [ModelLibrary("ReferencedEnumDocument")]
+                )
+                .AssertNoErrors()
+        );
+
+        var schemas = document.GetProperty("components").GetProperty("schemas");
+
+        Assert.Equal(
+            new[] { "light", "darkGrey" },
+            schemas
+                .GetProperty("Shade")
+                .GetProperty("enum")
+                .EnumerateArray()
+                .Select(value => value.GetString())
+        );
+        Assert.Equal(
+            "#/components/schemas/Shade",
+            schemas
+                .GetProperty("Paint")
+                .GetProperty("properties")
+                .GetProperty("shade")
+                .GetProperty("$ref")
+                .GetString()
+        );
+    }
+
+    /// <summary>
+    /// An enum with no converter goes out as its number, and the document says so. It published a
+    /// string enum of member names that the wire never carried.
+    /// </summary>
+    [VerifyTest]
+    public void AnEnumWithNoConverterIsPublishedAsItsNumber()
+    {
+        var document = Document(
+            RequestGeneratorHarness
+                .Generate(
+                    Application(
+                            """
+                            [Flags]
+                            public enum Access { None = 0, Read = 1, Write = 2 }
+
+                            public record Job(System.Threading.Tasks.TaskStatus Status, Access Access);
+
+                            public class JobController {
+                                [Get("/jobs")]
+                                public Job Get() => new(System.Threading.Tasks.TaskStatus.Running, Access.Read);
+                            }
+                            """
+                        )
+                        .Replace("[HardenedModule]", "[HardenedModule]\n" + EnableDocument)
+                )
+                .AssertNoErrors()
+        );
+
+        var schemas = document.GetProperty("components").GetProperty("schemas");
+        var properties = schemas.GetProperty("Job").GetProperty("properties");
+
+        Assert.Equal("integer", properties.GetProperty("status").GetProperty("type").GetString());
+        Assert.Equal("integer", properties.GetProperty("access").GetProperty("type").GetString());
+        Assert.False(schemas.TryGetProperty("TaskStatus", out _));
+        Assert.False(schemas.TryGetProperty("Access", out _));
+    }
+
+    private const string EnableDocument =
+        "[Hardened.Shared.Runtime.Attributes.Enable<"
+        + "Hardened.Web.Runtime.OpenApi.OpenApiDocumentPublishing>]";
+
+    private static JsonElement Document(GeneratorResult result) =>
+        JsonDocument
+            .Parse(OpenApiDocumentEmissionTests.Extract(result.SourceContaining("OpenApiDocument")))
+            .RootElement;
 
     /// <summary>
     /// An application with no enum on the wire carries no container at all, rather than an empty
