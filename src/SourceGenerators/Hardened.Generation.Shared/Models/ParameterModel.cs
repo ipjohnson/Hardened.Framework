@@ -15,7 +15,19 @@ internal class ParameterModel : IEquatable<ParameterModel>, IConstraintFacets
     /// <summary>
     /// Whether the generated C# type is nullable — required-and-nullable is <c>string?</c> too.
     /// </summary>
-    public bool IsCSharpNullable => !IsRequired || IsNullable;
+    /// <remarks>
+    /// An optional parameter with a <see cref="Default"/> the binder can pass is never null when
+    /// the handler sees it, because an absent value arrives as the default. Only <c>nullable</c>
+    /// makes that one nullable.
+    /// </remarks>
+    public bool IsCSharpNullable => (!IsRequired && !HasBoundDefault) || IsNullable;
+
+    /// <summary>
+    /// Whether <see cref="Default"/> renders as a C# constant of the parameter's type, which is
+    /// what the binder hands <c>ParseWithDefault</c>.
+    /// </summary>
+    public bool HasBoundDefault =>
+        DefaultLiteral.Format(Default, TypeMapper.MapParameterToCSharpType(this)) != null;
 
     /// <summary>
     /// Whether the generated parameter carries <c>= default</c>. Requiredness alone decides this:
