@@ -31,7 +31,8 @@ namespace Hardened.Aws.Lambda.Http;
 /// <para>
 /// The bag takes any key, so AWS-specific facts - the request id, the stage, the api id -
 /// can be published here without a change to the framework. Left out because the request id is
-/// already the correlation id and the rest have no consumer.
+/// already the correlation id, the stage reaches links through
+/// <see cref="LambdaHttpRequest.StagePath"/>, and the api id has no consumer.
 /// </para>
 /// </remarks>
 public sealed class LambdaHttpTransportInfo : ITransportInfo

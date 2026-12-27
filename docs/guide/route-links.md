@@ -167,7 +167,8 @@ including when the handler's other parameters carry constraints.
 
 A `Links` method passes the path through the link context that the class was built with. With no
 configuration, a `Links` method returns the same path as the `Routes` member, and so does its
-`Absolute` form.
+`Absolute` form. On AWS Lambda behind a named API Gateway stage, the link starts with the stage, as
+[Links behind an API Gateway stage](#links-behind-an-api-gateway-stage) describes.
 
 ## Base path, scheme and host
 
@@ -242,10 +243,27 @@ The default link context removes a trailing `/` from `BasePath`, so `/prod/` bui
 as `/prod`. The `Absolute` method needs both `Scheme` and `Host`. With either one unset, it returns
 the same link as the plain method.
 
-On AWS Lambda behind an API Gateway stage such as `prod`, a request to the API's `execute-api` host
-carries `/prod` in front of the path, and the adapter removes it before routing. A `BasePath` of
-`/prod` puts the stage back into the links. A custom domain's mapping sends the path without the
-stage, so links served there need no `BasePath`.
+## Links behind an API Gateway stage
+
+On AWS Lambda, the link context puts the stage back into each link it builds. A client calls the
+API's `execute-api` host with the stage in front of the path, such as
+`https://abcdefgh.execute-api.us-east-1.amazonaws.com/prod/todos`. The adapter removes `/prod` before
+routing, and the link context adds it again to the links built for that request:
+
+| The request came through | `links.Todo.ById(42)` returns |
+|---|---|
+| The `prod` stage on the `execute-api` host | `/prod/todos/42` |
+| The `$default` stage on the `execute-api` host | `/todos/42` |
+| A custom domain, `api.example.com` | `/todos/42` |
+
+A custom domain's API mapping takes the stage out of the URL, so a link built there has no stage.
+A REST API follows the same rule. Its event leaves the stage off the path, and the client's URL on
+the `execute-api` host still names it.
+
+A configured `BasePath` replaces the stage. Set one when something the function cannot see changes
+the path, such as a CloudFront distribution in front of the `execute-api` host. A link context the
+application registers replaces this one, as [A custom link context](#a-custom-link-context)
+describes.
 
 ## A custom link context
 

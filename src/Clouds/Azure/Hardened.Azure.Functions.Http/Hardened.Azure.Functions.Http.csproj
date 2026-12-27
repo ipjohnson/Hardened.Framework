@@ -9,9 +9,10 @@
     </PropertyGroup>
 
     <!--
-      No reference to Hardened.Web.Runtime, the same arrangement as Hardened.Aws.Lambda.Http:
-      the adapter produces a web-shaped IExecutionRequest and the pipeline routes it through the
-      table [HardenedWebModule] registered on the application. The invocation handler selects that
+      No reference to Hardened.Web.Runtime. Hardened.Aws.Lambda.Http references it only for its
+      link context, which puts API Gateway's stage back into links. Here the adapter produces a
+      web-shaped IExecutionRequest and the pipeline routes it through the table
+      [HardenedWebModule] registered on the application. The invocation handler selects that
       table per invocation because the shim says it is the web function; nothing here names it.
     -->
     <ItemGroup>

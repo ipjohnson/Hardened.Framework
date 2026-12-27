@@ -23,9 +23,9 @@ public class LinkConfiguration : ILinkConfiguration
     /// the application at the root - Kestrel and ASP.NET Core do.
     /// </summary>
     /// <remarks>
-    /// A host that strips a prefix before the application sees the path has to put it back here, or
-    /// every link it generates is missing that prefix. API Gateway's stage is the case this exists
-    /// for.
+    /// A host that strips a prefix before the application sees the path has to put it back, or
+    /// every link it generates is missing that prefix. On Lambda the link context puts API
+    /// Gateway's stage back per request, and a base path set here replaces it.
     /// </remarks>
     public string BasePath { get; set; } = "";
 

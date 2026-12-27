@@ -142,25 +142,32 @@ public class LambdaHttpRequest : IExecutionRequest
     {
         rawPath ??= "/";
 
-        if (
-            string.IsNullOrEmpty(stage)
-            || stage == "$default"
-            || rawPath.Length < stage!.Length + 1
-            || rawPath[0] != '/'
-            || string.CompareOrdinal(rawPath, 1, stage, 0, stage.Length) != 0
-            || !IsExecuteApiHost(domainName)
-        )
+        if (!CarriesStage(rawPath, stage, domainName))
         {
             return rawPath;
         }
 
-        if (rawPath.Length == stage.Length + 1)
-        {
-            return "/";
-        }
-
-        return rawPath[stage.Length + 1] == '/' ? rawPath.Substring(stage.Length + 1) : rawPath;
+        return rawPath.Length == stage!.Length + 1 ? "/" : rawPath.Substring(stage.Length + 1);
     }
+
+    /// <summary>
+    /// Whether <see cref="StripStagePath"/> removes <paramref name="stage"/> from
+    /// <paramref name="rawPath"/>.
+    /// </summary>
+    internal static bool CarriesStage(string rawPath, string? stage, string? domainName) =>
+        IsNamedStage(stage)
+        && rawPath.Length >= stage!.Length + 1
+        && rawPath[0] == '/'
+        && string.CompareOrdinal(rawPath, 1, stage, 0, stage.Length) == 0
+        && (rawPath.Length == stage.Length + 1 || rawPath[stage.Length + 1] == '/')
+        && IsExecuteApiHost(domainName);
+
+    /// <summary>
+    /// Whether <paramref name="stage"/> is one a client names in the URL. An HTTP API's
+    /// <c>$default</c> stage is served at the root.
+    /// </summary>
+    internal static bool IsNamedStage(string? stage) =>
+        !string.IsNullOrEmpty(stage) && stage != "$default";
 
     /// <summary>
     /// Whether <paramref name="domainName"/> is an API's own host,
@@ -217,6 +224,27 @@ public class LambdaHttpRequest : IExecutionRequest
     /// <see cref="RoutedPath"/> describes. A path passed to <see cref="Clone"/> is used as given.
     /// </remarks>
     public string Path { get; }
+
+    /// <summary>
+    /// <c>/</c> and the stage's name when <see cref="RoutedPath"/> removed the stage from
+    /// <c>rawPath</c>, and null otherwise. The client's URL carries it, so a link the application
+    /// builds has to as well.
+    /// </summary>
+    internal string? StagePath
+    {
+        get
+        {
+            var stage = _proxyRequest.RequestContext?.Stage;
+
+            return CarriesStage(
+                _proxyRequest.RawPath ?? "/",
+                stage,
+                _proxyRequest.RequestContext?.DomainName
+            )
+                ? "/" + stage
+                : null;
+        }
+    }
 
     /// <remarks>
     /// Defaults to JSON when the request carried no header, which is the format the overwhelming
