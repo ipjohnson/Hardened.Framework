@@ -71,13 +71,17 @@ public class LambdaHttpRequest : IExecutionRequest
     /// <para>
     /// So a function URL's path is decoded here, and means what a path on Kestrel means. An HTTP
     /// API's is left as it arrives, because decoding it again would turn the <c>%41</c> a client
-    /// sent as <c>%252541</c> into <c>A</c>. The stage is removed before decoding, and a function URL
-    /// has no stage to remove.
+    /// sent as <c>%252541</c> into <c>A</c>. The stage is removed before decoding, as
+    /// <see cref="StripStagePath"/> describes, and a function URL has no stage to remove.
     /// </para>
     /// </remarks>
     private static string RoutedPath(APIGatewayHttpApiV2ProxyRequest request)
     {
-        var path = StripStagePath(request.RawPath, request.RequestContext?.Stage);
+        var path = StripStagePath(
+            request.RawPath,
+            request.RequestContext?.Stage,
+            request.RequestContext?.DomainName
+        );
 
         return IsFunctionUrl(request.RequestContext?.DomainName) ? PathDecoder.Decode(path) : path;
     }
@@ -116,14 +120,25 @@ public class LambdaHttpRequest : IExecutionRequest
     }
 
     /// <summary>
-    /// The stage prefix a REST-style deployment puts on <c>rawPath</c>, removed so a route matches
-    /// the same template whatever stage it is deployed to.
+    /// <paramref name="rawPath"/> without the named stage an HTTP API puts in front of it, so a
+    /// route matches the same template whatever stage it is deployed to.
     /// </summary>
+    /// <param name="rawPath">The path the event carries.</param>
+    /// <param name="stage"><c>requestContext.stage</c>.</param>
+    /// <param name="domainName"><c>requestContext.domainName</c>.</param>
     /// <remarks>
+    /// <para>
+    /// Removed only when the request came through the API's own <c>execute-api</c> host. A custom
+    /// domain's API mapping sends the path without the stage, so there a first segment named like
+    /// the stage is the client's, and <c>/orders/nope</c> under the stage <c>orders</c> routes as
+    /// sent.
+    /// </para>
+    /// <para>
     /// Removed only as a whole segment. The stage <c>todo</c> is not a prefix of <c>/todos/1</c>,
     /// which a text comparison once routed as <c>s/1</c>.
+    /// </para>
     /// </remarks>
-    internal static string StripStagePath(string? rawPath, string? stage)
+    internal static string StripStagePath(string? rawPath, string? stage, string? domainName)
     {
         rawPath ??= "/";
 
@@ -133,6 +148,7 @@ public class LambdaHttpRequest : IExecutionRequest
             || rawPath.Length < stage!.Length + 1
             || rawPath[0] != '/'
             || string.CompareOrdinal(rawPath, 1, stage, 0, stage.Length) != 0
+            || !IsExecuteApiHost(domainName)
         )
         {
             return rawPath;
@@ -144,6 +160,54 @@ public class LambdaHttpRequest : IExecutionRequest
         }
 
         return rawPath[stage.Length + 1] == '/' ? rawPath.Substring(stage.Length + 1) : rawPath;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="domainName"/> is an API's own host,
+    /// <c>&lt;api-id&gt;.execute-api.&lt;region&gt;.amazonaws.com</c>, or <c>.amazonaws.com.cn</c>
+    /// in the China regions.
+    /// </summary>
+    internal static bool IsExecuteApiHost(string? domainName)
+    {
+        const string Service = ".execute-api";
+
+        if (domainName == null)
+        {
+            return false;
+        }
+
+        var host = domainName.AsSpan();
+
+        if (host.EndsWith(".amazonaws.com", StringComparison.OrdinalIgnoreCase))
+        {
+            host = host.Slice(0, host.Length - ".amazonaws.com".Length);
+        }
+        else if (host.EndsWith(".amazonaws.com.cn", StringComparison.OrdinalIgnoreCase))
+        {
+            host = host.Slice(0, host.Length - ".amazonaws.com.cn".Length);
+        }
+        else
+        {
+            return false;
+        }
+
+        var region = host.LastIndexOf('.');
+
+        if (region < 0 || region == host.Length - 1)
+        {
+            return false;
+        }
+
+        var service = host.Slice(0, region);
+
+        if (!service.EndsWith(Service, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var apiId = service.Slice(0, service.Length - Service.Length);
+
+        return apiId.Length > 0 && apiId.IndexOf('.') < 0;
     }
 
     public string Method => _method;

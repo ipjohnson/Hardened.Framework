@@ -78,7 +78,9 @@ public sealed class LambdaProxyRequest : IExecutionRequest
     /// <param name="body">The decoded body.</param>
     /// <param name="httpApi">
     /// True for an HTTP API integration set to payload format 1.0, whose <c>path</c> starts with a
-    /// named stage. A REST API's <c>path</c> never carries the stage, so nothing is stripped from it:
+    /// named stage when the request came through the <c>execute-api</c> host, as
+    /// <see cref="LambdaHttpRequest.StripStagePath"/> describes. A REST API's <c>path</c> never
+    /// carries the stage, so nothing is stripped from it:
     /// a resource that happens to begin with the stage's name is still that resource.
     /// </param>
     /// <param name="protocol">
@@ -95,7 +97,11 @@ public sealed class LambdaProxyRequest : IExecutionRequest
 
         if (httpApi)
         {
-            path = LambdaHttpRequest.StripStagePath(path, request.RequestContext?.Stage);
+            path = LambdaHttpRequest.StripStagePath(
+                path,
+                request.RequestContext?.Stage,
+                request.RequestContext?.DomainName
+            );
         }
 
         return new LambdaProxyRequest(

@@ -27,6 +27,25 @@ public class HeaderCollectionStringValuesTests
         Assert.Equal(2, headers.Count);
     }
 
+    /// <summary>
+    /// A value is not split at its commas. An HTTP-date holds one, and a list-typed parameter
+    /// splits the value when it binds.
+    /// </summary>
+    [VerifyTest]
+    public void AStringValueKeepsItsCommas()
+    {
+        var headers = new HeaderCollectionStringValues(
+            new Dictionary<string, string>
+            {
+                { "If-Modified-Since", "Tue, 01 Sep 2026 12:00:00 GMT" },
+                { "X-Tag", "red, green" },
+            }
+        );
+
+        Assert.Equal(["Tue, 01 Sep 2026 12:00:00 GMT"], headers.Get("If-Modified-Since").ToArray());
+        Assert.Equal(["red, green"], headers.Get("X-Tag").ToArray());
+    }
+
     [VerifyTest]
     public void ConstructsEmptyFromNullDictionary()
     {
