@@ -213,8 +213,8 @@ A trait on each input member decides where the member binds from and how its par
 | Trait on an input member | Binds from | C# parameter |
 |---|---|---|
 | `@httpLabel` | The path segment of the same name | Named for the member. Required |
-| `@httpQuery("q")` | The query value `q` | Named from `q`. Nullable unless `@required` |
-| `@httpHeader("X-Page-Size")` | The request header | Named from the header: `xPageSize`. Nullable unless `@required` |
+| `@httpQuery("q")` | The query value `q` | Named from `q`. Nullable unless `@required` or `@default` |
+| `@httpHeader("X-Page-Size")` | The request header | Named from the header: `xPageSize`. Nullable unless `@required` or `@default` |
 | `@httpPayload` | The whole request body | `body` |
 | None | A member of the JSON body | `body`, typed as the input structure or `<Input>Body` |
 

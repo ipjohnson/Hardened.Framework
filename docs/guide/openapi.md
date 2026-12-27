@@ -308,7 +308,11 @@ gives the operation's `summary`, or its `description` when there is no summary.
 
 The parameters come in the order that the document declares them. Parameters declared on the path
 item come first. The request body comes last, as `body`. A header parameter is named from the
-header: `X-Region` gives `xRegion`. A parameter that is not `required` is nullable.
+header: `X-Region` gives `xRegion`. A parameter that is not `required` is nullable, unless its
+schema has a `default`. A request that leaves that parameter out binds the default, so
+`pageSize` with `default: 20` is `int pageSize` and arrives as 20. `nullable: true` keeps the type
+nullable. A default with no C# constant form leaves the parameter nullable, and an absent value
+arrives as null. A `date`, a `date-time` and a `$ref` to an enum have no constant form.
 
 The models are `partial` records, one for each schema that an operation reaches. A record is
 `sealed` unless another schema derives from it. Each property is a positional parameter that carries
@@ -875,9 +879,9 @@ message names the operation, the interface and the member:
 'status' names Shop.Api.ITenantRequest in x-hardened-request-interfaces, and its request does not supply the member 'tenant': no parameter of the operation has that name.
 ```
 
-The member's type has to be the property's type. An optional parameter is a nullable property, so
-it does not implement a `string` getter. The served document repeats the list on each operation.
-A value that is not a list of names stops the build with `HOAT002`.
+The member's type has to be the property's type. An optional parameter without a default is a
+nullable property, so it does not implement a `string` getter. The served document repeats the
+list on each operation. A value that is not a list of names stops the build with `HOAT002`.
 
 An `x-hardened-timeout` of zero or less stops the build with `HOAT002`. The key reaches the handler
 as a `[Timeout]`. The served document repeats the key, with a 504 response.

@@ -107,4 +107,63 @@ public class DefaultValueTests
         Assert.Contains("25", handler);
         Assert.Contains("\"asc\"", handler);
     }
+
+    /// <summary>
+    /// An absent value binds to the default, so the handler never sees null and the parameter is
+    /// the non-nullable type, in the service interface and in the binder alike.
+    /// </summary>
+    [VerifyTest]
+    public void AParameterWithADeclaredDefaultIsNotNullable()
+    {
+        var result = OpenApiGenerator.Run(Specs.DeclaredDefaults).AssertNoErrors();
+
+        var generated = result.SourceContaining("petstore.g.cs");
+        var handler = result.SourceContaining("ThingController_ListThings");
+
+        Assert.Contains("ListThings(int limit, string sort, bool verbose)", generated);
+        Assert.Contains("ParseWithDefault<int>(", handler);
+        Assert.Contains("ParseWithDefault<string>(", handler);
+        Assert.Contains("ParseWithDefault<bool>(", handler);
+    }
+
+    /// <summary>
+    /// <c>nullable: true</c> still admits null, so a client may send one, and a default the binder
+    /// cannot pass leaves an absent value null.
+    /// </summary>
+    [VerifyTest]
+    [Row("schema: { type: integer, nullable: true, default: 5 }", "int?")]
+    [Row("schema: { type: string, format: date, default: \"2020-01-01\" }", "DateOnly?")]
+    [Row("schema: { type: integer }", "int?")]
+    [Row("required: true\n          schema: { type: integer, default: 5 }", "int")]
+    public void OnlyABoundDefaultMakesAnOptionalParameterNonNullable(
+        string declaration,
+        string expected
+    )
+    {
+        var spec = $$"""
+            openapi: "3.0.0"
+            info: { title: Things, version: "1.0" }
+            paths:
+              /things:
+                get:
+                  tags: [Thing]
+                  operationId: listThings
+                  parameters:
+                    - name: since
+                      in: query
+                      {{declaration}}
+                  responses:
+                    '204':
+                      description: none
+            """;
+
+        var model = OpenApiSpecParser.Parse(spec, "test", CancellationToken.None);
+
+        Assert.NotNull(model);
+
+        var parameter = model!.Services.Single().Operations.Single().Parameters.Single();
+        var type = TypeMapper.MapParameterToCSharpType(parameter);
+
+        Assert.Equal(expected, parameter.IsCSharpNullable ? type + "?" : type);
+    }
 }

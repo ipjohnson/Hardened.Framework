@@ -162,7 +162,8 @@ public class SmithyPayloadTests
 
     /// <summary>
     /// <c>@default</c>'s value reaches the parameter, so the binder answers an absent value with
-    /// it and the document declares it. It decided nullability and was otherwise dropped.
+    /// it and the document declares it. The parameter is non-nullable, which is Smithy's rule for
+    /// a member with a default.
     /// </summary>
     [VerifyTest]
     public void ADefaultTraitValueReachesTheParameter()
@@ -195,5 +196,6 @@ public class SmithyPayloadTests
         var limit = Assert.Single(operation.Parameters);
 
         Assert.Equal("20", limit.Default);
+        Assert.False(limit.IsCSharpNullable);
     }
 }

@@ -68,6 +68,8 @@
         <HardenedOpenApiSpec Include="Specs\receipts.yaml" />
         <!-- x-hardened-request-interfaces at the document's root; the file says why. -->
         <HardenedOpenApiSpec Include="Specs\tenants.yaml" />
+        <!-- A query parameter's default; the file says why. -->
+        <HardenedOpenApiSpec Include="Specs\paging.yaml" />
     </ItemGroup>
 
     <!--
