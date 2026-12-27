@@ -151,7 +151,7 @@ public class CrossFileReferenceTests
         }
         else
         {
-            Assert.Single(Regex.Matches(emitted, @"record NotFound\b"));
+            Assert.Single(Regex.Matches(emitted, @"record NotFoundResponse\b"));
         }
     }
 
@@ -182,7 +182,9 @@ public class CrossFileReferenceTests
         Assert.Single(
             Regex.Matches(
                 emitted,
-                responseModel == "Throws" ? @"class NotFoundException\b" : @"record NotFound\b"
+                responseModel == "Throws"
+                    ? @"class NotFoundException\b"
+                    : @"record NotFoundResponse\b"
             )
         );
     }

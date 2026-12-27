@@ -126,7 +126,7 @@ internal static class ServiceInterfaceEmitter
 
         if (binding == null)
         {
-            return error.ExceptionTypeName ?? ShippedResponses.GeneratedName(error) + "Exception";
+            return error.ExceptionTypeName ?? ShippedResponses.DeclaredName(error) + "Exception";
         }
 
         var payload =

@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Hardened.Generation.Models;
 
 namespace Hardened.Generation;
@@ -19,8 +21,9 @@ namespace Hardened.Generation;
 /// </para>
 /// <para>
 /// <b>What still gets generated, and there are exactly three reasons.</b> The error carries a name
-/// of its own - a Smithy error shape, or an OpenAPI <c>components/responses</c> key - and keeping
-/// it is the whole point of <see cref="ErrorResponseModel.Name"/>. Or the response declares a
+/// of its own - a Smithy error shape, or an OpenAPI <c>components/responses</c> key that
+/// <see cref="IsShippedProblem"/> does not bind - and keeping it is the whole point of
+/// <see cref="ErrorResponseModel.Name"/>. Or the response declares a
 /// header, which a shipped wrapper has nowhere to put. Or the status has neither a shipped record
 /// nor a marker in <c>Http</c>, which is only an unregistered code.
 /// </para>
@@ -113,7 +116,7 @@ internal static class ShippedResponses
     {
         // A name the description gave the error is the thing worth keeping, and no shipped record
         // can carry it. Smithy names every error; OpenAPI names one only through
-        // components/responses.
+        // components/responses, and keeps the name only where IsShippedProblem said no.
         if (!string.IsNullOrEmpty(error.Name))
         {
             return null;
@@ -128,6 +131,83 @@ internal static class ShippedResponses
         }
 
         return error.Ref == null ? Bodyless(error.StatusCode) : Carrying(error.StatusCode);
+    }
+
+    /// <summary>
+    /// Whether a named error is the shipped record for its status over a problem body, and so
+    /// has no type of its own.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A <c>components/responses</c> entry such as <c>NotFound</c> whose body is RFC 7807 shaped is
+    /// what <c>NotFound&lt;Problem&gt;</c> already is. Generating <c>Models.NotFound(Problem Body)</c>
+    /// for it collided with the shipped <c>NotFound</c>, so a handler's
+    /// <c>new NotFound("ticket", "...")</c> stopped compiling.
+    /// </para>
+    /// <para>
+    /// The OpenAPI parser asks this before names are allocated and clears <see
+    /// cref="ErrorResponseModel.Name"/> where it answers true, so <see cref="For"/> binds the error
+    /// as it binds one written inline. It is asked there rather than inside <see cref="For"/>
+    /// because it reads the body's schema, and the Roslyn generator only reads the model the
+    /// parser wrote. Smithy does not ask it: an error shape's name is what other Smithy code
+    /// generators emit, and the shape is its own payload.
+    /// </para>
+    /// </remarks>
+    public static bool IsShippedProblem(
+        ErrorResponseModel error,
+        IReadOnlyList<SchemaModel> schemas
+    )
+    {
+        if (
+            string.IsNullOrEmpty(error.Name)
+            || error.Ref == null
+            || error.Headers.Count > 0
+            || GenericForm(error.StatusCode) == null
+        )
+        {
+            return false;
+        }
+
+        var schema = DefaultErrorBody.Find(schemas, TypeMapper.GetRefName(error.Ref));
+
+        return schema != null && DefaultErrorBody.IsProblemDetails(schema);
+    }
+
+    /// <summary>
+    /// The non-generic records in <see cref="Namespace"/>, ordered.
+    /// </summary>
+    /// <remarks>
+    /// A generated type with one of these names collides with the record in a handler that imports
+    /// both the models namespace and <see cref="Namespace"/>, so <c>new NotFound(...)</c> is CS0104.
+    /// The generic forms are left out, because <c>NotFound&lt;T&gt;</c> and a generated
+    /// <c>NotFound</c> differ by arity and do not collide.
+    /// </remarks>
+    public static IReadOnlyList<string> RecordNames { get; } = CollectRecordNames();
+
+    /// <summary>Whether <paramref name="name"/> is one of <see cref="RecordNames"/>.</summary>
+    public static bool IsRecordName(string name) => RecordNameSet.Contains(name);
+
+    private static readonly HashSet<string> RecordNameSet = new(
+        RecordNames,
+        StringComparer.Ordinal
+    );
+
+    private static string[] CollectRecordNames()
+    {
+        // The two success records with no type argument. Every other success record is generic.
+        var names = new SortedSet<string>(StringComparer.Ordinal) { "Accepted", "NoContent" };
+
+        for (var status = 100; status < 600; status++)
+        {
+            var bare = BareForm(status);
+
+            if (bare != null)
+            {
+                names.Add(bare);
+            }
+        }
+
+        return names.ToArray();
     }
 
     /// <summary>
@@ -418,8 +498,28 @@ internal static class ShippedResponses
     /// 404 over one schema want one type, and the operation prefix is exactly the information that
     /// made them two.
     /// </para>
+    /// <para>
+    /// A name that is one of <see cref="RecordNames"/> takes <c>Response</c>: a
+    /// <c>components/responses</c> key <c>NotFound</c> over a body that is not a problem document
+    /// is <c>NotFoundResponse</c>, so the shipped <c>NotFound</c> stays usable beside it. The
+    /// exception type keeps <see cref="DeclaredName"/>, because no shipped type is called
+    /// <c>NotFoundException</c>.
+    /// </para>
     /// </remarks>
     public static string GeneratedName(ErrorResponseModel error)
+    {
+        var declared = DeclaredName(error);
+
+        return IsRecordName(declared) ? declared + "Response" : declared;
+    }
+
+    /// <summary>
+    /// The name the description gives the error, or the one its status and payload give it.
+    /// </summary>
+    /// <remarks>
+    /// What <see cref="GeneratedName"/> starts from, and what the exception type is named after.
+    /// </remarks>
+    public static string DeclaredName(ErrorResponseModel error)
     {
         if (!string.IsNullOrEmpty(error.Name))
         {
