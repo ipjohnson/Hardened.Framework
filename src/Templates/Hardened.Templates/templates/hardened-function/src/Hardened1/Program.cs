@@ -9,6 +9,13 @@ using Microsoft.Extensions.Logging;
 // The whole of the entry point. Nothing here names the trigger: the handler's attribute decided
 // which adapter got registered, and this starts the loop that feeds it.
 
+// Registered by the application, not the framework: only the application knows where its
+// environment name and arguments come from. HARDENED_ENVIRONMENT names it, then DOTNET_ENVIRONMENT
+// and ASPNETCORE_ENVIRONMENT. With none of them set it is "production". The launch profile sets
+// HARDENED_ENVIRONMENT=development for a local run. Built before the emulator starts, so the name
+// is read from the process as it was launched.
+var environment = new EnvironmentImpl(arguments: args);
+
 // Started by the Lambda service, this does nothing and the bootstrap reads the address the service
 // set. Started from an IDE or `dotnet run`, there is no such address, so this brings up the AWS
 // Lambda Test Tool and sets the same variable the service would have - which is what puts F5 on
@@ -38,9 +45,10 @@ services.AddLogging(builder =>
         .SetMinimumLevel(LogLevel.Information)
 );
 
-// What the framework reads configuration and the environment through. A deployed function gets its
-// settings from the environment, so this is where the process arguments enter.
-services.AddTransient<IHardenedEnvironment>(_ => new EnvironmentImpl(arguments: args));
+// What the framework reads configuration and the environment through, and what decides each
+// [IfEnvironment] and [IfNotEnvironment] registration. AddHardenedEnvironment registers it as both,
+// and it has to come before PopulateServiceCollection.
+services.AddHardenedEnvironment(environment);
 
 new Application().PopulateServiceCollection(services);
 
@@ -61,13 +69,20 @@ using Microsoft.Extensions.Logging;
 // SIGTERM. Nothing here names the trigger: the handler's attribute decided which adapter got
 // registered, and the front door that adapter teaches runs ahead of routing on this socket.
 
+// Registered by the application, not the framework: only the application knows where its
+// environment name and arguments come from. HARDENED_ENVIRONMENT names it, then DOTNET_ENVIRONMENT
+// and ASPNETCORE_ENVIRONMENT. With none of them set it is "production". The launch profile sets
+// HARDENED_ENVIRONMENT=development for a local run.
+var environment = new EnvironmentImpl(arguments: args);
+
 var services = new ServiceCollection();
 
 services.AddLogging(builder => builder.AddSimpleConsole(options => options.SingleLine = true));
 
-// What the framework reads configuration and the environment through. A deployed service gets its
-// settings from the environment, so this is where the process arguments enter.
-services.AddTransient<IHardenedEnvironment>(_ => new EnvironmentImpl(arguments: args));
+// What the framework reads configuration and the environment through, and what decides each
+// [IfEnvironment] and [IfNotEnvironment] registration. AddHardenedEnvironment registers it as both,
+// and it has to come before PopulateServiceCollection.
+services.AddHardenedEnvironment(environment);
 
 new Application().PopulateServiceCollection(services);
 
@@ -85,6 +100,7 @@ await CloudRunHost.RunAsync(app);
 #endif
 #if (azure)
 using Hardened.Azure.Functions.Runtime.Hosting;
+using Hardened.Shared.Runtime.Application;
 using Hardened1;
 using Microsoft.Extensions.Hosting;
 
@@ -96,8 +112,13 @@ using Microsoft.Extensions.Hosting;
 // ConfigureFunctionsWorkerDefaults and not ConfigureFunctionsWebApplication: nothing here starts
 // an ASP.NET Core server, and a request reaches the worker over the worker channel.
 
+// HARDENED_ENVIRONMENT names the environment, and local.settings.json sets it to development for
+// `func start`. UseHardened registers it with AddHardenedEnvironment before the application's
+// services.
+var environment = new EnvironmentImpl(arguments: args);
+
 var host = new HostBuilder()
-    .ConfigureFunctionsWorkerDefaults(worker => worker.UseHardened<Application>())
+    .ConfigureFunctionsWorkerDefaults(worker => worker.UseHardened<Application>(environment))
     .Build();
 
 host.Run();

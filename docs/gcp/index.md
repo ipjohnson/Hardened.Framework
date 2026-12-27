@@ -173,11 +173,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Orders;
 
+var environment = new EnvironmentImpl(arguments: args);
+
 var services = new ServiceCollection();
 
 services.AddLogging(builder => builder.AddSimpleConsole(options => options.SingleLine = true));
 
-services.AddHardenedEnvironment(new EnvironmentImpl(arguments: args));
+services.AddHardenedEnvironment(environment);
 
 new Application().PopulateServiceCollection(services);
 

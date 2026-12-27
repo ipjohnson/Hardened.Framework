@@ -1,0 +1,12 @@
+{%- comment -%}
+An optional member the caller leaves unset is not sent. generateOptionalPropertiesAsNullable in
+.refitter types it as nullable, so unset reads as null, and this keeps that null off the wire. The
+document says the member may be absent, not that it may be null, and a contract that does not
+declare it nullable refuses an explicit null. A required member is always written.
+
+NJsonSchema renders Class.Property.Annotations above each property it writes and ships the template
+empty, so this adds the attribute and changes nothing else about the generated code.
+{%- endcomment -%}
+{%- if property.IsRequired == false -%}
+[System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+{%- endif -%}

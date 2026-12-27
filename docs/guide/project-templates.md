@@ -103,9 +103,9 @@ The remaining option values change the default scaffold:
 | `--contract smithy` | The same, with `src/Todos/contracts/todos.smithy` declared as a `HardenedSmithyModel` item. The build needs the Smithy CLI |
 | `--response-model throws` | `TodoController.cs` and the tests |
 | `--response-model union` | Every project targets `net11.0`. `global.json` pins the .NET SDK `11.0.100-preview.7.26381.103`. `src/Todos` sets `LangVersion` to `preview` |
-| `--client refit` | `src/Todos.Client` holds a Refit interface that Refitter generates. The tool manifest pins `refitter`. The tests use `[assembly: RefitTesting]` |
+| `--client refit` | `src/Todos.Client` holds a Refit interface that Refitter generates. A model's optional members are nullable, and an unset one is not sent. The tool manifest pins `refitter`. The tests use `[assembly: RefitTesting]` |
 | `--client none` | No `src/Todos.Client` and no `.config/dotnet-tools.json`. The build does not write the document to a file. The tests send requests with `ITestWebApp` |
-| `--serializer message-pack-named` or `message-pack-keyed` | Adds the `Hardened.Requests.Serializers.MessagePack` package, `[MessagePackSerializerLibrary]` and `[JsonErrorBodies]` on `TodosLibrary`, and `[Produces(KnownContentType.Json, MessagePackContentType.Value)]` on each route. With `--client refit` it also adds Liquid templates and `MessagePackContentSerializer.cs` to the client, and `MessagePackClientFactory.cs` to the tests |
+| `--serializer message-pack-named` or `message-pack-keyed` | Adds the `Hardened.Requests.Serializers.MessagePack` package, `[MessagePackSerializerLibrary]` and `[JsonErrorBodies]` on `TodosLibrary`, and `[Produces(KnownContentType.Json, MessagePackContentType.Value)]` on each route. With `--client refit` it also gives the client MessagePack's Liquid templates and `MessagePackContentSerializer.cs`, and the tests `MessagePackClientFactory.cs` |
 | `--openapi-ui false` | Removes `[HardenedOpenApiUi]` from `Application` in a code-first project, or `<UiUrl>` and `<UiEnvironments>` from the contract item. Removes the launch profile |
 
 `/openapi.json` does not depend on `--openapi-ui`. `[Enable<OpenApiDocumentPublishing>]` on the

@@ -145,6 +145,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Orders;
 
+var environment = new EnvironmentImpl(arguments: args);
+
 using var emulator = await LambdaEmulator.StartIfLocal(typeof(Application));
 
 var services = new ServiceCollection();
@@ -155,7 +157,7 @@ services.AddLogging(builder =>
         .SetMinimumLevel(LogLevel.Information)
 );
 
-services.AddHardenedEnvironment(new EnvironmentImpl(arguments: args));
+services.AddHardenedEnvironment(environment);
 
 new Application().PopulateServiceCollection(services);
 

@@ -210,8 +210,8 @@ how a call is asserted. A client that has to be built some other way - its own a
 provider, a middleware handler - gets an `ITestClientFactory<T>` in the test project, which wins
 over the package's route for that one client.
 #else
-`src/Hardened1.Client` has one hand-written file, `.refitter`, which says what Refitter writes.
-Its csproj restores the pinned Refitter tool and runs it over `src/Hardened1/openapi/Hardened1.json`,
+`src/Hardened1.Client` has no hand-written code. `.refitter` says what Refitter writes, and the
+Liquid files in `templates/` add attributes to the models it writes. Its csproj restores the pinned Refitter tool and runs it over `src/Hardened1/openapi/Hardened1.json`,
 which the library's build writes from the compiled assembly after every compile. **Never edit
 anything under `src/Hardened1.Client/obj/`, and never commit it.** The document is committed and the
 client is not; CI checks the document with `git diff --exit-code src/Hardened1/openapi`.
@@ -220,6 +220,12 @@ client is not; CI checks the document with `git diff --exit-code src/Hardened1/o
 what carries the status and the headers back beside the body, so nothing throws and the tests can
 name a response type. Turn it off and `Returns<T>()` refuses every success, because a method
 declared `Task<T>` has dropped the status by the time it returns.
+
+**An optional member of a model is nullable and is not sent when it is null.** `codeGeneratorSettings`
+in `.refitter` and `templates/Class.Property.Annotations.liquid` do that, and dropping either one
+sends a value nobody chose. **A required member is always sent, set or not.** An unset required enum
+goes out as its first value and an unset required number as `0`, so set every required member at
+every call site when the contract adds one.
 
 The framework knows nothing about Refit. The test project reaches the client through
 `Hardened.Refit.Testing`: `[assembly: RefitTesting]` in `Bootstrap.cs` is what makes a Refit

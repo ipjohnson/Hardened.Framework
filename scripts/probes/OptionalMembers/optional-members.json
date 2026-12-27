@@ -1,0 +1,36 @@
+{
+  "openapi": "3.0.1",
+  "info": { "title": "Optional members probe", "version": "1" },
+  "paths": {
+    "/tickets": {
+      "post": {
+        "operationId": "CreateTicket",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/NewTicket" } }
+          }
+        },
+        "responses": { "204": { "description": "Created" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Channel": { "type": "string", "enum": ["email", "phone", "web"] },
+      "NewTicket": {
+        "type": "object",
+        "required": ["title", "channel"],
+        "properties": {
+          "title": { "type": "string" },
+          "channel": { "$ref": "#/components/schemas/Channel" },
+          "dueAt": { "type": "string", "format": "date-time" },
+          "priority": { "type": "integer", "format": "int32" },
+          "urgent": { "type": "boolean" },
+          "kind": { "$ref": "#/components/schemas/Channel" },
+          "note": { "type": "string" }
+        }
+      }
+    }
+  }
+}

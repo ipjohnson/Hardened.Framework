@@ -9,3 +9,10 @@ server before the document is ever written.
 {%- else -%}
 [MessagePack.Key("{{ property.Name }}")]
 {%- endif -%}
+{%- comment -%}
+An optional member left unset is not written when the client is given System.Text.Json
+instead of MessagePackContentSerializer, the same rule a JSON-only client's template applies.
+{%- endcomment -%}
+{%- if property.IsRequired == false %}
+[System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+{%- endif -%}
