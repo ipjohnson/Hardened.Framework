@@ -8,7 +8,7 @@ namespace Hardened.Benchmarks.Micro;
 /// <summary>
 /// The object pools, against simply allocating.
 ///
-/// <c>ItemPool</c> is a lock-free stack using interlocked compare-and-swap, so renting is not
+/// <c>ItemPool</c> is an array of slots taken with interlocked compare-and-swap, so renting is not
 /// free — the question a pool has to answer is whether it beats the allocation plus the GC work
 /// it avoids. These benchmarks put the two side by side. The allocating variants will usually
 /// look competitive on mean time while losing badly on the allocation column, which is the
@@ -84,8 +84,8 @@ public class PoolingBenchmarks
     }
 
     /// <summary>
-    /// Four rents outstanding at once, so the CAS loop has to walk past a non-empty list rather
-    /// than taking the uncontended head every time.
+    /// Four rents outstanding at once, so each rent after the first scans past slots that are
+    /// already empty rather than taking the first slot every time.
     /// </summary>
     [Benchmark]
     public int StringBuilderPooledNested()

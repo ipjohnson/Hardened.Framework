@@ -12,8 +12,16 @@ public interface IPoolItemReservation<T> : IDisposable
 
 public class ItemPool<T> : IItemPool<T>, IDisposable
 {
+    private const int Empty = 0;
+    private const int Busy = 1;
+    private const int Full = 2;
+
     private int _disposed;
-    private PoolItemReservation? _reservations;
+
+    // Each slot holds an item, not a link to another slot, and moves between Empty and
+    // Full through Busy with CompareExchange. A slot that is Busy is skipped rather than
+    // waited on. T has no class constraint, so the slot cannot use null to mean empty.
+    private readonly Slot[] _slots;
     private readonly Func<T> _factory;
     private readonly Action<T> _cleanupAction;
     private readonly Action<T>? _disposeAction;
@@ -23,58 +31,104 @@ public class ItemPool<T> : IItemPool<T>, IDisposable
         _factory = factory;
         _cleanupAction = cleanupAction;
         _disposeAction = disposeAction;
+        _slots = new Slot[Environment.ProcessorCount * 2];
     }
 
     public void Dispose()
     {
         if (Interlocked.CompareExchange(ref _disposed, 1, 0) == 0)
         {
-            if (this._disposeAction != null)
+            for (var i = 0; i < _slots.Length; i++)
             {
-                // Atomically detach the entire list to prevent concurrent returns
-                // from corrupting the iteration.
-                var current = Interlocked.Exchange(ref _reservations, null);
-
-                while (current != null)
+                if (TryTake(ref _slots[i], out var item))
                 {
-                    _disposeAction(current.Item);
-
-                    current = current.Next;
+                    _disposeAction?.Invoke(item);
                 }
             }
         }
     }
 
+    // A new reservation per borrow, so a reservation is never handed out twice and a stale
+    // Dispose cannot return an item another caller holds.
     public IPoolItemReservation<T> Get()
     {
-        for (var i = 0; i < 5; i++)
+        var slots = _slots;
+
+        for (var i = 0; i < slots.Length; i++)
         {
-            var currentReservation = _reservations;
-
-            if (currentReservation == null)
+            if (TryTake(ref slots[i], out var item))
             {
-                break;
-            }
-
-            if (
-                Interlocked.CompareExchange(
-                    ref _reservations,
-                    currentReservation.Next,
-                    currentReservation
-                ) == currentReservation
-            )
-            {
-                currentReservation.Next = null;
-                return currentReservation;
+                return new PoolItemReservation(this, item);
             }
         }
 
         return new PoolItemReservation(this, _factory());
     }
 
-    private class PoolItemReservation : IPoolItemReservation<T>
+    private void Return(T item)
+    {
+        // Don't return items to a disposed pool.
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
+        _cleanupAction(item);
+
+        var slots = _slots;
+
+        for (var i = 0; i < slots.Length; i++)
+        {
+            ref var slot = ref slots[i];
+
+            if (Interlocked.CompareExchange(ref slot.State, Busy, Empty) == Empty)
+            {
+                slot.Item = item;
+                Interlocked.Exchange(ref slot.State, Full);
+
+                // Dispose may have passed this slot before the item went in. Whichever of
+                // the two takes it back out disposes it.
+                if (Volatile.Read(ref _disposed) != 0 && TryTake(ref slot, out var taken))
+                {
+                    _disposeAction?.Invoke(taken);
+                }
+
+                return;
+            }
+        }
+
+        _disposeAction?.Invoke(item);
+    }
+
+    private static bool TryTake(ref Slot slot, out T item)
+    {
+        if (
+            Volatile.Read(ref slot.State) == Full
+            && Interlocked.CompareExchange(ref slot.State, Busy, Full) == Full
+        )
+        {
+            item = slot.Item!;
+            slot.Item = default;
+            Volatile.Write(ref slot.State, Empty);
+
+            return true;
+        }
+
+        item = default!;
+
+        return false;
+    }
+
+    private struct Slot
+    {
+        public int State;
+        public T? Item;
+    }
+
+    private sealed class PoolItemReservation : IPoolItemReservation<T>
     {
         private readonly ItemPool<T> _pool;
+        private int _returned;
 
         public PoolItemReservation(ItemPool<T> pool, T item)
         {
@@ -82,44 +136,14 @@ public class ItemPool<T> : IItemPool<T>, IDisposable
             Item = item;
         }
 
-        public PoolItemReservation? Next { get; set; }
+        public T Item { get; }
 
         public void Dispose()
         {
-            if (Next == null)
+            if (Interlocked.Exchange(ref _returned, 1) == 0)
             {
-                // Don't return items to a disposed pool.
-                if (_pool._disposed != 0)
-                {
-                    return;
-                }
-
-                _pool._cleanupAction(Item);
-
-                while (true)
-                {
-                    // Re-check disposal status before each CAS attempt
-                    // to avoid pushing onto a pool that's being torn down.
-                    if (_pool._disposed != 0)
-                    {
-                        return;
-                    }
-
-                    var current = _pool._reservations;
-
-                    Next = current;
-
-                    if (
-                        Interlocked.CompareExchange(ref _pool._reservations, this, current)
-                        == current
-                    )
-                    {
-                        return;
-                    }
-                }
+                _pool.Return(Item);
             }
         }
-
-        public T Item { get; }
     }
 }
