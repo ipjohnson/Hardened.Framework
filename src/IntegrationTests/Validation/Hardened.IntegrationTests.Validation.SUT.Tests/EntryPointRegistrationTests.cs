@@ -1,4 +1,5 @@
 using Hardened.IntegrationTests.Validation.SUT;
+using Microsoft.Extensions.DependencyInjection;
 using ValidationModules;
 
 namespace Hardened.IntegrationTests.Validation.SUT.Tests;
@@ -71,10 +72,16 @@ public class EntryPointRegistrationTests
 
     /// <summary>
     /// The runner, so the registration is the whole extension rather than the validators alone.
+    /// It is scoped, and the test's root container refuses a scoped service, so it is resolved in
+    /// a scope.
     /// </summary>
     [VerifyTest]
-    public void TheValidationRunnerIsRegisteredToo(ValidationRunner<Order> runner)
+    public void TheValidationRunnerIsRegisteredToo(IServiceProvider services)
     {
+        using var scope = services.CreateScope();
+
+        var runner = scope.ServiceProvider.GetRequiredService<ValidationRunner<Order>>();
+
         Assert.True(runner.Validate(new Order { Reference = "abc", Quantity = 5 }).IsValid);
     }
 }

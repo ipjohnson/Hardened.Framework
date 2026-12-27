@@ -15,7 +15,7 @@ namespace Hardened.Aws.Lambda.Runtime.Hosting;
 /// The whole of an application's entry point, once the container is built:
 /// </para>
 /// <code>
-/// await HardenedLambdaBootstrap.Run(services.BuildServiceProvider());
+/// await HardenedLambdaBootstrap.Run(services.BuildHardenedServiceProvider());
 /// </code>
 /// <para>
 /// <b>The container is built before the loop starts, on purpose.</b> Everything a request resolves

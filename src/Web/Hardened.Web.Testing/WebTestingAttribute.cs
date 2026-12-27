@@ -156,6 +156,8 @@ public class WebTestingAttribute
     /// message names the fix rather than a constructor parameter nobody registered; a type the
     /// container can build is left to it. A later registration of the same type replaces this
     /// one, as any registration does, but not one made with <c>TryAdd</c>.
+    /// Each is a singleton because a parameter is resolved from the test's root container, which
+    /// refuses a scoped service.
     /// </remarks>
     private static void RegisterClientParameters(
         ITestMethodContext testMethod,
@@ -184,7 +186,7 @@ public class WebTestingAttribute
 
             if (type == typeof(HttpClient))
             {
-                serviceCollection.AddScoped(
+                serviceCollection.AddSingleton(
                     type,
                     sp =>
                         TestClientBuilder.CreateHttpClient(
@@ -199,7 +201,7 @@ public class WebTestingAttribute
 
             if (TestClientBuilder.HasRoute(type, testAssembly))
             {
-                serviceCollection.AddScoped(
+                serviceCollection.AddSingleton(
                     type,
                     sp =>
                         TestClientBuilder.Build(
@@ -220,7 +222,7 @@ public class WebTestingAttribute
             {
                 var message = TestClientBuilder.NoRouteMessage(type, testAssembly);
 
-                serviceCollection.AddScoped(
+                serviceCollection.AddSingleton(
                     type,
                     _ => throw new InvalidOperationException(message)
                 );

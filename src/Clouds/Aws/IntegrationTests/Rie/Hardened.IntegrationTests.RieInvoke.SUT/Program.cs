@@ -24,4 +24,4 @@ services.AddSingleton<IOrderLog, ObservedOrderLog>();
 
 new InvokeTestApp().PopulateServiceCollection(services);
 
-await HardenedLambdaBootstrap.Run(services.BuildServiceProvider());
+await HardenedLambdaBootstrap.Run(services.BuildHardenedServiceProvider());

@@ -28,4 +28,4 @@ services.AddSingleton<IOrderStore, ObservedOrderStore>();
 
 new SqsTestApp().PopulateServiceCollection(services);
 
-await HardenedLambdaBootstrap.Run(services.BuildServiceProvider());
+await HardenedLambdaBootstrap.Run(services.BuildHardenedServiceProvider());

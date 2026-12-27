@@ -75,6 +75,10 @@ A scoped service is one instance for the whole of a request. The handler class's
 the handler's parameters get the same instance. The next request gets a new one. A transient service
 is a new instance for each constructor or parameter that takes it.
 
+A singleton must not take a scoped service. It would keep the first request's instance for the life
+of the process. In the `development` environment and in every test, the container refuses such a
+registration when it is built. [Hosts](/guide/hosts#health-endpoints) says where.
+
 The lifetime attributes are in the namespace `DependencyModules.Runtime.Attributes`. They come from
 the package `DependencyModules.Runtime`. `Hardened.Shared.Runtime` depends on that package, so a
 project needs no DependencyModules package reference of its own.

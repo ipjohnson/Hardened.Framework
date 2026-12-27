@@ -30,6 +30,13 @@ public class TestApplication : IApplicationRoot
         ApplicationLogic.StartWithWait(Provider, null, 15);
     }
 
+    /// <summary>
+    /// A test application validates scopes and every registration as it is built, whatever its
+    /// environment, so a singleton that takes a scoped service fails here rather than in production.
+    /// </summary>
+    private static ServiceProviderOptions ValidatingOptions =>
+        new() { ValidateScopes = true, ValidateOnBuild = true };
+
     private ServiceProvider CreateServiceProvider(
         IApplicationModule applicationModule,
         IHardenedEnvironment environment,
@@ -50,7 +57,7 @@ public class TestApplication : IApplicationRoot
 
         overrideDependencies?.Invoke(environment, serviceCollection);
 
-        return serviceCollection.BuildServiceProvider();
+        return serviceCollection.BuildServiceProvider(ValidatingOptions);
     }
 
     private ServiceProvider CreateServiceProvider(
@@ -73,7 +80,7 @@ public class TestApplication : IApplicationRoot
 
         overrideDependencies?.Invoke(environment, serviceCollection);
 
-        return serviceCollection.BuildServiceProvider();
+        return serviceCollection.BuildServiceProvider(ValidatingOptions);
     }
 
     public IServiceProvider Provider => _rootServiceProvider;

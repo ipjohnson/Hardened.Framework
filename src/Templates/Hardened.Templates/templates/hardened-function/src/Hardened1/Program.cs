@@ -54,8 +54,9 @@ new Application().PopulateServiceCollection(services);
 
 // The container is built before the loop starts, on purpose: a missing registration is then a cold
 // start that fails immediately with the name of what was missing, rather than the first invocation
-// of the day failing while every later one on a warm sandbox succeeds.
-await HardenedLambdaBootstrap.Run(services.BuildServiceProvider());
+// of the day failing while every later one on a warm sandbox succeeds. In development it also
+// refuses a singleton that takes a scoped service.
+await HardenedLambdaBootstrap.Run(services.BuildHardenedServiceProvider());
 #endif
 #if (gcp)
 using Hardened.Gcp.CloudRun.Runtime.Hosting;
@@ -111,6 +112,9 @@ using Microsoft.Extensions.Hosting;
 //
 // ConfigureFunctionsWorkerDefaults and not ConfigureFunctionsWebApplication: nothing here starts
 // an ASP.NET Core server, and a request reaches the worker over the worker channel.
+//
+// The factory validates scopes as the container is built when the environment is development, as
+// every other host does.
 
 // HARDENED_ENVIRONMENT names the environment, and local.settings.json sets it to development for
 // `func start`. UseHardened registers it with AddHardenedEnvironment before the application's
@@ -118,6 +122,7 @@ using Microsoft.Extensions.Hosting;
 var environment = new EnvironmentImpl(arguments: args);
 
 var host = new HostBuilder()
+    .UseServiceProviderFactory(new HardenedServiceProviderFactory())
     .ConfigureFunctionsWorkerDefaults(worker => worker.UseHardened<Application>(environment))
     .Build();
 

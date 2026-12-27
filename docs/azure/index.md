@@ -198,6 +198,7 @@ using Orders;
 var environment = new EnvironmentImpl(arguments: args);
 
 var host = new HostBuilder()
+    .UseServiceProviderFactory(new HardenedServiceProviderFactory())
     .ConfigureFunctionsWorkerDefaults(worker => worker.UseHardened<Application>(environment))
     .Build();
 
