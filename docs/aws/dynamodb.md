@@ -79,8 +79,20 @@ The application's project references `Hardened.Aws.DynamoDbClient`:
 <PackageReference Include="Hardened.Aws.DynamoDbClient" Version="0.0.0-HARDENED-VERSION" />
 ```
 
-The package brings `AWSSDK.DynamoDBv2` 3.7.513.4 and `Hardened.Shared.Runtime`. It brings no host
+The package brings `AWSSDK.DynamoDBv2` 4.1.100.1 and `Hardened.Shared.Runtime`. It brings no host
 package, so a web application and a function can both use it. Both packages ship in each release.
+
+Hardened 1.0 supports version 4 of the AWS SDK for .NET, and not version 3. An application that
+references `AWSSDK.DynamoDBv2` itself needs 4.1.100.1 or later. A 3.x reference fails the restore
+with `NU1605`, a package downgrade. The AWS
+[migration guide](https://docs.aws.amazon.com/sdk-for-net/v4/developer-guide/net-dg-v4.html) lists
+what changed in version 4. One change reaches the code on this page: collection properties default
+to `null`. A `GetItemAsync` that finds no item returns an `Item` of `null`, not an empty dictionary.
+
+On `net8.0`, `AWSSDK.Core` 4.1 brings `System.IO.Hashing` 11.0.0, and the build warns that the
+package does not support `net8.0`. A `net8.0` application loads its `netstandard2.0` assembly.
+`<SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>` in the application's
+project silences the warning.
 
 ## The default client
 

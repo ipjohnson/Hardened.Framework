@@ -5,6 +5,11 @@
         <Description>A DynamoDB client provider for Hardened applications: named clients that bring their own credentials, built on first use and cached for the process.</Description>
         <IsAotCompatible>true</IsAotCompatible>
         <IsPackable>true</IsPackable>
+        <!--
+          AWSSDK.Core 4.1 depends on System.IO.Hashing 11.0.0 on net8.0, whose build targets warn
+          that it does not support net8.0. Its netstandard2.0 assembly is what net8.0 loads.
+        -->
+        <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
     </PropertyGroup>
 
     <ItemGroup>
