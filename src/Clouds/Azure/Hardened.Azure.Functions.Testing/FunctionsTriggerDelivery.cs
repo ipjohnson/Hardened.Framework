@@ -37,19 +37,17 @@ public sealed class FunctionsTriggerDelivery : ITriggerDelivery
     private readonly FunctionsInvocationHandler _handler;
     private readonly IServiceProvider _provider;
 
+    /// <summary>
+    /// The application's own JSON options, so a message carries what a publisher sends.
+    /// </summary>
+    private readonly JsonSerializerOptions _wire;
+
     public FunctionsTriggerDelivery(FunctionsInvocationHandler handler, IServiceProvider provider)
     {
         _handler = handler;
         _provider = provider;
+        _wire = MessageJson.For(provider);
     }
-
-    /// <summary>
-    /// camelCase, which is what a publisher sends and what the handler's binder is set up to read.
-    /// </summary>
-    private static readonly JsonSerializerOptions Wire = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-    };
 
     private static readonly IReadOnlyDictionary<string, object?> NoBindingData = new Dictionary<
         string,
@@ -186,10 +184,7 @@ public sealed class FunctionsTriggerDelivery : ITriggerDelivery
     /// The batch as the extension's converter would produce it: one received message per test
     /// message, on its first delivery, with the body the publisher would have sent.
     /// </summary>
-    private static ServiceBusReceivedMessage[] ServiceBus(
-        string source,
-        IReadOnlyList<object> messages
-    )
+    private ServiceBusReceivedMessage[] ServiceBus(string source, IReadOnlyList<object> messages)
     {
         var received = new ServiceBusReceivedMessage[messages.Count];
 
@@ -197,7 +192,7 @@ public sealed class FunctionsTriggerDelivery : ITriggerDelivery
         {
             received[index] = ServiceBusModelFactory.ServiceBusReceivedMessage(
                 body: BinaryData.FromBytes(
-                    JsonSerializer.SerializeToUtf8Bytes(messages[index], Wire)
+                    JsonSerializer.SerializeToUtf8Bytes(messages[index], _wire)
                 ),
                 messageId: source + "-" + index,
                 contentType: "application/json",
@@ -265,7 +260,7 @@ public sealed class FunctionsTriggerDelivery : ITriggerDelivery
     /// The batch as the extension's converter would produce it: one event per test message, in
     /// order, with ascending sequence numbers and offsets, which is what a partition guarantees.
     /// </summary>
-    private static EventData[] EventHubs(string hub, IReadOnlyList<object> messages)
+    private EventData[] EventHubs(string hub, IReadOnlyList<object> messages)
     {
         var events = new EventData[messages.Count];
 
@@ -273,7 +268,7 @@ public sealed class FunctionsTriggerDelivery : ITriggerDelivery
         {
             var eventData = EventHubsModelFactory.EventData(
                 eventBody: BinaryData.FromBytes(
-                    JsonSerializer.SerializeToUtf8Bytes(messages[index], Wire)
+                    JsonSerializer.SerializeToUtf8Bytes(messages[index], _wire)
                 ),
                 partitionKey: hub,
                 sequenceNumber: index + 1,
@@ -319,7 +314,7 @@ public sealed class FunctionsTriggerDelivery : ITriggerDelivery
     /// splits is a document with <c>_lsn</c>, <c>_ts</c> and <c>_etag</c> on it rather than the
     /// message as the test wrote it. The ids ascend, which is what a partition's feed guarantees.
     /// </remarks>
-    private static string ChangeFeed(IReadOnlyList<object> messages)
+    private string ChangeFeed(IReadOnlyList<object> messages)
     {
         // The feed carries a document as it is now, so a transition is sent as its row after.
         static object Current(object message) =>
@@ -342,7 +337,7 @@ public sealed class FunctionsTriggerDelivery : ITriggerDelivery
             for (var index = 0; index < messages.Count; index++)
             {
                 using var document = JsonDocument.Parse(
-                    JsonSerializer.SerializeToUtf8Bytes(Current(messages[index]), Wire)
+                    JsonSerializer.SerializeToUtf8Bytes(Current(messages[index]), _wire)
                 );
 
                 writer.WriteStartObject();
@@ -407,13 +402,15 @@ public sealed class FunctionsTriggerDelivery : ITriggerDelivery
             ? text
             : null;
 
-    private static (BlobClient Blob, IReadOnlyDictionary<string, object?> BindingData) Blob(
+    private (BlobClient Blob, IReadOnlyDictionary<string, object?> BindingData) Blob(
         string container,
         object message,
         int index
     )
     {
-        using var document = JsonDocument.Parse(JsonSerializer.SerializeToUtf8Bytes(message, Wire));
+        using var document = JsonDocument.Parse(
+            JsonSerializer.SerializeToUtf8Bytes(message, _wire)
+        );
 
         var name =
             Text(document.RootElement, "name")
@@ -456,7 +453,7 @@ public sealed class FunctionsTriggerDelivery : ITriggerDelivery
     /// The event as the host sends a function subscribed in the CloudEvents schema: one structured
     /// CloudEvent, with the message as its data.
     /// </summary>
-    private static string CloudEvent(string route, object message)
+    private string CloudEvent(string route, object message)
     {
         var separator = route.LastIndexOf('/');
 
@@ -478,7 +475,7 @@ public sealed class FunctionsTriggerDelivery : ITriggerDelivery
 
             using (
                 var document = JsonDocument.Parse(
-                    JsonSerializer.SerializeToUtf8Bytes(message, Wire)
+                    JsonSerializer.SerializeToUtf8Bytes(message, _wire)
                 )
             )
             {

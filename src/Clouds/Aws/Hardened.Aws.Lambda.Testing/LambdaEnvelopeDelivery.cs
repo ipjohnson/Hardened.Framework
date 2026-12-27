@@ -29,17 +29,30 @@ namespace Hardened.Aws.Lambda.Testing;
 /// </remarks>
 public sealed class LambdaEnvelopeDelivery : ITriggerDelivery
 {
-    private readonly Func<ValueTask<LambdaInvocationHandler>> _handler;
+    private readonly Func<ValueTask<ExecutionEnvironment>> _environment;
     private readonly string _region;
     private readonly string _account;
 
+    /// <summary>
+    /// A delivery over one handler off <paramref name="provider"/>, for every invocation.
+    /// </summary>
+    /// <remarks>
+    /// The handler and the options a message is written with both come from
+    /// <paramref name="provider"/>, so a message carries the enum values that application's
+    /// document publishes.
+    /// </remarks>
     public LambdaEnvelopeDelivery(
-        LambdaInvocationHandler handler,
+        IServiceProvider provider,
         string region = "us-east-1",
         string account = "123456789012"
     )
     {
-        _handler = () => new ValueTask<LambdaInvocationHandler>(handler);
+        var environment = new ExecutionEnvironment(
+            provider.GetRequiredService<LambdaInvocationHandler>(),
+            MessageJson.For(provider)
+        );
+
+        _environment = () => new ValueTask<ExecutionEnvironment>(environment);
         _region = region;
         _account = account;
     }
@@ -72,33 +85,34 @@ public sealed class LambdaEnvelopeDelivery : ITriggerDelivery
         string account = "123456789012"
     )
     {
-        _handler = async () =>
-            (await source.CreateAsync()).GetRequiredService<LambdaInvocationHandler>();
+        _environment = async () =>
+        {
+            var provider = await source.CreateAsync();
+
+            return new ExecutionEnvironment(
+                provider.GetRequiredService<LambdaInvocationHandler>(),
+                MessageJson.For(provider)
+            );
+        };
         _region = region;
         _account = account;
     }
-
-    /// <summary>
-    /// camelCase, which is what a publisher sends and what the handler's binder is set up to read.
-    /// </summary>
-    private static readonly JsonSerializerOptions Wire = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-    };
 
     public async Task Deliver(IReadOnlyList<object> messages, string scheme, string path)
     {
         var name = path.TrimStart('/');
         var items = messages;
+        var environment = await _environment();
+        var wire = environment.Wire;
 
         var payload = scheme switch
         {
-            "QUEUE" => Sqs(name, items),
-            "TOPIC" => Sns(name, items),
+            "QUEUE" => Sqs(name, items, wire),
+            "TOPIC" => Sns(name, items, wire),
             "TIMER" => Scheduled(name),
-            "CHANGE" => DynamoDb(name, items),
-            "STREAM" => Kinesis(name, items),
-            "BLOB" => S3(name, items),
+            "CHANGE" => DynamoDb(name, items, wire),
+            "STREAM" => Kinesis(name, items, wire),
+            "BLOB" => S3(name, items, wire),
             _ => throw new NotSupportedException(
                 $"No test envelope is built for the {scheme} scheme yet. Queues, topics, timers, "
                     + "changes, streams and blobs have one; events are addressed by source and detail type and need "
@@ -108,7 +122,7 @@ public sealed class LambdaEnvelopeDelivery : ITriggerDelivery
 
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(payload));
 
-        await (await _handler()).Invoke(input, new TestContext(name));
+        await environment.Handler.Invoke(input, new TestContext(name));
     }
 
     /// <summary>
@@ -122,28 +136,33 @@ public sealed class LambdaEnvelopeDelivery : ITriggerDelivery
     /// </remarks>
     public async Task<object?> Call(object message, string scheme, string path, Type? responseType)
     {
-        var payload = JsonSerializer.Serialize(message, Wire);
+        var environment = await _environment();
+        var payload = JsonSerializer.Serialize(message, environment.Wire);
 
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(payload));
 
-        var output = await (await _handler()).Invoke(input, new TestContext(path.TrimStart('/')));
+        var output = await environment.Handler.Invoke(input, new TestContext(path.TrimStart('/')));
 
         if (responseType == null)
         {
             return null;
         }
 
-        return await JsonSerializer.DeserializeAsync(output, responseType, Wire);
+        return await JsonSerializer.DeserializeAsync(output, responseType, environment.Wire);
     }
 
-    private string Sqs(string queue, System.Collections.IEnumerable messages)
+    private string Sqs(
+        string queue,
+        System.Collections.IEnumerable messages,
+        JsonSerializerOptions wire
+    )
     {
         var records = new List<string>();
         var index = 0;
 
         foreach (var message in messages)
         {
-            var body = JsonSerializer.Serialize(message, Wire);
+            var body = JsonSerializer.Serialize(message, wire);
 
             records.Add(
                 $$"""
@@ -161,14 +180,18 @@ public sealed class LambdaEnvelopeDelivery : ITriggerDelivery
         return "{\"Records\":[" + string.Join(",", records) + "]}";
     }
 
-    private string Sns(string topic, System.Collections.IEnumerable messages)
+    private string Sns(
+        string topic,
+        System.Collections.IEnumerable messages,
+        JsonSerializerOptions wire
+    )
     {
         var records = new List<string>();
         var index = 0;
 
         foreach (var message in messages)
         {
-            var body = JsonSerializer.Serialize(message, Wire);
+            var body = JsonSerializer.Serialize(message, wire);
 
             var sns = $$"""
                 {"Type":"Notification","MessageId":"{{topic}}-{{index}}",
@@ -206,7 +229,11 @@ public sealed class LambdaEnvelopeDelivery : ITriggerDelivery
     /// what a shard guarantees and what a checkpoint report is read against.
     /// </para>
     /// </remarks>
-    private string DynamoDb(string table, System.Collections.IEnumerable messages)
+    private string DynamoDb(
+        string table,
+        System.Collections.IEnumerable messages,
+        JsonSerializerOptions wire
+    )
     {
         var arn =
             $"arn:aws:dynamodb:{_region}:{_account}:table/{table}/stream/2026-01-01T00:00:00.000";
@@ -233,7 +260,7 @@ public sealed class LambdaEnvelopeDelivery : ITriggerDelivery
             {
                 images +=
                     "\"NewImage\":"
-                    + AttributeValueWire.Item(JsonSerializer.Serialize(after, Wire))
+                    + AttributeValueWire.Item(JsonSerializer.Serialize(after, wire))
                     + ",";
             }
 
@@ -241,7 +268,7 @@ public sealed class LambdaEnvelopeDelivery : ITriggerDelivery
             {
                 images +=
                     "\"OldImage\":"
-                    + AttributeValueWire.Item(JsonSerializer.Serialize(before, Wire))
+                    + AttributeValueWire.Item(JsonSerializer.Serialize(before, wire))
                     + ",";
             }
 
@@ -272,7 +299,11 @@ public sealed class LambdaEnvelopeDelivery : ITriggerDelivery
     /// whole of the envelope's effect on the payload. The sequence numbers ascend, which is what a
     /// shard guarantees and what a checkpoint report is read against.
     /// </remarks>
-    private string Kinesis(string stream, System.Collections.IEnumerable messages)
+    private string Kinesis(
+        string stream,
+        System.Collections.IEnumerable messages,
+        JsonSerializerOptions wire
+    )
     {
         var arn = $"arn:aws:kinesis:{_region}:{_account}:stream/{stream}";
 
@@ -282,7 +313,7 @@ public sealed class LambdaEnvelopeDelivery : ITriggerDelivery
         foreach (var message in messages)
         {
             var data = Convert.ToBase64String(
-                Encoding.UTF8.GetBytes(JsonSerializer.Serialize(message, Wire))
+                Encoding.UTF8.GetBytes(JsonSerializer.Serialize(message, wire))
             );
 
             // The inner object built first, the way the SNS builder does it: a raw interpolated
@@ -318,14 +349,18 @@ public sealed class LambdaEnvelopeDelivery : ITriggerDelivery
     /// handler binds. The key is form-encoded on the way in, because that is what S3 does and
     /// undoing it is the adapter's job.
     /// </remarks>
-    private string S3(string bucket, System.Collections.IEnumerable messages)
+    private string S3(
+        string bucket,
+        System.Collections.IEnumerable messages,
+        JsonSerializerOptions wire
+    )
     {
         var records = new List<string>();
         var index = 0;
 
         foreach (var message in messages)
         {
-            var written = JsonSerializer.Serialize(message, Wire);
+            var written = JsonSerializer.Serialize(message, wire);
 
             using var document = JsonDocument.Parse(written);
 
@@ -383,6 +418,14 @@ public sealed class LambdaEnvelopeDelivery : ITriggerDelivery
              "resources":["arn:aws:events:{{_region}}:{{_account}}:rule/{{rule}}"],
              "detail":{} }
             """;
+
+    /// <summary>
+    /// The handler one invocation runs on, and the options its application writes JSON with.
+    /// </summary>
+    private sealed record ExecutionEnvironment(
+        LambdaInvocationHandler Handler,
+        JsonSerializerOptions Wire
+    );
 
     /// <summary>Enough context to invoke, with a deadline the host turns into a token.</summary>
     private sealed class TestContext : ILambdaContext

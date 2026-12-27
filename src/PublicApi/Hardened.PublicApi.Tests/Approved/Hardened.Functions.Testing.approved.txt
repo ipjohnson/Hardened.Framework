@@ -12,6 +12,10 @@ namespace Hardened.Functions.Testing
         System.Threading.Tasks.Task<object?> Call(object message, string scheme, string path, System.Type? responseType);
         System.Threading.Tasks.Task Deliver(System.Collections.Generic.IReadOnlyList<object> messages, string scheme, string path);
     }
+    public static class MessageJson
+    {
+        public static System.Text.Json.JsonSerializerOptions For(System.IServiceProvider provider) { }
+    }
     public sealed class PipelineDelivery : Hardened.Functions.Testing.ITriggerDelivery
     {
         public PipelineDelivery(System.IServiceProvider provider) { }

@@ -66,17 +66,10 @@ public sealed class PipelineDelivery : ITriggerDelivery
         return provider;
     }
 
-    /// <summary>
-    /// camelCase, which is what a publisher sends and what a handler's binder is set up to read.
-    /// </summary>
-    private static readonly JsonSerializerOptions Wire = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-    };
-
     public async Task Deliver(IReadOnlyList<object> messages, string scheme, string path)
     {
         var provider = await ContainerForDeliveryAsync();
+        var wire = MessageJson.For(provider);
 
         // A transition is reduced to the row a change adapter binds. The row before and the kind
         // are carried only by a provider's envelope, so they need that provider's delivery.
@@ -84,7 +77,7 @@ public sealed class PipelineDelivery : ITriggerDelivery
             .Select(message =>
                 JsonSerializer.SerializeToUtf8Bytes(
                     message is Transition transition ? transition.Row : message,
-                    Wire
+                    wire
                 )
             )
             .ToArray();
@@ -117,7 +110,7 @@ public sealed class PipelineDelivery : ITriggerDelivery
     {
         var provider = await ContainerForDeliveryAsync();
 
-        var body = JsonSerializer.SerializeToUtf8Bytes(message, Wire);
+        var body = JsonSerializer.SerializeToUtf8Bytes(message, MessageJson.For(provider));
 
         using var scope = _provider.CreateScope();
 

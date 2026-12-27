@@ -20,6 +20,17 @@ public class OrderRequest
     public List<string> Records { get; set; } = [];
 
     public string RequestContext { get; set; } = "";
+
+    public Speed Speed { get; set; }
+}
+
+/// <summary>
+/// An enum a caller sends as a string, which is how the function's own answer writes it.
+/// </summary>
+public enum Speed
+{
+    Normal,
+    Rush,
 }
 
 public class OrderReceipt
@@ -27,6 +38,8 @@ public class OrderReceipt
     public string Id { get; set; } = "";
 
     public string Status { get; set; } = "";
+
+    public Speed Speed { get; set; }
 }
 
 /// <summary>
@@ -55,6 +68,11 @@ public class PlaceOrder
     {
         log.Placed(request);
 
-        return new OrderReceipt { Id = request.Id, Status = "placed" };
+        return new OrderReceipt
+        {
+            Id = request.Id,
+            Status = "placed",
+            Speed = request.Speed,
+        };
     }
 }

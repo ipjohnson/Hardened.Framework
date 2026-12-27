@@ -2,22 +2,21 @@ using DependencyModules.Testing.Attributes;
 using Hardened.Aws.Lambda.Runtime.Hosting;
 using Hardened.Aws.Lambda.Testing;
 using Hardened.IntegrationTests.Events.SUT;
-using Microsoft.Extensions.DependencyInjection;
 using VerificationGlue.Mocks;
 using Xunit;
 
 namespace Hardened.IntegrationTests.Events.SUT.Tests;
 
 /// <summary>
-/// The delivery built over a handler rather than over a container source.
+/// The delivery built over a container rather than over a container source.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The harness never takes this route: <c>[LambdaTesting]</c> registers the delivery over the
 /// source, so every send gets an environment of its own. This constructor is the other one, for a
-/// harness assembled by hand that already holds a <see cref="LambdaInvocationHandler"/> and wants to
-/// send envelopes to it - the same arrangement <c>PipelineHost</c>'s provider constructor offers on
-/// the web side.
+/// harness assembled by hand that already holds a container and wants to send envelopes to its
+/// <see cref="LambdaInvocationHandler"/> - the same arrangement <c>PipelineHost</c>'s provider
+/// constructor offers on the web side.
 /// </para>
 /// <para>
 /// It is one handler for the life of the delivery, so it models a warm sandbox, and it is kept
@@ -27,14 +26,12 @@ namespace Hardened.IntegrationTests.Events.SUT.Tests;
 public class HandBuiltDeliveryTests
 {
     [VerifyTest]
-    public async Task ADeliveryOverAHandlerReachesTheHandler(
+    public async Task ADeliveryOverAContainerReachesTheHandler(
         IServiceProvider provider,
         [Mock] ITriggerLog log
     )
     {
-        var delivery = new LambdaEnvelopeDelivery(
-            provider.GetRequiredService<LambdaInvocationHandler>()
-        );
+        var delivery = new LambdaEnvelopeDelivery(provider);
 
         await delivery.Deliver([new Order { Id = "h-1" }], "QUEUE", "/orders-new");
 
@@ -50,9 +47,7 @@ public class HandBuiltDeliveryTests
         [Mock] ITriggerLog log
     )
     {
-        var delivery = new LambdaEnvelopeDelivery(
-            provider.GetRequiredService<LambdaInvocationHandler>()
-        );
+        var delivery = new LambdaEnvelopeDelivery(provider);
 
         await delivery.Deliver([new Order { Id = "h-1" }], "QUEUE", "/orders-new");
         await delivery.Deliver([new Order { Id = "h-2" }], "QUEUE", "/orders-new");

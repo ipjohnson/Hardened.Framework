@@ -246,6 +246,12 @@ The payload depends on the trigger:
 | `[Blob]` | A notification that describes the object. The object itself is not in it |
 | `[HardenedFunction]` | The caller's payload |
 
+An enum in the payload binds the string the application's OpenAPI document publishes for it, the
+same value a web route reads. With the default naming, `Speed.Rush` binds from `{"speed":"rush"}`.
+The enum's number does not bind, and the message fails. An enum the handler returns is written the
+same way. [Enum values](/guide/json#enum-values) gives the naming rules, which a function follows
+exactly as a web route does.
+
 A `string` parameter binds a payload that is a JSON string. A plain-text payload fails to bind with
 `JsonException`. A `byte[]` parameter receives the payload's bytes as they arrived. A payload that
 fails to bind is a failed item, as a thrown exception is.

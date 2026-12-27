@@ -33,6 +33,18 @@ namespace Hardened.SourceGenerator.Web;
 internal static class EnumWireConverterEmitter
 {
     public const string ContainerName = "JsonEnums";
+
+    /// <summary>
+    /// The container the function generator writes.
+    /// </summary>
+    /// <remarks>
+    /// A name of its own because one application can carry both generators: a Cloud Run service
+    /// serves web routes and triggers from one entry point, and two nested <c>JsonEnums</c> in one
+    /// partial class do not compile. An enum both reach is written twice with one vocabulary, and
+    /// either resolver answers for it the same way.
+    /// </remarks>
+    public const string FunctionContainerName = "FunctionJsonEnums";
+
     private const string ResolverName = "Resolver";
 
     /// <summary>
@@ -47,14 +59,18 @@ internal static class EnumWireConverterEmitter
         IReadOnlyList<RequestHandlerModel> handlers
     ) => EnumVocabularies.Collect(handlers);
 
-    public static void Emit(ClassDefinition appClass, IReadOnlyList<EnumVocabulary> enums)
+    public static void Emit(
+        ClassDefinition appClass,
+        IReadOnlyList<EnumVocabulary> enums,
+        string containerName = ContainerName
+    )
     {
         if (enums.Count == 0)
         {
             return;
         }
 
-        var container = appClass.AddClass(ContainerName);
+        var container = appClass.AddClass(containerName);
 
         container.Modifiers |= ComponentModifier.Public | ComponentModifier.Static;
         container.Comment =
@@ -67,6 +83,52 @@ internal static class EnumWireConverterEmitter
 
         EmitResolver(container, enums);
         EmitStringConverters(container, enums);
+    }
+
+    /// <summary>
+    /// The generated converters, as the serializers and the parameter binder consume them.
+    /// </summary>
+    /// <remarks>
+    /// Two registrations for one vocabulary, because a value reaches the application by two routes
+    /// that share nothing: a JSON body resolves through the type-info chain, and a path or query
+    /// value is text the binder converts. An enum registered for only the first is one whose body
+    /// accepts <c>"in-progress"</c> while <c>?priority=in-progress</c> is answered 400.
+    /// </remarks>
+    public static void Register(
+        MethodDefinition diMethod,
+        ParameterDefinition serviceCollection,
+        ITypeDefinition entryPointType,
+        IReadOnlyList<EnumVocabulary> enums,
+        string containerName = ContainerName
+    )
+    {
+        if (enums.Count == 0)
+        {
+            return;
+        }
+
+        var container =
+            "global::" + entryPointType.Namespace + "." + entryPointType.Name + "." + containerName;
+
+        diMethod.AddIndentedStatement(
+            new CodeOutputComponent(
+                serviceCollection.Name
+                    + ".AddSingleton(typeof(global::System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver), "
+                    + container
+                    + ".Resolver.Instance)"
+            )
+        );
+
+        diMethod.AddIndentedStatement(
+            new CodeOutputComponent(
+                "foreach (var stringConverter in "
+                    + container
+                    + ".StringConverters) { "
+                    + serviceCollection.Name
+                    + ".AddSingleton(typeof(global::Hardened.Requests.Abstract.Serializer.IStringConverter), "
+                    + "stringConverter); }"
+            )
+        );
     }
 
     private static string ConverterName(EnumVocabulary vocabulary) =>
