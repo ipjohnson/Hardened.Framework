@@ -1,17 +1,18 @@
 <Project>
     <!--
-        A test project that references this package and no DependencyModules test package.
+        A test project that references this package and no test runner package.
 
-        [ModuleTest] is not here. This package holds the entry point attribute and ITestContext;
-        the attribute a test framework discovers ships in DependencyModules.xUnit (xunit.v3 3.x),
-        DependencyModules.xUnit4 (xunit.v3 4.x) or DependencyModules.NUnit, and a project without
-        one gets one CS0246 per test method, none of them saying which package to add.
+        The test attribute is not here. This package holds the entry point attribute and
+        ITestContext; the attribute a test framework discovers ships in DependencyModules.xUnit
+        (xunit.v3 3.x), DependencyModules.xUnit4 (xunit.v3 4.x) or DependencyModules.NUnit as
+        [ModuleTest], or in VerificationGlue.Tests as [VerifyTest]. A project without one gets one
+        CS0246 per test method, none of them saying which package to add.
 
-        A warning rather than an error, because referencing this package without writing a
-        [ModuleTest] is legitimate: a project may want ITestContext or the entry point attribute and
+        A warning rather than an error, because referencing this package without writing a test
+        attribute is legitimate: a project may want ITestContext or the entry point attribute and
         drive its tests some other way. NoWarn silences it for those.
 
-        Read off @(PackageReference) rather than the resolved graph, because the test package is
+        Read off @(PackageReference) rather than the resolved graph, because the runner package is
         the test project's own choice and is always a direct reference - the framework's testing
         packages deliberately depend on none of them, so that one on xUnit does not pull in NUnit.
     -->
@@ -22,11 +23,12 @@
             <_HardenedTestRunner Include="@(PackageReference)"
                                  Condition="'%(Identity)' == 'DependencyModules.xUnit' Or
                                             '%(Identity)' == 'DependencyModules.xUnit4' Or
-                                            '%(Identity)' == 'DependencyModules.NUnit'" />
+                                            '%(Identity)' == 'DependencyModules.NUnit' Or
+                                            '%(Identity)' == 'VerificationGlue.Tests'" />
         </ItemGroup>
 
         <Warning Condition="'@(_HardenedTestRunner)' == ''"
                  Code="HRDT001"
-                 Text="$(MSBuildProjectName) references Hardened.Shared.Testing and no DependencyModules test package, so [ModuleTest] is not defined and every test method carrying it is CS0246. Add a PackageReference to DependencyModules.xUnit for xunit.v3 3.x, DependencyModules.xUnit4 for xunit.v3 4.x, or DependencyModules.NUnit." />
+                 Text="$(MSBuildProjectName) references Hardened.Shared.Testing and no test runner package, so no test attribute is defined and every test method carrying [ModuleTest] or [VerifyTest] is CS0246. Add a PackageReference to VerificationGlue.Tests for [VerifyTest], or to DependencyModules.xUnit for xunit.v3 3.x, DependencyModules.xUnit4 for xunit.v3 4.x, or DependencyModules.NUnit for [ModuleTest]." />
     </Target>
 </Project>

@@ -64,11 +64,12 @@ Microsoft.Testing.Platform v2 that it brings refuses the VSTest mode of `dotnet 
 `--response-model union`, which builds with the .NET 11 SDK.
 
 A test project that references `Hardened.Shared.Testing` and no runner package builds with the
-warning `HRDT001`, then fails with `CS0246` on each `[ModuleTest]`. For a project named
+warning `HRDT001`, then fails with `CS0246` on each test attribute. `VerificationGlue.Tests` also
+counts as a runner package, and a project on it gets no warning. For a project named
 `NoRunner.Tests`, the warning reads:
 
 ```text
-NoRunner.Tests references Hardened.Shared.Testing and no DependencyModules test package, so [ModuleTest] is not defined and every test method carrying it is CS0246. Add a PackageReference to DependencyModules.xUnit for xunit.v3 3.x, DependencyModules.xUnit4 for xunit.v3 4.x, or DependencyModules.NUnit.
+NoRunner.Tests references Hardened.Shared.Testing and no test runner package, so no test attribute is defined and every test method carrying [ModuleTest] or [VerifyTest] is CS0246. Add a PackageReference to VerificationGlue.Tests for [VerifyTest], or to DependencyModules.xUnit for xunit.v3 3.x, DependencyModules.xUnit4 for xunit.v3 4.x, or DependencyModules.NUnit for [ModuleTest].
 ```
 
 The template writes `tests/Todos.Tests/Todos.Tests.csproj`, shown here without its comments:

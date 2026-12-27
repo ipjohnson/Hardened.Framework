@@ -652,14 +652,17 @@ itself, because the Sdk is a build-time package the application has to own.
 
 ### HRDT001 — a test project references no runner package
 
-Raised by `Hardened.Shared.Testing`'s targets rather than by a generator. `[ModuleTest]` ships in
-the DependencyModules runner packages, `DependencyModules.xUnit`, `DependencyModules.xUnit4` and
-`DependencyModules.NUnit`; the neutral package holds the entry point attribute, `ITestContext` and
+Raised by `Hardened.Shared.Testing`'s targets rather than by a generator. The test attribute
+ships in a runner package: `[VerifyTest]` in `VerificationGlue.Tests`, and `[ModuleTest]` in the
+DependencyModules runner packages, `DependencyModules.xUnit`, `DependencyModules.xUnit4` and
+`DependencyModules.NUnit`. The neutral package holds the entry point attribute, `ITestContext` and
 the logger that writes to the test's output. A project without a runner package gets one `CS0246`
 per test method — forty across four projects in the migration that split the runner out, all
 saying the same thing and none of them saying which package to add.
 
-A warning, because referencing the neutral package without writing a `[ModuleTest]` is
+A direct `PackageReference` to any of the four satisfies the check.
+
+A warning, because referencing the neutral package without writing a test attribute is
 legitimate.
 
 ## Description build tasks (HOAT, HSMT)
