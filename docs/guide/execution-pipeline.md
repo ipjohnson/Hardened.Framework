@@ -127,7 +127,7 @@ Every filter and the handler of a request share one `IExecutionContext`:
 | `RootServiceProvider` | The application's service provider |
 | `KnownServices` | The serialization, string conversion and form reading services |
 | `CallerPrincipal` | The caller. It is `AnonymousCallerPrincipal` until authentication sets one |
-| `CorrelationId` | The request's id, which is the value of the `X-Correlation-Id` response header |
+| `CorrelationId` | The request's id, which is the value of the `X-Correlation-Id` response header. [The correlation id](#the-correlation-id) says where it comes from |
 | `HandlerInfo` | The handler's `IExecutionRequestHandlerInfo`. Its `Path` is the route template with the base path, such as `/todos/lab/context` |
 | `HandlerInstance` | The object the handler method is called on. It is set at `FilterOrder.HandlerCreation` |
 | `RequestMetrics` | An `IMetricLogger` for this request |
@@ -154,6 +154,35 @@ have been sent, the status cannot change, and the failure is logged as a failed 
 The filter at `FilterOrder.Serialization` writes the response after the rest of the chain returns. A filter ordered behind `Serialization` runs before the response is written. After `Next()` returns, it can set a header or replace `ResponseValue`. The response carries the change. The first example's filter sets `Server-Timing` this way.
 
 A filter ordered ahead of `Serialization` gets control back after the response was written. A `ResponseValue` that it sets then is not sent. On Kestrel, setting a header then throws `InvalidOperationException` with the message "Headers are read-only, response has already started." The request is logged as failed. The client receives the response without the header.
+
+### The correlation id
+
+`CorrelationId` is the first of these that exists:
+
+| Order | Source | Value |
+|---|---|---|
+| 1 | The current span, when a listener collects it | The span's trace id, 32 hex characters |
+| 2 | A well-formed W3C `traceparent` request header | Its trace id, 32 hex characters |
+| 3 | An `X-Correlation-Id` request header of 1 to 128 characters from `[A-Za-z0-9._:-]` | The header's value |
+| 4 | The current activity, when no listener collects it | Its trace id, 32 hex characters |
+| 5 | Nothing | An issued id of 13 characters |
+
+A request header that is malformed is ignored, and the next row applies. A header sent more than
+once is ignored too. A malformed value never reaches a log line or the response. With no
+collector attached, a request sent with `X-Correlation-Id: my-trace-123` is answered with
+`X-Correlation-Id: my-trace-123`. A request sent with `X-Correlation-Id: has space` is answered
+with an issued id.
+
+The pipeline's span joins the caller's trace when the request carries a `traceparent`, so rows 1
+and 2 give the same id when both apply. Row 4 is the activity ASP.NET Core starts for every
+request when logging is enabled. A logging provider that records the activity's trace id puts the
+same id on ASP.NET Core's own log lines.
+
+The request log line and every line logged while the request runs carry the id in a
+`CorrelationId` scope.
+
+A browser sends `X-Correlation-Id` across origins only after a preflight allows it. Allow it with
+`AllowHeader("X-Correlation-Id")` or `CORS_ALLOWED_HEADERS`, as [CORS](/guide/cors) describes.
 
 ## Attach a filter
 

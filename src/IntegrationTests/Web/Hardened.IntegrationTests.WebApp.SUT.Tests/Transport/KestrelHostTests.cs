@@ -209,4 +209,40 @@ public class KestrelHostTests
             response.Deserialize<ErrorModel>().Type
         );
     }
+
+    /// <summary>
+    /// A caller's well-formed <c>X-Correlation-Id</c> comes back over the socket.
+    /// </summary>
+    [VerifyTest]
+    public async Task ACallersCorrelationIdComesBack(ITestWebApp app)
+    {
+        var response = await app.Request(
+            "GET",
+            null,
+            "/verbs/item/42",
+            request => request.Headers["X-Correlation-Id"] = "my-trace-123"
+        );
+
+        response.Assert.Ok();
+        Assert.Equal("my-trace-123", response.Headers["X-Correlation-Id"].ToString());
+    }
+
+    /// <summary>A malformed one is replaced rather than echoed.</summary>
+    [VerifyTest]
+    public async Task AMalformedCorrelationIdIsReplaced(ITestWebApp app)
+    {
+        var response = await app.Request(
+            "GET",
+            null,
+            "/verbs/item/42",
+            request => request.Headers["X-Correlation-Id"] = "<script>alert(1)</script>"
+        );
+
+        response.Assert.Ok();
+
+        var echoed = response.Headers["X-Correlation-Id"].ToString();
+
+        Assert.False(string.IsNullOrEmpty(echoed));
+        Assert.NotEqual("<script>alert(1)</script>", echoed);
+    }
 }

@@ -72,4 +72,66 @@ public class CorrelationIdTests
         Assert.Equal(405, response.StatusCode);
         Assert.False(string.IsNullOrEmpty(response.Headers[Header].ToString()));
     }
+
+    /// <summary>
+    /// A caller's well-formed id is the request's id, so the client can find its request in the
+    /// service's logs by the value it already logged.
+    /// </summary>
+    [VerifyTest]
+    public async Task ACallersCorrelationIdComesBack(ITestWebApp testWebApp)
+    {
+        var response = await testWebApp.Request(
+            "GET",
+            null,
+            "/binding/path/42",
+            request => request.Headers[Header] = "my-trace-123"
+        );
+
+        Assert.Equal("my-trace-123", response.Headers[Header].ToString());
+    }
+
+    /// <summary>
+    /// A malformed id is replaced by an issued one. The id reaches every log line and a response
+    /// header, so echoing it would let a client write into both.
+    /// </summary>
+    [VerifyTest]
+    [Row("has space")]
+    [Row("a,b")]
+    [Row("<script>alert(1)</script>")]
+    public async Task AMalformedCorrelationIdIsReplaced(string malformed, ITestWebApp testWebApp)
+    {
+        var response = await testWebApp.Request(
+            "GET",
+            null,
+            "/binding/path/42",
+            request => request.Headers[Header] = malformed
+        );
+
+        var id = response.Headers[Header].ToString();
+
+        Assert.NotEqual(malformed, id);
+        Assert.Equal(13, id.Length);
+    }
+
+    /// <summary>
+    /// A well-formed <c>traceparent</c> names the caller's trace, and its trace id is used ahead of
+    /// an <c>X-Correlation-Id</c>.
+    /// </summary>
+    [VerifyTest]
+    public async Task ATraceparentsTraceIdComesBack(ITestWebApp testWebApp)
+    {
+        var response = await testWebApp.Request(
+            "GET",
+            null,
+            "/binding/path/42",
+            request =>
+            {
+                request.Headers["traceparent"] =
+                    "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+                request.Headers[Header] = "my-trace-123";
+            }
+        );
+
+        Assert.Equal("4bf92f3577b34da6a3ce929d0e0e4736", response.Headers[Header].ToString());
+    }
 }

@@ -128,7 +128,7 @@ public sealed class FeatureExecutionContext : IExecutionContext
     /// <inheritdoc />
     public string CorrelationId
     {
-        get => _correlationId ??= CorrelationIdentifier.ForCurrentTrace();
+        get => _correlationId ??= CorrelationIdentifier.ForRequest(Request);
         init => _correlationId = value;
     }
 

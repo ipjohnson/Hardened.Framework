@@ -4,8 +4,11 @@ using Hardened.Requests.Abstract.Execution;
 using Hardened.Requests.Runtime.Diagnostics;
 using Hardened.Requests.Runtime.Logging;
 using Hardened.Requests.Runtime.Middleware;
+using Hardened.Requests.Runtime.Tests.Diagnostics;
 using Hardened.Requests.Runtime.Tests.Support;
+using Hardened.Requests.Testing;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Primitives;
 using Xunit;
 
 namespace Hardened.Requests.Runtime.Tests.Logging;
@@ -21,6 +24,7 @@ namespace Hardened.Requests.Runtime.Tests.Logging;
 /// to group them by.
 /// </para>
 /// </summary>
+[ScheduleGroup(DiagnosticsListenerCollection.Name, MaxParallel = 1, Exclusive = true)]
 public class CorrelationIdTests
 {
     /// <summary>In ASCII order, so an id sorts as text the way it sorts as a number.</summary>
@@ -322,6 +326,290 @@ public class CorrelationIdTests
             context.CorrelationId,
             context.Response.Headers[CorrelationHeaderFilter.HeaderName].ToString()
         );
+    }
+
+    // ------------------------------------------------------- the caller's id
+
+    private const string Traceparent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+
+    private const string TraceparentTraceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+
+    /// <summary>A context whose request carries <paramref name="headers"/>.</summary>
+    private static IExecutionContext ContextWith(params (string Name, StringValues Value)[] headers)
+    {
+        var context = Pipeline.Context();
+
+        ((TestExecutionRequest)context.Request).Headers = headers.ToDictionary(
+            header => header.Name,
+            header => header.Value,
+            StringComparer.OrdinalIgnoreCase
+        );
+
+        return context;
+    }
+
+    private static void AssertMinted(string id)
+    {
+        Assert.Equal(13, id.Length);
+        Assert.All(id, c => Assert.True(Base64Digits.Contains(c), $"'{c}' is not a base64 digit"));
+    }
+
+    /// <summary>
+    /// A caller's own id is the request's id, so a client can find its request in the service's
+    /// logs by the value it already logged.
+    /// </summary>
+    [VerifyTest]
+    public void CorrelationId_IsTheCallersWellFormedCorrelationId()
+    {
+        var context = ContextWith((CorrelationHeaderFilter.HeaderName, "my-trace-123"));
+
+        Assert.Equal("my-trace-123", context.CorrelationId);
+    }
+
+    /// <summary>Every character class the check allows, and both ends of the length range.</summary>
+    [VerifyTest]
+    [Row("a")]
+    [Row("AZaz09._:-")]
+    [Row("0f8fad5b-d9cb-469f-a165-70867728950e")]
+    [Row("urn:order:42.attempt_3")]
+    public void CorrelationId_AcceptsEveryWellFormedShape(string supplied)
+    {
+        var context = ContextWith((CorrelationHeaderFilter.HeaderName, supplied));
+
+        Assert.Equal(supplied, context.CorrelationId);
+    }
+
+    /// <summary>128 characters is the longest value that is used.</summary>
+    [VerifyTest]
+    public void CorrelationId_AcceptsOneHundredAndTwentyEightCharacters()
+    {
+        var supplied = new string('a', CorrelationIdentifier.MaxLength);
+
+        Assert.Equal(
+            supplied,
+            ContextWith((CorrelationHeaderFilter.HeaderName, supplied)).CorrelationId
+        );
+    }
+
+    /// <summary>
+    /// A malformed value is replaced by a minted id. It is written to every log line and to a
+    /// response header, so echoing it would let a client inject into both.
+    /// </summary>
+    [VerifyTest]
+    [Row("")]
+    [Row("has space")]
+    [Row("line\r\nSet-Cookie: session=stolen")]
+    [Row("tab\there")]
+    [Row("caf\u00e9")]
+    [Row("a,b")]
+    [Row("<script>")]
+    [Row("a/b")]
+    [Row("{\"json\":1}")]
+    public void CorrelationId_ReplacesAMalformedCorrelationId(string supplied)
+    {
+        var id = ContextWith((CorrelationHeaderFilter.HeaderName, supplied)).CorrelationId;
+
+        Assert.NotEqual(supplied, id);
+        AssertMinted(id);
+    }
+
+    /// <summary>One character past the limit is replaced, not truncated.</summary>
+    [VerifyTest]
+    public void CorrelationId_ReplacesAnIdLongerThanOneHundredAndTwentyEightCharacters()
+    {
+        var supplied = new string('a', CorrelationIdentifier.MaxLength + 1);
+
+        AssertMinted(ContextWith((CorrelationHeaderFilter.HeaderName, supplied)).CorrelationId);
+    }
+
+    /// <summary>A header sent twice names no single id, so neither value is used.</summary>
+    [VerifyTest]
+    public void CorrelationId_IgnoresACorrelationIdSentTwice()
+    {
+        var context = ContextWith(
+            (CorrelationHeaderFilter.HeaderName, new StringValues(["first", "second"]))
+        );
+
+        AssertMinted(context.CorrelationId);
+    }
+
+    /// <summary>
+    /// A well-formed <c>traceparent</c> names the caller's trace, and its trace id is the request's
+    /// id ahead of an <c>X-Correlation-Id</c>.
+    /// </summary>
+    [VerifyTest]
+    public void CorrelationId_IsTheTraceparentsTraceIdAheadOfTheCorrelationId()
+    {
+        var context = ContextWith(
+            ("traceparent", Traceparent),
+            (CorrelationHeaderFilter.HeaderName, "my-trace-123")
+        );
+
+        Assert.Equal(TraceparentTraceId, context.CorrelationId);
+    }
+
+    /// <summary>A well-formed <c>traceparent</c> alone is enough.</summary>
+    [VerifyTest]
+    public void CorrelationId_IsTheTraceparentsTraceId()
+    {
+        Assert.Equal(TraceparentTraceId, ContextWith(("traceparent", Traceparent)).CorrelationId);
+    }
+
+    /// <summary>
+    /// A malformed <c>traceparent</c> is ignored, and the caller's <c>X-Correlation-Id</c> is used
+    /// instead.
+    /// </summary>
+    [VerifyTest]
+    [Row("00-00000000000000000000000000000000-00f067aa0ba902b7-01")]
+    [Row("00-4bf92f3577b34da6a3ce929d0e0e4736-0000000000000000-01")]
+    [Row("00-4BF92F3577B34DA6A3CE929D0E0E4736-00f067aa0ba902b7-01")]
+    [Row("ff-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")]
+    [Row("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7")]
+    [Row("00-4bf92f3577b34da6a3ce929d0e0e47-00f067aa0ba902b7-01")]
+    [Row("not a traceparent")]
+    public void CorrelationId_IgnoresAMalformedTraceparent(string traceparent)
+    {
+        var context = ContextWith(
+            ("traceparent", traceparent),
+            (CorrelationHeaderFilter.HeaderName, "my-trace-123")
+        );
+
+        Assert.Equal("my-trace-123", context.CorrelationId);
+    }
+
+    /// <summary>A malformed <c>traceparent</c> and no other header is a minted id.</summary>
+    [VerifyTest]
+    public void CorrelationId_IsMintedWhenTheOnlyTraceparentIsMalformed()
+    {
+        AssertMinted(ContextWith(("traceparent", "00-zz-zz-01")).CorrelationId);
+    }
+
+    /// <summary>
+    /// A span something collects comes first, so a log line and the span it belongs to carry the
+    /// same id even when the caller sent headers of its own.
+    /// </summary>
+    [VerifyTest]
+    public void CorrelationId_IsACollectedSpansTraceIdAheadOfTheCallersHeaders()
+    {
+        using var source = new ActivitySource("Hardened.Tests.CorrelationId");
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = candidate => ReferenceEquals(candidate, source),
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) =>
+                ActivitySamplingResult.AllData,
+        };
+
+        ActivitySource.AddActivityListener(listener);
+
+        using var span = source.StartActivity("request");
+
+        Assert.NotNull(span);
+
+        var context = ContextWith(
+            ("traceparent", Traceparent),
+            (CorrelationHeaderFilter.HeaderName, "my-trace-123")
+        );
+
+        Assert.Equal(span.TraceId.ToHexString(), context.CorrelationId);
+    }
+
+    /// <summary>
+    /// The pipeline's own span joins the caller's trace, so with a collector attached the first two
+    /// rungs give the same id.
+    /// </summary>
+    [VerifyTest]
+    public void CorrelationId_IsTheTraceparentsTraceIdWhenThePipelineSpanJoinsIt()
+    {
+        using var listener = Listening();
+
+        var context = ContextWith(
+            ("traceparent", Traceparent),
+            (CorrelationHeaderFilter.HeaderName, "my-trace-123")
+        );
+        var logger = new RequestLogger(Pipeline.Logger<RequestLogger>());
+
+        logger.RequestBegin(context);
+
+        Assert.Equal(TraceparentTraceId, context.CorrelationId);
+
+        logger.RequestEnd(context);
+    }
+
+    /// <summary>
+    /// An activity nothing collects does not hide the caller's id. ASP.NET Core starts one for every
+    /// request whenever logging is on.
+    /// </summary>
+    [VerifyTest]
+    public void CorrelationId_IsTheCallersIdAheadOfAnUncollectedActivity()
+    {
+        using var ambient = new Activity("Microsoft.AspNetCore.Hosting.HttpRequestIn").Start();
+
+        var context = ContextWith((CorrelationHeaderFilter.HeaderName, "my-trace-123"));
+
+        Assert.Equal("my-trace-123", context.CorrelationId);
+    }
+
+    /// <summary>
+    /// With no usable header, an uncollected activity's trace id is used rather than a minted id,
+    /// because the host's own log lines already carry it.
+    /// </summary>
+    [VerifyTest]
+    public void CorrelationId_IsAnUncollectedActivitysTraceIdWhenTheCallerSentNothing()
+    {
+        using var ambient = new Activity("Microsoft.AspNetCore.Hosting.HttpRequestIn").Start();
+
+        var context = ContextWith((CorrelationHeaderFilter.HeaderName, "not well formed"));
+
+        Assert.Equal(ambient.TraceId.ToHexString(), context.CorrelationId);
+    }
+
+    /// <summary>The caller's id is the one on every log line of the request.</summary>
+    [VerifyTest]
+    public void RequestBegin_PutsTheCallersCorrelationIdInScope()
+    {
+        var provider = new ScopeCapturingProvider();
+        using var factory = LoggerFactory.Create(builder => builder.AddProvider(provider));
+
+        var context = ContextWith((CorrelationHeaderFilter.HeaderName, "my-trace-123"));
+        var logger = new RequestLogger(factory.CreateLogger<RequestLogger>());
+
+        logger.RequestBegin(context);
+
+        factory.CreateLogger("Application").LogInformation("charging card");
+
+        logger.RequestEnd(context);
+
+        Assert.Contains("my-trace-123", provider.ScopesFor("charging card"));
+    }
+
+    /// <summary>The caller gets its own id back.</summary>
+    [VerifyTest]
+    public async Task CorrelationHeaderFilter_EchoesTheCallersCorrelationId()
+    {
+        var context = ContextWith((CorrelationHeaderFilter.HeaderName, "my-trace-123"));
+
+        await Pipeline.Chain(context, new CorrelationHeaderFilter()).Next();
+
+        Assert.Equal(
+            "my-trace-123",
+            context.Response.Headers[CorrelationHeaderFilter.HeaderName].ToString()
+        );
+    }
+
+    /// <summary>A malformed id never reaches the response.</summary>
+    [VerifyTest]
+    public async Task CorrelationHeaderFilter_ReplacesAMalformedCorrelationId()
+    {
+        const string malformed = "x\r\nSet-Cookie: session=stolen";
+
+        var context = ContextWith((CorrelationHeaderFilter.HeaderName, malformed));
+
+        await Pipeline.Chain(context, new CorrelationHeaderFilter()).Next();
+
+        var echoed = context.Response.Headers[CorrelationHeaderFilter.HeaderName].ToString();
+
+        Assert.NotEqual(malformed, echoed);
+        AssertMinted(echoed);
     }
 
     // ----------------------------------------------------------- the generator
