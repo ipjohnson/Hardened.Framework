@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Hardened.Shared.Runtime.Application;
 using Hardened.Web.Kestrel.Runtime.Impl;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets;
@@ -47,13 +48,21 @@ public sealed class HardenedKestrelApplication : IAsyncDisposable
     /// <summary>The addresses Kestrel bound to. Populated once the application has started.</summary>
     public IReadOnlyCollection<string> Addresses => _runner.Addresses;
 
+    /// <summary>
+    /// Builds the container from <paramref name="services"/> and puts Kestrel over it.
+    /// </summary>
+    /// <remarks>
+    /// In the <c>development</c> environment the container validates scopes and every registration
+    /// as it is built, so a singleton that takes a scoped service throws here with "Cannot consume
+    /// scoped service". See <see cref="HardenedServiceProviderExtensions"/>.
+    /// </remarks>
     public static HardenedKestrelApplication Create(
         IServiceCollection services,
         Action<KestrelServerOptions>? configureKestrel = null,
         Action<SocketTransportOptions>? configureTransport = null
     )
     {
-        var provider = services.BuildServiceProvider();
+        var provider = services.BuildHardenedServiceProvider();
 
         return new HardenedKestrelApplication(
             provider,

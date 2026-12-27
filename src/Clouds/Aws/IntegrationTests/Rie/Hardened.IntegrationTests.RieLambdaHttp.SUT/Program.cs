@@ -22,4 +22,4 @@ services.AddTransient<IHardenedEnvironment>(_ => new EnvironmentImpl(arguments: 
 
 new LambdaHttpTestApp().PopulateServiceCollection(services);
 
-await HardenedLambdaBootstrap.Run(services.BuildServiceProvider());
+await HardenedLambdaBootstrap.Run(services.BuildHardenedServiceProvider());

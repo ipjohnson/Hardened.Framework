@@ -25,4 +25,4 @@ services.AddSingleton<ITriggerLog, ObservedTriggerLog>();
 
 new EventsTestApp().PopulateServiceCollection(services);
 
-await HardenedLambdaBootstrap.Run(services.BuildServiceProvider());
+await HardenedLambdaBootstrap.Run(services.BuildHardenedServiceProvider());

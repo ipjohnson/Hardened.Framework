@@ -54,7 +54,7 @@ services.AddSingleton<IOrderSink>(sink);
 
 new Application().PopulateServiceCollection(services);
 
-await HardenedLambdaBootstrap.Run(services.BuildServiceProvider());
+await HardenedLambdaBootstrap.Run(services.BuildHardenedServiceProvider());
 
 // Printed rather than logged so the CI probe can read it without depending on log configuration.
 // The handler's own view, not the stub's: it says the payload reached a bound Order.

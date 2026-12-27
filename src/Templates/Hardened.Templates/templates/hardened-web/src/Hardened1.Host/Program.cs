@@ -82,6 +82,10 @@ await app.RunAsync();
 #if (aspnet)
 var builder = WebApplication.CreateBuilder(args);
 
+// The Hardened environment decides whether the container validates scopes as it is built, as it
+// does on every other host: in development a singleton that takes a scoped service fails here.
+builder.Host.UseServiceProviderFactory(new HardenedServiceProviderFactory());
+
 builder.Services.AddHardenedEnvironment(environment);
 
 new Application().PopulateServiceCollection(builder.Services);
@@ -142,8 +146,9 @@ services.AddHardenedEnvironment(environment);
 new Application().PopulateServiceCollection(services);
 
 // No server and no port. The front door is the server, and what this starts is the loop that
-// reads the requests it forwards.
-await HardenedLambdaBootstrap.Run(services.BuildServiceProvider());
+// reads the requests it forwards. In development the container refuses a singleton that takes a
+// scoped service as it is built.
+await HardenedLambdaBootstrap.Run(services.BuildHardenedServiceProvider());
 #endif
 #if (cloudRun)
 var services = new ServiceCollection();
@@ -185,7 +190,11 @@ await CloudRunHost.RunAsync(app);
 //
 // ConfigureFunctionsWorkerDefaults and not ConfigureFunctionsWebApplication: nothing here starts
 // an ASP.NET Core server, and the routes are Hardened's table behind the one function.
+//
+// The factory validates scopes as the container is built when the environment is development, as
+// every other host does.
 var host = new HostBuilder()
+    .UseServiceProviderFactory(new HardenedServiceProviderFactory())
     .ConfigureFunctionsWorkerDefaults(worker => worker.UseHardened<Application>(environment))
     .Build();
 

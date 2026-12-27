@@ -112,7 +112,9 @@ public class FunctionTestingAttribute
                 continue;
             }
 
-            serviceCollection.AddScoped(
+            // A singleton because a parameter is resolved from the test's root container, which
+            // refuses a scoped service.
+            serviceCollection.AddSingleton(
                 type,
                 provider => provider.GetRequiredService<TriggerInvoker>().Facade(type)
             );

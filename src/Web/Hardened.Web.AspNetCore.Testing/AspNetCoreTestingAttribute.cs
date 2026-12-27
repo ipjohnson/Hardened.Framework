@@ -5,6 +5,7 @@ using Hardened.Web.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace Hardened.Web.AspNetCore.Testing;
@@ -103,6 +104,8 @@ public sealed class AspNetCoreTestingAttribute
     }
 
     /// <remarks>
+    /// Either container is built with scope validation and validation on build, as every test
+    /// container is, so a singleton that takes a scoped service fails at container build.
     /// The host in the collection decides. This attribute's own host means a
     /// <see cref="WebApplication"/>; any other host - a method carrying <c>[PipelineHost]</c>, a
     /// class carrying <c>[KestrelRuntime]</c> - means the plain container the runner would have
@@ -127,7 +130,9 @@ public sealed class AspNetCoreTestingAttribute
                 );
             }
 
-            return serviceCollection.BuildServiceProvider();
+            return serviceCollection.BuildServiceProvider(
+                new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true }
+            );
         }
 
         var builder = WebApplication.CreateBuilder(
@@ -145,6 +150,14 @@ public sealed class AspNetCoreTestingAttribute
         // The test's logger provider arrives with the copy below; the host's console and debug
         // providers do not belong in a test run.
         builder.Logging.ClearProviders();
+
+        // ASP.NET Core validates only in its Development environment, and a test names its own.
+        // Set before the composition, so a composition that brings a container of its own wins.
+        builder.Host.UseDefaultServiceProvider(options =>
+        {
+            options.ValidateScopes = true;
+            options.ValidateOnBuild = true;
+        });
 
         host.Composition.Configure(builder);
 
