@@ -207,36 +207,26 @@ public abstract class BaseRequestModelGenerator
             symbol = nullable.TypeArguments[0];
         }
 
-        if (
-            symbol is not INamedTypeSymbol { TypeKind: TypeKind.Enum } enumSymbol
-            || !EnumWireNaming.IsOwned(enumSymbol, context.SemanticModel.Compilation.Assembly)
-        )
+        if (symbol is not INamedTypeSymbol { TypeKind: TypeKind.Enum } enumSymbol)
         {
             return;
         }
 
-        var naming = EnumWireNaming.For(enumSymbol, EnumWireNaming.AssemblyDefault(enumSymbol));
-        var members = EnumWireNaming.Members(enumSymbol, naming);
+        var vocabulary = EnumVocabularies.For(
+            enumSymbol,
+            context.SemanticModel.Compilation.Assembly
+        );
 
-        if (members.Count == 0)
+        if (vocabulary == null)
         {
             return;
         }
-
-        var qualified = "global::" + enumSymbol.ToDisplayString();
 
         found ??= new List<EnumVocabulary>();
 
-        if (found.All(vocabulary => vocabulary.QualifiedName != qualified))
+        if (found.All(existing => existing.QualifiedName != vocabulary.QualifiedName))
         {
-            found.Add(
-                new EnumVocabulary(
-                    qualified,
-                    enumSymbol.Name,
-                    naming,
-                    members.Select(pair => new EnumWireValue(pair.Member, pair.Wire)).ToList()
-                )
-            );
+            found.Add(vocabulary);
         }
     }
 

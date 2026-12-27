@@ -65,8 +65,9 @@ public partial class TemplateModuleNameLibrary : IServiceCollectionConfiguration
     /// <remarks>
     /// One registration, read by every JSON serializer in the pipeline - the request body, the
     /// response body, and a streamed item. Enums are not configured here: the build writes a
-    /// converter for each one and registers it alongside this - see
-    /// <see cref="TemplateModuleNameJsonContext"/> and [JsonEnumNaming].
+    /// converter for each enum the handlers reach, including one declared in a library project,
+    /// and registers it alongside this - see <see cref="TemplateModuleNameJsonContext"/> and
+    /// [JsonEnumNaming].
     ///
     /// A resolver the container does not know about is a resolver the serializers never ask, and
     /// nothing reports that - so this line is the difference between a configured context and a

@@ -73,13 +73,14 @@ context's metadata. They do not apply a `PropertyNamingPolicy` set in the contex
 ## Enum values
 
 The build writes and registers a JSON converter for each enum that a handler's parameters, request
-body or response reach. The context needs no setting for enums. An enum's values are camelCase
+body or response reach, whichever project declares the enum. The context needs no setting for enums. An enum's values are camelCase
 unless `[JsonEnumNaming]` sets another naming.
 
 The attribute and `EnumNaming` are in `Hardened.Requests.Abstract.Attributes`, in the package
 `Hardened.Requests.Abstract`. The template's projects already reference that package. On the
 assembly, the attribute sets the naming for the assembly's enums. On an enum, it sets that enum's
-naming and wins over the assembly's. The attribute is valid only on an assembly or an enum. On a
+naming and wins over the assembly's. An application's assembly attribute also names the enums it
+serves from other projects that declare no naming of their own. The attribute is valid only on an assembly or an enum. On a
 class, the build fails with `CS0592`.
 
 The table shows how each naming writes two members, `InProgress` and `HTTPProxy`.
@@ -182,8 +183,11 @@ Content-Type: application/problem+json
 When two members share a value, the build's converter writes the first one declared. The OpenAPI
 document lists that member alone.
 
-An enum declared in another project gets a converter only when that project declares
-`[assembly: JsonEnumNaming]`. That project's naming applies.
+An enum declared in another project, such as a shared model library, gets a converter in the
+application that serves it. The naming comes from the first of these that sets one: the enum's own
+`[JsonEnumNaming]`, the declaring project's `[assembly: JsonEnumNaming]`, the application's
+`[assembly: JsonEnumNaming]`. Without any of them the values are camelCase. To write a library's
+enums the same way in every application, declare the naming in the library.
 
 The build's converter replaces a `[JsonConverter]` on the enum type and the context's
 `UseStringEnumConverter`. A `[JsonConverter]` on a property applies to that property. The OpenAPI
@@ -527,9 +531,10 @@ The table gives the result of a Native AOT publish on each host.
 
 ## Limits
 
-The build writes no converter for a `[Flags]` enum, or for an enum from another project that
-declares no `[assembly: JsonEnumNaming]`. Their values are written as numbers. The OpenAPI document
-lists their member names as strings.
+The build writes no converter for a `[Flags]` enum, for an enum that .NET declares, such as
+`DayOfWeek`, or for an enum the application cannot name, such as an `internal` enum in another
+project. Their values are written as numbers, and the OpenAPI document publishes them as integers.
+A query, path or header parameter of such an enum binds its member name or its number.
 
 ## Next
 

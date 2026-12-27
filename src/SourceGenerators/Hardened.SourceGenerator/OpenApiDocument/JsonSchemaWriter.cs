@@ -31,8 +31,8 @@ public static class JsonSchemaWriter
     /// The schema for <paramref name="type"/>, and every named schema it depends on.
     /// </summary>
     /// <param name="compilationAssembly">
-    /// The assembly being compiled, which decides which enums this application owns - see
-    /// <c>EnumWireNaming.IsOwned</c>.
+    /// The assembly being compiled, whose <c>[assembly: JsonEnumNaming]</c> names every enum that
+    /// declares no naming of its own - see <c>EnumWireNaming.NamingFor</c>.
     /// <para>
     /// The compilation's assembly rather than the root type's. A handler whose response is itself a
     /// framework type anchors the walk in that framework's assembly, and every enum below it then
@@ -193,7 +193,7 @@ public static class JsonSchemaWriter
 
             if (named.TypeKind == TypeKind.Enum)
             {
-                return EnumRef(named, components, enums, compilationAssembly);
+                return EnumSchema(named, components, enums, compilationAssembly);
             }
 
             if (named.TypeKind is TypeKind.Class or TypeKind.Struct or TypeKind.Interface)
@@ -365,7 +365,48 @@ public static class JsonSchemaWriter
             return "";
         }
 
-        return ",\"propertyNames\":" + EnumRef(enumeration, components, enums, compilationAssembly);
+        // An enum left to System.Text.Json writes its keys through Enum.ToString, which for a
+        // flags value is a list no enum array can hold. No constraint is published rather than a
+        // wrong one.
+        var vocabulary = EnumVocabularies.For(enumeration, compilationAssembly);
+
+        if (vocabulary == null)
+        {
+            return "";
+        }
+
+        return ",\"propertyNames\":" + EnumRef(enumeration, vocabulary, components, enums);
+    }
+
+    /// <summary>
+    /// An enum as the wire carries it: a reference to its vocabulary, or its underlying number.
+    /// </summary>
+    /// <remarks>
+    /// This used to write <c>member.Name</c> unconditionally, and the JSON serializer wrote the
+    /// ordinal - so the published description said <c>{"type":"string","enum":["ScienceFiction"]}</c>
+    /// about a property that went out as <c>0</c>. The document is the deliverable here, and a
+    /// client generated from it could not talk to the application it was generated from.
+    ///
+    /// Resolved through <see cref="EnumVocabularies.For"/> rather than formatted here, because the
+    /// converter and the parameter binder resolve the same way from the same place. A document that
+    /// disagrees with the wire is the defect; two implementations of one policy is how it returns.
+    /// An enum with no vocabulary has no converter, and System.Text.Json writes its number.
+    /// </remarks>
+    private static string EnumSchema(
+        INamedTypeSymbol named,
+        Dictionary<string, string> components,
+        Dictionary<string, EnumVocabulary> enums,
+        IAssemblySymbol? compilationAssembly
+    )
+    {
+        var vocabulary = EnumVocabularies.For(named, compilationAssembly);
+
+        if (vocabulary == null)
+        {
+            return Primitive(named.EnumUnderlyingType!) ?? "{\"type\":\"integer\"}";
+        }
+
+        return EnumRef(named, vocabulary, components, enums);
     }
 
     /// <summary>
@@ -381,77 +422,32 @@ public static class JsonSchemaWriter
     /// </remarks>
     private static string EnumRef(
         INamedTypeSymbol named,
+        EnumVocabulary vocabulary,
         Dictionary<string, string> components,
-        Dictionary<string, EnumVocabulary> enums,
-        IAssemblySymbol? compilationAssembly
+        Dictionary<string, EnumVocabulary> enums
     )
     {
         var name = SchemaName(named);
 
-        components[name] = EnumSchema(named, enums, compilationAssembly);
-
-        return "{\"$ref\":\"#/components/schemas/" + Escape(name) + "\"}";
-    }
-
-    /// <summary>
-    /// The enum's declared values, in the vocabulary the serializer will actually write.
-    /// </summary>
-    /// <remarks>
-    /// This used to write <c>member.Name</c> unconditionally, and the JSON serializer wrote the
-    /// ordinal - so the published description said <c>{"type":"string","enum":["ScienceFiction"]}</c>
-    /// about a property that went out as <c>0</c>. The document is the deliverable here, and a
-    /// client generated from it could not talk to the application it was generated from.
-    ///
-    /// Resolved through <see cref="EnumWireNaming"/> rather than formatted here, because the
-    /// converter and the parameter binder resolve the same way from the same place. A document that
-    /// disagrees with the wire is the defect; two implementations of one policy is how it returns.
-    /// </remarks>
-    private static string EnumSchema(
-        INamedTypeSymbol named,
-        Dictionary<string, EnumVocabulary> enums,
-        IAssemblySymbol? compilationAssembly
-    )
-    {
-        var owned = EnumWireNaming.IsOwned(named, compilationAssembly);
-
-        // An enum the application does not own keeps the member name it always had here, and gets
-        // no converter. A model graph reaches further than it looks - a property typed Exception
-        // pulls in System.Reflection.MethodAttributes - and renaming those is redefining a
-        // vocabulary that is not the application's to redefine.
-        var naming = owned
-            ? EnumWireNaming.For(named, EnumWireNaming.AssemblyDefault(named))
-            : "MemberName";
-
-        var members = EnumWireNaming.Members(named, naming);
-        var qualified = "global::" + named.ToDisplayString();
-
         // Recorded whether or not it is new: the same enum reached from two handlers resolves to the
         // same vocabulary, and the dictionary is what keeps one converter emitted for it.
-        if (owned && members.Count > 0)
-        {
-            enums[qualified] = new EnumVocabulary(
-                qualified,
-                named.Name,
-                naming,
-                members.Select(pair => new EnumWireValue(pair.Member, pair.Wire)).ToList()
-            );
-        }
+        enums[vocabulary.QualifiedName] = vocabulary;
 
         var builder = new StringBuilder("{\"type\":\"string\",\"enum\":[");
-        var first = true;
 
-        foreach (var (_, wire) in members)
+        for (var i = 0; i < vocabulary.Values.Count; i++)
         {
-            if (!first)
+            if (i > 0)
             {
                 builder.Append(',');
             }
 
-            builder.Append('"').Append(Escape(wire)).Append('"');
-            first = false;
+            builder.Append('"').Append(Escape(vocabulary.Values[i].Wire)).Append('"');
         }
 
-        return builder.Append("]}").ToString();
+        components[name] = builder.Append("]}").ToString();
+
+        return "{\"$ref\":\"#/components/schemas/" + Escape(name) + "\"}";
     }
 
     /// <summary>
@@ -784,7 +780,7 @@ public static class JsonSchemaWriter
             {
                 if (parameter.HasExplicitDefaultValue && parameter.Name == property.Name)
                 {
-                    return (true, DefaultLiteral(parameter, compilationAssembly));
+                    return (true, DefaultLiteral(parameter, compilationAssembly, inBody: true));
                 }
             }
         }
@@ -823,6 +819,17 @@ public static class JsonSchemaWriter
     internal static string? DefaultLiteral(
         IParameterSymbol parameter,
         IAssemblySymbol? compilationAssembly
+    ) => DefaultLiteral(parameter, compilationAssembly, inBody: false);
+
+    /// <param name="inBody">
+    /// Whether the value is a member of a JSON body rather than text a binder parses. The two part
+    /// only for an enum with no vocabulary: a body carries its number, and the binder's
+    /// <c>Enum.Parse</c> reads its member name.
+    /// </param>
+    private static string? DefaultLiteral(
+        IParameterSymbol parameter,
+        IAssemblySymbol? compilationAssembly,
+        bool inBody
     )
     {
         var value = parameter.ExplicitDefaultValue;
@@ -840,7 +847,7 @@ public static class JsonSchemaWriter
 
         if (type is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType)
         {
-            return EnumMemberLiteral(enumType, value, compilationAssembly);
+            return EnumMemberLiteral(enumType, value, compilationAssembly, inBody);
         }
 
         return value switch
@@ -862,12 +869,22 @@ public static class JsonSchemaWriter
     private static string? EnumMemberLiteral(
         INamedTypeSymbol enumType,
         object value,
-        IAssemblySymbol? compilationAssembly
+        IAssemblySymbol? compilationAssembly,
+        bool inBody
     )
     {
-        var naming = EnumWireNaming.IsOwned(enumType, compilationAssembly)
-            ? EnumWireNaming.For(enumType, EnumWireNaming.AssemblyDefault(enumType))
-            : "MemberName";
+        var vocabulary = EnumVocabularies.For(enumType, compilationAssembly);
+
+        if (vocabulary == null && inBody)
+        {
+            return value is IFormattable number
+                ? number.ToString(null, CultureInfo.InvariantCulture)
+                : null;
+        }
+
+        var members =
+            vocabulary?.Values.Select(entry => (entry.Member, entry.Wire)).ToList()
+            ?? EnumWireNaming.Members(enumType, "MemberName").ToList();
 
         foreach (var field in enumType.GetMembers().OfType<IFieldSymbol>())
         {
@@ -876,7 +893,7 @@ public static class JsonSchemaWriter
                 continue;
             }
 
-            foreach (var (member, wire) in EnumWireNaming.Members(enumType, naming))
+            foreach (var (member, wire) in members)
             {
                 if (member == field.Name)
                 {

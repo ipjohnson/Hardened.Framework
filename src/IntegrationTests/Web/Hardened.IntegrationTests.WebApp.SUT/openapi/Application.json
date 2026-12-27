@@ -3664,6 +3664,38 @@
         "x-hardened-timeout": 300000
       }
     },
+    "/enum-vocabulary/paint": {
+      "get": {
+        "tags": [
+          "EnumVocabulary"
+        ],
+        "operationId": "referencedEnum",
+        "summary": "A record and an enum declared in a referenced library rather than in this application.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paint"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The operation did not finish inside its budget.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            }
+          }
+        },
+        "x-hardened-timeout": 300000
+      }
+    },
     "/enum-vocabulary/ticket": {
       "get": {
         "tags": [
@@ -9646,6 +9678,21 @@
           }
         }
       },
+      "Paint": {
+        "type": "object",
+        "required": [
+          "name",
+          "shade"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "shade": {
+            "$ref": "#/components/schemas/Shade"
+          }
+        }
+      },
       "Priority": {
         "type": "string",
         "enum": [
@@ -9888,6 +9935,13 @@
             "format": "int32"
           }
         }
+      },
+      "Shade": {
+        "type": "string",
+        "enum": [
+          "light",
+          "darkGrey"
+        ]
       },
       "ShipmentModel": {
         "type": "object",

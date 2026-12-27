@@ -103,7 +103,7 @@ public class OpenApiDocumentEmissionTests
             .SourceContaining("OpenApiDocument");
 
     /// <summary>The JSON the generated source carries, inflated back out of the byte array.</summary>
-    private static string Extract(string generatedSource)
+    internal static string Extract(string generatedSource)
     {
         var match = Regex.Match(
             generatedSource,
@@ -755,7 +755,8 @@ public class OpenApiDocumentEmissionTests
         Assert.False(properties.GetProperty("express").GetProperty("default").GetBoolean());
         Assert.Equal(1.5, properties.GetProperty("factor").GetProperty("default").GetDouble());
         Assert.Equal("A", properties.GetProperty("zone").GetProperty("default").GetString());
-        Assert.Equal("Monday", properties.GetProperty("day").GetProperty("default").GetString());
+        // DayOfWeek has no converter, so a body carries its number.
+        Assert.Equal(1, properties.GetProperty("day").GetProperty("default").GetInt32());
         Assert.False(properties.GetProperty("retries").TryGetProperty("default", out _));
         Assert.Equal(new[] { "mins" }, Required(eta));
     }
