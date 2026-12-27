@@ -8,6 +8,7 @@ using Hardened.Aws.Lambda.Runtime.Tests.Infrastructure;
 using Hardened.Aws.Lambda.Sns;
 using Hardened.Aws.Lambda.Sqs;
 using Hardened.Requests.Abstract.Execution;
+using Microsoft.Extensions.Primitives;
 using Xunit;
 
 namespace Hardened.Aws.Lambda.Runtime.Tests.Adapters;
@@ -249,6 +250,42 @@ public class EventSourceAdapterTests
         Assert.False(batch.IsFifo);
         Assert.Equal(BatchFailureMode.PerItem, batch.FailureMode);
         Assert.Null(batch.GroupOf(0));
+    }
+
+    private static SqsRequest Batch(params SQSEvent.SQSMessage[] records) =>
+        new("orders", Stream.Null, new Dictionary<string, StringValues>(), records, true);
+
+    /// <summary>
+    /// A FIFO message that arrived with no attributes at all shares one group with every other
+    /// such message, so they keep their order.
+    /// </summary>
+    [VerifyTest]
+    public void AFifoMessageWithNoAttributesIsInTheSharedGroup()
+    {
+        var batch = Batch(
+            new SQSEvent.SQSMessage
+            {
+                MessageId = "m0",
+                EventSourceArn = "arn:aws:sqs:us-east-1:123456789012:orders.fifo",
+                Attributes = null,
+            }
+        );
+
+        Assert.True(batch.IsFifo);
+        Assert.Equal("", batch.GroupOf(0));
+    }
+
+    /// <summary>
+    /// Nothing marks an empty batch, or one whose record names no queue, as FIFO.
+    /// </summary>
+    [VerifyTest]
+    public void ABatchWithNoQueueArnIsNotFifo()
+    {
+        Assert.Equal(BatchFailureMode.PerItem, Batch().FailureMode);
+        Assert.Equal(
+            BatchFailureMode.PerItem,
+            Batch(new SQSEvent.SQSMessage { MessageId = "m0", EventSourceArn = null }).FailureMode
+        );
     }
 
     /// <summary>
