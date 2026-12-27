@@ -1296,6 +1296,7 @@ internal static class OpenApiSpecParser
             // Required anywhere is required: a branch cannot loosen what another branch demands.
             IsRequired = first.IsRequired || second.IsRequired,
             IsNullable = first.IsNullable && second.IsNullable,
+            NullMustBeDeclared = first.NullMustBeDeclared || second.NullMustBeDeclared,
 
             Description = second.Description ?? first.Description,
             Default = second.Default ?? first.Default,
@@ -1649,6 +1650,7 @@ internal static class OpenApiSpecParser
             Name = name,
             IsRequired = isRequired,
             IsNullable = IsNullable(prop),
+            NullMustBeDeclared = StatesType(prop),
             Default = GetOpenApiPrimitiveValue(prop.Default),
             Description = FirstNonEmpty(prop.Description),
             MessagePackIndex = MessagePackIndex(prop),
@@ -3471,8 +3473,43 @@ internal static class OpenApiSpecParser
     }
 
     /// <summary>Whether the schema admits null, however the document said so.</summary>
+    /// <remarks>
+    /// A <c>oneOf</c> or <c>anyOf</c> with a <c>{type: "null"}</c> branch is 3.1's other spelling of
+    /// a nullable member, and the one a reference needs: <c>anyOf: [{$ref: ...}, {type: "null"}]</c>.
+    /// <see cref="CollectBranches"/> drops that branch, so it is read here.
+    /// </remarks>
     private static bool IsNullable(IOpenApiSchema? schema) =>
-        schema?.Type is { } type && type.HasFlag(JsonSchemaType.Null);
+        schema != null
+        && (
+            (schema.Type is { } type && type.HasFlag(JsonSchemaType.Null))
+            || HasNullBranch(schema.OneOf)
+            || HasNullBranch(schema.AnyOf)
+        );
+
+    private static bool HasNullBranch(IList<IOpenApiSchema>? branches) =>
+        branches != null && branches.Any(branch => branch.Type == JsonSchemaType.Null);
+
+    /// <summary>
+    /// Whether the schema states a type of its own, and so excludes null unless it says otherwise.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A schema with no <c>type</c> permits any value, null included, and becomes
+    /// <c>JsonElement</c>.
+    /// </para>
+    /// <para>
+    /// A schema whose type comes only from <c>allOf</c>, <c>oneOf</c> or <c>enum</c> is not read as
+    /// stating one. Under a 3.0 banner the reader folds <c>nullable: true</c> into the type, and
+    /// where there is no type it drops the keyword without a trace: the 3.0 spelling of a nullable
+    /// reference, <c>nullable: true</c> beside <c>allOf: [$ref]</c>, arrives looking exactly like
+    /// the same schema without it. Refusing null there would refuse what the author allowed.
+    /// </para>
+    /// <para>
+    /// A reference answers for its target, which the library reads through it.
+    /// </para>
+    /// </remarks>
+    private static bool StatesType(IOpenApiSchema? schema) =>
+        schema?.Type is { } type && (type & ~JsonSchemaType.Null) != 0;
 
     /// <summary>
     /// The <c>components/responses</c> key a response is a <c>$ref</c> to, or null.

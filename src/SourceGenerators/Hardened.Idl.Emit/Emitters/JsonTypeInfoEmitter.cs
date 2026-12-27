@@ -431,6 +431,15 @@ internal static class JsonTypeInfoEmitter
             );
         }
 
+        // The null a request may not send for this member. SchemaEmitter writes the same converter
+        // as [JsonConverter] for the reflection-based serializer.
+        if (prop.RefusesNull)
+        {
+            sb.AppendLine(
+                $"                    Converter = new global::{SchemaEmitter.NullRefusalNamespace}.{SchemaEmitter.NullRefusalConverter}<{genericType}>(),"
+            );
+        }
+
         sb.AppendLine($"                }}){close}");
     }
 

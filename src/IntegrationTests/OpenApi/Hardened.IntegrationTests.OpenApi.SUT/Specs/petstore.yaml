@@ -651,6 +651,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OrderLine'
+        # Optional and not nullable: absent, or a date-time. An explicit null is refused, because
+        # the type excludes it.
+        dueAt:
+          type: string
+          format: date-time
     # Constraints one level down from the body, which is where they stopped being run.
     OrderLine:
       type: object

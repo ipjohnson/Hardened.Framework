@@ -1445,6 +1445,10 @@
             "items": {
               "$ref": "#/components/schemas/OrderLine"
             }
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [

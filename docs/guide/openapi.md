@@ -370,6 +370,17 @@ null. A member that the schema declares nullable is written as `null`. A 3.0 doc
 nullable with `nullable: true`. A 3.1 or later document uses `type: [string, "null"]`. In a 3.1 or
 later document, the build ignores `nullable` and reports warning `HOAT032`.
 
+A request may leave out an optional member that the schema does not declare nullable, and may not
+send it as `null`. `{"dueAt":null}` against `dueAt: {type: string, format: date-time}` answers 400
+in the validation body, with `field` `body.dueAt`, `code` `invalid` and the message
+`The value may not be null.` The refusal is reported beside the body's other failures. A 3.1 or
+later document also declares a member nullable with a `{type: "null"}` branch of `anyOf` or
+`oneOf`, which is how it makes a `$ref` nullable. A `readOnly` member accepts null. So does a
+member whose schema, or the schema its `$ref` names, has no `type` of its own, such as
+`allOf: [{$ref: ...}]` or an `enum` without `type`. The 3.0 reader drops a `nullable: true` written
+beside one of those, so the build cannot tell whether the author allowed null. A model generated
+from a Smithy model accepts null for an optional member, and so does a code-first model.
+
 A generated `enum` has a member for each value. The member names are the values in Pascal case:
 `dark-blue` is `DarkBlue`. The JSON reads and writes the values. An integer `enum` takes its member
 names from `x-enum-varnames` or `x-enumNames`. Without them the members are `Value1`, `Value2` and so

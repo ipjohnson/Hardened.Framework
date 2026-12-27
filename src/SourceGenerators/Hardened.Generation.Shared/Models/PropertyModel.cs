@@ -125,6 +125,33 @@ internal class PropertyModel : IEquatable<PropertyModel>, IConstraintFacets
     public bool OmittedWhenNull => !IsRequired && !IsNullable && !IsHeaderBound;
 
     /// <summary>
+    /// Whether the description language reads a type with no null in it as one that excludes null.
+    /// </summary>
+    /// <remarks>
+    /// Set by the OpenAPI reader for a property whose schema states a type. Under JSON Schema
+    /// <c>type: string</c> excludes null, and OpenAPI 3.0 admits it only with
+    /// <c>nullable: true</c>. Smithy leaves it false, because an optional Smithy member is nullable
+    /// unless it has a <c>@default</c>, and a server still accepts a null for one that has.
+    /// </remarks>
+    public bool NullMustBeDeclared { get; set; }
+
+    /// <summary>
+    /// Whether a request that sends <c>null</c> for this member is refused.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The request side of <see cref="OmittedWhenNull"/>. The member may be absent, so its C# type
+    /// is nullable and nothing after the read can tell an absent member from a null one. The
+    /// generated member names <c>NonNullableMemberConverter</c>, which refuses the null token.
+    /// </para>
+    /// <para>
+    /// Never for a <c>readOnly</c> member, for the reason <see cref="Constrained"/> gives: the
+    /// server owns the value, and a request's value for it is not checked.
+    /// </para>
+    /// </remarks>
+    public bool RefusesNull => NullMustBeDeclared && OmittedWhenNull && !IsReadOnly;
+
+    /// <summary>
     /// The schema's <c>readOnly</c>: the property appears in responses and must not be sent in a
     /// request.
     /// </summary>
@@ -222,6 +249,7 @@ internal class PropertyModel : IEquatable<PropertyModel>, IConstraintFacets
             && IsArray == other.IsArray
             && IsRequired == other.IsRequired
             && IsNullable == other.IsNullable
+            && NullMustBeDeclared == other.NullMustBeDeclared
             && Default == other.Default
             && IsReadOnly == other.IsReadOnly
             && IsWriteOnly == other.IsWriteOnly
