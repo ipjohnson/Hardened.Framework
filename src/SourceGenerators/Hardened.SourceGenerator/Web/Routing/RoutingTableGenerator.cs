@@ -214,6 +214,7 @@ public static class RoutingTableGenerator
         // and an application that does not serve one now does not carry one.
         OpenApiDocumentDiagnostics.ReportDuplicateOperationIds(context, routable);
         OpenApiDocumentDiagnostics.ReportSchemaNameCollisions(context, routable);
+        OpenApiDocumentDiagnostics.ReportConvertedBodies(context, models.Left);
 
         if (OpenApiDocumentFeature.Path(models.Left) is { } documentPath)
         {

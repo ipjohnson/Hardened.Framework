@@ -178,6 +178,7 @@ public static class OpenApiDocumentGenerator
 
         var components = new SortedDictionary<string, string>(System.StringComparer.Ordinal);
         var operationIds = OperationIds(Union(handlers, registered));
+        var converted = appModel.ConvertedBodies as ConvertedErrorBodies;
 
         // The wire vocabulary of every enum the application serializes, keyed as emitted code
         // names the type. Collected once: a parameter whose C# type is one of these is an enum
@@ -235,7 +236,15 @@ public static class OpenApiDocumentGenerator
                     builder.Append(',');
                 }
 
-                WriteOperation(builder, handler, components, operationIds, version, enums);
+                WriteOperation(
+                    builder,
+                    handler,
+                    components,
+                    operationIds,
+                    version,
+                    enums,
+                    converted
+                );
 
                 firstOperation = false;
             }
@@ -258,7 +267,16 @@ public static class OpenApiDocumentGenerator
         {
             var operation = new StringBuilder();
 
-            WriteOperation(operation, handler, components, operationIds, version, enums, true);
+            WriteOperation(
+                operation,
+                handler,
+                components,
+                operationIds,
+                version,
+                enums,
+                converted,
+                true
+            );
 
             operations.Add(operation.ToString());
         }
@@ -950,6 +968,7 @@ public static class OpenApiDocumentGenerator
         IReadOnlyDictionary<string, string> operationIds,
         OpenApiVersion version,
         IReadOnlyDictionary<string, EnumVocabulary> enums,
+        ConvertedErrorBodies? converted,
         bool omitOperationId = false
     )
     {
@@ -992,7 +1011,7 @@ public static class OpenApiDocumentGenerator
 
         WriteParameters(builder, handler, components, version, enums);
         WriteRequestBody(builder, handler, components, version, enums);
-        WriteResponses(builder, handler, components, version);
+        WriteResponses(builder, handler, components, version, converted);
         WriteTimeout(builder, handler);
         WriteValidationMode(builder, handler);
         WriteRequestInterfaces(builder, handler);
@@ -1604,10 +1623,11 @@ public static class OpenApiDocumentGenerator
         StringBuilder builder,
         RequestHandlerModel handler,
         SortedDictionary<string, string> components,
-        OpenApiVersion version
+        OpenApiVersion version,
+        ConvertedErrorBodies? converted
     )
     {
-        handler = WithFrameworkShapesBeside(handler);
+        handler = WithConvertedBodies(WithFrameworkShapesBeside(handler, converted), converted);
 
         var successStatus = handler.ResponseInformation.DefaultStatusCode ?? 200;
 
@@ -1644,11 +1664,11 @@ public static class OpenApiDocumentGenerator
             WriteDeclaredResponses(responses, handler, components, version);
         }
 
-        WriteValidationResponse(responses, handler, components);
-        WriteUnsupportedMediaTypeResponse(responses, handler, components);
-        WriteAuthenticationResponse(responses, handler, components);
-        WriteAuthorizationResponse(responses, handler, components);
-        WriteTimeoutResponse(responses, handler, components);
+        WriteValidationResponse(responses, handler, components, converted);
+        WriteUnsupportedMediaTypeResponse(responses, handler, components, converted);
+        WriteAuthenticationResponse(responses, handler, components, converted);
+        WriteAuthorizationResponse(responses, handler, components, converted);
+        WriteTimeoutResponse(responses, handler, components, converted);
         WriteConstrainedPathResponse(responses, handler);
 
         var first = true;
@@ -1695,7 +1715,8 @@ public static class OpenApiDocumentGenerator
     private static void WriteAuthorizationResponse(
         SortedDictionary<int, string> responses,
         RequestHandlerModel handler,
-        SortedDictionary<string, string> components
+        SortedDictionary<string, string> components,
+        ConvertedErrorBodies? converted
     )
     {
         if (!EveryAlternativeRequiresAScope(handler) || DeclaresStatus(handler, 403))
@@ -1703,12 +1724,10 @@ public static class OpenApiDocumentGenerator
             return;
         }
 
-        components["ErrorModel"] = ErrorModelSchema;
-
         responses[403] = Envelope(
             handler,
             "The caller does not hold what this operation requires.",
-            ErrorModelRef,
+            ErrorModelBody(components, converted, 403),
             "\"headers\":{\"WWW-Authenticate\":{"
                 + "\"description\":\"The challenge naming what the caller lacks, as error=\\\"insufficient_scope\\\".\","
                 + "\"schema\":{\"type\":\"string\"}}}"
@@ -1781,15 +1800,14 @@ public static class OpenApiDocumentGenerator
     private static void WriteTimeoutResponse(
         SortedDictionary<int, string> responses,
         RequestHandlerModel handler,
-        SortedDictionary<string, string> components
+        SortedDictionary<string, string> components,
+        ConvertedErrorBodies? converted
     )
     {
         if (handler.DeclaredTimeout is not { } timeout || DeclaresStatus(handler, timeout.Status))
         {
             return;
         }
-
-        components["ErrorModel"] = ErrorModelSchema;
 
         // A string, like every other response header this writes. A header is a string on the
         // wire whatever it carries, which is the rule ResponseHeaderModel states.
@@ -1803,7 +1821,7 @@ public static class OpenApiDocumentGenerator
         responses[timeout.Status] = Envelope(
             handler,
             "The operation did not finish inside its budget.",
-            ErrorModelRef,
+            ErrorModelBody(components, converted, timeout.Status),
             headers
         );
     }
@@ -2154,7 +2172,8 @@ public static class OpenApiDocumentGenerator
     private static void WriteValidationResponse(
         SortedDictionary<int, string> responses,
         RequestHandlerModel handler,
-        SortedDictionary<string, string> components
+        SortedDictionary<string, string> components,
+        ConvertedErrorBodies? converted
     )
     {
         if (
@@ -2179,9 +2198,18 @@ public static class OpenApiDocumentGenerator
             return;
         }
 
-        components["RequestValidationError"] = ValidationErrorSchema;
-
-        responses[400] = Envelope(handler, "The request failed validation.", ValidationErrorRef);
+        responses[400] = Envelope(
+            handler,
+            "The request failed validation.",
+            FrameworkBody(
+                components,
+                converted,
+                400,
+                "RequestValidationError",
+                ValidationErrorSchema,
+                ValidationErrorRef
+            )
+        );
     }
 
     /// <summary>The description the 415 of an operation that reads a body is published with.</summary>
@@ -2209,15 +2237,14 @@ public static class OpenApiDocumentGenerator
     private static void WriteUnsupportedMediaTypeResponse(
         SortedDictionary<int, string> responses,
         RequestHandlerModel handler,
-        SortedDictionary<string, string> components
+        SortedDictionary<string, string> components,
+        ConvertedErrorBodies? converted
     )
     {
         if (!ReadsBody(handler) || DeclaresStatus(handler, 415))
         {
             return;
         }
-
-        components["ErrorModel"] = ErrorModelSchema;
 
         var headers = new StringBuilder("\"headers\":{");
 
@@ -2239,7 +2266,7 @@ public static class OpenApiDocumentGenerator
         responses[415] = Envelope(
             handler,
             UnsupportedMediaTypeDescription,
-            ErrorModelRef,
+            ErrorModelBody(components, converted, 415),
             headers.ToString()
         );
     }
@@ -2275,17 +2302,23 @@ public static class OpenApiDocumentGenerator
     /// of a secured operation, the 403 of one whose every requirement names a scope, and a deadline.
     /// </para>
     /// </remarks>
-    private static RequestHandlerModel WithFrameworkShapesBeside(RequestHandlerModel handler)
+    private static RequestHandlerModel WithFrameworkShapesBeside(
+        RequestHandlerModel handler,
+        ConvertedErrorBodies? converted
+    )
     {
         List<ResponseSchemaModel>? beside = null;
 
         void Beside(int status, string description, string reference, string name, string json)
         {
+            var body = converted?.At(status);
+            var schema = body?.Schema?.Schema ?? reference;
+
             if (
                 !DeclaresStatus(handler, status)
                 || ResponseSchemaModel.HasDeclaredInstance(handler.ResponseSchemas, status)
                 || handler.ResponseSchemas.Any(response =>
-                    response.Status == status && response.Schema?.Schema == reference
+                    response.Status == status && response.Schema?.Schema == schema
                 )
             )
             {
@@ -2296,11 +2329,13 @@ public static class OpenApiDocumentGenerator
                 new ResponseSchemaModel(
                     status,
                     description,
-                    new HandlerSchema(reference, new[] { new SchemaComponent(name, json) })
+                    body?.Schema
+                        ?? new HandlerSchema(reference, new[] { new SchemaComponent(name, json) })
                 )
                 {
-                    // Both envelopes are problem documents.
-                    IsProblem = true,
+                    // Both framework envelopes are problem documents. A declared body says
+                    // whether it is one.
+                    IsProblem = body?.IsProblem ?? true,
                 }
             );
         }
@@ -2472,7 +2507,8 @@ public static class OpenApiDocumentGenerator
     private static void WriteAuthenticationResponse(
         SortedDictionary<int, string> responses,
         RequestHandlerModel handler,
-        SortedDictionary<string, string> components
+        SortedDictionary<string, string> components,
+        ConvertedErrorBodies? converted
     )
     {
         if (handler.SecurityRequirements.Count == 0 && !handler.RequiresAuthorization)
@@ -2485,12 +2521,10 @@ public static class OpenApiDocumentGenerator
             return;
         }
 
-        components["ErrorModel"] = ErrorModelSchema;
-
         responses[401] = Envelope(
             handler,
             "Authentication required.",
-            ErrorModelRef,
+            ErrorModelBody(components, converted, 401),
             "\"headers\":{\"WWW-Authenticate\":{"
                 + "\"description\":\"The challenge naming the scheme to authenticate with.\","
                 + "\"schema\":{\"type\":\"string\"}}}"
@@ -2763,7 +2797,7 @@ public static class OpenApiDocumentGenerator
     private static string Envelope(
         RequestHandlerModel handler,
         string description,
-        string schema,
+        (string Schema, bool IsProblem) body,
         string? headers = null
     )
     {
@@ -2776,11 +2810,123 @@ public static class OpenApiDocumentGenerator
             builder.Append(',').Append(headers);
         }
 
-        // The bodies these write are the framework's own envelopes, which are problem documents,
-        // so a JSON serializer labels them application/problem+json.
-        WriteContentMap(builder, AsProblems(ErrorContentTypes(handler)), schema);
+        var contentTypes = ErrorContentTypes(handler);
+
+        WriteContentMap(
+            builder,
+            body.IsProblem ? AsProblems(contentTypes) : contentTypes,
+            body.Schema
+        );
 
         return builder.Append('}').ToString();
+    }
+
+    /// <summary>
+    /// The body a refusal at <paramref name="status"/> is published with: what a replacement
+    /// converter declares there, or the framework's envelope, with its components merged.
+    /// </summary>
+    /// <remarks>
+    /// The framework's envelopes are problem documents, so a JSON serializer labels them
+    /// application/problem+json. A declared body says for itself whether it is one.
+    /// </remarks>
+    private static (string Schema, bool IsProblem) FrameworkBody(
+        SortedDictionary<string, string> components,
+        ConvertedErrorBodies? converted,
+        int status,
+        string name,
+        string json,
+        string reference
+    )
+    {
+        if (converted?.At(status) is { Schema: { } schema } body)
+        {
+            Merge(components, schema);
+
+            return (schema.Schema, body.IsProblem);
+        }
+
+        components[name] = json;
+
+        return (reference, true);
+    }
+
+    private static (string Schema, bool IsProblem) ErrorModelBody(
+        SortedDictionary<string, string> components,
+        ConvertedErrorBodies? converted,
+        int status
+    ) =>
+        FrameworkBody(components, converted, status, "ErrorModel", ErrorModelSchema, ErrorModelRef);
+
+    /// <summary>
+    /// The handler, with each framework envelope it lists at a status a replacement converter
+    /// declares replaced by the declared body.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The converter writes every refusal that comes from an exception, so a declared status
+    /// changes the body of a filter's <c>[AnswersStatus]</c> refusal and of the shapes
+    /// <see cref="WithFrameworkShapesBeside"/> adds, as well as the ones the writers below
+    /// synthesize. Recognised by the component reference, the way
+    /// <see cref="WithFrameworkShapesBeside"/> recognises them. A body the operation declares of its
+    /// own is not an envelope and is left as it is.
+    /// </para>
+    /// <para>
+    /// Where the declared body is already listed at the status, the envelope keeps its description
+    /// and headers and loses its body, so the status lists the body once rather than as a
+    /// <c>oneOf</c> of two identical schemas.
+    /// </para>
+    /// </remarks>
+    private static RequestHandlerModel WithConvertedBodies(
+        RequestHandlerModel handler,
+        ConvertedErrorBodies? converted
+    )
+    {
+        if (converted == null || converted.Bodies.Count == 0)
+        {
+            return handler;
+        }
+
+        List<ResponseSchemaModel>? rewritten = null;
+
+        for (var i = 0; i < handler.ResponseSchemas.Count; i++)
+        {
+            var response = handler.ResponseSchemas[i];
+
+            if (
+                response.Schema?.Schema is not (ErrorModelRef or ValidationErrorRef)
+                || converted.At(response.Status) is not { Schema: { } schema } body
+            )
+            {
+                rewritten?.Add(response);
+
+                continue;
+            }
+
+            rewritten ??= handler.ResponseSchemas.Take(i).ToList();
+
+            var listed = rewritten
+                .Concat(handler.ResponseSchemas.Skip(i + 1))
+                .Any(other =>
+                    other.Status == response.Status && other.Schema?.Schema == schema.Schema
+                );
+
+            rewritten.Add(
+                new ResponseSchemaModel(
+                    response.Status,
+                    response.Description,
+                    listed ? null : schema
+                )
+                {
+                    Headers = response.Headers,
+                    IsProblem = body.IsProblem,
+                    DeclaredInstance = response.DeclaredInstance,
+                }
+            );
+        }
+
+        return rewritten == null
+            ? handler
+            : handler.WithFilters(handler.Filters, responseSchemas: rewritten);
     }
 
     /// <summary>

@@ -78,6 +78,12 @@ public static partial class EntryPointSelector
         /// cancels them. Null where the entry point declares no requirement.
         /// </summary>
         public IEntryPointFilterFacts? SecurityFacts { get; set; }
+
+        /// <summary>
+        /// The bodies a converter in this compilation declares with <c>[ConvertsTo&lt;T&gt;]</c>.
+        /// Null where none does. See <see cref="ReadConvertedBodies"/>.
+        /// </summary>
+        public IConvertedErrorBodies? ConvertedBodies { get; set; }
     }
 
     public class Comparer : IEqualityComparer<Model>
@@ -114,7 +120,8 @@ public static partial class EntryPointSelector
                 && x.FilterDeclarations.SequenceEqual(y.FilterDeclarations)
                 && Equals(x.FilterFacts, y.FilterFacts)
                 && x.DeclaresRequirement == y.DeclaresRequirement
-                && Equals(x.SecurityFacts, y.SecurityFacts);
+                && Equals(x.SecurityFacts, y.SecurityFacts)
+                && Equals(x.ConvertedBodies, y.ConvertedBodies);
         }
 
         private bool CompareProperties(Model x, Model y)
@@ -204,6 +211,20 @@ public static partial class EntryPointSelector
         CancellationToken cancellationToken
     );
 
+    /// <summary>
+    /// Reads what a replacement converter in this compilation declares it sends into
+    /// <paramref name="model"/>.
+    /// </summary>
+    /// <remarks>
+    /// A partial method for the reason <see cref="ReadFilterRung"/> is one. The converter is not the
+    /// entry point, so this reads the whole compilation rather than the entry point's syntax.
+    /// </remarks>
+    static partial void ReadConvertedBodies(
+        GeneratorSyntaxContext context,
+        Model model,
+        CancellationToken cancellationToken
+    );
+
     public static Func<SyntaxNode, CancellationToken, bool> UsingAttribute()
     {
         return (node, _) => node is ClassDeclarationSyntax && node.IsAttributed("HardenedModule");
@@ -287,6 +308,8 @@ public static partial class EntryPointSelector
             {
                 ReadFilterRung(syntaxContext, entryPointClass, model, token);
             }
+
+            ReadConvertedBodies(syntaxContext, model, token);
 
             return model;
         };

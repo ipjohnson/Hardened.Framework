@@ -660,7 +660,9 @@ covers the framing.
 
 An operation that validates a parameter or its body lists a 400, described "The request failed
 validation.", with the `RequestValidationError` schema under `application/problem+json`.
-[Validation](/guide/validation) covers it.
+[Validation](/guide/validation) covers it. A replacement `IExceptionToModelConverter` that declares
+its body with `[ConvertsTo<T>(400)]` changes the schema and the media type to the ones it sends.
+[Change the body](/guide/validation#change-the-body) covers it.
 
 The build adds the same 400 to an operation that binds a value from the path, the query string, a
 header, a cookie or a form into a type other than `string`. An operation that declares a 400 itself

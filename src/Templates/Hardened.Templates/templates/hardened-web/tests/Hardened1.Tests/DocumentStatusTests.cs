@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace Hardened1.Tests;
 
 /// <summary>
-/// The published document's status set, operation by operation, against the statuses this
+/// The published document's status set and media types, operation by operation, against what this
 /// application answers when it is asked.
 /// </summary>
 /// <remarks>
@@ -15,6 +15,11 @@ namespace Hardened1.Tests;
 /// counts as answered, and the document is compared against that. A status cannot be claimed here
 /// without a request that produces it, and a probe that stops producing the status it was written
 /// for is reported beside the comparison rather than quietly changing what this test asserts.
+///
+/// Each answer's media type is compared as well: the document has to list it under the status it
+/// came back with. A body sent as application/json where the document says
+/// application/problem+json is the same defect one level down, and a generated client reads it
+/// with the wrong type.
 ///
 /// Each request runs against a container of its own, so the probes need no ordering and one cannot
 /// set up or spoil another. See "Testing" in README.md.
@@ -85,10 +90,19 @@ public class DocumentStatusTests
     {
         var faults = new List<string>();
         var answered = new Dictionary<string, SortedSet<string>>(StringComparer.Ordinal);
+        var mediaTypes = new List<(string Operation, string Status, string MediaType)>();
 
         foreach (var probe in Probes)
         {
-            var status = (await probe.Send(app)).StatusCode;
+            var response = await probe.Send(app);
+            var status = response.StatusCode;
+
+            if (MediaType(response) is { } mediaType)
+            {
+                mediaTypes.Add(
+                    (probe.Operation, status.ToString(CultureInfo.InvariantCulture), mediaType)
+                );
+            }
 
             if (status != probe.Status)
             {
@@ -109,12 +123,14 @@ public class DocumentStatusTests
             statuses.Add(status.ToString(CultureInfo.InvariantCulture));
         }
 
-        var declared = Declared(await Document(app));
+        var document = await Document(app);
+        var declared = Declared(document);
+        var published = Published(document);
 
         foreach (var operation in declared.Keys.Union(answered.Keys).Order(StringComparer.Ordinal))
         {
-            var inDocument = declared.TryGetValue(operation, out var published)
-                ? published
+            var inDocument = declared.TryGetValue(operation, out var statuses)
+                ? statuses
                 : new SortedSet<string>(StringComparer.Ordinal);
 
             var onTheWire = answered.TryGetValue(operation, out var observed)
@@ -141,6 +157,22 @@ public class DocumentStatusTests
             foreach (var status in onTheWire.Except(inDocument))
             {
                 faults.Add($"{operation}: answered {status}, which the document does not declare.");
+            }
+        }
+
+        foreach (var (operation, status, mediaType) in mediaTypes)
+        {
+            // A status the document does not declare is already reported above.
+            if (
+                published.TryGetValue((operation, status), out var listed)
+                && !listed.Contains(mediaType)
+            )
+            {
+                faults.Add(
+                    $"{operation}: answered {status} as {mediaType}, and the document lists it as "
+                        + (listed.Count == 0 ? "no body" : string.Join(", ", listed))
+                        + "."
+                );
             }
         }
 
@@ -178,6 +210,58 @@ public class DocumentStatusTests
         }
 
         return declared;
+    }
+
+    /// <summary>
+    /// The media types the served document lists under each status, keyed by operation and status.
+    /// </summary>
+    private static Dictionary<(string Operation, string Status), SortedSet<string>> Published(
+        JsonElement document
+    )
+    {
+        var published = new Dictionary<(string, string), SortedSet<string>>();
+
+        foreach (var path in document.GetProperty("paths").EnumerateObject())
+        {
+            foreach (var operation in path.Value.EnumerateObject())
+            {
+                if (!operation.Value.TryGetProperty("responses", out var responses))
+                {
+                    continue;
+                }
+
+                foreach (var response in responses.EnumerateObject())
+                {
+                    published[($"{operation.Name.ToUpperInvariant()} {path.Name}", response.Name)] =
+                        new SortedSet<string>(
+                            response.Value.TryGetProperty("content", out var content)
+                                ? content.EnumerateObject().Select(entry => entry.Name)
+                                : [],
+                            StringComparer.Ordinal
+                        );
+                }
+            }
+        }
+
+        return published;
+    }
+
+    /// <summary>
+    /// The media type a response was sent as, without its parameters, or null where it carried no
+    /// body.
+    /// </summary>
+    private static string? MediaType(TestWebResponse response)
+    {
+        if (
+            response.Body.Length == 0
+            || !response.Headers.TryGetValue("Content-Type", out var contentType)
+            || string.IsNullOrEmpty(contentType.ToString())
+        )
+        {
+            return null;
+        }
+
+        return contentType.ToString().Split(';')[0].Trim();
     }
 
     /// <summary>The served document, which is stored and answered gzipped.</summary>

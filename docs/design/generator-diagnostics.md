@@ -596,6 +596,9 @@ error, with no `NoWarn`: there is no reading of zero that means anything else.
 | `HRDOA002` | Warning. A streamed response under a document version with no `itemSchema`; the operation is described as an array of the item under `schema`, so a client generated from the document reads a list rather than a stream. |
 | `HRDOA003` | Warning. `[Enable<OpenApiDocumentPublishing>]` sits on a module declaring no routes, so the document is empty. |
 | `HRDOA004` | Two handlers declare the same `[Operation]` id. An operationId names one operation, so give each handler its own. |
+| `HRDOA005` | Warning. Two different types are published under one component name, so whichever is written last describes both. Rename one of the types. |
+| `HRDOA006` | A `[ConvertsTo<T>]` declaration is not read: its class does not implement `IExceptionToModelConverter`, its status is below 400, or its `ContentType` is neither `application/json` nor `application/problem+json`. The document describes the framework's body at that status. [Change the body](/guide/validation#change-the-body) covers the attribute. |
+| `HRDOA007` | Two `[ConvertsTo<T>]` declarations name one status. One converter answers a request, so the document describes neither and keeps the framework's body. Keep one declaration for the status. |
 | `HRDOA018`, `019`, `028`–`030` | The document export, reported under the code-first prefix. The numbers mean the same under `HOAT` and `HSMT`; see below. |
 
 ## Azure Functions (HRDAZ)

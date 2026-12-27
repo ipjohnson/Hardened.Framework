@@ -1,4 +1,6 @@
 using Hardened.SourceGenerator.Models.Request;
+using Hardened.SourceGenerator.Requests;
+using Hardened.SourceGenerator.Shared;
 using Microsoft.CodeAnalysis;
 
 namespace Hardened.SourceGenerator.OpenApiDocument;
@@ -17,6 +19,12 @@ public static class OpenApiDocumentDiagnostics
 
     /// <summary>Two types are published under one component name.</summary>
     public const string SchemaNameCollisionId = "HRDOA005";
+
+    /// <summary>A <c>[ConvertsTo&lt;T&gt;]</c> declaration the document cannot use.</summary>
+    public const string ConvertsToUnreadId = "HRDOA006";
+
+    /// <summary>Two <c>[ConvertsTo&lt;T&gt;]</c> declarations name one status.</summary>
+    public const string ConvertsToConflictId = "HRDOA007";
 
     internal static DiagnosticDescriptor DuplicateOperationIdDescriptor() =>
         new(
@@ -244,5 +252,69 @@ public static class OpenApiDocumentDiagnostics
                 documentPath
             )
         );
+    }
+
+    internal static DiagnosticDescriptor ConvertsToUnreadDescriptor() =>
+        new(
+            id: ConvertsToUnreadId,
+            title: "A [ConvertsTo] declaration is not read",
+            messageFormat: "{0}. The document describes the framework's own body at that status instead. "
+                + "Put [ConvertsTo<T>(status)] on the class that implements IExceptionToModelConverter, "
+                + "with a status of 400 or above and a ContentType of application/json, "
+                + "application/problem+json or none.",
+            category: "Hardened.OpenApi",
+            defaultSeverity: DiagnosticSeverity.Error,
+            isEnabledByDefault: true
+        );
+
+    internal static DiagnosticDescriptor ConvertsToConflictDescriptor() =>
+        new(
+            id: ConvertsToConflictId,
+            title: "Two [ConvertsTo] declarations name one status",
+            messageFormat: "Status {0} is declared by {1}. One converter answers each request, so the "
+                + "document cannot tell which body is sent and describes neither. Keep one declaration "
+                + "for the status.",
+            category: "Hardened.OpenApi",
+            defaultSeverity: DiagnosticSeverity.Error,
+            isEnabledByDefault: true
+        );
+
+    /// <summary>
+    /// Reports the <c>[ConvertsTo&lt;T&gt;]</c> declarations the entry point's document does not use.
+    /// </summary>
+    /// <remarks>
+    /// Errors, because the document then describes a body the converter does not send, which is
+    /// the defect the declaration exists to close.
+    /// </remarks>
+    public static void ReportConvertedBodies(
+        SourceProductionContext context,
+        EntryPointSelector.Model appModel
+    )
+    {
+        if (appModel.ConvertedBodies is not ConvertedErrorBodies converted)
+        {
+            return;
+        }
+
+        foreach (var unread in converted.Unread)
+        {
+            context.ReportDiagnostic(
+                Diagnostic.Create(ConvertsToUnreadDescriptor(), Location.None, unread)
+            );
+        }
+
+        foreach (var conflict in converted.Conflicts)
+        {
+            var separator = conflict.IndexOf('|');
+
+            context.ReportDiagnostic(
+                Diagnostic.Create(
+                    ConvertsToConflictDescriptor(),
+                    Location.None,
+                    conflict.Substring(0, separator),
+                    conflict.Substring(separator + 1)
+                )
+            );
+        }
     }
 }

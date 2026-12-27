@@ -671,6 +671,10 @@ exception, a validation failure and the 406 included. A class with
 `ExceptionToModelConverter` is the default. A replacement can call it for the status and the body
 it would have sent.
 
+`[ConvertsTo<T>(status)]` on the replacement states the body it sends at that status. The OpenAPI
+document then describes that body. Without it, the document describes `RequestValidationError`
+whatever the converter sends.
+
 The converter in `src/Todos/ValidationProblemConverter.cs` replaces the body of a validation
 refusal:
 
@@ -678,17 +682,21 @@ refusal:
 using DependencyModules.Runtime.Attributes;
 using Hardened.Requests.Abstract.Errors;
 using Hardened.Requests.Abstract.Execution;
+using Hardened.Requests.Abstract.Responses;
 using Hardened.Requests.Runtime.Errors;
 using Hardened.Requests.Runtime.Validation;
 
 namespace Todos;
 
 public record ValidationProblem(
+    string Type,
     string Title,
     int Status,
+    string? Detail,
     IReadOnlyList<RequestValidationFieldError> Errors
-);
+) : IProblemDetails;
 
+[ConvertsTo<ValidationProblem>(400)]
 [SingletonService(Using = RegistrationType.Replace)]
 public class ValidationProblemConverter : IExceptionToModelConverter
 {
@@ -700,7 +708,16 @@ public class ValidationProblemConverter : IExceptionToModelConverter
 
         if (model is RequestValidationError validation)
         {
-            return (status, new ValidationProblem("The request is invalid.", status, validation.Errors));
+            return (
+                status,
+                new ValidationProblem(
+                    "urn:todos:invalid-request",
+                    "The request is invalid.",
+                    status,
+                    validation.Detail,
+                    validation.Errors
+                )
+            );
         }
 
         return (status, model);
@@ -714,15 +731,43 @@ public class ValidationProblemConverter : IExceptionToModelConverter
 GET /todos/0
 
 HTTP/1.1 400 Bad Request
-Content-Type: application/json
+Content-Type: application/problem+json
 
-{"title":"The request is invalid.","status":400,"errors":[{"field":"id","code":"range","message":"id must be at least 1."}]}
+{"type":"urn:todos:invalid-request","title":"The request is invalid.","status":400,"detail":"One or more validation errors occurred.","errors":[{"field":"id","code":"range","message":"id must be at least 1."}]}
 ```
 
-A response the handler returns, such as a `NotFound`, does not pass through the converter. The
-OpenAPI document still describes the 400 with the `RequestValidationError` schema.
+`ValidationProblem` implements `IProblemDetails`, so a JSON serializer sends it as
+`application/problem+json`. The document describes the 400 the same way:
 
-The interface is in `Hardened.Requests.Abstract.Errors`. The default is in
+```json
+"400": {
+  "description": "The request failed validation.",
+  "content": {
+    "application/problem+json": {
+      "schema": { "$ref": "#/components/schemas/ValidationProblem" }
+    }
+  }
+}
+```
+
+A body that does not implement `IProblemDetails` is sent and described as `application/json`.
+`ContentType = "application/problem+json"` on the attribute describes it as a problem document
+instead. Set that only when the converter also sets `context.Response.ContentType` to that type.
+
+The declaration covers every refusal the document lists at its status with the framework's
+`RequestValidationError` or `ErrorModel`. These are the validation 400 and the 415, 401, 403 and
+timeout refusals. A status a filter declares with `[AnswersStatus]` is covered as well. Declare
+each status the converter changes. An operation that declares 422 for validation needs
+`[ConvertsTo<ValidationProblem>(422)]` as well. A body the handler declares itself keeps its
+declared schema. A response the handler returns, such as a `NotFound`, does not pass through the
+converter.
+
+The build reads the attribute from a converter class in the application's project. Two
+declarations of one status are error `HRDOA007`. A declaration on a class that does not implement
+the interface is error `HRDOA006`, and so is a `ContentType` other than `application/json` or
+`application/problem+json`.
+
+The interface and `[ConvertsTo<T>]` are in `Hardened.Requests.Abstract.Errors`. The default is in
 `Hardened.Requests.Runtime.Errors`. `RegistrationType` is in `DependencyModules.Runtime.Attributes`.
 
 ## Rules classes
