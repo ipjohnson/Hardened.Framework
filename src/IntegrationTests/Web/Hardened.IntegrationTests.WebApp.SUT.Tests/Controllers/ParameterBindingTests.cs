@@ -182,6 +182,19 @@ public class ParameterBindingTests
         Assert.Equal("EUR|GBP|JPY", response.Deserialize<string>());
     }
 
+    /// <summary>
+    /// A list item is trimmed of a space or a tab, which RFC 9110 calls optional white space, and
+    /// keeps every other white space character.
+    /// </summary>
+    [VerifyTest]
+    public async Task AListItemKeepsALeadingNoBreakSpace(ITestWebApp testWebApp)
+    {
+        var response = await testWebApp.Get("/binding/query-list?symbols=%C2%A0abc,%20def");
+
+        response.Assert.Ok();
+        Assert.Equal("\u00A0abc|def", response.Deserialize<string>());
+    }
+
     [VerifyTest]
     public async Task OneValueBindsAsAListOfOne(ITestWebApp testWebApp)
     {
@@ -319,6 +332,29 @@ public class ParameterBindingTests
 
         response.Assert.Ok();
         Assert.Equal("abc123", response.Deserialize<string>());
+    }
+
+    /// <summary>
+    /// RFC 6265 section 5.2 strips a space or a tab from the value, and nothing else.
+    /// </summary>
+    [VerifyTest]
+    public async Task ACookieValueLosesALeadingSpaceAndKeepsANoBreakSpace(ITestWebApp testWebApp)
+    {
+        var spaced = await testWebApp.Get(
+            "/binding/cookie",
+            request => request.Headers["Cookie"] = "session= abc"
+        );
+
+        spaced.Assert.Ok();
+        Assert.Equal("abc", spaced.Deserialize<string>());
+
+        var noBreak = await testWebApp.Get(
+            "/binding/cookie",
+            request => request.Headers["Cookie"] = "session=\u00A0abc\u00A0"
+        );
+
+        noBreak.Assert.Ok();
+        Assert.Equal("\u00A0abc\u00A0", noBreak.Deserialize<string>());
     }
 
     /// <summary>The attribute's name wins over the parameter's, as it does for header and query.</summary>

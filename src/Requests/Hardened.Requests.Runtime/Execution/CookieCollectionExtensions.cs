@@ -56,11 +56,11 @@ public static class CookieCollectionExtensions
 
                 if (separator > start && separator < end)
                 {
-                    var key = entry.Substring(start, separator - start).Trim();
+                    var key = entry.Substring(start, separator - start).Trim(' ', '\t');
 
                     if (string.Equals(key, name, StringComparison.Ordinal))
                     {
-                        return entry.Substring(separator + 1, end - separator - 1).Trim();
+                        return entry.Substring(separator + 1, end - separator - 1).Trim(' ', '\t');
                     }
                 }
 

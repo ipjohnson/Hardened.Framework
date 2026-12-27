@@ -215,20 +215,10 @@ public class HostileBindingTests
 
     /// <summary>
     /// A space or a tab at either end is optional white space, which RFC 9110 section 5.6.1 and
-    /// RFC 6265 section 5.2 strip.
+    /// RFC 6265 section 5.2 strip. Other white space, such as U+00A0, is kept.
     /// </summary>
-    private static bool EndsInSpaceOrTab(string value) =>
-        value[0] is ' ' or '\t' || value[^1] is ' ' or '\t';
-
-    /// <summary>
-    /// Excluded for #685: the list and cookie binders trim every white space character at either
-    /// end, such as U+00A0 and U+2029, where only a space or a tab is optional white space.
-    /// </summary>
-    private static bool EndsInOtherWhiteSpace(string value) =>
-        char.IsWhiteSpace(value[0]) || char.IsWhiteSpace(value[^1]);
-
     private static bool IsTrimmed(string value) =>
-        EndsInSpaceOrTab(value) || EndsInOtherWhiteSpace(value);
+        value[0] is ' ' or '\t' || value[^1] is ' ' or '\t';
 
     private static async Task Echoes(
         ITestWebApp app,

@@ -279,6 +279,31 @@ public class StringConverterServiceTests
     }
 
     [VerifyTest]
+    public void ParseOptionalMany_TrimsTabs()
+    {
+        Assert.Equal(
+            ["EUR", "GBP"],
+            _service.ParseOptionalMany<string>("\tEUR,\tGBP\t", "symbols")
+        );
+    }
+
+    /// <summary>
+    /// RFC 9110 optional white space is a space or a tab. U+00A0, U+2029 and U+3000 are part of
+    /// the item.
+    /// </summary>
+    [VerifyTest]
+    public void ParseOptionalMany_KeepsOtherWhiteSpace()
+    {
+        Assert.Equal(
+            ["\u00A0abc", "def\u2029", "\u3000"],
+            _service.ParseOptionalMany<string>(
+                new StringValues(["\u00A0abc", " def\u2029 ,\u3000"]),
+                "symbols"
+            )
+        );
+    }
+
+    [VerifyTest]
     public void ParseOptionalMany_CombinesBothSpellings()
     {
         Assert.Equal(
