@@ -9,7 +9,8 @@ namespace Hardened.Web.Runtime.Links;
 /// <c>LambdaHttpRequest</c> removes the stage from a path that reached it through the API's
 /// <c>execute-api</c> host, so the application sees <c>/api/products/42</c> while the client must call
 /// <c>/prod/api/products/42</c>. A root-relative link built from the route template alone drops the
-/// stage and 404s - and the transport already computes the stage before throwing it away.
+/// stage and 404s. The Lambda HTTP package therefore registers a scoped one that puts the stage of
+/// each request back.
 /// </para>
 /// <para>
 /// So a generated links type is instance-based and takes one of these. The static path builder is

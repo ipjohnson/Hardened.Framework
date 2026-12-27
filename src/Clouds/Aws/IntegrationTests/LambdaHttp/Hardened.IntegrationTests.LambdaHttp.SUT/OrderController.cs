@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Hardened.Web.Runtime.Attributes;
+using Hardened.Web.Runtime.Responses;
 
 namespace Hardened.IntegrationTests.LambdaHttp.SUT;
 
@@ -13,13 +14,20 @@ public class Order
 /// <summary>
 /// Ordinary web handlers, with nothing on them that knows where they are hosted.
 /// </summary>
-public class OrderController
+public class OrderController(LambdaHttpTestApp.Links links)
 {
     [Get("/orders/{id}")]
     public Order Get(string id) => new() { Id = id, Quantity = 7 };
 
     [Post("/orders")]
     public Order Place(Order order) => order;
+
+    /// <summary>
+    /// A 201 whose <c>Location</c> is a generated link, so it carries whatever stage the request
+    /// came through.
+    /// </summary>
+    [Post("/orders/created")]
+    public Created<Order> Create(Order order) => new(order, links.Order.Get(order.Id));
 
     [Delete("/orders/{id}")]
     public void Remove(string id) { }

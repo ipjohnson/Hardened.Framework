@@ -82,8 +82,14 @@ before routing. The same route then answers under every stage. A custom domain's
 the path without the stage, so on any other host the path is routed as sent. Under the stage
 `orders`, `GET /orders/nope` routes to `/nope` on the `execute-api` host and to `/orders/nope` on
 `api.example.com`. An HTTP API integration on payload format 1.0 follows the same rule for `path`.
-[Route links](/guide/route-links) covers putting the stage back into the links that the
-application builds.
+
+A link the application builds carries the stage the client called. Under the stage `prod` on the
+`execute-api` host, a `Created` response whose location is `links.Order.ById("o-9")` answers with
+`Location: /prod/orders/o-9`. Under `$default`, and on a custom domain, it answers with
+`Location: /orders/o-9`. A REST API's `path` never carries the stage, but its client's URL on the
+`execute-api` host does, so its links carry the stage too. A `BasePath` set in `LinkConfiguration`
+replaces the stage. [Route links](/guide/route-links#links-behind-an-api-gateway-stage) covers
+both.
 
 A header value reaches the handler as the event carried it, commas included, as it does on Kestrel.
 `If-Modified-Since: Tue, 01 Sep 2026 12:00:00 GMT` binds whole, and `[ConditionalGet]` answers it.

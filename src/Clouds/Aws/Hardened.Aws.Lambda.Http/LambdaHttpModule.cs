@@ -2,7 +2,11 @@ using DependencyModules.Runtime.Attributes;
 using DependencyModules.Runtime.Interfaces;
 using Hardened.Aws.Lambda.Runtime.Adapters;
 using Hardened.Aws.Lambda.Runtime.Modules;
+using Hardened.Shared.Runtime.Application;
+using Hardened.Web.Runtime.Links;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace Hardened.Aws.Lambda.Http;
 
@@ -21,5 +25,19 @@ public partial class LambdaHttpModule : IServiceCollectionConfiguration
     public void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<IPayloadAdapter, LambdaHttpAdapter>();
+
+        // Added rather than tried, so it replaces the configured LinkContext whichever of this
+        // module and the web module runs first. An application's own ILinkContext is registered
+        // after both, and wins.
+        services.AddScoped(provider => new LambdaLinkContext(
+            provider.GetService<IOptions<ILinkConfiguration>>()
+        ));
+        services.AddScoped<ILinkContext>(provider =>
+            provider.GetRequiredService<LambdaLinkContext>()
+        );
+
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IStartupService, StageLinkStartupService>()
+        );
     }
 }

@@ -94,14 +94,25 @@ public sealed class LambdaProxyRequest : IExecutionRequest
     )
     {
         var path = request.Path ?? "/";
+        var stage = request.RequestContext?.Stage;
+        var domainName = request.RequestContext?.DomainName;
+        string? stagePath = null;
 
         if (httpApi)
         {
-            path = LambdaHttpRequest.StripStagePath(
-                path,
-                request.RequestContext?.Stage,
-                request.RequestContext?.DomainName
-            );
+            if (LambdaHttpRequest.CarriesStage(path, stage, domainName))
+            {
+                stagePath = "/" + stage;
+            }
+
+            path = LambdaHttpRequest.StripStagePath(path, stage, domainName);
+        }
+        else if (
+            LambdaHttpRequest.IsNamedStage(stage) && LambdaHttpRequest.IsExecuteApiHost(domainName)
+        )
+        {
+            // The client's URL names the stage, and API Gateway left it out of path.
+            stagePath = "/" + stage;
         }
 
         return new LambdaProxyRequest(
@@ -118,7 +129,10 @@ public sealed class LambdaProxyRequest : IExecutionRequest
                 requestTargetPath: path
             ),
             body
-        );
+        )
+        {
+            StagePath = stagePath,
+        };
     }
 
     /// <summary>
@@ -177,6 +191,16 @@ public sealed class LambdaProxyRequest : IExecutionRequest
     /// </remarks>
     public string Path { get; }
 
+    /// <summary>
+    /// <c>/</c> and the stage's name when the client's URL carried a named stage that
+    /// <see cref="Path"/> does not, and null otherwise.
+    /// </summary>
+    /// <remarks>
+    /// On the <c>execute-api</c> host only. A custom domain's API mapping takes the stage out of
+    /// the URL, and a load balancer has no stage.
+    /// </remarks>
+    internal string? StagePath { get; private init; }
+
     /// <remarks>
     /// Defaults to JSON when the request carried no header, as <see cref="LambdaHttpRequest"/> does.
     /// </remarks>
@@ -231,6 +255,7 @@ public sealed class LambdaProxyRequest : IExecutionRequest
         )
         {
             _cookies = cookies ?? _cookies,
+            StagePath = StagePath,
             Parameters = Parameters?.Clone(),
             PathTokens = PathTokens,
         };
