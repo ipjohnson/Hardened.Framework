@@ -165,6 +165,131 @@ public class SpecFirstDocumentTests
     }
 
     /// <summary>
+    /// Parameters whose schema is a reference: one to a component a model property also uses, an
+    /// array of the same, and one to a component nothing else reaches.
+    /// </summary>
+    private const string ReferencedParameters = """
+        openapi: "3.0.0"
+        info: { title: Tickets, version: "1.0" }
+        paths:
+          /tickets:
+            get:
+              tags: [Ticket]
+              operationId: listTickets
+              parameters:
+                - name: status
+                  in: query
+                  schema:
+                    $ref: '#/components/schemas/TicketStatus'
+                - name: statuses
+                  in: query
+                  schema:
+                    type: array
+                    maxItems: 3
+                    items:
+                      $ref: '#/components/schemas/TicketStatus'
+                - name: priority
+                  in: query
+                  schema:
+                    $ref: '#/components/schemas/Priority'
+              responses:
+                '200':
+                  description: A ticket
+                  content:
+                    application/json:
+                      schema:
+                        $ref: '#/components/schemas/Ticket'
+        components:
+          schemas:
+            TicketStatus:
+              type: string
+              enum: [open, in-progress, closed]
+            Priority:
+              type: string
+              enum: [low, high]
+            Ticket:
+              type: object
+              required: [id, status]
+              properties:
+                id: { type: string }
+                status:
+                  $ref: '#/components/schemas/TicketStatus'
+        """;
+
+    private static JsonElement TicketParameter(JsonElement document, string name) =>
+        document
+            .GetProperty("paths")
+            .GetProperty("/tickets")
+            .GetProperty("get")
+            .GetProperty("parameters")
+            .EnumerateArray()
+            .Single(parameter => parameter.GetProperty("name").GetString() == name)
+            .GetProperty("schema");
+
+    /// <summary>
+    /// The parameter refers to the component the model property refers to. Written inline, a
+    /// client generator made one enum for the parameter and another for the property.
+    /// </summary>
+    [VerifyTest]
+    public void AReferencedParameterSchemaIsPublishedAsTheReference()
+    {
+        var document = PublishedDocument(ReferencedParameters);
+
+        Assert.Equal(
+            """{"$ref":"#/components/schemas/TicketStatus"}""",
+            TicketParameter(document, "status").GetRawText()
+        );
+        Assert.Equal(
+            "#/components/schemas/TicketStatus",
+            document
+                .GetProperty("components")
+                .GetProperty("schemas")
+                .GetProperty("Ticket")
+                .GetProperty("properties")
+                .GetProperty("status")
+                .GetProperty("$ref")
+                .GetString()
+        );
+    }
+
+    /// <summary>
+    /// An array's items keep their reference. They were published as <c>{"type":"string"}</c>,
+    /// with no vocabulary at all.
+    /// </summary>
+    [VerifyTest]
+    public void AnArrayParametersItemsKeepTheirReference()
+    {
+        Assert.Equal(
+            """{"type":"array","maxItems":3,"items":{"$ref":"#/components/schemas/TicketStatus"}}""",
+            TicketParameter(PublishedDocument(ReferencedParameters), "statuses").GetRawText()
+        );
+    }
+
+    /// <summary>
+    /// A component only a parameter reaches is still published, so the reference resolves.
+    /// </summary>
+    [VerifyTest]
+    public void AComponentOnlyAParameterReachesIsPublished()
+    {
+        var document = PublishedDocument(ReferencedParameters);
+
+        Assert.Equal(
+            """{"$ref":"#/components/schemas/Priority"}""",
+            TicketParameter(document, "priority").GetRawText()
+        );
+        Assert.Equal(
+            new[] { "low", "high" },
+            document
+                .GetProperty("components")
+                .GetProperty("schemas")
+                .GetProperty("Priority")
+                .GetProperty("enum")
+                .EnumerateArray()
+                .Select(value => value.GetString())
+        );
+    }
+
+    /// <summary>
     /// The contract's own identity and its security reach the served document. It restated the
     /// module class name, "1.0.0", and no security at all - so a client generated from it renamed
     /// the API and sent unauthenticated requests to operations the service refuses them on.

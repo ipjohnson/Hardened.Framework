@@ -460,12 +460,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "enum": [
-                "dog",
-                "cat",
-                "guinea-pig"
-              ]
+              "$ref": "#/components/schemas/PetSpecies"
             }
           },
           {
@@ -473,13 +468,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "integer",
-              "format": "int32",
-              "enum": [
-                "1",
-                "5",
-                "25"
-              ]
+              "$ref": "#/components/schemas/PetSize"
             }
           }
         ],

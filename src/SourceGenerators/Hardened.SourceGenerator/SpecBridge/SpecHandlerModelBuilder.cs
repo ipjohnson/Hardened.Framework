@@ -464,6 +464,12 @@ internal static class SpecHandlerModelBuilder
                     // bounds and the enum vocabulary are facts only the document wants, and carrying
                     // the model beats re-deriving them from the C# type, which can only guess.
                     SpecParameter = param,
+                    // The component the declaration refers to, so the document publishes the
+                    // reference rather than the inline copy above.
+                    SpecSchema = SpecSchemaWriter.ForRef(
+                        param.Ref ?? (param.IsArray ? param.ArrayItemsRef : null),
+                        schemas
+                    ),
                     // And what a hand-written handler's parameter constrains, which its description
                     // carried through here from the compilation because it has no typed slot on the
                     // way in: the writer splices it beside the schema it derives from the C# type.

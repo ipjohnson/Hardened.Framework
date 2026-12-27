@@ -161,12 +161,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "enum": [
-                "dog",
-                "cat",
-                "other"
-              ]
+              "$ref": "#/components/schemas/PetKind"
             }
           },
           {

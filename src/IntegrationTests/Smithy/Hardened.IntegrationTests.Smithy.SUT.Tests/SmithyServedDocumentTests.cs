@@ -94,29 +94,38 @@ public class SmithyServedDocumentTests
     }
 
     /// <summary>
-    /// An enum bound as a query value publishes its vocabulary. It published a bare string:
-    /// Smithy's <c>Describe()</c> returns the shape's reference and nothing else, and the builder
-    /// never resolved it, so the writer fell back to the C# type.
+    /// An enum bound as a query value refers to the enum's component, and the component publishes
+    /// its vocabulary. It published a bare string: Smithy's <c>Describe()</c> returns the shape's
+    /// reference and nothing else, and the builder never resolved it, so the writer fell back to
+    /// the C# type.
     /// </summary>
     [VerifyTest]
     public async Task AnEnumQueryParameterPublishesItsVocabulary(ITestWebApp app)
     {
-        var parameters = (await Document(app))
+        var document = await Document(app);
+
+        var kind = document
             .GetProperty("paths")
             .GetProperty("/pets")
             .GetProperty("get")
-            .GetProperty("parameters");
-
-        var kind = parameters
+            .GetProperty("parameters")
             .EnumerateArray()
             .Single(parameter => parameter.GetProperty("name").GetString() == "kind");
 
-        var schema = kind.GetProperty("schema");
+        Assert.Equal(
+            "#/components/schemas/PetKind",
+            kind.GetProperty("schema").GetProperty("$ref").GetString()
+        );
 
-        Assert.Equal("string", schema.GetProperty("type").GetString());
+        var component = document
+            .GetProperty("components")
+            .GetProperty("schemas")
+            .GetProperty("PetKind");
+
+        Assert.Equal("string", component.GetProperty("type").GetString());
         Assert.Equal(
             new[] { "dog", "cat", "other" },
-            schema.GetProperty("enum").EnumerateArray().Select(value => value.GetString())
+            component.GetProperty("enum").EnumerateArray().Select(value => value.GetString())
         );
     }
 

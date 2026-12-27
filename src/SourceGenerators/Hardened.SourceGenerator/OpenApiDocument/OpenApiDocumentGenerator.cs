@@ -990,7 +990,7 @@ public static class OpenApiDocumentGenerator
             builder.Append(']');
         }
 
-        WriteParameters(builder, handler, version, enums);
+        WriteParameters(builder, handler, components, version, enums);
         WriteRequestBody(builder, handler, components, version, enums);
         WriteResponses(builder, handler, components, version);
         WriteTimeout(builder, handler);
@@ -1299,6 +1299,7 @@ public static class OpenApiDocumentGenerator
     private static void WriteParameters(
         StringBuilder builder,
         RequestHandlerModel handler,
+        SortedDictionary<string, string> components,
         OpenApiVersion version,
         IReadOnlyDictionary<string, EnumVocabulary> enums
     )
@@ -1383,7 +1384,7 @@ public static class OpenApiDocumentGenerator
 
             builder
                 .Append(",\"schema\":")
-                .Append(ParameterSchema(parameter, version, enums))
+                .Append(ParameterSchema(parameter, components, version, enums))
                 .Append('}');
         }
 
@@ -1525,7 +1526,7 @@ public static class OpenApiDocumentGenerator
                 .Append(JsonSchemaWriter.Escape(name))
                 .Append("\":")
                 .Append(
-                    !file ? ParameterSchema(parameter, version, enums)
+                    !file ? ParameterSchema(parameter, components, version, enums)
                     : Requests.FormFileType.Is(parameter.ParameterType) ? BinarySchema
                     : "{\"type\":\"array\",\"items\":" + BinarySchema + "}"
                 );
@@ -3128,11 +3129,22 @@ public static class OpenApiDocumentGenerator
     /// </remarks>
     private static string ParameterSchema(
         RequestParameterInformation parameter,
+        SortedDictionary<string, string> components,
         OpenApiVersion version,
         IReadOnlyDictionary<string, EnumVocabulary> enums
     )
     {
         var spec = parameter.SpecParameter;
+
+        // A schema the contract wrote as a reference stays one, so a client generator makes one
+        // type for the parameter and for every property typed with the same component. Its
+        // components are merged here because a parameter may be the only thing that reaches them.
+        if (spec != null && parameter.SpecSchema is { } referenced)
+        {
+            Merge(components, referenced);
+
+            return ReferencedSchema(spec, referenced.Schema);
+        }
 
         if (
             spec == null
@@ -3200,6 +3212,44 @@ public static class OpenApiDocumentGenerator
         builder.Append('}');
 
         return builder.ToString();
+    }
+
+    /// <summary>
+    /// A contract parameter whose schema, or whose array's items, is a reference to a component.
+    /// </summary>
+    /// <remarks>
+    /// The referenced component carries its own type, enum and bounds, so only what the parameter
+    /// declares beside the reference is written here: an array's item counts, and the default the
+    /// binder answers an absent value with.
+    /// </remarks>
+    private static string ReferencedSchema(ParameterModel spec, string reference)
+    {
+        if (spec.Ref != null || !spec.IsArray)
+        {
+            return JsonSchemaWriter.WithDefault(
+                reference,
+                spec.Default == null
+                    ? null
+                    : DefaultLiteralJson(
+                        string.IsNullOrEmpty(spec.Type) ? "string" : spec.Type!,
+                        spec.Default
+                    )
+            );
+        }
+
+        var builder = new StringBuilder("{\"type\":\"array\"");
+
+        if (spec.MinItems.HasValue)
+        {
+            builder.Append(",\"minItems\":").Append(spec.MinItems.Value);
+        }
+
+        if (spec.MaxItems.HasValue)
+        {
+            builder.Append(",\"maxItems\":").Append(spec.MaxItems.Value);
+        }
+
+        return builder.Append(",\"items\":").Append(reference).Append('}').ToString();
     }
 
     /// <summary>
