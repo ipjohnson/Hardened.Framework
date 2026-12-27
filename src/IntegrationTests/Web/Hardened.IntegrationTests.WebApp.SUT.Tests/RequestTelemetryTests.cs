@@ -18,7 +18,14 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests;
 /// They are the contract a trace backend reads, and sharing a constant would let a rename pass here
 /// while breaking every consumer.
 /// </para>
+/// <para>
+/// The listener is process-wide and samples every request while it is registered, so the group runs
+/// alone. A request beside it would get a collected span, and its correlation id would be the
+/// span's trace id rather than the 13-character id or the caller's <c>X-Correlation-Id</c> that
+/// <c>CorrelationIdTests</c> expects.
+/// </para>
 /// </remarks>
+[ScheduleGroup("request-telemetry-listener", MaxParallel = 1, Exclusive = true)]
 public class RequestTelemetryTests
 {
     /// <summary>

@@ -116,7 +116,7 @@ public class AspNetExecutionContext : IExecutionContext
     /// </remarks>
     public string CorrelationId
     {
-        get => _correlationId ??= CorrelationIdentifier.ForCurrentTrace();
+        get => _correlationId ??= CorrelationIdentifier.ForRequest(Request);
         init => _correlationId = value;
     }
 

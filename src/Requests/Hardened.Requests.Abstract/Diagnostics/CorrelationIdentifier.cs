@@ -1,5 +1,8 @@
+using System.Buffers;
 using System.Diagnostics;
 using System.Security.Cryptography;
+using Hardened.Requests.Abstract.Execution;
+using Microsoft.Extensions.Primitives;
 
 namespace Hardened.Requests.Abstract.Diagnostics;
 
@@ -8,20 +11,43 @@ namespace Hardened.Requests.Abstract.Diagnostics;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The trace id when there is one, a fresh one when there is not.</b> The pipeline already starts
-/// a span per request and already joins the caller's trace when they sent a <c>traceparent</c>, so
-/// when anything is collecting traces the correlation id and the trace id should be the same string
-/// - two identities for one request is how a log line and a span end up impossible to line up.
+/// <see cref="ForRequest"/> takes the first of these that exists:
+/// </para>
+/// <list type="number">
+/// <item>The trace id of the current span, when something is collecting it.</item>
+/// <item>The trace id of a well-formed W3C <c>traceparent</c> the caller sent.</item>
+/// <item>An <c>X-Correlation-Id</c> the caller sent, of 1 to 128 characters from
+/// <c>[A-Za-z0-9._:-]</c>.</item>
+/// <item>The trace id of the current activity, when nothing collects it.</item>
+/// <item>A minted id.</item>
+/// </list>
+/// <para>
+/// <b>A collected span comes first</b> so that the correlation id and the trace id are the same
+/// string whenever anything is collecting traces. Two identities for one request is how a log line
+/// and a span end up impossible to line up. The pipeline's span joins the caller's trace when they
+/// sent a <c>traceparent</c>, so the first two rungs agree whenever both exist.
 /// </para>
 /// <para>
-/// But <c>ActivitySource.StartActivity</c> returns null when nothing is listening, which is
-/// deliberate and is what makes instrumenting the pipeline unconditional. So on any deployment
-/// without a collector - every developer machine, most test runs, plenty of production - there is no
-/// trace id in existence, and that is exactly when someone reading logs most wants an id to group
-/// them by. Hence the fallback.
+/// <b>An activity nobody collects comes after the caller's headers.</b> ASP.NET Core starts one for
+/// every request whenever logging is enabled, with no listener attached. Putting it first would
+/// mean a caller's <c>X-Correlation-Id</c> is never used on that host. It still beats a minted id,
+/// because ASP.NET Core's own log lines already carry its trace id.
 /// </para>
 /// <para>
-/// <b>The fallback is 13 characters, not 32.</b> It used to be an <see cref="ActivityTraceId"/>, so
+/// <b>A malformed header is ignored, never echoed.</b> The id is written to every log line of the
+/// request and to a response header, so a value that fails the check above could inject into
+/// either. Ignoring it falls through to the next rung. A header sent more than once is ignored as
+/// well.
+/// </para>
+/// <para>
+/// <c>ActivitySource.StartActivity</c> returns null when nothing is listening, which is deliberate
+/// and is what makes instrumenting the pipeline unconditional. So on any deployment without a
+/// collector, which is every developer machine, most test runs and plenty of production, there is
+/// often no trace id in existence. That is exactly when someone reading logs most wants an id to
+/// group them by. Hence the minted id.
+/// </para>
+/// <para>
+/// <b>The minted id is 13 characters, not 32.</b> It used to be an <see cref="ActivityTraceId"/>, so
 /// that the value was the same 32 hex characters either way. That shape bought less than it looked:
 /// a log query matches the id it was handed and never its length, and the join that actually
 /// matters, a log line to its span, still holds because the traced path still returns the trace id.
@@ -31,24 +57,101 @@ namespace Hardened.Requests.Abstract.Diagnostics;
 /// <para>
 /// A deployment under a ratio sampler does therefore emit both shapes, 32 characters for the
 /// requests that were sampled and 13 for the rest. That is accepted. The long values are exactly
-/// the requests that can also be found in the trace store.
+/// the requests that can also be found in the trace store. A caller's <c>X-Correlation-Id</c> is a
+/// third shape, and nothing downstream may assume any of them.
 /// </para>
 /// </remarks>
 public static class CorrelationIdentifier
 {
     /// <summary>
-    /// The current trace's id, or a new one when nothing is tracing.
+    /// The current activity's trace id, or a new id when there is no activity.
     /// </summary>
     /// <remarks>
-    /// Read lazily by the contexts rather than at construction, because the host builds the context
-    /// before <c>IRequestLogger.RequestBegin</c> starts the span - so anything eager would mint an
-    /// id and then be contradicted a moment later by a span carrying a different one.
+    /// Reads no request, so it never uses a caller's <c>traceparent</c> or
+    /// <c>X-Correlation-Id</c>. A context calls <see cref="ForRequest"/>.
     /// </remarks>
     public static string ForCurrentTrace()
     {
         var current = Activity.Current;
 
         return current is null ? Fallback.NextId() : current.TraceId.ToHexString();
+    }
+
+    /// <summary>
+    /// The request header a caller's own correlation id is read from.
+    /// </summary>
+    public const string HeaderName = "X-Correlation-Id";
+
+    /// <summary>The longest <see cref="HeaderName"/> value that is used rather than ignored.</summary>
+    public const int MaxLength = 128;
+
+    private static readonly SearchValues<char> Allowed = SearchValues.Create(
+        "-.0123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz"
+    );
+
+    /// <summary>
+    /// The id for <paramref name="request"/>, taken from the first rung in the order the remarks on
+    /// <see cref="CorrelationIdentifier"/> give.
+    /// </summary>
+    /// <remarks>
+    /// Read lazily by the contexts rather than at construction, because the host builds the context
+    /// before <c>IRequestLogger.RequestBegin</c> starts the span - so anything eager would mint an
+    /// id and then be contradicted a moment later by a span carrying a different one.
+    /// </remarks>
+    public static string ForRequest(IExecutionRequest request)
+    {
+        var current = Activity.Current;
+
+        if (current is not null && current.Source.HasListeners())
+        {
+            return current.TraceId.ToHexString();
+        }
+
+        // Null only on a substituted request in a test.
+        var headers = request.Headers;
+
+        if (headers is not null)
+        {
+            if (
+                TrySingle(headers, "traceparent", out var traceparent)
+                && ActivityContext.TryParse(traceparent, null, out var parent)
+            )
+            {
+                return parent.TraceId.ToHexString();
+            }
+
+            if (TrySingle(headers, HeaderName, out var supplied) && IsWellFormed(supplied))
+            {
+                return supplied;
+            }
+        }
+
+        return current is null ? Fallback.NextId() : current.TraceId.ToHexString();
+    }
+
+    /// <summary>
+    /// Whether <paramref name="value"/> may be used as a correlation id: 1 to
+    /// <see cref="MaxLength"/> characters from <c>[A-Za-z0-9._:-]</c>.
+    /// </summary>
+    public static bool IsWellFormed(string? value) =>
+        value is { Length: > 0 and <= MaxLength } && value.AsSpan().IndexOfAnyExcept(Allowed) < 0;
+
+    private static bool TrySingle(
+        IDictionary<string, StringValues> headers,
+        string name,
+        out string value
+    )
+    {
+        if (headers.TryGetValue(name, out var values) && values.Count == 1 && values[0] is { } only)
+        {
+            value = only;
+
+            return true;
+        }
+
+        value = "";
+
+        return false;
     }
 
     /// <summary>

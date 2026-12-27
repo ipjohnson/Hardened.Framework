@@ -304,7 +304,11 @@ namespace Hardened.Requests.Abstract.Diagnostics
 {
     public static class CorrelationIdentifier
     {
+        public const string HeaderName = "X-Correlation-Id";
+        public const int MaxLength = 128;
         public static string ForCurrentTrace() { }
+        public static string ForRequest(Hardened.Requests.Abstract.Execution.IExecutionRequest request) { }
+        public static bool IsWellFormed(string? value) { }
     }
 }
 namespace Hardened.Requests.Abstract.Errors
