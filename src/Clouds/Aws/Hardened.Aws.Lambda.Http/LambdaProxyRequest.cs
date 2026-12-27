@@ -319,7 +319,7 @@ public sealed class LambdaProxyRequest : IExecutionRequest
 
             foreach (var pair in value.Split(';'))
             {
-                var trimmed = pair.Trim();
+                var trimmed = pair.Trim(' ', '\t');
 
                 if (trimmed.Length > 0)
                 {

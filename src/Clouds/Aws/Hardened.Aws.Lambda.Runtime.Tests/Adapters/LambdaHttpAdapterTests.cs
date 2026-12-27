@@ -188,6 +188,28 @@ public class LambdaHttpAdapterTests
         Assert.Equal(["session=abc123", "theme=dark"], request.Cookies);
     }
 
+    /// <summary>
+    /// Splitting the header strips a space or a tab around each pair, and keeps a trailing U+00A0
+    /// that belongs to the value.
+    /// </summary>
+    [VerifyTest]
+    public void AGatewayEventsCookiePairsKeepOtherWhiteSpace()
+    {
+        var request = _adapter.CreateRequest(
+            Payloads.Payload(
+                """
+                {"resource":"/","path":"/","httpMethod":"GET",
+                 "headers":{"Cookie":"session=abc\u00A0;\ttheme=dark "},
+                 "multiValueHeaders":{"Cookie":["session=abc\u00A0;\ttheme=dark "]},
+                 "requestContext":{"stage":"prod","path":"/prod/"}}
+                """
+            ),
+            TestLambdaContext.Instance
+        );
+
+        Assert.Equal(["session=abc\u00A0", "theme=dark"], request.Cookies);
+    }
+
     [VerifyTest]
     public void AGatewayEventsCallerIsTheSourceIp()
     {

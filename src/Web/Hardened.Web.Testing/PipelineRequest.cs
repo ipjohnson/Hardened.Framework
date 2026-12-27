@@ -75,7 +75,7 @@ internal static class PipelineRequest
         {
             foreach (var pair in cookieHeader.ToString().Split(';'))
             {
-                var trimmed = pair.Trim();
+                var trimmed = pair.Trim(' ', '\t');
 
                 if (trimmed.Length > 0)
                 {

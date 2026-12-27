@@ -122,7 +122,7 @@ public class StringConverterService : IStringConverterService
 
             foreach (var item in value!.Split(','))
             {
-                var trimmed = item.Trim();
+                var trimmed = item.Trim(' ', '\t');
 
                 if (trimmed.Length == 0)
                 {

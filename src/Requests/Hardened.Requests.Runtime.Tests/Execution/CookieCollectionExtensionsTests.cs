@@ -73,6 +73,26 @@ public class CookieCollectionExtensionsTests
         Assert.Equal("dark", new[] { "session=; theme=dark" }.Get("theme").ToString());
     }
 
+    /// <summary>RFC 6265 section 5.2 strips a space or a tab around the name and the value.</summary>
+    [VerifyTest]
+    public void SpaceAndTabAroundAPairAreStripped()
+    {
+        var cookies = new[] { "session= abc\t;\ttheme =dark " };
+
+        Assert.Equal("abc", cookies.Get("session").ToString());
+        Assert.Equal("dark", cookies.Get("theme").ToString());
+    }
+
+    /// <summary>White space other than a space or a tab is part of the value.</summary>
+    [VerifyTest]
+    public void OtherWhiteSpaceIsKept()
+    {
+        var cookies = new[] { "session=\u00A0abc\u3000; theme=dark\u2029" };
+
+        Assert.Equal("\u00A0abc\u3000", cookies.Get("session").ToString());
+        Assert.Equal("dark\u2029", cookies.Get("theme").ToString());
+    }
+
     /// <summary>Entries that are not pairs at all are skipped rather than throwing.</summary>
     [VerifyTest]
     public void MalformedEntriesAreSkipped()
