@@ -54,6 +54,8 @@ internal static class SpecRoutingTableGenerator
         // application was told nothing.
         ResponseCacheStoreDiagnostics.Report(context, models.Left, models.Right);
 
+        OpenApiDocumentDiagnostics.ReportConvertedBodies(context, models.Left);
+
         var outputString = GenerateCSharpRouteFile(
             models.Left,
             models.Right,

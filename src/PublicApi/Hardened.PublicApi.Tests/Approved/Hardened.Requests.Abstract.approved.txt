@@ -309,6 +309,13 @@ namespace Hardened.Requests.Abstract.Diagnostics
 }
 namespace Hardened.Requests.Abstract.Errors
 {
+    [System.AttributeUsage(System.AttributeTargets.Class, AllowMultiple=true, Inherited=false)]
+    public sealed class ConvertsToAttribute<TModel> : System.Attribute
+    {
+        public ConvertsToAttribute(int status) { }
+        public string? ContentType { get; set; }
+        public int Status { get; }
+    }
     public class ErrorModel : Hardened.Requests.Abstract.Responses.IHttpStatusResponse, Hardened.Requests.Abstract.Responses.IProblemDetails
     {
         public const string TypePrefix = "urn:hardened:problem:";
