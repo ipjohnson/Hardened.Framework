@@ -431,9 +431,12 @@ interface that the `Response` model generates.
 | `034` | Warning | A `oneOf` schema under a MessagePack serializer | Build task | `HOAT034`: [MessagePack](/guide/message-pack). `HSMT034`: none |
 | `035` | Error | A committed AST's `@paginated` names a member the operation does not have, or one of the wrong type | Build task | `HSMT035`: [Generating from Smithy](/guide/smithy#paging). `HOAT035`: none |
 | `037` | Error | A `$ref` to another file does not resolve: the file is not a description of the project, the file does not declare the component, or the component differs from one the referencing description declares. The message names the file and the component | Build task | `HOAT037`: [Generating from OpenAPI](/guide/openapi#a-schema-in-another-file). `HSMT037`: none |
+| `039` | Warning | A body declared at the validation status has no member to carry the field errors | Build task | `HOAT039` and `HSMT039`: [Validation](/guide/validation#the-failure-response) |
+| `040` | Warning | An `itemSchema` generates no stream. The message names the operation, the media type and the reason | Build task | `HOAT040`: [Streaming responses](/guide/streaming#streams-from-a-contract). `HSMT040`: none |
 
 No build reports `HSMT032`, because only the OpenAPI reader records `nullable`. No build reports
-`HOAT035`, because only the Smithy reader records `@paginated`.
+`HOAT035`, because only the Smithy reader records `@paginated`. No build reports `HSMT040`, because
+only an OpenAPI description declares an `itemSchema`.
 
 ### Writing the served document to a file
 

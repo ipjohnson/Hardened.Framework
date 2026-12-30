@@ -223,7 +223,7 @@ public abstract class ExtractSpecTask : Microsoft.Build.Utilities.Task
     /// A number means the same thing under every prefix, and everything reporting under one prefix
     /// shares one numbering - which includes reporters that are not this class. This shell uses
     /// 001-009, 016-017, 026, 036 and 038, the packaged targets use 003-005 and 015, the Smithy CLI
-    /// task uses 010-014, and <see cref="SpecDiagnostics"/> uses 020-025, 027 and 037. The full table is
+    /// task uses 010-014, and <see cref="SpecDiagnostics"/> uses 020-025, 027, 037, 039 and 040. The full table is
     /// docs/design/generator-diagnostics.md.
     /// </remarks>
     protected abstract string DiagnosticPrefix { get; }

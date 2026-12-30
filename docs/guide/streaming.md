@@ -455,6 +455,40 @@ In an OpenAPI 3.2 contract, a response with `itemSchema` generates a method that
 follows the media type the contract names. `text/event-stream` is server-sent events. Every other
 media type is NDJSON, sent and published as `application/x-ndjson`.
 
+The `itemSchema` is a `$ref` to one schema, or a `oneOf` or `anyOf` of `$ref`s. A choice generates one
+event type for the operation, named for it. This response of the operation `watch` streams a
+`WatchEvent`:
+
+```yaml
+content:
+  text/event-stream:
+    itemSchema:
+      oneOf:
+        - $ref: '#/components/schemas/Todo'
+        - $ref: '#/components/schemas/TodoRemoved'
+```
+
+The event type converts from each schema, so the handler yields either one:
+
+```csharp
+public async IAsyncEnumerable<WatchEvent> Watch()
+{
+    foreach (var todo in await store.All())
+    {
+        yield return todo;
+    }
+
+    yield return new TodoRemoved(2);
+}
+```
+
+The choice needs no `discriminator`, because the application only writes it. The type is
+`WatchEvent2` where the document already has a `WatchEvent`. These events carry no `event:` field.
+
+Any other `itemSchema`, such as an object written inline or `type: string`, generates no stream. The
+build warns `HOAT040`, which names the operation and the reason. So does an `itemSchema` beside
+`application/json` in one response, because the method returns the JSON.
+
 A Smithy `@streaming` union bound as the output's `@httpPayload` generates a method that returns an
 `IAsyncEnumerable` of the union. Its items are sent as server-sent events.
 [Generating from Smithy](/guide/smithy) covers the model.

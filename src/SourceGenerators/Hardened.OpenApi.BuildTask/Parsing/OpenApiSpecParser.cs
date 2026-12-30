@@ -317,7 +317,8 @@ internal static class OpenApiSpecParser
         // because a dropped base changes which members a type declares. Choices go first of all,
         // because dropping one is another way a reference stops naming something.
         RecordDanglingReferences(model);
-        DropUndecidableChoices(model);
+        DropUndecidableChoices(model, synthesized);
+        DropUntypedStreamItems(model, synthesized);
         InlineNonObjectRefs(model);
         DropIncompatibleBaseTypes(model);
         BindShippedProblemResponses(model);
@@ -450,9 +451,17 @@ internal static class OpenApiSpecParser
     /// kind or its properties; the rest are pairs nothing separates, and for those a
     /// <c>JsonElement</c> the caller inspects is more honest than a type that picks one.
     /// </para>
+    /// <para>
+    /// A choice synthesized for a stream's item is left alone. The server only writes it, so nothing
+    /// has to be decided, and <see cref="DropUntypedStreamItems"/> checks its branches.
+    /// </para>
     /// </remarks>
-    private static void DropUndecidableChoices(ServiceSpecModel model)
+    private static void DropUndecidableChoices(ServiceSpecModel model, SchemaCollector collector)
     {
+        var streamed = new HashSet<string?>(
+            collector.StreamItems.Select(item => item.Choice),
+            StringComparer.Ordinal
+        );
         var dropped = new HashSet<string>(StringComparer.Ordinal);
 
         // The schemas that will emit a type, which is not every schema in the model: an array
@@ -470,7 +479,7 @@ internal static class OpenApiSpecParser
 
         foreach (var schema in model.Schemas)
         {
-            if (schema.Kind != SchemaKind.OneOf)
+            if (schema.Kind != SchemaKind.OneOf || streamed.Contains(schema.Name))
             {
                 continue;
             }
@@ -513,6 +522,52 @@ internal static class OpenApiSpecParser
             {
                 reference.Set(null);
             }
+        }
+    }
+
+    /// <summary>
+    /// Clears a stream's item that names a component generating no type, and records why.
+    /// </summary>
+    /// <remarks>
+    /// A pass because what a component generates is settled only once every choice has been kept or
+    /// dropped. A name the document never declares is left as it is: it is already recorded in
+    /// <c>DanglingReferences</c>, which stops the build.
+    /// </remarks>
+    private static void DropUntypedStreamItems(ServiceSpecModel model, SchemaCollector collector)
+    {
+        var typed = new HashSet<string>(
+            model
+                .Schemas.Where(schema =>
+                    schema.Kind is SchemaKind.Object or SchemaKind.Enum or SchemaKind.OneOf
+                )
+                .Select(schema => schema.Name),
+            StringComparer.Ordinal
+        );
+
+        foreach (var item in collector.StreamItems)
+        {
+            var untyped = item.References.FirstOrDefault(reference =>
+                !typed.Contains(TypeMapper.GetRefName(reference))
+            );
+
+            if (
+                untyped == null
+                || model.DanglingReferences.Any(dangling =>
+                    item.References.Contains(dangling.Reference)
+                )
+            )
+            {
+                continue;
+            }
+
+            item.Operation.ItemSchemaRef = null;
+            model.Schemas.RemoveAll(schema => schema.Name == item.Choice);
+            item.Operation.UnstreamedItems.Add(
+                new UnstreamedItemModel(
+                    item.ContentType,
+                    $"it names '{TypeMapper.GetRefName(untyped)}', which generates no type of its own"
+                )
+            );
         }
     }
 
@@ -1661,6 +1716,187 @@ internal static class OpenApiSpecParser
         collector.Add(model);
 
         return TypeMapper.MakeRef(name);
+    }
+
+    /// <summary>
+    /// Sets the item an operation streams, or records why its <c>itemSchema</c> is not one.
+    /// </summary>
+    /// <remarks>
+    /// A choice of references becomes the operation's own event type, named for the operation as
+    /// <c>WatchEvent</c> is for <c>watch</c>. A choice left with one branch that generates a type is
+    /// that type, by the rule <see cref="ParseComponentChoice"/> follows.
+    /// </remarks>
+    private static void ReadItemSchema(
+        IOpenApiSchema item,
+        string contentType,
+        OperationModel operation,
+        SchemaCollector collector
+    )
+    {
+        if (SchemaRef(item) is { } reference)
+        {
+            operation.ItemSchemaRef = reference;
+            collector.StreamItems.Add(
+                new SchemaCollector.StreamItem(operation, contentType, new[] { reference }, null)
+            );
+
+            return;
+        }
+
+        var branches = new List<ChoiceBranchModel>();
+        var refusal = ReadItemBranches(item, branches);
+
+        if (refusal != null)
+        {
+            operation.UnstreamedItems.Add(new UnstreamedItemModel(contentType, refusal));
+
+            return;
+        }
+
+        var references = branches
+            .Where(branch => branch.Ref != null)
+            .Select(branch => branch.Ref!)
+            .ToList();
+
+        var choice =
+            branches.Count == 1 && references.Count == 1
+                ? null
+                : SynthesizeOneOf(
+                    operation.OperationId,
+                    "Event",
+                    item,
+                    new PropertyModel { OneOf = branches },
+                    collector
+                );
+
+        operation.ItemSchemaRef = choice ?? references[0];
+        collector.StreamItems.Add(
+            new SchemaCollector.StreamItem(
+                operation,
+                contentType,
+                references,
+                choice == null ? null : TypeMapper.GetRefName(choice)
+            )
+        );
+    }
+
+    /// <summary>
+    /// The branches of an <c>itemSchema</c> that is a choice of references, or why it is not one.
+    /// </summary>
+    /// <remarks>
+    /// Not <see cref="CollectBranches"/>, which skips a branch it cannot type. A property loses
+    /// nothing by that, because it is read as <c>JsonElement</c> where too few are left. Here the
+    /// handler could not yield the branch, and nothing would say so.
+    /// </remarks>
+    private static string? ReadItemBranches(IOpenApiSchema item, List<ChoiceBranchModel> into)
+    {
+        if (item.OneOf is not { Count: > 0 } && item.AnyOf is not { Count: > 0 })
+        {
+            if (item.AllOf is { Count: > 0 })
+            {
+                return "it is an inline allOf";
+            }
+
+            if (SchemaType(item) is { } type)
+            {
+                return $"it is an inline {type}";
+            }
+
+            // The reader folds a oneOf of inline primitives into one schema of several types.
+            return StatesType(item) ? "it is a choice between inline types"
+                : item.Properties is { Count: > 0 } ? "it is an inline object"
+                : "it declares no type";
+        }
+
+        if (item.Properties is { Count: > 0 })
+        {
+            return "it declares properties beside its choice of schemas";
+        }
+
+        return ReadBranches("oneOf", item.OneOf)
+            ?? ReadBranches("anyOf", item.AnyOf)
+            ?? (into.Count == 0 ? "its choice names no schema" : null);
+
+        string? ReadBranches(string keyword, IList<IOpenApiSchema>? branches)
+        {
+            for (var index = 0; index < (branches?.Count ?? 0); index++)
+            {
+                var branch = branches![index];
+                var reference = SchemaRef(branch);
+
+                if (reference == null)
+                {
+                    if (branch.Type == JsonSchemaType.Null)
+                    {
+                        continue;
+                    }
+
+                    return $"branch {index + 1} of its {keyword} is written inline";
+                }
+
+                // A primitive component generates no type, so the branch is the primitive.
+                var described =
+                    GetNonPrimitiveRef(branch) == null && SchemaType(branch) is { } primitive
+                        ? new ChoiceBranchModel { Type = primitive, Format = branch.Format }
+                        : new ChoiceBranchModel { Ref = reference };
+
+                if (!into.Contains(described))
+                {
+                    into.Add(described);
+                }
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Records every <c>itemSchema</c> declared somewhere the generated method does not read.
+    /// </summary>
+    /// <param name="status">The response the method returns, or null where no 2xx is declared.</param>
+    /// <param name="contentType">The media type of that response it is typed from.</param>
+    private static void NoteUnreadItemSchemas(
+        OpenApiResponses responses,
+        string? status,
+        string? contentType,
+        OperationModel operation
+    )
+    {
+        foreach (var response in responses)
+        {
+            if (response.Value?.Content == null)
+            {
+                continue;
+            }
+
+            foreach (var declared in response.Value.Content)
+            {
+                if (declared.Value?.ItemSchema == null)
+                {
+                    continue;
+                }
+
+                if (response.Key != status)
+                {
+                    operation.UnstreamedItems.Add(
+                        new UnstreamedItemModel(
+                            declared.Key,
+                            $"it is declared for '{response.Key}', and only the lowest declared 2xx "
+                                + "status is streamed"
+                        )
+                    );
+                }
+                else if (declared.Key != contentType)
+                {
+                    operation.UnstreamedItems.Add(
+                        new UnstreamedItemModel(
+                            declared.Key,
+                            $"the method returns what the same response declares for {contentType}"
+                        )
+                    );
+                }
+            }
+        }
     }
 
     private static PropertyModel ParseProperty(
@@ -2820,6 +3056,20 @@ internal static class OpenApiSpecParser
                 SecurityRequirements = SecurityRequirementJson(operation, document),
             };
 
+            // x-hardened-raw-bytes opts the signature into byte[] for a response the spec types as
+            // a string. Also not something the content map can say: text/plain describes the wire,
+            // not whether the application holds the payload already encoded. Read before the
+            // responses, because it decides whether an itemSchema is one the handler streams.
+            if (
+                operation.Extensions != null
+                && operation.Extensions.TryGetValue("x-hardened-raw-bytes", out var rawBytesExt)
+                && rawBytesExt is JsonNodeExtension { Node: JsonValue rawBytesValue }
+                && rawBytesValue.GetValueKind() == JsonValueKind.True
+            )
+            {
+                opModel.RawBytesResponse = true;
+            }
+
             foreach (var param in MergeParameters(pathItem.Parameters, operation.Parameters))
             {
                 var paramModel = ParseParameter(param);
@@ -2930,6 +3180,8 @@ internal static class OpenApiSpecParser
                 // is untouched. The list beside them is what an operation with more than one
                 // success needs, because its extra statuses cannot be thrown.
                 var isPrimarySuccess = true;
+                string? primaryStatus = null;
+                string? primaryContentType = null;
 
                 foreach (
                     var respKvp in operation
@@ -2956,6 +3208,7 @@ internal static class OpenApiSpecParser
                     if (isPrimarySuccess)
                     {
                         opModel.SuccessStatusCode = statusCode;
+                        primaryStatus = respKvp.Key;
                     }
 
                     if (response?.Content != null)
@@ -2982,6 +3235,11 @@ internal static class OpenApiSpecParser
 
                         var responseContent = SelectMediaType(response.Content);
 
+                        if (isPrimarySuccess)
+                        {
+                            primaryContentType = responseContent.Key;
+                        }
+
                         // itemSchema first, because it and schema answer different questions and a
                         // media type carrying itemSchema is a stream whatever else it says. OpenAPI
                         // 3.2 added it for exactly this; Microsoft.OpenApi surfaces it directly, so
@@ -2991,7 +3249,17 @@ internal static class OpenApiSpecParser
                             if (isPrimarySuccess)
                             {
                                 opModel.ResponseContentType = responseContent.Key;
-                                opModel.ItemSchemaRef = SchemaRef(responseContent.Value.ItemSchema);
+
+                                // The bytes are the handler's, whatever the item is.
+                                if (!opModel.RawBytesResponse)
+                                {
+                                    ReadItemSchema(
+                                        responseContent.Value.ItemSchema,
+                                        responseContent.Key,
+                                        opModel,
+                                        collector
+                                    );
+                                }
                             }
                         }
                         else if (responseContent.Value?.Schema != null)
@@ -3031,6 +3299,16 @@ internal static class OpenApiSpecParser
                     isPrimarySuccess = false;
                 }
 
+                if (!opModel.RawBytesResponse)
+                {
+                    NoteUnreadItemSchemas(
+                        operation.Responses,
+                        primaryStatus,
+                        primaryContentType,
+                        opModel
+                    );
+                }
+
                 // The error representations, after the loop above on purpose: the declared set is
                 // negotiated first-match for a client that states no preference, so the success
                 // representations must lead and the error ones follow. This entry is what lets an
@@ -3060,19 +3338,6 @@ internal static class OpenApiSpecParser
             )
             {
                 opModel.FilterInstances = ParseFilterInstances(filtersObj);
-            }
-
-            // x-hardened-raw-bytes opts the signature into byte[] for a response the spec types as
-            // a string. Also not something the content map can say: text/plain describes the wire,
-            // not whether the application holds the payload already encoded.
-            if (
-                operation.Extensions != null
-                && operation.Extensions.TryGetValue("x-hardened-raw-bytes", out var rawBytesExt)
-                && rawBytesExt is JsonNodeExtension { Node: JsonValue rawBytesValue }
-                && rawBytesValue.GetValueKind() == JsonValueKind.True
-            )
-            {
-                opModel.RawBytesResponse = true;
             }
 
             // x-hardened-timeout is how a description bounds an operation. Not something OpenAPI

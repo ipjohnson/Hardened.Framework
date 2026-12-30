@@ -31,9 +31,66 @@ paths:
             text/event-stream:
               itemSchema:
                 $ref: '#/components/schemas/PetEvent'
+  /pets/{petId}/visits:
+    get:
+      tags:
+        - PetHistory
+      operationId: petVisits
+      summary: The pet's visits, of either kind.
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The pet's visits, of either kind.
+          content:
+            text/event-stream:
+              itemSchema:
+                oneOf:
+                  - $ref: '#/components/schemas/VetVisit'
+                  - $ref: '#/components/schemas/GroomerVisit'
+  /pets/{petId}/visits/lines:
+    get:
+      tags:
+        - PetHistory
+      operationId: petVisitLines
+      summary: The pet's visits, one JSON object per line.
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The pet's visits, one JSON object per line.
+          content:
+            application/x-ndjson:
+              itemSchema:
+                oneOf:
+                  - $ref: '#/components/schemas/VetVisit'
+                  - $ref: '#/components/schemas/GroomerVisit'
 
 components:
   schemas:
+    # Alike but for their names, and no discriminator: the server writes these and never reads one.
+    VetVisit:
+      type: object
+      required:
+        - on
+      properties:
+        on:
+          type: string
+    GroomerVisit:
+      type: object
+      required:
+        - on
+      properties:
+        on:
+          type: string
     # Referenced from the itemSchema alone, which is what proves the slicer keeps it.
     PetEvent:
       type: object

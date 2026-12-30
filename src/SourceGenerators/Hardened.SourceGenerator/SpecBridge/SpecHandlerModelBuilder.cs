@@ -664,7 +664,9 @@ internal static class SpecHandlerModelBuilder
     /// success is refused at run time, so there it is a candidate like any other.
     /// </para>
     /// <para>
-    /// A streamed operation is not asked: its media types are the framing's.
+    /// A streamed operation is not asked: its media types are the framing's. Neither is a media
+    /// type whose <c>itemSchema</c> generated no stream. The build task reported that one, with the
+    /// reason nothing writes it.
     /// </para>
     /// </remarks>
     private static string? UnproducibleContentTypes(
@@ -692,6 +694,11 @@ internal static class SpecHandlerModelBuilder
         foreach (var contentType in operation.ErrorContentTypes)
         {
             Consider(contentType, failure: true, candidates);
+        }
+
+        foreach (var item in operation.UnstreamedItems)
+        {
+            candidates.Remove(item.ContentType.Trim());
         }
 
         return candidates.Count == 0 ? null : string.Join(",", candidates);

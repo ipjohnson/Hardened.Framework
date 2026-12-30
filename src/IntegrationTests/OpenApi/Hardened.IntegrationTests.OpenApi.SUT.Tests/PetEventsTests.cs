@@ -48,6 +48,31 @@ public class PetEventsTests
     }
 
     /// <summary>
+    /// A choice of references in the <c>itemSchema</c> sends the member the event holds, not the
+    /// event type around it, under either framing.
+    /// </summary>
+    [VerifyTest]
+    [Row("/pets/1/visits", KnownContentType.EventStream, "data: {0}\n\ndata: {1}\n\n")]
+    [Row("/pets/1/visits/lines", "application/x-ndjson", "{0}\n{1}\n")]
+    public async Task AChoiceOfReferencesStreamsEachMember(
+        string path,
+        string contentType,
+        string body,
+        ITestWebApp app
+    )
+    {
+        var response = await app.Get(path);
+
+        response.Assert.Ok();
+
+        Assert.Equal(contentType, response.Headers[KnownHeaders.ContentType].ToString());
+        Assert.Equal(
+            body.Replace("{0}", """{"on":"monday"}""").Replace("{1}", """{"on":"friday"}"""),
+            await BodyOf(response)
+        );
+    }
+
+    /// <summary>
     /// A refusal thrown before the first event is a 404 with its JSON body, not a stream that
     /// starts and breaks. The contract does not declare it; <c>events.yaml</c> says why.
     /// </summary>

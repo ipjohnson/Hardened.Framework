@@ -360,6 +360,15 @@ internal static class SpecModelSerializer
                     );
                     break;
 
+                case "unstreameditem":
+                    operation?.UnstreamedItems.Add(
+                        new UnstreamedItemModel(
+                            record.String("ContentType") ?? "",
+                            record.String("Reason") ?? ""
+                        )
+                    );
+                    break;
+
                 case "bodyprop":
                     operation?.RequestBodyProperties.Add(ReadProperty(record));
                     break;
@@ -813,6 +822,14 @@ internal static class SpecModelSerializer
         foreach (var errorResponse in operation.ErrorResponses)
         {
             WriteErrorResponse(builder, errorResponse, withTypeNames: true);
+        }
+
+        foreach (var item in operation.UnstreamedItems)
+        {
+            var unstreamed = new Record("unstreameditem");
+            unstreamed.Add("ContentType", item.ContentType);
+            unstreamed.Add("Reason", item.Reason);
+            unstreamed.WriteTo(builder);
         }
 
         foreach (var parameter in operation.Parameters)

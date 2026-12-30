@@ -31,4 +31,20 @@ public class PetHistoryServiceImpl : IPetHistoryService
         yield return new PetEvent(petId, "adopted");
         yield return new PetEvent(petId, "weighed");
     }
+
+    public async IAsyncEnumerable<PetVisitsEvent> PetVisits(string petId)
+    {
+        await Task.Yield();
+
+        yield return new VetVisit("monday");
+        yield return new GroomerVisit("friday");
+    }
+
+    public async IAsyncEnumerable<PetVisitLinesEvent> PetVisitLines(string petId)
+    {
+        await Task.Yield();
+
+        yield return new VetVisit("monday");
+        yield return new GroomerVisit("friday");
+    }
 }
