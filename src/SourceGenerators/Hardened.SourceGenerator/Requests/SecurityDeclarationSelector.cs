@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using Hardened.SourceGenerator.Models.Request;
+using Hardened.SourceGenerator.Shared;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -60,9 +61,15 @@ internal static class SecurityDeclarationSelector
         var grants = new List<string>();
         var misplaced = new List<string>();
 
+        var onMethod = DeclaredAttributes.On(context, method, method.AttributeLists).ToList();
+
+        var onClass = method.Ancestors().OfType<ClassDeclarationSyntax>().FirstOrDefault()
+            is { } controller
+            ? DeclaredAttributes.ClassAttributes(context, controller).ToList()
+            : new List<(AttributeSyntax Attribute, SemanticModel Model)>();
+
         Read(
-            context,
-            method.AttributeLists,
+            onMethod,
             model.ControllerType.Name + "." + model.HandlerMethod,
             schemes,
             grants,
@@ -70,18 +77,7 @@ internal static class SecurityDeclarationSelector
             cancellationToken
         );
 
-        if (method.Ancestors().OfType<ClassDeclarationSyntax>().FirstOrDefault() is { } controller)
-        {
-            Read(
-                context,
-                controller.AttributeLists,
-                model.ControllerType.Name,
-                schemes,
-                grants,
-                misplaced,
-                cancellationToken
-            );
-        }
+        Read(onClass, model.ControllerType.Name, schemes, grants, misplaced, cancellationToken);
 
         if (misplaced.Count > 0)
         {
@@ -93,21 +89,11 @@ internal static class SecurityDeclarationSelector
             return;
         }
 
-        var declaringClass = method.Ancestors().OfType<ClassDeclarationSyntax>().FirstOrDefault();
-
         model.RequiresAuthorization =
-            Guarded(context, method.AttributeLists, cancellationToken)
-            || (
-                declaringClass != null
-                && Guarded(context, declaringClass.AttributeLists, cancellationToken)
-            );
+            Guarded(onMethod, cancellationToken) || Guarded(onClass, cancellationToken);
 
         model.NamesAScheme =
-            NamesScheme(context, method.AttributeLists, cancellationToken)
-            || (
-                declaringClass != null
-                && NamesScheme(context, declaringClass.AttributeLists, cancellationToken)
-            );
+            NamesScheme(onMethod, cancellationToken) || NamesScheme(onClass, cancellationToken);
 
         if (grants.Count > 0)
         {
@@ -147,13 +133,20 @@ internal static class SecurityDeclarationSelector
     {
         foreach (var attribute in attributes)
         {
-            ReadAttribute(context, attribute, "", schemes, grants, null, cancellationToken);
+            ReadAttribute(
+                context.SemanticModel,
+                attribute,
+                "",
+                schemes,
+                grants,
+                null,
+                cancellationToken
+            );
         }
     }
 
     private static void Read(
-        GeneratorSyntaxContext context,
-        SyntaxList<AttributeListSyntax> attributeLists,
+        IEnumerable<(AttributeSyntax Attribute, SemanticModel Model)> attributes,
         string owner,
         List<SecuritySchemeDeclaration> schemes,
         List<string> grants,
@@ -161,25 +154,22 @@ internal static class SecurityDeclarationSelector
         CancellationToken cancellationToken
     )
     {
-        foreach (var attributeList in attributeLists)
+        foreach (var (attribute, semanticModel) in attributes)
         {
-            foreach (var attribute in attributeList.Attributes)
-            {
-                ReadAttribute(
-                    context,
-                    attribute,
-                    owner,
-                    schemes,
-                    grants,
-                    misplaced,
-                    cancellationToken
-                );
-            }
+            ReadAttribute(
+                semanticModel,
+                attribute,
+                owner,
+                schemes,
+                grants,
+                misplaced,
+                cancellationToken
+            );
         }
     }
 
     private static void ReadAttribute(
-        GeneratorSyntaxContext context,
+        SemanticModel semanticModel,
         AttributeSyntax attribute,
         string owner,
         List<SecuritySchemeDeclaration> schemes,
@@ -191,7 +181,7 @@ internal static class SecurityDeclarationSelector
         cancellationToken.ThrowIfCancellationRequested();
 
         if (
-            context.SemanticModel.GetTypeInfo(attribute, cancellationToken).Type
+            semanticModel.GetTypeInfo(attribute, cancellationToken).Type
             is not INamedTypeSymbol type
         )
         {
@@ -221,7 +211,7 @@ internal static class SecurityDeclarationSelector
         {
             // The literal form only. The generic form computes its grants in a provider the
             // generator cannot run.
-            LiteralGrants(attribute, context, grants, cancellationToken);
+            LiteralGrants(attribute, semanticModel, grants, cancellationToken);
         }
         else if (
             misplaced != null
@@ -256,12 +246,15 @@ internal static class SecurityDeclarationSelector
         MethodDeclarationSyntax method,
         CancellationToken cancellationToken
     ) =>
-        Carries(context, method.AttributeLists, AllowAnonymousAttributeName, cancellationToken)
+        Carries(
+            DeclaredAttributes.On(context, method, method.AttributeLists),
+            AllowAnonymousAttributeName,
+            cancellationToken
+        )
         || (
             method.Parent is TypeDeclarationSyntax declaringType
             && Carries(
-                context,
-                declaringType.AttributeLists,
+                DeclaredAttributes.ClassAttributes(context, declaringType),
                 AllowAnonymousAttributeName,
                 cancellationToken
             )
@@ -300,24 +293,19 @@ internal static class SecurityDeclarationSelector
 
     /// <summary>Whether any of these attributes imposes a requirement.</summary>
     private static bool Guarded(
-        GeneratorSyntaxContext context,
-        SyntaxList<AttributeListSyntax> attributeLists,
+        IEnumerable<(AttributeSyntax Attribute, SemanticModel Model)> attributes,
         CancellationToken cancellationToken
     )
     {
-        foreach (var attributeList in attributeLists)
+        foreach (var (attribute, semanticModel) in attributes)
         {
-            foreach (var attribute in attributeList.Attributes)
-            {
-                if (
-                    IsRequirement(
-                        context.SemanticModel.GetTypeInfo(attribute, cancellationToken).Type
-                            as INamedTypeSymbol
-                    )
+            if (
+                IsRequirement(
+                    semanticModel.GetTypeInfo(attribute, cancellationToken).Type as INamedTypeSymbol
                 )
-                {
-                    return true;
-                }
+            )
+            {
+                return true;
             }
         }
 
@@ -326,24 +314,20 @@ internal static class SecurityDeclarationSelector
 
     /// <summary>Whether any of these attributes is <c>[Authorize&lt;TScheme&gt;]</c>.</summary>
     private static bool NamesScheme(
-        GeneratorSyntaxContext context,
-        SyntaxList<AttributeListSyntax> attributeLists,
+        IEnumerable<(AttributeSyntax Attribute, SemanticModel Model)> attributes,
         CancellationToken cancellationToken
     )
     {
-        foreach (var attributeList in attributeLists)
+        foreach (var (attribute, semanticModel) in attributes)
         {
-            foreach (var attribute in attributeList.Attributes)
+            if (
+                semanticModel.GetTypeInfo(attribute, cancellationToken).Type
+                    is INamedTypeSymbol type
+                && type.OriginalDefinition.ToDisplayString()
+                    .StartsWith(AuthorizeAttributeName + "<", System.StringComparison.Ordinal)
+            )
             {
-                if (
-                    context.SemanticModel.GetTypeInfo(attribute, cancellationToken).Type
-                        is INamedTypeSymbol type
-                    && type.OriginalDefinition.ToDisplayString()
-                        .StartsWith(AuthorizeAttributeName + "<", System.StringComparison.Ordinal)
-                )
-                {
-                    return true;
-                }
+                return true;
             }
         }
 
@@ -351,24 +335,20 @@ internal static class SecurityDeclarationSelector
     }
 
     private static bool Carries(
-        GeneratorSyntaxContext context,
-        SyntaxList<AttributeListSyntax> attributeLists,
+        IEnumerable<(AttributeSyntax Attribute, SemanticModel Model)> attributes,
         string attributeName,
         CancellationToken cancellationToken
     )
     {
-        foreach (var attributeList in attributeLists)
+        foreach (var (attribute, semanticModel) in attributes)
         {
-            foreach (var attribute in attributeList.Attributes)
+            if (
+                semanticModel.GetTypeInfo(attribute, cancellationToken).Type
+                    is INamedTypeSymbol type
+                && type.ToDisplayString() == attributeName
+            )
             {
-                if (
-                    context.SemanticModel.GetTypeInfo(attribute, cancellationToken).Type
-                        is INamedTypeSymbol type
-                    && type.ToDisplayString() == attributeName
-                )
-                {
-                    return true;
-                }
+                return true;
             }
         }
 
@@ -391,7 +371,7 @@ internal static class SecurityDeclarationSelector
     /// <summary>The literal arguments of <c>[AuthorizeGrants("a", "b")]</c>, from the syntax.</summary>
     private static void LiteralGrants(
         AttributeSyntax attribute,
-        GeneratorSyntaxContext context,
+        SemanticModel semanticModel,
         List<string> grants,
         CancellationToken cancellationToken
     )
@@ -403,10 +383,7 @@ internal static class SecurityDeclarationSelector
 
         foreach (var argument in attribute.ArgumentList.Arguments)
         {
-            var value = context.SemanticModel.GetConstantValue(
-                argument.Expression,
-                cancellationToken
-            );
+            var value = semanticModel.GetConstantValue(argument.Expression, cancellationToken);
 
             if (
                 value is { HasValue: true, Value: string grant }

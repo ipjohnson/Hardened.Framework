@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Hardened.SourceGenerator.Shared;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -36,16 +37,16 @@ public static class DeclaredTimeoutSelector
         MethodDeclarationSyntax method
     )
     {
-        foreach (var attribute in Syntax(method))
+        foreach (var (attribute, model) in Syntax(context, method))
         {
-            var declaration = context.SemanticModel.GetSymbolInfo(attribute).Symbol?.ContainingType;
+            var declaration = model.GetSymbolInfo(attribute).Symbol?.ContainingType;
 
             if (declaration == null || !Declares(declaration))
             {
                 continue;
             }
 
-            var milliseconds = Written(context, attribute, "Milliseconds");
+            var milliseconds = Written(model, attribute, "Milliseconds");
 
             // Nearest wins, so a declaration this cannot read a budget out of still consumes the
             // rung rather than falling through to one further away and publishing a number the
@@ -54,8 +55,8 @@ public static class DeclaredTimeoutSelector
                 ? null
                 : (
                     milliseconds.Value,
-                    Written(context, attribute, "Status") ?? 504,
-                    Written(context, attribute, "RetryAfterSeconds") ?? 0
+                    Written(model, attribute, "Status") ?? 504,
+                    Written(model, attribute, "RetryAfterSeconds") ?? 0
                 );
         }
 
@@ -81,28 +82,16 @@ public static class DeclaredTimeoutSelector
     }
 
     /// <summary>The method's attributes, then its class's.</summary>
-    private static IEnumerable<AttributeSyntax> Syntax(MethodDeclarationSyntax method)
+    private static IEnumerable<(AttributeSyntax Attribute, SemanticModel Model)> Syntax(
+        GeneratorSyntaxContext context,
+        MethodDeclarationSyntax method
+    )
     {
-        foreach (var list in method.AttributeLists)
-        {
-            foreach (var attribute in list.Attributes)
-            {
-                yield return attribute;
-            }
-        }
+        var onMethod = DeclaredAttributes.On(context, method, method.AttributeLists);
 
-        if (method.Parent is not TypeDeclarationSyntax declaringType)
-        {
-            yield break;
-        }
-
-        foreach (var list in declaringType.AttributeLists)
-        {
-            foreach (var attribute in list.Attributes)
-            {
-                yield return attribute;
-            }
-        }
+        return method.Parent is TypeDeclarationSyntax declaringType
+            ? onMethod.Concat(DeclaredAttributes.ClassAttributes(context, declaringType))
+            : onMethod;
     }
 
     private static bool Declares(INamedTypeSymbol declaration)
@@ -121,11 +110,7 @@ public static class DeclaredTimeoutSelector
         return false;
     }
 
-    private static int? Written(
-        GeneratorSyntaxContext context,
-        AttributeSyntax attribute,
-        string property
-    )
+    private static int? Written(SemanticModel model, AttributeSyntax attribute, string property)
     {
         var argument = attribute.ArgumentList?.Arguments.FirstOrDefault(candidate =>
             candidate.NameEquals?.Name.Identifier.Text == property
@@ -136,9 +121,7 @@ public static class DeclaredTimeoutSelector
             return null;
         }
 
-        return
-            context.SemanticModel.GetConstantValue(argument.Expression)
-                is { HasValue: true, Value: int value }
+        return model.GetConstantValue(argument.Expression) is { HasValue: true, Value: int value }
             ? value
             : null;
     }

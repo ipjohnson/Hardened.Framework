@@ -47,26 +47,35 @@ public class WebRequestHandlerModelGenerator : BaseRequestModelGenerator
         // An obsolete controller deprecates everything on it: the operations are still served, and
         // that is exactly what `deprecated` means in a document.
         model.IsDeprecated =
-            HasObsolete(context.Node as MemberDeclarationSyntax) || HasObsolete(controller);
+            HasObsolete(
+                ((MemberDeclarationSyntax)context.Node).AttributeLists.SelectMany(list =>
+                    list.Attributes
+                )
+            )
+            || (
+                controller != null
+                && HasObsolete(
+                    DeclaredAttributes
+                        .ClassAttributes(context, controller)
+                        .Select(declared => declared.Attribute)
+                )
+            );
 
         return model;
     }
 
     /// <summary>
-    /// Against the member's own attribute lists rather than <c>GetAttribute</c>, which searches
+    /// Given the attributes written on a declaration rather than <c>GetAttribute</c>'s, which searches
     /// descendants - on a class that reaches every attribute on every member, so one obsolete
     /// method would deprecate the whole controller.
     /// </summary>
-    private static bool HasObsolete(MemberDeclarationSyntax? member) =>
-        member != null
-        && member
-            .AttributeLists.SelectMany(list => list.Attributes)
-            .Any(attribute =>
-            {
-                var name = attribute.Name.ToString();
+    private static bool HasObsolete(IEnumerable<AttributeSyntax> attributes) =>
+        attributes.Any(attribute =>
+        {
+            var name = attribute.Name.ToString();
 
-                return name.EndsWith("Obsolete") || name.EndsWith("ObsoleteAttribute");
-            });
+            return name.EndsWith("Obsolete") || name.EndsWith("ObsoleteAttribute");
+        });
 
     /// <summary>
     /// The tag the controller declared with <c>[Tag]</c>, or null to let the document generator
@@ -120,8 +129,7 @@ public class WebRequestHandlerModelGenerator : BaseRequestModelGenerator
 
         var tagAttribute = AttributeModelHelper
             .GetAttributes(
-                context,
-                classDeclaration.AttributeLists,
+                DeclaredAttributes.ClassAttributes(context, classDeclaration),
                 cancellationToken,
                 syntax => syntax.Name.ToString().StartsWith("Tag")
             )
@@ -186,8 +194,10 @@ public class WebRequestHandlerModelGenerator : BaseRequestModelGenerator
         {
             var pathAttribute = AttributeModelHelper
                 .GetAttributes(
-                    generatorSyntaxContext,
-                    classDeclarationSyntaxes.AttributeLists,
+                    DeclaredAttributes.ClassAttributes(
+                        generatorSyntaxContext,
+                        classDeclarationSyntaxes
+                    ),
                     cancellation,
                     syntax => syntax.Name.ToString().StartsWith("BasePath")
                 )

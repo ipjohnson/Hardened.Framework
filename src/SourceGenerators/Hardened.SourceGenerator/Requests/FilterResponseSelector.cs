@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Hardened.SourceGenerator.Models.Request;
 using Hardened.SourceGenerator.OpenApiDocument;
+using Hardened.SourceGenerator.Shared;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -117,7 +118,9 @@ public static class FilterResponseSelector
     ) =>
         Collect(
             context,
-            declarations.Select(attribute => Declaration.FromSyntax(context, attribute)),
+            declarations.Select(attribute =>
+                Declaration.FromSyntax(context.SemanticModel, attribute)
+            ),
             Enumerable.Empty<(ISymbol, AttributeData)>(),
             cancellationToken
         );
@@ -346,7 +349,12 @@ public static class FilterResponseSelector
             yield return (handler, attribute);
         }
 
-        foreach (var attribute in handler.ContainingType.GetAttributes())
+        foreach (
+            var attribute in DeclaredAttributes.InDeclarationOrder(
+                handler.ContainingType.GetAttributes(),
+                attribute => attribute.ApplicationSyntaxReference
+            )
+        )
         {
             yield return (handler.ContainingType, attribute);
         }
@@ -367,24 +375,24 @@ public static class FilterResponseSelector
     /// </summary>
     /// <remarks>
     /// Two ways in, because the two sources are reachable differently. A method's or a class's
-    /// attribute is syntax this semantic model covers, so its arguments are read through the model;
-    /// an assembly's lives in whichever file its author put it in, and is only reachable as a
-    /// symbol - where the arguments are already bound and need no model at all.
+    /// attribute is syntax, so its arguments are read through the model of the file it is in; an
+    /// assembly's is read off the symbol, where the arguments are already bound and need no model
+    /// at all.
     /// </remarks>
     private readonly struct Declaration
     {
-        private readonly GeneratorSyntaxContext _context;
+        private readonly SemanticModel? _model;
         private readonly AttributeSyntax? _syntax;
         private readonly AttributeData? _data;
 
         private Declaration(
-            GeneratorSyntaxContext context,
             INamedTypeSymbol? type,
+            SemanticModel? model,
             AttributeSyntax? syntax,
             AttributeData? data
         )
         {
-            _context = context;
+            _model = model;
             _syntax = syntax;
             _data = data;
             Type = type;
@@ -392,19 +400,11 @@ public static class FilterResponseSelector
 
         public INamedTypeSymbol? Type { get; }
 
-        public static Declaration FromSyntax(
-            GeneratorSyntaxContext context,
-            AttributeSyntax syntax
-        ) =>
-            new(
-                context,
-                context.SemanticModel.GetSymbolInfo(syntax).Symbol?.ContainingType,
-                syntax,
-                data: null
-            );
+        public static Declaration FromSyntax(SemanticModel model, AttributeSyntax syntax) =>
+            new(model.GetSymbolInfo(syntax).Symbol?.ContainingType, model, syntax, data: null);
 
-        public static Declaration FromSymbol(GeneratorSyntaxContext context, AttributeData data) =>
-            new(context, data.AttributeClass, syntax: null, data);
+        public static Declaration FromSymbol(AttributeData data) =>
+            new(data.AttributeClass, model: null, syntax: null, data);
 
         /// <summary>The value this declaration gave <paramref name="property"/>, or null.</summary>
         public int? Written(string property)
@@ -432,7 +432,7 @@ public static class FilterResponseSelector
             }
 
             return
-                _context.SemanticModel.GetConstantValue(written.Expression)
+                _model?.GetConstantValue(written.Expression)
                     is { HasValue: true, Value: int status }
                 ? status
                 : null;
@@ -448,22 +448,20 @@ public static class FilterResponseSelector
         MethodDeclarationSyntax method
     )
     {
-        foreach (var list in method.AttributeLists)
+        foreach (
+            var (attribute, model) in DeclaredAttributes.On(context, method, method.AttributeLists)
+        )
         {
-            foreach (var attribute in list.Attributes)
-            {
-                yield return Declaration.FromSyntax(context, attribute);
-            }
+            yield return Declaration.FromSyntax(model, attribute);
         }
 
         if (method.Parent is TypeDeclarationSyntax declaringType)
         {
-            foreach (var list in declaringType.AttributeLists)
+            foreach (
+                var (attribute, model) in DeclaredAttributes.ClassAttributes(context, declaringType)
+            )
             {
-                foreach (var attribute in list.Attributes)
-                {
-                    yield return Declaration.FromSyntax(context, attribute);
-                }
+                yield return Declaration.FromSyntax(model, attribute);
             }
         }
 
@@ -472,7 +470,7 @@ public static class FilterResponseSelector
         // handlers and belongs in that library's document.
         foreach (var attribute in context.SemanticModel.Compilation.Assembly.GetAttributes())
         {
-            yield return Declaration.FromSymbol(context, attribute);
+            yield return Declaration.FromSymbol(attribute);
         }
     }
 

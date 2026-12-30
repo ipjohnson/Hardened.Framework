@@ -1281,103 +1281,88 @@ public abstract class BaseRequestModelGenerator
         SyntaxNode declaredIn
     )
     {
-        return DeclaredOn(context, attributeLists)
-            ?? DeclaredOn(
-                context,
-                declaredIn
-                    .Ancestors()
-                    .OfType<TypeDeclarationSyntax>()
-                    .FirstOrDefault()
-                    ?.AttributeLists
+        return DeclaredOn(DeclaredAttributes.On(context, declaredIn, attributeLists))
+            ?? (
+                declaredIn.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()
+                    is { } declaringType
+                    ? DeclaredOn(DeclaredAttributes.ClassAttributes(context, declaringType))
+                    : null
             );
     }
 
     private static string? DeclaredOn(
-        GeneratorSyntaxContext context,
-        SyntaxList<AttributeListSyntax>? attributeLists
+        IEnumerable<(AttributeSyntax Attribute, SemanticModel Model)> attributes
     )
     {
-        if (attributeLists == null)
+        foreach (var (attribute, model) in attributes)
         {
-            return null;
-        }
+            var name = attribute.Name.ToString();
 
-        foreach (var attributeList in attributeLists.Value)
-        {
-            foreach (var attribute in attributeList.Attributes)
-            {
-                var name = attribute.Name.ToString();
-
-                if (
-                    name
-                    is not (
-                        "Produces"
-                        or "ProducesAttribute"
-                        or "RawResponse"
-                        or "RawResponseAttribute"
-                        or "ServerSentEvents"
-                        or "ServerSentEventsAttribute"
-                    )
+            if (
+                name
+                is not (
+                    "Produces"
+                    or "ProducesAttribute"
+                    or "RawResponse"
+                    or "RawResponseAttribute"
+                    or "ServerSentEvents"
+                    or "ServerSentEventsAttribute"
                 )
+            )
+            {
+                continue;
+            }
+
+            // The two aliases take no arguments and declare a fixed media type, which is the
+            // whole of what each of them is. Read from syntax, where a base class is invisible,
+            // so the literals are repeated here rather than derived.
+            if (name.StartsWith("ServerSentEvents"))
+            {
+                return Headers.EventStream;
+            }
+
+            // [RawResponse] with no argument is text/plain, which is the default its
+            // constructor states. Every other spelling names its types.
+            if (attribute.ArgumentList == null || attribute.ArgumentList.Arguments.Count == 0)
+            {
+                return name.StartsWith("RawResponse") ? "text/plain" : null;
+            }
+
+            var types = new List<string>();
+
+            foreach (var argument in attribute.ArgumentList.Arguments)
+            {
+                var literal = argument.Expression.ToString().Trim();
+
+                if (literal.Length > 1 && literal[0] == '"' && literal[literal.Length - 1] == '"')
                 {
+                    types.Add(literal.Substring(1, literal.Length - 2));
+
                     continue;
                 }
 
-                // The two aliases take no arguments and declare a fixed media type, which is the
-                // whole of what each of them is. Read from syntax, where a base class is invisible,
-                // so the literals are repeated here rather than derived.
-                if (name.StartsWith("ServerSentEvents"))
+                // A named constant, which is how a serializer package lets an operation state
+                // its media type without a string literal - MessagePackContentType.Value, or
+                // KnownContentType.Json. Read from syntax like everything else here, this was
+                // not a literal and the whole attribute came back empty: the operation declared
+                // nothing, the document published application/json, and the handler answered
+                // JSON. Silently, because an attribute that parses is an attribute that ran.
+                //
+                // The literal above stays the fast path. This costs a semantic model lookup,
+                // and only for an operation that wrote something other than a literal.
+                if (
+                    model.GetConstantValue(argument.Expression)
+                        is { HasValue: true, Value: string constant }
+                    && constant.Length > 0
+                )
                 {
-                    return Headers.EventStream;
+                    types.Add(constant);
                 }
+            }
 
-                // [RawResponse] with no argument is text/plain, which is the default its
-                // constructor states. Every other spelling names its types.
-                if (attribute.ArgumentList == null || attribute.ArgumentList.Arguments.Count == 0)
-                {
-                    return name.StartsWith("RawResponse") ? "text/plain" : null;
-                }
-
-                var types = new List<string>();
-
-                foreach (var argument in attribute.ArgumentList.Arguments)
-                {
-                    var literal = argument.Expression.ToString().Trim();
-
-                    if (
-                        literal.Length > 1
-                        && literal[0] == '"'
-                        && literal[literal.Length - 1] == '"'
-                    )
-                    {
-                        types.Add(literal.Substring(1, literal.Length - 2));
-
-                        continue;
-                    }
-
-                    // A named constant, which is how a serializer package lets an operation state
-                    // its media type without a string literal - MessagePackContentType.Value, or
-                    // KnownContentType.Json. Read from syntax like everything else here, this was
-                    // not a literal and the whole attribute came back empty: the operation declared
-                    // nothing, the document published application/json, and the handler answered
-                    // JSON. Silently, because an attribute that parses is an attribute that ran.
-                    //
-                    // The literal above stays the fast path. This costs a semantic model lookup,
-                    // and only for an operation that wrote something other than a literal.
-                    if (
-                        context.SemanticModel.GetConstantValue(argument.Expression)
-                            is { HasValue: true, Value: string constant }
-                        && constant.Length > 0
-                    )
-                    {
-                        types.Add(constant);
-                    }
-                }
-
-                if (types.Count > 0)
-                {
-                    return string.Join(",", types);
-                }
+            if (types.Count > 0)
+            {
+                return string.Join(",", types);
             }
         }
 
@@ -1612,7 +1597,10 @@ public abstract class BaseRequestModelGenerator
             return Enumerable.Empty<AttributeModel>();
         }
 
-        return GetFiltersFromAttributes(context, parent.AttributeLists, cancellationToken);
+        return GetFiltersFromAttributes(
+            DeclaredAttributes.ClassAttributes(context, parent),
+            cancellationToken
+        );
     }
 
     protected abstract bool IsFilterAttribute(AttributeSyntax attribute);
@@ -1624,23 +1612,20 @@ public abstract class BaseRequestModelGenerator
     )
     {
         return GetFiltersFromAttributes(
-            context,
-            methodDeclarationSyntax.AttributeLists,
+            DeclaredAttributes.On(
+                context,
+                methodDeclarationSyntax,
+                methodDeclarationSyntax.AttributeLists
+            ),
             cancellationToken
         );
     }
 
     protected virtual IEnumerable<AttributeModel> GetFiltersFromAttributes(
-        GeneratorSyntaxContext context,
-        SyntaxList<AttributeListSyntax> attributeListSyntax,
+        IEnumerable<(AttributeSyntax Attribute, SemanticModel Model)> attributes,
         CancellationToken cancellationToken
     )
     {
-        return AttributeModelHelper.GetAttributes(
-            context,
-            attributeListSyntax,
-            cancellationToken,
-            IsFilterAttribute
-        );
+        return AttributeModelHelper.GetAttributes(attributes, cancellationToken, IsFilterAttribute);
     }
 }
