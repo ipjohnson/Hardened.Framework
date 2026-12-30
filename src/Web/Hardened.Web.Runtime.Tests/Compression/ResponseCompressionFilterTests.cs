@@ -1192,7 +1192,10 @@ public class ResponseCompressionFilterTests
         }
     }
 
-    private static IExecutionContext StreamingContext(FlushRecordingStream transport)
+    private static IExecutionContext StreamingContext(
+        FlushRecordingStream transport,
+        IServiceProvider? services = null
+    )
     {
         var headers = new Dictionary<string, StringValues>
         {
@@ -1209,7 +1212,7 @@ public class ResponseCompressionFilterTests
         {
             Headers = headers,
         };
-        var provider = new ServiceCollection().BuildServiceProvider();
+        var provider = services ?? new ServiceCollection().BuildServiceProvider();
 
         return new TestExecutionContext(
             provider,
@@ -1317,6 +1320,37 @@ public class ResponseCompressionFilterTests
 
         Assert.Equal("\"first\"\n\"second\"\n", whole);
         Assert.Equal(1, CountMembers(transport.ToArray()));
+    }
+
+    /// <summary>
+    /// The hit runs under the same handler info as the live stream, so it is exempt from the
+    /// minimum too, although the stored body is replayed in one small write.
+    /// </summary>
+    [VerifyTest]
+    public async Task ACacheHitForAStreamingHandlerIsCompressedAtAnySize()
+    {
+        var (services, store) = Caching();
+        var handled = 0;
+        var miss = StreamingContext(new FlushRecordingStream(), services);
+        var hit = StreamingContext(new FlushRecordingStream(), services);
+
+        Func<IExecutionChain, Task> handler = chain =>
+        {
+            handled++;
+            chain.Context.Response.ResponseValue = Items(Task.CompletedTask);
+
+            return Task.CompletedTask;
+        };
+
+        await Run(miss, handler, Filter(), Cache(), Streaming());
+        await Run(hit, handler, Filter(), Cache(), Streaming());
+
+        const string body = "\"first\"\n\"second\"\n";
+
+        Assert.Equal(1, handled);
+        Assert.Equal(body, Encoding.UTF8.GetString(Assert.Single(store.Stored).Body));
+        AssertCompressed(miss, body);
+        AssertCompressed(hit, body);
     }
 
     /// <summary>

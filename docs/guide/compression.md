@@ -1,8 +1,9 @@
 # Compression
 
 `[Compress]` on a handler compresses its response for a request whose `Accept-Encoding` names gzip
-or Brotli. A response smaller than 1,000 bytes goes out uncompressed. Every web application also
-decodes a compressed request body, with no declaration.
+or Brotli. A response smaller than 1,000 bytes goes out uncompressed, with the exceptions under
+[Minimum size](#minimum-size). Every web application also decodes a compressed request body, with no
+declaration.
 
 ```csharp
 using Hardened.Web.Runtime.Attributes;
@@ -339,8 +340,9 @@ The minimum does not apply to these responses. The other rules on this page stil
 | A response from a handler that returns a `Stream` | The size of the stream is not known |
 | A response that a [predicate](#deciding-per-response) said to compress | The predicate decides |
 
-The minimum applies to a [cache hit](#cached-and-conditional-responses), whatever the handler
-returned when the entry was stored.
+A [cache hit](#cached-and-conditional-responses) carries no `Stream` and no value for a predicate, so
+the minimum applies to it. A hit for a handler that returns `IAsyncEnumerable<T>` is the exception:
+it is compressed at any size, as the live stream is.
 
 ## Headers on a compressed response
 
@@ -506,7 +508,8 @@ The response cache stores the body uncompressed. It never stores `Content-Encodi
 decides for each request whether to compress a cache hit. A cache hit has no handler value, so the
 predicate is not asked. The media-type rule and the [minimum size](#minimum-size) decide instead. A
 response of 1,000 bytes or more that the predicate declined on the miss is compressed on the hit. A
-smaller response that the predicate compressed on the miss goes out uncompressed on the hit.
+smaller response that the predicate compressed on the miss goes out uncompressed on the hit, unless
+the handler returns `IAsyncEnumerable<T>`.
 
 The response cache takes the entry's headers before the filter changes them, so the entry keeps
 the strong `ETag` whichever response filled it. A hit that goes out compressed carries the weak

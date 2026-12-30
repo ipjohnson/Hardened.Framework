@@ -660,7 +660,7 @@ A HEAD request uses the GET handler's entry. A HEAD that misses fills the entry.
 
 ### With compression
 
-The store holds the body before compression. A hit of 1,000 bytes or more is compressed for a caller that sends `Accept-Encoding: gzip`. A smaller hit is sent as stored, and so is a hit to a caller that does not send the header. [Minimum size](/guide/compression#minimum-size) covers the limit.
+The store holds the body before compression. A hit of 1,000 bytes or more is compressed for a caller that sends `Accept-Encoding: gzip`. A smaller hit is sent as stored, unless the handler returns `IAsyncEnumerable<T>`, whose hits are compressed at any size. A hit to a caller that does not send the header is sent as stored. [Minimum size](/guide/compression#minimum-size) covers the limit.
 
 On a compressed response, compression makes the cache's `ETag` weak: `W/"..."`, and adds `Vary: Accept-Encoding`. It does that as the response is sent, after the cache has taken the entry, so the entry keeps the strong tag whichever response filled it. A compressed hit is sent with the weak tag, and a hit sent as stored with the strong one.
 
