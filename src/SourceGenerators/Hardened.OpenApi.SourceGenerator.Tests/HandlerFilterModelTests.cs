@@ -256,6 +256,36 @@ public class HandlerFilterModelTests
         );
     }
 
+    /// <summary>
+    /// Both decide which method an operation takes its filters from, so a change to either alone has
+    /// to regenerate the handler.
+    /// </summary>
+    [VerifyTest]
+    public void ChangingWhatAMethodImplementsMakesADifferentSet()
+    {
+        var method = new HandlerMethodFilterInfo(
+            "CreatePet",
+            [],
+            implements: ["IPetService"],
+            parameterCount: 1
+        );
+
+        Assert.Equal(
+            method,
+            new HandlerMethodFilterInfo(
+                "CreatePet",
+                [],
+                implements: ["IPetService"],
+                parameterCount: 1
+            )
+        );
+        Assert.NotEqual(method, new HandlerMethodFilterInfo("CreatePet", [], parameterCount: 1));
+        Assert.NotEqual(
+            method,
+            new HandlerMethodFilterInfo("CreatePet", [], implements: ["IPetService"])
+        );
+    }
+
     // ── the same thing, read out of real C# ───────────────────────────────────────────────────
 
     /// <summary>

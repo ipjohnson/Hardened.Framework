@@ -341,7 +341,7 @@ public class RequestModelBuilderTests
             new List<AttributeModel>(),
             new List<HandlerMethodFilterInfo>
             {
-                new("Robots", methodAttributes.ToList(), outputType),
+                new("Robots", methodAttributes.ToList(), outputType, implements: ["IMetaService"]),
             }
         );
 
@@ -576,7 +576,11 @@ public class RequestModelBuilderTests
             new List<AttributeModel>(),
             new List<HandlerMethodFilterInfo>
             {
-                new("CreatePet", new List<AttributeModel> { methodFilter }),
+                new(
+                    "CreatePet",
+                    new List<AttributeModel> { methodFilter },
+                    implements: ["IPetService"]
+                ),
             }
         );
 

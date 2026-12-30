@@ -59,42 +59,31 @@ internal static class RequestModelBuilder
                 var responseSchemas = model.ResponseSchemas;
                 OperationDeclarations? declared = null;
 
-                foreach (var methodFilter in handlerInfo.MethodFilters)
+                if (FindMethod(model, handlerInfo) is { } methodFilter)
                 {
-                    if (
-                        string.Equals(
-                            methodFilter.MethodName,
-                            model.HandlerMethod,
-                            StringComparison.Ordinal
-                        )
-                    )
+                    filters.AddRange(methodFilter.Filters);
+
+                    // Which view renders a response is how the operation is fulfilled, not part of
+                    // the contract it publishes - so it is read from the implementation and there
+                    // is nothing in the document to override or be overridden by.
+                    if (methodFilter.OutputType != null)
                     {
-                        filters.AddRange(methodFilter.Filters);
-
-                        // Which view renders a response is how the operation is fulfilled, not part
-                        // of the contract it publishes - so it is read from the implementation and
-                        // there is nothing in the document to override or be overridden by.
-                        if (methodFilter.OutputType != null)
+                        responseInformation = responseInformation with
                         {
-                            responseInformation = responseInformation with
-                            {
-                                OutputType = methodFilter.OutputType,
-                            };
-                        }
-
-                        // Narrowed here, where the operation's verb and response shape are known.
-                        // HandlerSelector read the implementation's syntax and had neither.
-                        declared = methodFilter.Declared.For(
-                            model.Name.Method,
-                            responseInformation.IsAsyncEnumerable
-                        );
-
-                        responseSchemas = declared.WithHeaders(
-                            WithRefusals(responseSchemas, declared.Refusals)
-                        );
-
-                        break;
+                            OutputType = methodFilter.OutputType,
+                        };
                     }
+
+                    // Narrowed here, where the operation's verb and response shape are known.
+                    // HandlerSelector read the implementation's syntax and had neither.
+                    declared = methodFilter.Declared.For(
+                        model.Name.Method,
+                        responseInformation.IsAsyncEnumerable
+                    );
+
+                    responseSchemas = declared.WithHeaders(
+                        WithRefusals(responseSchemas, declared.Refusals)
+                    );
                 }
 
                 // After the method's, as the attribute-routed generator emits them. Metadata order
@@ -187,6 +176,33 @@ internal static class RequestModelBuilder
         }
 
         return merged;
+    }
+
+    /// <summary>
+    /// What is declared on the method that implements this operation, or null when it declares
+    /// nothing.
+    /// </summary>
+    /// <remarks>
+    /// Matched on the service it implements as well as on its name. The first method of the name
+    /// can be an overload, and taking that one dropped the operation's own authorization attribute
+    /// with no diagnostic. The parameters decide only between two methods that could each implement
+    /// a service the semantic model did not resolve.
+    /// </remarks>
+    private static HandlerMethodFilterInfo? FindMethod(
+        RequestHandlerModel model,
+        HandlerInfo handlerInfo
+    )
+    {
+        var implementing = handlerInfo
+            .MethodFilters.Where(method =>
+                string.Equals(method.MethodName, model.HandlerMethod, StringComparison.Ordinal)
+                && method.Implements.Contains(model.ControllerType.Name)
+            )
+            .ToList();
+
+        return implementing.FirstOrDefault(method =>
+                method.ParameterCount == model.RequestParameterInformationList.Count
+            ) ?? implementing.FirstOrDefault();
     }
 
     /// <summary>

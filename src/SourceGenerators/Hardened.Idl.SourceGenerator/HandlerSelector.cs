@@ -41,7 +41,11 @@ internal static class HandlerSelector
         // semantic model in this pass may not have it yet. So all of them are carried and the
         // routing table, which knows what the description declared, picks.
         var candidates = new List<ITypeDefinition>();
-        var declarations = Declarations(context, classDeclaration);
+        var baseTypes = new List<(string Name, INamedTypeSymbol? Type)>();
+        var declarations = DeclaredAttributes
+            .Declarations(context, classDeclaration)
+            .OfType<ClassDeclarationSyntax>()
+            .ToList();
 
         foreach (var declaration in declarations)
         {
@@ -52,9 +56,8 @@ internal static class HandlerSelector
 
             foreach (var baseType in declaration.BaseList.Types)
             {
-                var resolved = baseType.Type.GetTypeDefinition(
-                    DeclaredAttributes.ModelFor(context, baseType)
-                );
+                var model = DeclaredAttributes.ModelFor(context, baseType);
+                var resolved = baseType.Type.GetTypeDefinition(model);
 
                 if (resolved == null)
                 {
@@ -68,6 +71,13 @@ internal static class HandlerSelector
                 if (!candidates.Contains(resolved))
                 {
                     candidates.Add(resolved);
+                    baseTypes.Add(
+                        (
+                            resolved.Name,
+                            model.GetSymbolInfo(baseType.Type, cancellationToken).Symbol
+                                as INamedTypeSymbol
+                        )
+                    );
                 }
             }
         }
@@ -93,8 +103,10 @@ internal static class HandlerSelector
 
         // Collect method-level attributes
         var methodFilters = new List<HandlerMethodFilterInfo>();
-        foreach (var parts in Methods(context, declarations, cancellationToken))
+        foreach (var method in Methods(context, declarations, cancellationToken))
         {
+            var parts = method.ToList();
+
             var methodAttrs = AttributeModelHelper
                 .GetAttributes(
                     parts.SelectMany(part =>
@@ -120,7 +132,9 @@ internal static class HandlerSelector
                         parts[0].Identifier.Text,
                         methodAttrs,
                         outputType,
-                        declared
+                        declared,
+                        Implements(method.Key as IMethodSymbol, parts[0], baseTypes),
+                        parts[0].ParameterList.Parameters.Count
                     )
                 );
             }
@@ -136,46 +150,83 @@ internal static class HandlerSelector
     }
 
     /// <summary>
-    /// Every declaration of the class, the one carrying <c>[Handler]</c> first.
-    /// </summary>
-    /// <remarks>
-    /// First because order decides twice: <see cref="HandlerInfo.ServiceInterface"/> takes the
-    /// first base type that names a described service, and <see cref="RequestModelBuilder"/> takes
-    /// the first method that has the operation's name. An overload in a file whose name sorts
-    /// earlier would otherwise replace the handler's method and drop the guard on it.
-    /// </remarks>
-    private static List<ClassDeclarationSyntax> Declarations(
-        GeneratorSyntaxContext context,
-        ClassDeclarationSyntax handler
-    ) =>
-        DeclaredAttributes
-            .Declarations(context, handler)
-            .OfType<ClassDeclarationSyntax>()
-            .OrderBy(declaration => declaration == handler ? 0 : 1)
-            .ToList();
-
-    /// <summary>
     /// The class's methods, each with every declaration of it. A <c>partial</c> method has two.
     /// </summary>
-    private static IEnumerable<IReadOnlyList<MethodDeclarationSyntax>> Methods(
+    private static IEnumerable<IGrouping<ISymbol?, MethodDeclarationSyntax>> Methods(
         GeneratorSyntaxContext context,
         IReadOnlyList<ClassDeclarationSyntax> declarations,
         CancellationToken cancellationToken
     ) =>
         declarations
             .SelectMany(declaration => declaration.Members.OfType<MethodDeclarationSyntax>())
-            .GroupBy(
+            .GroupBy<MethodDeclarationSyntax, ISymbol?>(
                 method =>
-                {
-                    var symbol = DeclaredAttributes
-                        .ModelFor(context, method)
-                        .GetDeclaredSymbol(method, cancellationToken);
-
-                    return symbol?.PartialDefinitionPart ?? symbol;
-                },
+                    Definition(
+                        DeclaredAttributes
+                            .ModelFor(context, method)
+                            .GetDeclaredSymbol(method, cancellationToken)
+                    ),
                 SymbolEqualityComparer.Default
-            )
-            .Select(parts => parts.ToList());
+            );
+
+    /// <summary>
+    /// The names in the base list whose member of this name the method implements.
+    /// </summary>
+    /// <remarks>
+    /// An interface that does not resolve has no members to ask about. The method is then taken to
+    /// implement it when C# would allow that: it is public, or it names the interface explicitly.
+    /// </remarks>
+    private static IReadOnlyList<string> Implements(
+        IMethodSymbol? method,
+        MethodDeclarationSyntax syntax,
+        IReadOnlyList<(string Name, INamedTypeSymbol? Type)> baseTypes
+    )
+    {
+        var implemented = new List<string>();
+
+        if (method == null)
+        {
+            return implemented;
+        }
+
+        foreach (var (name, type) in baseTypes)
+        {
+            var implements =
+                type != null
+                    ? type
+                        .AllInterfaces.Add(type)
+                        .Where(contract => contract.TypeKind == TypeKind.Interface)
+                        .SelectMany(contract => contract.GetMembers(syntax.Identifier.Text))
+                        .Any(member =>
+                            SymbolEqualityComparer.Default.Equals(
+                                Definition(
+                                    method.ContainingType.FindImplementationForInterfaceMember(
+                                        member
+                                    )
+                                ),
+                                method
+                            )
+                        )
+                : syntax.ExplicitInterfaceSpecifier is { } contractName
+                    ? RightmostName(contractName.Name) == RightmostName(name)
+                : method is { DeclaredAccessibility: Accessibility.Public, IsStatic: false };
+
+            if (implements)
+            {
+                implemented.Add(name);
+            }
+        }
+
+        return implemented;
+    }
+
+    /// <summary>One symbol for a <c>partial</c> method, whichever declaration was found.</summary>
+    private static ISymbol? Definition(ISymbol? symbol) =>
+        (symbol as IMethodSymbol)?.PartialDefinitionPart ?? symbol;
+
+    private static string RightmostName(NameSyntax name) => RightmostName(name.ToString());
+
+    private static string RightmostName(string name) => name.Substring(name.LastIndexOf('.') + 1);
 
     /// <summary>
     /// The class name's own span, so a diagnostic underlines the handler rather than its whole body.

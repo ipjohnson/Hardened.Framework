@@ -355,15 +355,55 @@ public class PartialHandlerTests
     }
 
     /// <summary>
-    /// Entries are matched to an operation by the method's name and the first one wins, so an
-    /// overload in a file that sorts first must not hide the guarded method beside
-    /// <c>[Handler]</c>.
+    /// An operation takes what is on the method that implements it. An overload has the same name
+    /// and implements nothing, so it must not stand in for that method from either file.
     /// </summary>
     [VerifyTest]
-    public void AnOverloadInTheOtherFileDoesNotReplaceTheMethodBesideHandler()
+    [Row(Before, "[Audit]")]
+    [Row(After, "[Audit]")]
+    [Row(Before, "")]
+    [Row(After, "")]
+    public void AnOverloadBesideHandlerDoesNotHideTheMethodInTheOtherFile(
+        string fileName,
+        string overloadAttributes
+    )
     {
         var result = Generate(
-                Before,
+                fileName,
+                $$"""
+                [Handler]
+                [Hardened.Requests.Runtime.RateLimiting.RateLimit(PermitLimit = 2)]
+                public partial class PetServiceImpl : IPetService {
+                    {{ListPets}}
+
+                    {{overloadAttributes}}
+                    private string OldestPet(int skip) => "";
+                }
+                """,
+                $$"""
+                public partial class PetServiceImpl {
+                    [AuthorizeGrants("pets:read")]
+                    {{OldestPet}}
+                }
+                """
+            )
+            .AssertNoErrors();
+
+        AssertOnlyTheGuard(result);
+    }
+
+    [VerifyTest]
+    [Row(Before, "[Audit]")]
+    [Row(After, "[Audit]")]
+    [Row(Before, "")]
+    [Row(After, "")]
+    public void AnOverloadInTheOtherFileDoesNotHideTheMethodBesideHandler(
+        string fileName,
+        string overloadAttributes
+    )
+    {
+        var result = Generate(
+                fileName,
                 $$"""
                 [Handler]
                 public partial class PetServiceImpl : IPetService {
@@ -373,16 +413,142 @@ public class PartialHandlerTests
                     {{OldestPet}}
                 }
                 """,
-                """
+                $$"""
+                [RateLimit(PermitLimit = 2)]
                 public partial class PetServiceImpl {
-                    [Audit]
+                    {{overloadAttributes}}
                     private string OldestPet(int skip) => "";
                 }
                 """
             )
             .AssertNoErrors();
 
-        Assert.Contains("AuthorizeGrantsAttribute", Metadata(result, "OldestPet"));
+        AssertOnlyTheGuard(result);
+    }
+
+    /// <summary>A public overload is one that only the interface can tell apart.</summary>
+    [VerifyTest]
+    public void APublicOverloadInOneFileDoesNotHideTheOperationsMethod()
+    {
+        var result = Generate(
+                After,
+                $$"""
+                [Handler]
+                [Hardened.Requests.Runtime.RateLimiting.RateLimit(PermitLimit = 2)]
+                public partial class PetServiceImpl : IPetService {
+                    {{ListPets}}
+
+                    [Audit]
+                    public string OldestPet(int skip) => "";
+
+                    [Hardened.Requests.Runtime.Authorization.AuthorizeGrants("pets:read")]
+                    {{OldestPet}}
+                }
+                """,
+                "public partial class PetServiceImpl { }"
+            )
+            .AssertNoErrors();
+
+        AssertOnlyTheGuard(result);
+    }
+
+    /// <summary>
+    /// The public method has the operation's signature too, and the explicit one is what the
+    /// interface calls.
+    /// </summary>
+    [VerifyTest]
+    [Row(Before)]
+    [Row(After)]
+    public void AnExplicitImplementationInTheOtherFileIsTheOperationsMethod(string fileName)
+    {
+        var result = Generate(
+                fileName,
+                $$"""
+                [Handler]
+                [Hardened.Requests.Runtime.RateLimiting.RateLimit(PermitLimit = 2)]
+                public partial class PetServiceImpl : IPetService {
+                    {{ListPets}}
+
+                    [Audit]
+                    {{OldestPet}}
+                }
+                """,
+                """
+                public partial class PetServiceImpl {
+                    [AuthorizeGrants("pets:read")]
+                    Task<string> IPetService.OldestPet() => Task.FromResult("oldest");
+                }
+                """
+            )
+            .AssertNoErrors();
+
+        AssertOnlyTheGuard(result);
+    }
+
+    /// <summary>
+    /// With the interface unresolved there is no member to ask about. A method that is not public
+    /// cannot implement one, and a public overload differs in its number of parameters.
+    /// </summary>
+    [VerifyTest]
+    [Row(Before, "private")]
+    [Row(After, "private")]
+    [Row(Before, "public")]
+    [Row(After, "public")]
+    public void AnOverloadDoesNotHideTheMethodOfAnUnresolvedInterface(
+        string fileName,
+        string accessibility
+    )
+    {
+        var result = OpenApiGenerator.Run(
+            Spec,
+            """
+            using Hardened.Requests.Abstract.Attributes;
+            using Hardened.Shared.Runtime.Attributes;
+
+            namespace TestNamespace;
+
+            [HardenedModule]
+            public partial class TestApp { }
+
+            [Handler]
+            [Hardened.Requests.Runtime.RateLimiting.RateLimit(PermitLimit = 2)]
+            public partial class PetServiceImpl : IPetService {
+                [Audit]
+                ACCESSIBILITY string OldestPet(int skip) => "";
+            }
+            """.Replace("ACCESSIBILITY", accessibility),
+            additionalSources: new Dictionary<string, string>
+            {
+                ["Shared.cs"] = Shared,
+                [fileName] = $$"""
+                namespace TestNamespace;
+
+                public partial class PetServiceImpl {
+                    {{ListPets}}
+
+                    [Hardened.Requests.Runtime.Authorization.AuthorizeGrants("pets:read")]
+                    {{OldestPet}}
+                }
+                """,
+            }
+        );
+
+        Assert.Contains(result.CompilationDiagnostics, diagnostic => diagnostic.Id == "CS0246");
+        Assert.Empty(result.GeneratorExceptions);
+        AssertOnlyTheGuard(result);
+    }
+
+    /// <summary>
+    /// <c>OldestPet</c> has its own guard and the class's limit, and nothing from an overload.
+    /// </summary>
+    private static void AssertOnlyTheGuard(GeneratorResult result)
+    {
+        var metadata = Metadata(result, "OldestPet");
+
+        Assert.Contains("AuthorizeGrantsAttribute", metadata);
+        Assert.Contains("RateLimitAttribute", metadata);
+        Assert.DoesNotContain("AuditAttribute", metadata);
+        Assert.Equal(["200", "403", "429"], Statuses(Operation(result, "/pets/oldest")));
     }
 
     #endregion
