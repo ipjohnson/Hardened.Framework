@@ -515,6 +515,7 @@ public class SpecModelSerializerTests
                 {
                     Name = "PetEvent",
                     Kind = SchemaKind.OneOf,
+                    BranchesAreEvents = true,
                     OneOf =
                     {
                         new ChoiceBranchModel
@@ -523,6 +524,7 @@ public class SpecModelSerializerTests
                             Name = "adopted",
                         },
                         new ChoiceBranchModel { Type = "string", Name = "note" },
+                        new ChoiceBranchModel { Type = "string", Name = "a|b,c=d" },
                     },
                 },
             },

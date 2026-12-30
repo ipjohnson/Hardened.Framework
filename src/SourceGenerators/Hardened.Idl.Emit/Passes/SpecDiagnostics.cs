@@ -181,7 +181,9 @@ internal static class SpecDiagnostics
                             $"The itemSchema operation '{operation.OperationId}' declares for "
                                 + $"{item.ContentType} generates no stream, because {item.Reason}. A "
                                 + "stream is generated where an itemSchema is a $ref to an object, an "
-                                + "enum or a oneOf component, or is itself a oneOf or anyOf of $refs.",
+                                + "enum or a oneOf component, is itself a oneOf or anyOf of $refs, or "
+                                + "describes whole events whose data has a contentSchema that is a "
+                                + "$ref.",
                             fatal: false
                         )
                     );

@@ -120,7 +120,16 @@ internal static class OneOfConverterEmitter
             "",
         };
 
-        if (schema.DiscriminatorPropertyName != null && schema.DiscriminatorMapping.Count > 0)
+        if (schema.BranchesAreEvents)
+        {
+            // The data does not say which event it came with, and only a server has this type.
+            lines.Clear();
+            lines.Add("throw new global::System.NotSupportedException(");
+            lines.Add(
+                $"    \"{NamingHelper.ToPascalCase(schema.Name)} is written and never read.\");"
+            );
+        }
+        else if (schema.DiscriminatorPropertyName != null && schema.DiscriminatorMapping.Count > 0)
         {
             Discriminated(lines, schema, modelsNamespace);
         }

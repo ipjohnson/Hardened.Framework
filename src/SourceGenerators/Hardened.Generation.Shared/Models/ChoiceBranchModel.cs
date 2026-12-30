@@ -17,9 +17,20 @@ internal class ChoiceBranchModel : IEquatable<ChoiceBranchModel>
     /// <remarks>
     /// A Smithy union names every member, and a streamed union writes that name as the
     /// <c>event:</c> field beside each item, which is what tells a client which member arrived. An
-    /// OpenAPI <c>oneOf</c> lists bare schemas and has nothing to put here.
+    /// OpenAPI <c>oneOf</c> of references has nothing to put here. An <c>itemSchema</c> that
+    /// describes the whole event names it with the <c>const</c> of its <c>event</c>.
     /// </remarks>
     public string? Name { get; set; }
+
+    /// <summary>
+    /// The method a streamed union builds this event with, or null where the branch has no
+    /// <see cref="Name"/>.
+    /// </summary>
+    /// <remarks>
+    /// Given by <c>NameAllocator</c> and read by <c>OneOfEmitter</c>, both in the build task, so it
+    /// is not written to the intermediate file.
+    /// </remarks>
+    public string? MethodName { get; set; }
 
     /// <summary>
     /// The branch as one string, for the intermediate file: a reference, or <c>=type:format</c>,
@@ -32,7 +43,9 @@ internal class ChoiceBranchModel : IEquatable<ChoiceBranchModel>
     public static ChoiceBranchModel Decode(string encoded)
     {
         string? name = null;
-        var bar = encoded.LastIndexOf('|');
+
+        // The first, because an event's name may hold one and a reference or a type does not.
+        var bar = encoded.IndexOf('|');
 
         if (bar >= 0)
         {

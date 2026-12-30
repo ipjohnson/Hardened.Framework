@@ -82,7 +82,7 @@ public class StreamedUnionTests
             generated
         );
         Assert.Contains("ISseEvent.Data => Value;", generated);
-        Assert.Contains("ISseEvent.Event => Value switch { _ => null };", generated);
+        Assert.Contains("ISseEvent.Event => null;", generated);
     }
 
     [VerifyTest]

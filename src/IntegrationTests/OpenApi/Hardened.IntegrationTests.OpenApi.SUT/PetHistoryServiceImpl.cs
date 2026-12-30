@@ -40,6 +40,15 @@ public class PetHistoryServiceImpl : IPetHistoryService
         yield return new GroomerVisit("friday");
     }
 
+    public async IAsyncEnumerable<PetDayEvent> PetDay(string petId)
+    {
+        await Task.Yield();
+
+        yield return PetDayEvent.Arrived(new VetVisit("monday"), id: "1", retry: 5000);
+        yield return new PetGrooming(40);
+        yield return PetDayEvent.Left(new VetVisit("monday"), id: "3");
+    }
+
     public async IAsyncEnumerable<PetVisitLinesEvent> PetVisitLines(string petId)
     {
         await Task.Yield();
