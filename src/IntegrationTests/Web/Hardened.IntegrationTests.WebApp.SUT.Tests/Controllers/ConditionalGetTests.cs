@@ -20,11 +20,17 @@ namespace Hardened.IntegrationTests.WebApp.SUT.Tests.Controllers;
 /// </remarks>
 public class ConditionalGetTests
 {
-    private const string Catalog = "/response-cache/catalog?culture=en-GB";
+    /// <summary>
+    /// Long enough that the handlers writing it into their body answer one above the compression
+    /// minimum, so the tag a gzip client holds is the compressed response's.
+    /// </summary>
+    private static readonly string Culture = "en-" + new string('x', 1_000);
+
+    private static readonly string Catalog = "/response-cache/catalog?culture=" + Culture;
 
     private const string Document = "/conditional/document";
 
-    private const string Generated = "/conditional/generated?culture=en";
+    private static readonly string Generated = "/conditional/generated?culture=" + Culture;
 
     private static Action<TestWebRequest> IfNoneMatch(string tag) =>
         request => request.Headers[KnownHeaders.IfNoneMatch] = new StringValues(tag);
@@ -95,7 +101,7 @@ public class ConditionalGetTests
         // The entry is intact and the handler did not run: the counter in the body still reads 1.
         var again = await testWebApp.Get(Catalog);
 
-        Assert.Equal("en-GB-1", again.Deserialize<string>());
+        Assert.Equal(Culture + "-1", again.Deserialize<string>());
     }
 
     [VerifyTest]
@@ -107,7 +113,7 @@ public class ConditionalGetTests
 
         response.Assert.Ok();
 
-        Assert.Equal("en-GB-1", response.Deserialize<string>());
+        Assert.Equal(Culture + "-1", response.Deserialize<string>());
     }
 
     /// <summary>
@@ -140,7 +146,7 @@ public class ConditionalGetTests
         first.Assert.Ok();
 
         Assert.Matches("^\"[A-Za-z0-9+/=]+\"$", Tag(first));
-        Assert.Equal("generated-en", first.Deserialize<string>());
+        Assert.Equal("generated-" + Culture, first.Deserialize<string>());
 
         var revalidated = await testWebApp.Get(Generated, IfNoneMatch(Tag(first)));
 
@@ -165,7 +171,7 @@ public class ConditionalGetTests
         crossed.Assert.Ok();
 
         Assert.Equal(Tag(plain), Tag(crossed));
-        Assert.Equal("generated-en", crossed.Deserialize<string>());
+        Assert.Equal("generated-" + Culture, crossed.Deserialize<string>());
     }
 
     [VerifyTest]

@@ -24,7 +24,7 @@ public class CompressionController
 
     /// <summary>Nothing declared, so the application-wide default applies.</summary>
     [Get("/readings")]
-    public List<Sample> Readings() => Readings(20);
+    public List<Sample> Readings() => Readings(50);
 
     /// <summary>Compressed only when the list is longer than three.</summary>
     [Get("/sized/{count}")]
@@ -33,16 +33,22 @@ public class CompressionController
 
     [Get("/brotli")]
     [Compress(Favor = CompressionType.Br)]
-    public List<Sample> Brotli() => Readings(20);
+    public List<Sample> Brotli() => Readings(50);
 
     /// <summary>How an operation opts out of the application-wide default.</summary>
     [Get("/never")]
     [Compress<Never>]
-    public List<Sample> Never() => Readings(20);
+    public List<Sample> Never() => Readings(50);
 
-    [Get("/text")]
+    /// <summary>A body of exactly the length asked for, for a test about its size.</summary>
+    [Get("/text/{length}")]
     [Produces("text/plain")]
-    public string Text() => "plain text is on the list of media types the default rule compresses";
+    public string Text(int length) => new('x', length);
+
+    /// <summary>A body whose size nothing knows until it has been read to its end.</summary>
+    [Get("/stream")]
+    [Produces("text/plain")]
+    public Stream ShortFile() => new MemoryStream("a short file"u8.ToArray());
 
     [Get("/binary")]
     [Produces("application/octet-stream")]

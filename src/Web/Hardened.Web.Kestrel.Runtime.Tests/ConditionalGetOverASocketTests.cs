@@ -327,8 +327,9 @@ public class ConditionalGetOverASocketTests
             var middleware = _app.Services.GetRequiredService<IMiddlewareService>();
 
             middleware.Use(_ => new ConditionalGetFilter());
+            // No minimum, because the answer is 47 bytes.
             middleware.Use(_ => new ResponseCompressionFilter(
-                configuration: new CompressionConfiguration()
+                configuration: new CompressionConfiguration { MinimumResponseBytes = 0 }
             ));
             middleware.Use(_ => new ResponseCacheFilter(
                 [new EveryRequest()],

@@ -1,7 +1,9 @@
 # Compression
 
 `[Compress]` on a handler compresses its response for a request whose `Accept-Encoding` names gzip
-or Brotli. Every web application also decodes a compressed request body, with no declaration.
+or Brotli. A response smaller than 1,000 bytes goes out uncompressed, with the exceptions under
+[Minimum size](#minimum-size). Every web application also decodes a compressed request body, with no
+declaration.
 
 ```csharp
 using Hardened.Web.Runtime.Attributes;
@@ -18,6 +20,9 @@ public class TodoController
 }
 ```
 
+The `hardened-web` template starts with two todos. With 48 more, titled `Todo 3` to `Todo 50`, the
+JSON is 2,058 bytes and goes out as 333 bytes of gzip:
+
 ```http
 GET /todos
 Accept-Encoding: gzip, br
@@ -28,13 +33,16 @@ Content-Encoding: gzip
 Vary: Accept-Encoding
 ```
 
-The body is the `hardened-web` template's two todos as JSON, compressed with gzip. The compressed
-response carries `Content-Encoding` and `Vary: Accept-Encoding`. The same request without
-`Accept-Encoding` gets the JSON uncompressed. It carries `Vary: Accept-Encoding` as well, because
-that header decided its encoding:
+The compressed response carries `Content-Encoding` and `Vary: Accept-Encoding`. The same request
+without `Accept-Encoding` gets the JSON uncompressed. It carries `Vary: Accept-Encoding` as well,
+because that header decided its encoding.
+
+The template's two todos alone are 104 bytes of JSON, which is below the
+[minimum size](#minimum-size). They go out uncompressed to a request that accepts gzip:
 
 ```http
 GET /todos
+Accept-Encoding: gzip, br
 
 HTTP/1.1 200 OK
 Content-Type: application/json
@@ -165,6 +173,8 @@ public class TodoController
 }
 ```
 
+With the same 50 todos:
+
 ```http
 GET /todos
 Accept-Encoding: gzip, br
@@ -267,8 +277,10 @@ error response, such as the `RequestValidationError` of a validation 400. It run
 request accepts an offered coding.
 
 The predicate replaces the media-type rule for its handler, so it can compress a media type that the
-rule leaves out. [What is compressed](#what-is-compressed) describes the rule. A response with no
-value is decided by the media-type rule. A response that the response cache replays has no value.
+rule leaves out. [What is compressed](#what-is-compressed) describes the rule. The predicate also
+replaces the [minimum size](#minimum-size): when `ShouldCompress` returns `true`, a response of any
+size is compressed. A response with no value is decided by the media-type rule and the minimum. A
+response that the response cache replays has no value.
 
 When `Create` throws, every request to the handler gets a 500. The log names the handler:
 `[Compress<ListLargerThan>] on GET /todos could not build its predicate: ListLargerThan takes one integer.`
@@ -292,7 +304,7 @@ against this default list:
 | Any other type, such as `image/png`, `application/octet-stream` or `application/wasm` | No |
 
 A 204, a 206, a 304 and a response that already carries `Content-Encoding` are never compressed,
-whatever the list or a predicate says. An error response is compressed like any other. That
+whatever the list or a predicate says. An error response follows the same rules as any other. That
 includes a 400, 404, 409 or 500 with a JSON body.
 
 The OpenAPI document at `/openapi.json` compresses itself. A request that accepts gzip gets it with
@@ -301,6 +313,36 @@ The OpenAPI document at `/openapi.json` compresses itself. A request that accept
 
 A stream of NDJSON items is compressed, and an event stream is not.
 [Streaming responses](/guide/streaming) covers both.
+
+## Minimum size
+
+A response smaller than `MinimumResponseBytes`, 1,000 bytes by default, goes out uncompressed. gzip
+makes a body of a few dozen bytes larger: a 13-byte JSON body becomes 33 bytes. A response of
+exactly 1,000 bytes is compressed. [Configuration](#configuration) covers changing the minimum. At
+0, a response of any size is compressed.
+
+`ResponseCompressionFilter` holds nothing back to measure it. It compares the minimum with the
+response's `Content-Length` when the handler set one. Otherwise it compares the first write of the
+body. The framework's serializers and views write a small body in one write, so the size of that
+write is the size of the body.
+
+::: warning
+A handler that writes to `context.Response.Body` itself, in pieces smaller than the minimum, is not
+compressed, whatever the pieces add up to. Set `Content-Length` to the size of the whole body, or
+write the body in one piece.
+:::
+
+The minimum does not apply to these responses. The other rules on this page still do:
+
+| Response | Reason |
+|---|---|
+| A response from a handler that returns `IAsyncEnumerable<T>` | Each item is a write of its own, and the size of the first says nothing about the rest |
+| A response from a handler that returns a `Stream` | The size of the stream is not known |
+| A response that a [predicate](#deciding-per-response) said to compress | The predicate decides |
+
+A [cache hit](#cached-and-conditional-responses) carries no `Stream` and no value for a predicate, so
+the minimum applies to it. A hit for a handler that returns `IAsyncEnumerable<T>` is the exception:
+it is compressed at any size, as the live stream is.
 
 ## Headers on a compressed response
 
@@ -316,8 +358,10 @@ The filter sets or changes these headers on a response that it compresses:
 A response that the filter would compress for a request that accepts gzip or Brotli carries
 `Vary: Accept-Encoding` even when it goes out uncompressed. Its encoding depends on the request
 either way. A shared cache that stored the uncompressed response without `Vary` would treat the
-resource as the same for every coding. The response's other headers are kept, and a strong `ETag`
-on it stays strong.
+resource as the same for every coding. A response below the [minimum size](#minimum-size) carries
+the header for the same reason: a larger response from the same URL is compressed. The uncompressed
+response's other headers are kept, `Content-Length` among them, and a strong `ETag` on it stays
+strong.
 
 A response that no request would get compressed gets no `Vary: Accept-Encoding`. That is a media
 type outside the list, a response that a predicate declined, a response that already carries
@@ -428,6 +472,7 @@ public partial class TodosLibrary : IServiceCollectionConfiguration
         {
             compression.Encodings = ["br", "gzip"];
             compression.MediaTypes.Add("application/wasm");
+            compression.MinimumResponseBytes = 100;
             compression.MaxDecompressedRequestBytes = 8_000_000;
         });
     }
@@ -435,7 +480,8 @@ public partial class TodosLibrary : IServiceCollectionConfiguration
 ```
 
 With this module and `[Compress]` on `All`, `GET /todos` with `Accept-Encoding: gzip, br` gets
-`Content-Encoding: br`. A `[Produces("application/wasm")]` handler that returns `byte[]` is
+`Content-Encoding: br`. The template's two todos are 104 bytes, which is above the example's
+minimum. A `[Produces("application/wasm")]` handler that returns a `byte[]` of 100 bytes or more is
 compressed. A gzip body that decodes to 9,000,012 bytes gets a 413 with the message "The request
 body decodes to more than 8000000 bytes."
 
@@ -450,6 +496,7 @@ not anything compresses responses. The example's cap applies to `POST /todos`, w
 | `Level` | `CompressionLevel.Fastest` | The level both encoders use. `CompressionLevel` is in `System.IO.Compression` |
 | `MediaTypes` | The list under [What is compressed](#what-is-compressed) | Patterns: an exact media type, `type/*` or `type/*+suffix` |
 | `ExcludedMediaTypes` | `["text/event-stream"]` | Exact media types that are not compressed even when a pattern matches |
+| `MinimumResponseBytes` | `1_000` | The size in bytes below which a response goes out uncompressed. 0 compresses every size. [Minimum size](#minimum-size) lists the responses it does not apply to |
 | `MaxDecompressedRequestBytes` | `30_000_000` | The most a compressed request body may decode to |
 
 ## Cached and conditional responses
@@ -459,8 +506,10 @@ The compression filter runs outside the response cache and inside conditional re
 
 The response cache stores the body uncompressed. It never stores `Content-Encoding`. The filter
 decides for each request whether to compress a cache hit. A cache hit has no handler value, so the
-predicate is not asked. The media-type rule decides instead. A response that the predicate declined
-on the miss is compressed on the hit.
+predicate is not asked. The media-type rule and the [minimum size](#minimum-size) decide instead. A
+response of 1,000 bytes or more that the predicate declined on the miss is compressed on the hit. A
+smaller response that the predicate compressed on the miss goes out uncompressed on the hit, unless
+the handler returns `IAsyncEnumerable<T>`.
 
 The response cache takes the entry's headers before the filter changes them, so the entry keeps
 the strong `ETag` whichever response filled it. A hit that goes out compressed carries the weak
@@ -482,8 +531,8 @@ cover those features.
 - The only codings are gzip and Brotli, for responses and for request bodies. `deflate` and `zstd`
   are not supported.
 - Quality values in `Accept-Encoding` are ignored.
-- There is no minimum size. The template's 104-byte list goes out as 101 bytes of gzip. A 33-byte
-  body goes out as 51 bytes.
+- The minimum size is compared with `Content-Length` or with the first write of the body. A handler
+  that writes its own body in pieces smaller than the minimum is not compressed.
 
 ## Next
 

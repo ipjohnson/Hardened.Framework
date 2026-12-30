@@ -49,6 +49,28 @@ public interface ICompressionConfiguration
     IReadOnlyList<string> ExcludedMediaTypes { get; }
 
     /// <summary>
+    /// The size in bytes below which a response is sent uncompressed, or 0 to compress every size.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Compared with the response's <c>Content-Length</c> where it states one, and with the first
+    /// write of the body otherwise. The framework's serializers write a small body in one write, so
+    /// that write is the size of the body. A handler that writes its own body in pieces smaller
+    /// than this is not compressed, whatever the pieces add up to.
+    /// </para>
+    /// <para>
+    /// Does not apply to a handler that streams its response, to a handler that returned a
+    /// <see cref="Stream"/>, or where the operation's <see cref="ICompressionPredicate"/> said to
+    /// compress.
+    /// </para>
+    /// <para>
+    /// A default rather than an abstract member, so an implementation compiled before it existed
+    /// keeps loading and compresses every size, as it did then.
+    /// </para>
+    /// </remarks>
+    long MinimumResponseBytes => 0;
+
+    /// <summary>
     /// The most a compressed request body may decode to before the request is refused with a 413.
     /// </summary>
     long MaxDecompressedRequestBytes { get; }

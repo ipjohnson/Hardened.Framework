@@ -30,11 +30,24 @@ namespace Hardened.Web.Runtime.Tests.Compression;
 /// </summary>
 public class ResponseCompressionFilterTests
 {
-    private const string Json = """{"name":"compress me","value":7}""";
+    /// <summary>Above the default minimum, so a test that is not about size does not meet it.</summary>
+    private static readonly string Json = JsonOf(2_000);
+
+    /// <summary>13 bytes, which gzip turns into 33.</summary>
+    private const string SmallJson = """{"value":123}""";
 
     private const string Browser = "gzip, deflate, br, zstd";
 
     // ---------------------------------------------------------------- fixtures
+
+    /// <summary>A JSON object of exactly <paramref name="length"/> bytes.</summary>
+    private static string JsonOf(int length)
+    {
+        const string open = "{\"name\":\"";
+        const string close = "\"}";
+
+        return open + new string('x', length - open.Length - close.Length) + close;
+    }
 
     private static IExecutionContext Context(
         string? acceptEncoding = Browser,
@@ -76,6 +89,9 @@ public class ResponseCompressionFilterTests
         CompressionType favor = CompressionType.Default,
         CompressionConfiguration? configuration = null
     ) => new(predicate, favor, configuration ?? new CompressionConfiguration());
+
+    /// <summary>No minimum, for a test whose first write is small on purpose.</summary>
+    private static CompressionConfiguration EverySize() => new() { MinimumResponseBytes = 0 };
 
     /// <summary>
     /// Runs the filters over a final stage standing in for the serializer.
@@ -639,7 +655,8 @@ public class ResponseCompressionFilterTests
 
     /// <summary>
     /// The synchronous members, which a view engine or a raw writer may use. They reach the same
-    /// encoder as the asynchronous ones, and the wrapper is write-only.
+    /// encoder as the asynchronous ones, and the wrapper is write-only. The minimum is off because
+    /// the first of these writes is one byte.
     /// </summary>
     [VerifyTest]
     public async Task TheSynchronousWritesReachTheSameEncoder()
@@ -674,7 +691,7 @@ public class ResponseCompressionFilterTests
 
                 return Task.CompletedTask;
             },
-            Filter()
+            Filter(configuration: EverySize())
         );
 
         Assert.Equal("gzip", Encoding_(context));
@@ -705,6 +722,324 @@ public class ResponseCompressionFilterTests
 
         Assert.Equal("gzip", Encoding_(context));
         Assert.Equal(Json, Decode(Transport(context), KnownEncoding.GZip));
+    }
+
+    // ---------------------------------------------------------------- the minimum
+
+    private static void AssertCompressed(IExecutionContext context, string body)
+    {
+        Assert.Equal("gzip", Encoding_(context));
+        Assert.Equal("Accept-Encoding", context.Response.Headers[KnownHeaders.Vary].ToString());
+        Assert.True(LooksGzip(Transport(context)));
+        Assert.Equal(body, Decode(Transport(context), KnownEncoding.GZip));
+    }
+
+    /// <summary>
+    /// Sent plain because of its size, and still varying: a larger body at the same URL is
+    /// compressed.
+    /// </summary>
+    private static void AssertTooSmall(IExecutionContext context, string body)
+    {
+        Assert.False(context.Response.Headers.ContainsKey(KnownHeaders.ContentEncoding));
+        Assert.Equal("Accept-Encoding", context.Response.Headers[KnownHeaders.Vary].ToString());
+        Assert.Equal(body, Encoding.UTF8.GetString(Transport(context)));
+    }
+
+    [VerifyTest]
+    public async Task AThirteenByteBodyGoesOutAsThirteenBytes()
+    {
+        var context = Context();
+
+        await Run(context, Writes(SmallJson), Filter());
+
+        AssertTooSmall(context, SmallJson);
+        Assert.Equal(13, Transport(context).Length);
+    }
+
+    [VerifyTest]
+    [Row(999, false)]
+    [Row(1_000, true)]
+    [Row(1_001, true)]
+    [Row(2_000, true)]
+    public async Task TheMinimumIsTheSmallestSizeCompressed(int length, bool compressed)
+    {
+        var context = Context();
+        var body = JsonOf(length);
+
+        await Run(context, Writes(body), Filter());
+
+        if (compressed)
+        {
+            AssertCompressed(context, body);
+        }
+        else
+        {
+            AssertTooSmall(context, body);
+        }
+    }
+
+    [VerifyTest]
+    [Row(500, 499, false)]
+    [Row(500, 500, true)]
+    [Row(0, 13, true)]
+    public async Task TheConfigurationSetsTheMinimum(long minimum, int length, bool compressed)
+    {
+        var context = Context();
+        var body = JsonOf(length);
+        var configuration = new CompressionConfiguration { MinimumResponseBytes = minimum };
+
+        await Run(context, Writes(body), Filter(configuration: configuration));
+
+        if (compressed)
+        {
+            AssertCompressed(context, body);
+        }
+        else
+        {
+            AssertTooSmall(context, body);
+        }
+    }
+
+    /// <summary>
+    /// The bytes are the ones the handler described, so everything it said about them stands.
+    /// </summary>
+    [VerifyTest]
+    public async Task ABodyBelowTheMinimumKeepsItsValidatorItsLengthAndItsBinaryMark()
+    {
+        var context = Context();
+
+        await Run(
+            context,
+            async chain =>
+            {
+                chain.Context.Response.Headers[KnownHeaders.ETag] = "\"abc\"";
+                chain.Context.Response.Headers[KnownHeaders.ContentLength] = "13";
+
+                await Writes(SmallJson)(chain);
+            },
+            Filter()
+        );
+
+        AssertTooSmall(context, SmallJson);
+        Assert.Equal("\"abc\"", context.Response.Headers[KnownHeaders.ETag].ToString());
+        Assert.Equal("13", context.Response.Headers[KnownHeaders.ContentLength].ToString());
+        Assert.False(context.Response.IsBinary);
+    }
+
+    /// <summary>
+    /// A length the response states is the size of the whole body, and the first write is only a
+    /// part of it. One that is not a length says nothing, so the first write is measured.
+    /// </summary>
+    [VerifyTest]
+    [Row("1000", true)]
+    [Row("999", false)]
+    [Row("not a length", false)]
+    [Row("-1", false)]
+    public async Task AStatedContentLengthIsComparedInsteadOfTheFirstWrite(
+        string contentLength,
+        bool compressed
+    )
+    {
+        var context = Context();
+        var body = JsonOf(1_000);
+
+        await Run(
+            context,
+            async chain =>
+            {
+                var response = chain.Context.Response;
+                var bytes = Encoding.UTF8.GetBytes(body);
+
+                response.ContentType = "application/json";
+                response.Headers[KnownHeaders.ContentLength] = contentLength;
+
+                await response.Body.WriteAsync(bytes.AsMemory(0, 10));
+                await response.Body.WriteAsync(bytes.AsMemory(10));
+            },
+            Filter()
+        );
+
+        if (compressed)
+        {
+            AssertCompressed(context, body);
+        }
+        else
+        {
+            AssertTooSmall(context, body);
+        }
+    }
+
+    [VerifyTest]
+    public async Task AStatedLengthBelowTheMinimumOutranksALargeFirstWrite()
+    {
+        var context = Context();
+
+        await Run(
+            context,
+            async chain =>
+            {
+                chain.Context.Response.Headers[KnownHeaders.ContentLength] = "999";
+
+                await Writes(Json)(chain);
+            },
+            Filter()
+        );
+
+        AssertTooSmall(context, Json);
+    }
+
+    /// <summary>
+    /// Nothing is held back to be measured, so the first piece decides for all of them.
+    /// </summary>
+    [VerifyTest]
+    public async Task AHandlerWritingSmallPiecesIsNotCompressedWhateverTheTotal()
+    {
+        var context = Context();
+
+        await Run(
+            context,
+            async chain =>
+            {
+                chain.Context.Response.ContentType = "application/json";
+
+                foreach (var piece in Encoding.UTF8.GetBytes(Json).Chunk(100))
+                {
+                    await chain.Context.Response.Body.WriteAsync(piece);
+                }
+            },
+            Filter()
+        );
+
+        AssertTooSmall(context, Json);
+    }
+
+    /// <summary>
+    /// Each way to write nothing, ahead of the body. None of them is the size of the body.
+    /// </summary>
+    [VerifyTest]
+    [Row(2_000, true)]
+    [Row(13, false)]
+    public async Task AnEmptyWriteBeforeTheBodyDecidesNothing(int length, bool compressed)
+    {
+        var context = Context();
+        var body = JsonOf(length);
+
+        await Run(
+            context,
+            async chain =>
+            {
+                var response = chain.Context.Response;
+
+                response.ContentType = "application/json";
+
+                response.Body.Write([], 0, 0);
+                response.Body.Write(ReadOnlySpan<byte>.Empty);
+                await response.Body.WriteAsync([], 0, 0);
+                await response.Body.WriteAsync(ReadOnlyMemory<byte>.Empty);
+
+                await Writes(body)(chain);
+            },
+            Filter()
+        );
+
+        if (compressed)
+        {
+            AssertCompressed(context, body);
+        }
+        else
+        {
+            AssertTooSmall(context, body);
+        }
+    }
+
+    /// <summary>
+    /// A flush sends the headers, so an empty write ahead of it is decided there, as it was before
+    /// there was a minimum.
+    /// </summary>
+    [VerifyTest]
+    public async Task AnEmptyWriteIsDecidedByTheFlushThatFollowsIt()
+    {
+        var plain = Context();
+        var everySize = Context();
+        var varied = new List<bool>();
+
+        Func<IExecutionChain, Task> handler = async chain =>
+        {
+            var response = chain.Context.Response;
+
+            response.ContentType = "application/json";
+
+            await response.Body.WriteAsync(ReadOnlyMemory<byte>.Empty);
+            await response.Body.FlushAsync();
+
+            varied.Add(response.Headers.ContainsKey(KnownHeaders.Vary));
+
+            await Writes(Json)(chain);
+        };
+
+        await Run(plain, handler, Filter());
+        await Run(everySize, handler, Filter(configuration: EverySize()));
+
+        Assert.Equal([true, true], varied);
+        AssertTooSmall(plain, Json);
+        AssertCompressed(everySize, Json);
+    }
+
+    [VerifyTest]
+    public async Task AnEmptyBodyIsSentEmptyAndVaries()
+    {
+        var context = Context();
+
+        await Run(context, Writes(""), Filter());
+
+        AssertTooSmall(context, "");
+    }
+
+    [VerifyTest]
+    public async Task AStreamTheHandlerReturnedIsCompressedWhateverItsFirstWrite()
+    {
+        var context = Context();
+
+        await Run(
+            context,
+            Writes(SmallJson, value: new MemoryStream(Encoding.UTF8.GetBytes(SmallJson))),
+            Filter()
+        );
+
+        AssertCompressed(context, SmallJson);
+    }
+
+    [VerifyTest]
+    public async Task APredicateThatSaysToCompressOutranksTheMinimum()
+    {
+        var context = Context();
+        var predicate = new Predicate(answer: true);
+
+        await Run(context, Writes(SmallJson, value: new object()), Filter(predicate));
+
+        AssertCompressed(context, SmallJson);
+        Assert.Single(predicate.Seen);
+    }
+
+    /// <summary>
+    /// The hit has no handler value, so the predicate that compressed the miss is not asked and
+    /// the size decides. The hit carries the entry's strong tag, because its bytes are the entry's.
+    /// </summary>
+    [VerifyTest]
+    public async Task ACacheHitBelowTheMinimumIsServedPlain()
+    {
+        var (services, _) = Caching();
+        var predicate = new Predicate(answer: true);
+        var miss = Context(services: services);
+        var hit = Context(services: services);
+
+        await Run(miss, Writes(SmallJson, value: new object()), Filter(predicate), Cache());
+        await Run(hit, Writes(SmallJson, value: new object()), Filter(predicate), Cache());
+
+        AssertCompressed(miss, SmallJson);
+        AssertTooSmall(hit, SmallJson);
+        Assert.StartsWith("\"", hit.Response.Headers[KnownHeaders.ETag].ToString());
+        Assert.Single(predicate.Seen);
     }
 
     // ---------------------------------------------------------------- the cache
@@ -857,7 +1192,10 @@ public class ResponseCompressionFilterTests
         }
     }
 
-    private static IExecutionContext StreamingContext(FlushRecordingStream transport)
+    private static IExecutionContext StreamingContext(
+        FlushRecordingStream transport,
+        IServiceProvider? services = null
+    )
     {
         var headers = new Dictionary<string, StringValues>
         {
@@ -874,7 +1212,7 @@ public class ResponseCompressionFilterTests
         {
             Headers = headers,
         };
-        var provider = new ServiceCollection().BuildServiceProvider();
+        var provider = services ?? new ServiceCollection().BuildServiceProvider();
 
         return new TestExecutionContext(
             provider,
@@ -883,7 +1221,16 @@ public class ResponseCompressionFilterTests
             request,
             new TestExecutionResponse(transport),
             CancellationToken.None
-        );
+        )
+        {
+            HandlerInfo = new ExecutionRequestHandlerInfo(
+                "/feed",
+                "GET",
+                typeof(ResponseCompressionFilterTests),
+                "Feed",
+                streamsResponse: true
+            ),
+        };
     }
 
     private static AsyncEnumerableIoFilter<string> Streaming() =>
@@ -973,6 +1320,37 @@ public class ResponseCompressionFilterTests
 
         Assert.Equal("\"first\"\n\"second\"\n", whole);
         Assert.Equal(1, CountMembers(transport.ToArray()));
+    }
+
+    /// <summary>
+    /// The hit runs under the same handler info as the live stream, so it is exempt from the
+    /// minimum too, although the stored body is replayed in one small write.
+    /// </summary>
+    [VerifyTest]
+    public async Task ACacheHitForAStreamingHandlerIsCompressedAtAnySize()
+    {
+        var (services, store) = Caching();
+        var handled = 0;
+        var miss = StreamingContext(new FlushRecordingStream(), services);
+        var hit = StreamingContext(new FlushRecordingStream(), services);
+
+        Func<IExecutionChain, Task> handler = chain =>
+        {
+            handled++;
+            chain.Context.Response.ResponseValue = Items(Task.CompletedTask);
+
+            return Task.CompletedTask;
+        };
+
+        await Run(miss, handler, Filter(), Cache(), Streaming());
+        await Run(hit, handler, Filter(), Cache(), Streaming());
+
+        const string body = "\"first\"\n\"second\"\n";
+
+        Assert.Equal(1, handled);
+        Assert.Equal(body, Encoding.UTF8.GetString(Assert.Single(store.Stored).Body));
+        AssertCompressed(miss, body);
+        AssertCompressed(hit, body);
     }
 
     /// <summary>

@@ -49,6 +49,12 @@ public class CompressionConfiguration : ICompressionConfiguration
     /// </summary>
     public List<string> ExcludedMediaTypes { get; set; } = [KnownContentType.EventStream];
 
+    /// <summary>
+    /// 1,000 bytes. gzip adds a header and a trailer, so a body of a few dozen bytes grows, and one
+    /// of a few hundred saves less than a network packet.
+    /// </summary>
+    public long MinimumResponseBytes { get; set; } = 1_000;
+
     public long MaxDecompressedRequestBytes { get; set; } = DefaultMaxDecompressedRequestBytes;
 
     IReadOnlyList<string> ICompressionConfiguration.Encodings => Encodings;

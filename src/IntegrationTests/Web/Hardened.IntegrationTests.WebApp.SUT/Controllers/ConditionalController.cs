@@ -44,7 +44,12 @@ public class ConditionalController
         headers[KnownHeaders.ETag] = Version;
         headers[KnownHeaders.LastModified] = HttpDate.Format(UpdatedAt);
 
-        return new Document { Version = Version, Served = _counter.Next("document") };
+        return new Document
+        {
+            Version = Version,
+            Served = _counter.Next("document"),
+            Text = new string('x', 1_000),
+        };
     }
 
     /// <summary>
@@ -60,5 +65,8 @@ public class ConditionalController
 
         /// <summary>Advances only when the handler runs, so a 304 that ran it is visible.</summary>
         public int Served { get; set; }
+
+        /// <summary>Puts the body above the compression minimum.</summary>
+        public string Text { get; set; } = "";
     }
 }
