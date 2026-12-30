@@ -1041,6 +1041,80 @@
         }
       }
     },
+    "/pets/{petId}/visits": {
+      "get": {
+        "tags": [
+          "PetHistory"
+        ],
+        "operationId": "petVisits",
+        "summary": "The pet's visits, of either kind.",
+        "parameters": [
+          {
+            "name": "petId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The pet's visits, of either kind.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PetVisitsEvent"
+                  }
+                },
+                "itemSchema": {
+                  "$ref": "#/components/schemas/PetVisitsEvent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pets/{petId}/visits/lines": {
+      "get": {
+        "tags": [
+          "PetHistory"
+        ],
+        "operationId": "petVisitLines",
+        "summary": "The pet's visits, one JSON object per line.",
+        "parameters": [
+          {
+            "name": "petId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The pet's visits, one JSON object per line.",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PetVisitLinesEvent"
+                  }
+                },
+                "itemSchema": {
+                  "$ref": "#/components/schemas/PetVisitLinesEvent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/receipts/filings": {
       "post": {
         "tags": [
@@ -1481,6 +1555,17 @@
           }
         }
       },
+      "GroomerVisit": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "on"
+        ]
+      },
       "OrderLine": {
         "type": "object",
         "properties": {
@@ -1598,6 +1683,26 @@
           "dog",
           "cat",
           "guinea-pig"
+        ]
+      },
+      "PetVisitLinesEvent": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/VetVisit"
+          },
+          {
+            "$ref": "#/components/schemas/GroomerVisit"
+          }
+        ]
+      },
+      "PetVisitsEvent": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/VetVisit"
+          },
+          {
+            "$ref": "#/components/schemas/GroomerVisit"
+          }
         ]
       },
       "PhotoReceipt": {
@@ -1771,6 +1876,17 @@
             "maximum": 5
           }
         }
+      },
+      "VetVisit": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "on"
+        ]
       }
     },
     "securitySchemes": {

@@ -24,7 +24,7 @@ namespace Hardened.Idl;
 /// left with it.
 /// </para>
 /// <para>
-/// Codes are the front end's prefix plus 020-024, 026, 027, 032-035, 037 and 039, one number per
+/// Codes are the front end's prefix plus 020-024, 026, 027, 032-035, 037, 039 and 040, one number per
 /// finder. 032 rather than the retired 025, because a project still carrying a NoWarn for what 025
 /// used to be would silence a diagnostic about something else; 028-031 belong to the document
 /// export. The prefix is a
@@ -69,7 +69,8 @@ internal static class SpecDiagnostics
     /// The property lands on <c>JsonElement</c>, which works and is the weakest thing that does -
     /// the caller gets unparsed JSON and no help deciding what is in it. Worth saying out loud
     /// rather than leaving to be discovered: the fix is a discriminator in the document, or
-    /// ShapeMatchOneOf if the branches really can be told apart by shape.
+    /// ShapeMatchOneOf if the branches really can be told apart by shape. A choice that is only ever
+    /// the item of a stream is not reported, because the server writes it and never reads one.
     /// </remarks>
     private static void FindUnresolvableChoices(
         ServiceSpecModel model,
@@ -77,9 +78,15 @@ internal static class SpecDiagnostics
         List<Problem> problems
     )
     {
+        var onlyStreamed = OnlyStreamed(model);
+
         foreach (var schema in model.Schemas)
         {
-            if (schema.Kind != SchemaKind.OneOf || schema.DiscriminatorPropertyName != null)
+            if (
+                schema.Kind != SchemaKind.OneOf
+                || schema.DiscriminatorPropertyName != null
+                || onlyStreamed.Contains(schema.Name)
+            )
             {
                 continue;
             }
@@ -108,6 +115,78 @@ internal static class SpecDiagnostics
                     fatal: false
                 )
             );
+        }
+    }
+
+    /// <summary>The schemas a stream's item names and nothing else does.</summary>
+    private static HashSet<string> OnlyStreamed(ServiceSpecModel model)
+    {
+        var streamed = new HashSet<string>(StringComparer.Ordinal);
+        var uses = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        foreach (var service in model.Services)
+        {
+            foreach (var operation in service.Operations)
+            {
+                if (operation.ItemSchemaRef != null)
+                {
+                    var name = TypeMapper.GetRefName(operation.ItemSchemaRef);
+
+                    streamed.Add(name);
+                    uses.TryGetValue(name, out var count);
+                    uses[name] = count - 1;
+                }
+            }
+        }
+
+        foreach (var reference in ModelRefs.All(model))
+        {
+            if (reference.Value != null)
+            {
+                var name = TypeMapper.GetRefName(reference.Value);
+
+                uses.TryGetValue(name, out var count);
+                uses[name] = count + 1;
+            }
+        }
+
+        streamed.RemoveWhere(name => uses[name] != 0);
+
+        return streamed;
+    }
+
+    /// <summary>
+    /// An <c>itemSchema</c> that generates no stream, and why.
+    /// </summary>
+    /// <remarks>
+    /// A warning, because the operation still generates. Its method returns something other than the
+    /// stream the description promises, and the only report used to be <c>HRDR012</c>, which said
+    /// nothing writes the media type and did not mention the <c>itemSchema</c>.
+    /// </remarks>
+    private static void FindUnstreamedItems(
+        ServiceSpecModel model,
+        string prefix,
+        List<Problem> problems
+    )
+    {
+        foreach (var service in model.Services)
+        {
+            foreach (var operation in service.Operations)
+            {
+                foreach (var item in operation.UnstreamedItems)
+                {
+                    problems.Add(
+                        new Problem(
+                            prefix + "040",
+                            $"The itemSchema operation '{operation.OperationId}' declares for "
+                                + $"{item.ContentType} generates no stream, because {item.Reason}. A "
+                                + "stream is generated where an itemSchema is a $ref to an object, an "
+                                + "enum or a oneOf component, or is itself a oneOf or anyOf of $refs.",
+                            fatal: false
+                        )
+                    );
+                }
+            }
         }
     }
 
@@ -519,6 +598,7 @@ internal static class SpecDiagnostics
         FindMessagePackKeys(model, diagnosticPrefix, problems);
         FindMessagePackUnions(model, diagnosticPrefix, problems);
         FindValidationBodiesWithoutFieldErrors(model, diagnosticPrefix, problems);
+        FindUnstreamedItems(model, diagnosticPrefix, problems);
 
         foreach (var schema in model.Schemas)
         {

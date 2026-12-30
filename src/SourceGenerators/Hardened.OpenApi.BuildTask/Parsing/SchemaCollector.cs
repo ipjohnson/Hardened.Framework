@@ -42,6 +42,11 @@ internal sealed class SchemaCollector
     /// </remarks>
     public List<UnmappedKeywordModel> Unmapped { get; } = new();
 
+    /// <summary>
+    /// The item of each streamed operation, for the check that needs every schema to have been read.
+    /// </summary>
+    public List<StreamItem> StreamItems { get; } = new();
+
     /// <param name="declared">
     /// The document's own schema names, reserved before anything is parsed - an inline object
     /// inside a declared schema is lifted while that schema is still being read, so seeding this
@@ -72,4 +77,15 @@ internal sealed class SchemaCollector
         _synthesized.Add(model);
         _taken.Add(NamingHelper.ToPascalCase(model.Name));
     }
+
+    /// <param name="Operation">The operation whose <c>ItemSchemaRef</c> this is.</param>
+    /// <param name="ContentType">The media type the <c>itemSchema</c> is declared under.</param>
+    /// <param name="References">The components it names, each of which has to generate a type.</param>
+    /// <param name="Choice">The type synthesized for it, or null where it names one component.</param>
+    internal sealed record StreamItem(
+        OperationModel Operation,
+        string ContentType,
+        IReadOnlyList<string> References,
+        string? Choice
+    );
 }

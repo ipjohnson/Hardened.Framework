@@ -1060,6 +1060,8 @@ The build and the generator report these codes:
 | `HOAT036` | Error | Two documents of the project declare one schema or one named response differently |
 | `HOAT037` | Error | A `$ref` to another file names a file the project does not declare, or a component that file does not declare |
 | `HOAT038` | Warning | An embedded document names another file through `$ref` |
+| `HOAT039` | Warning | A body declared at the validation status has no member to carry the field errors |
+| `HOAT040` | Warning | An `itemSchema` generates no stream |
 | `HOAG002` | Warning | A model file the generator cannot read |
 | `HOAG030` | Warning | No `[Handler]` class implements a declared interface |
 | `HOAG031` | Warning | A `[Handler]` class implements no declared interface |

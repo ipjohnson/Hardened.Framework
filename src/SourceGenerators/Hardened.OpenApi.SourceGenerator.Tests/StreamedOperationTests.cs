@@ -210,6 +210,247 @@ public class StreamedOperationTests
         );
     }
 
+    /// <summary>
+    /// A choice of references written in the <c>itemSchema</c> itself, under both framings.
+    /// </summary>
+    /// <remarks>
+    /// <c>Opened</c> and <c>Closed</c> have the same members and no discriminator, so nothing could
+    /// tell them apart in a payload. The server only writes them, so nothing has to. No other
+    /// operation names them.
+    /// </remarks>
+    private static string ChoiceSpec(
+        string contentType = "text/event-stream",
+        string choice = "oneOf",
+        string operationId = "operationId: watch",
+        string extraSchemas = "",
+        string extraOperation = ""
+    ) =>
+        $$"""
+            openapi: "3.2.0"
+            info: { title: Doors, version: "1.0" }
+            paths:
+              /doors/watch:
+                get:
+                  tags: [Door]
+                  {{operationId}}
+                  responses:
+                    '200':
+                      description: What the doors do.
+                      content:
+                        {{contentType}}:
+                          itemSchema:
+                            {{choice}}:
+                              - $ref: '#/components/schemas/Opened'
+                              - $ref: '#/components/schemas/Closed'
+            {{extraOperation}}
+            components:
+              schemas:
+                Opened:
+                  type: object
+                  required: [door]
+                  properties:
+                    door: { type: string }
+                Closed:
+                  type: object
+                  required: [door]
+                  properties:
+                    door: { type: string }
+            {{extraSchemas}}
+            """;
+
+    private static string ChoiceImplementation(
+        string method = "Watch",
+        string eventType = "WatchEvent"
+    ) =>
+        $$"""
+            [Handler]
+            public class DoorServiceImpl : IDoorService {
+                public async IAsyncEnumerable<{{eventType}}> {{method}}() {
+                    await Task.Yield();
+
+                    yield return new Opened("front");
+                    yield return new Closed("front");
+                }
+            }
+            """;
+
+    [VerifyTest]
+    [Row("text/event-stream", "oneOf")]
+    [Row("text/event-stream", "anyOf")]
+    [Row("application/x-ndjson", "oneOf")]
+    [Row("application/x-ndjson", "anyOf")]
+    public void AChoiceOfReferencesStreamsTheOperationsEventType(string contentType, string choice)
+    {
+        var result = OpenApiGenerator
+            .Run(
+                ChoiceSpec(contentType, choice),
+                OpenApiGenerator.EntryPointWithHandler(ChoiceImplementation())
+            )
+            .AssertNoErrors();
+
+        Assert.Contains(
+            "IAsyncEnumerable<global::TestNamespace.Models.WatchEvent> Watch()",
+            result.SourceContaining("petstore.g.cs")
+        );
+        Assert.Contains(
+            "partial struct WatchEvent : global::Hardened.Requests.Abstract.Serializer.ISseEvent",
+            result.SourceContaining("petstore.g.cs")
+        );
+        Assert.Equal(
+            contentType == "text/event-stream",
+            result.SourceContaining("DoorController_Watch").Contains("SseFraming.Instance")
+        );
+        Assert.DoesNotContain(
+            result.GeneratorDiagnostics,
+            diagnostic => diagnostic.Id == "HRDR012"
+        );
+    }
+
+    /// <summary>A component already called <c>WatchEvent</c> keeps its name.</summary>
+    [VerifyTest]
+    public void AnEventTypeWhoseNameIsTakenIsNumbered()
+    {
+        var spec = ChoiceSpec(
+            extraSchemas: """
+                WatchEvent:
+                  type: object
+                  properties:
+                    unrelated: { type: string }
+            """,
+            extraOperation: """
+              /doors/last:
+                get:
+                  tags: [Last]
+                  operationId: last
+                  responses:
+                    '200':
+                      description: The last event.
+                      content:
+                        application/json:
+                          schema: { $ref: '#/components/schemas/WatchEvent' }
+            """
+        );
+
+        var generated = OpenApiGenerator
+            .Run(
+                spec,
+                OpenApiGenerator.EntryPointWithHandler(
+                    ChoiceImplementation(eventType: "WatchEvent2")
+                )
+            )
+            .AssertNoErrors()
+            .SourceContaining("petstore.g.cs");
+
+        Assert.Contains("record WatchEvent(", generated);
+        Assert.Contains("partial struct WatchEvent2 :", generated);
+    }
+
+    /// <summary>An operation the contract does not name is named from its route.</summary>
+    [VerifyTest]
+    public void AnOperationWithNoIdNamesItsEventTypeFromTheRoute()
+    {
+        var generated = OpenApiGenerator
+            .Run(
+                ChoiceSpec(operationId: "description: No operationId."),
+                OpenApiGenerator.EntryPointWithHandler(
+                    ChoiceImplementation("GetDoorsWatch", "GetDoorsWatchEvent")
+                )
+            )
+            .AssertNoErrors()
+            .SourceContaining("petstore.g.cs");
+
+        Assert.Contains(
+            "IAsyncEnumerable<global::TestNamespace.Models.GetDoorsWatchEvent> GetDoorsWatch()",
+            generated
+        );
+    }
+
+    /// <summary>
+    /// <c>x-hardened-raw-bytes</c> says the handler writes the body itself, so no item is read.
+    /// </summary>
+    [VerifyTest]
+    [Row(true)]
+    [Row(false)]
+    public void AnOperationThatWritesItsOwnBytesDoesNotStream(bool choice)
+    {
+        var spec = ChoiceSpec(operationId: "x-hardened-raw-bytes: true\n      operationId: watch");
+
+        if (!choice)
+        {
+            spec = Regex.Replace(
+                spec,
+                @"itemSchema:\s+oneOf:\s+- (\$ref: '[^']+')\s+- \$ref: '[^']+'",
+                "itemSchema: { $1 }"
+            );
+
+            Assert.DoesNotContain("oneOf", spec);
+        }
+
+        var generated = OpenApiGenerator
+            .Run(
+                spec,
+                OpenApiGenerator.EntryPointWithHandler(
+                    """
+                    [Handler]
+                    public class DoorServiceImpl : IDoorService {
+                        public Task<byte[]> Watch() => Task.FromResult(new byte[0]);
+                    }
+                    """
+                )
+            )
+            .AssertNoErrors()
+            .SourceContaining("petstore.g.cs");
+
+        Assert.DoesNotContain("WatchEvent", generated);
+    }
+
+    /// <summary>
+    /// The build task reports the <c>itemSchema</c> as <c>HOAT040</c>, so the generator does not
+    /// report its media type again as one nothing writes.
+    /// </summary>
+    [VerifyTest]
+    public void AnItemThatCannotStreamIsNotAlsoHRDR012()
+    {
+        var result = OpenApiGenerator
+            .Run(
+                """
+                openapi: "3.2.0"
+                info: { title: Doors, version: "1.0" }
+                paths:
+                  /doors/watch:
+                    get:
+                      tags: [Door]
+                      operationId: watch
+                      responses:
+                        '200':
+                          description: What the doors do.
+                          content:
+                            text/event-stream:
+                              itemSchema: { type: string }
+                  /doors/plan:
+                    get:
+                      tags: [Door]
+                      operationId: plan
+                      responses:
+                        '200':
+                          description: The plan.
+                          content:
+                            application/xml:
+                              schema:
+                                type: object
+                                properties:
+                                  door: { type: string }
+                """
+            )
+            .AssertNoErrors();
+
+        var reported = Assert.Single(
+            result.GeneratorDiagnostics.Where(diagnostic => diagnostic.Id == "HRDR012")
+        );
+
+        Assert.Contains("application/xml", reported.GetMessage());
+    }
+
     /// <summary>The document the generator embeds, inflated the way CI's extractor does it.</summary>
     private static string ServedDocument(GeneratorResult result)
     {

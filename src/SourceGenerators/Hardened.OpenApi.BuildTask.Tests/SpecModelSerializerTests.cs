@@ -416,6 +416,10 @@ public class SpecModelSerializerTests
             // The one field that was not here, and so the one the file silently dropped: a
             // streamed operation's item, which the generator needs to describe the handler.
             ItemSchemaRef = "#/components/schemas/PetEvent",
+            UnstreamedItems =
+            {
+                new UnstreamedItemModel("application/x-ndjson", "it is an inline string"),
+            },
             ResponseRef = "#/components/schemas/Pet",
             ResponseType = "object",
             ResponseFormat = "json",

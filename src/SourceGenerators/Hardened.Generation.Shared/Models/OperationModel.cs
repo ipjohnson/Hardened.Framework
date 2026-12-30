@@ -143,6 +143,9 @@ internal class OperationModel : IEquatable<OperationModel>
     /// </remarks>
     public string? ItemSchemaRef { get; set; }
 
+    /// <summary>Every <c>itemSchema</c> the operation declares that generates no stream.</summary>
+    public List<UnstreamedItemModel> UnstreamedItems { get; set; } = new();
+
     public string? ResponseRef { get; set; }
     public string? ResponseType { get; set; }
     public string? ResponseFormat { get; set; }
@@ -373,6 +376,9 @@ internal class OperationModel : IEquatable<OperationModel>
             && RequestBodyType == other.RequestBodyType
             && RequestBodyFormat == other.RequestBodyFormat
             && ResponseContentType == other.ResponseContentType
+            && ItemSchemaRef == other.ItemSchemaRef
+            && UnstreamedItems.SequenceEqual(other.UnstreamedItems)
+            && RawBytesResponse == other.RawBytesResponse
             && ResponseRef == other.ResponseRef
             && ResponseType == other.ResponseType
             && ResponseFormat == other.ResponseFormat

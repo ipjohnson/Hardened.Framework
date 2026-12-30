@@ -703,6 +703,7 @@ the other.
 | `037` | `HOAT` only. A `$ref` to another file does not resolve. Part of the model-diagnostics pass; see below. |
 | `038` | Warning, `HOAT` only. The description names another file through `$ref` and is embedded, so `SourceUrl` serves text that refers to a file the application does not serve. The document at `PublishUrl` is generated from the model, which holds the components the reference named. Turn `EmbedDocument` off on the item. |
 | `039` | Warning. A body declared at the validation status with no member to carry the field errors. Part of the model-diagnostics pass; see below. |
+| `040` | Warning, `HOAT` only. An `itemSchema` generates no stream. Part of the model-diagnostics pass; see below. |
 
 ### The Smithy CLI task (HSMT010–HSMT014)
 
@@ -833,6 +834,7 @@ generated file.
 | `035` | A `@paginated` setting names a member the operation does not have, or one whose target the trait does not allow. The rules are the ones the Smithy CLI reports as errors, and the CLI refuses the same models, so only a committed AST reaches this. |
 | `037` | A `$ref` to another file does not resolve. The file is not a `HardenedOpenApiSpec` of the project, the file does not declare the component, or the component differs from one of that name the referencing description declares. The message names the file and the component. A reference into another file that does resolve is copied into the referencing description before the parser reads it; see below. |
 | `039` | Warning. The body an operation declares at its validation status, 400 or the 422 it declares, has no member to carry the field errors: no `errors` array or map, no `detail` string, and no `message` on a Smithy `@error` shape. A validation failure answers with that body, so it carries the status alone and the field errors are only in the request log. Reported once per schema and status, naming the operations. An operation with no parameter and no body is not named, and neither is a body the build cannot fill, because its operations answer `RequestValidationError`. Declare an `errors` member or a `detail` on the schema; [Validation](/guide/validation#the-failure-response) lists the shapes each takes. |
+| `040` | Warning, `HOAT` only. An `itemSchema` generates no stream, so the operation's method does not return the stream the description promises. The message names the operation, the media type and the reason. A stream is generated from the media type the method returns, on the lowest declared 2xx status, where its `itemSchema` is a `$ref` to an object, an enum or a `oneOf` component, or is itself a `oneOf` or `anyOf` of `$ref`s. Every other `itemSchema` is reported: one written inline, one that names an array, a map or a primitive, one on another status, and one beside the media type the method returns. `HRDR012` is not also reported for that media type. Move an inline schema to `components/schemas` and reference it. An operation with `x-hardened-raw-bytes` is not reported, because its handler writes the body. |
 
 `028`–`031` were taken by the document export before this pass needed another number, which is
 why its finders after `027` start at `032`.
