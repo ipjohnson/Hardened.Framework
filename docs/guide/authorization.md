@@ -170,9 +170,10 @@ attribute of your own can hold such a requirement. [Attributes of your own](#att
 and [Policies](#policies) cover them. A contract's `security` list also offers a choice, which
 [Generating from OpenAPI](/guide/openapi) covers. Separate attributes never offer a choice.
 
-Authorization attributes are read from the handler's method and from the class declaration that
-contains the method. [Limits](#limits) lists the places they are not read. A route registered with
-a lambda reads them from the lambda, which [Registered routes](/guide/registered-routes) covers.
+Authorization attributes are read from the handler's method and from the class that contains it. One
+on any declaration of a `partial` class applies to every handler of the class. [Limits](#limits)
+lists the places they are not read. A route registered with a lambda reads them from the lambda,
+which [Registered routes](/guide/registered-routes) covers.
 
 A grant matches only the identical string. `CallerPrincipal` compares grants case-sensitively.
 Nothing expands a wildcard. A caller that holds `todos:*` or `TODOS:READ` does not satisfy
@@ -740,11 +741,10 @@ handler then answers 401.
 ## Limits
 
 ::: warning
-An authorization attribute on a base class or on another declaration of a `partial` class compiles
-and is not read. `[AllowAnonymous]` on a module class and `[RequireAuthorization]` on the assembly
-compile and are not read either. Each handler is guarded as if the attribute were absent. Put an
-authorization attribute on the handler's method, on the class declaration that contains it or on
-the module class, and `[RequireAuthorization]` on a module class.
+An authorization attribute on a base class compiles and is not read. `[AllowAnonymous]` on a module
+class and `[RequireAuthorization]` on the assembly compile and are not read either. Each handler is
+guarded as if the attribute were absent. Put an authorization attribute on the handler's method, on
+its class or on the module class, and `[RequireAuthorization]` on a module class.
 :::
 
 The build reports none of these. Under `[RequireAuthorization]`, `HAUTH001` reports the affected

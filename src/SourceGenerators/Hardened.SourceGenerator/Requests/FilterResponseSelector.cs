@@ -78,20 +78,34 @@ public static class FilterResponseSelector
         GeneratorSyntaxContext context,
         MethodDeclarationSyntax method,
         CancellationToken cancellationToken
+    ) => Read(context, new[] { method }, cancellationToken);
+
+    /// <summary>
+    /// The same reading of one method whose declarations are <paramref name="parts"/>, which are
+    /// two when the method is <c>partial</c>.
+    /// </summary>
+    internal static DeclaredOperationFacts Read(
+        GeneratorSyntaxContext context,
+        IReadOnlyList<MethodDeclarationSyntax> parts,
+        CancellationToken cancellationToken
     )
     {
-        var declarations = Declarations(context, method);
+        var declarations = Declarations(context, parts);
 
         // [AllowAnonymous] cancels every requirement on the handler, so the 403 they declare is
         // not a status this operation can answer.
-        if (SecurityDeclarationSelector.AllowsAnonymous(context, method, cancellationToken))
+        if (
+            parts.Any(part =>
+                SecurityDeclarationSelector.AllowsAnonymous(context, part, cancellationToken)
+            )
+        )
         {
             declarations = declarations.Where(declaration =>
                 !SecurityDeclarationSelector.IsRequirement(declaration.Type)
             );
         }
 
-        return Collect(context, declarations, Written(context, method), cancellationToken);
+        return Collect(context, declarations, Written(context, parts[0]), cancellationToken);
     }
 
     /// <summary>
@@ -339,7 +353,10 @@ public static class FilterResponseSelector
         MethodDeclarationSyntax method
     )
     {
-        if (context.SemanticModel.GetDeclaredSymbol(method) is not IMethodSymbol handler)
+        if (
+            DeclaredAttributes.ModelFor(context, method).GetDeclaredSymbol(method)
+            is not IMethodSymbol handler
+        )
         {
             yield break;
         }
@@ -445,17 +462,19 @@ public static class FilterResponseSelector
     /// </summary>
     private static IEnumerable<Declaration> Declarations(
         GeneratorSyntaxContext context,
-        MethodDeclarationSyntax method
+        IReadOnlyList<MethodDeclarationSyntax> parts
     )
     {
         foreach (
-            var (attribute, model) in DeclaredAttributes.On(context, method, method.AttributeLists)
+            var (attribute, model) in parts.SelectMany(part =>
+                DeclaredAttributes.On(context, part, part.AttributeLists)
+            )
         )
         {
             yield return Declaration.FromSyntax(model, attribute);
         }
 
-        if (method.Parent is TypeDeclarationSyntax declaringType)
+        if (parts[0].Parent is TypeDeclarationSyntax declaringType)
         {
             foreach (
                 var (attribute, model) in DeclaredAttributes.ClassAttributes(context, declaringType)

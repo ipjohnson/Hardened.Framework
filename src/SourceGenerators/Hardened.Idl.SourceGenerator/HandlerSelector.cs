@@ -4,6 +4,7 @@ using Hardened.Generation.Models;
 using Hardened.SourceGenerator.Requests;
 using Hardened.SourceGenerator.Shared;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Hardened.Idl.SourceGenerator;
@@ -40,22 +41,34 @@ internal static class HandlerSelector
         // semantic model in this pass may not have it yet. So all of them are carried and the
         // routing table, which knows what the description declared, picks.
         var candidates = new List<ITypeDefinition>();
+        var declarations = Declarations(context, classDeclaration);
 
-        if (classDeclaration.BaseList != null)
+        foreach (var declaration in declarations)
         {
-            foreach (var baseType in classDeclaration.BaseList.Types)
+            if (declaration.BaseList == null)
             {
-                var resolved = baseType.Type.GetTypeDefinition(context);
+                continue;
+            }
+
+            foreach (var baseType in declaration.BaseList.Types)
+            {
+                var resolved = baseType.Type.GetTypeDefinition(
+                    DeclaredAttributes.ModelFor(context, baseType)
+                );
 
                 if (resolved == null)
                 {
                     // If semantic model can't resolve it (generated type), extract from syntax
                     var baseTypeName = baseType.Type.ToString();
-                    var classNs = classDeclaration.GetNamespace();
+                    var classNs = declaration.GetNamespace();
                     resolved = TypeDefinition.Get(classNs, baseTypeName);
                 }
 
-                candidates.Add(resolved);
+                // Two declarations may name one interface.
+                if (!candidates.Contains(resolved))
+                {
+                    candidates.Add(resolved);
+                }
             }
         }
 
@@ -67,8 +80,7 @@ internal static class HandlerSelector
         // Collect class-level attributes (excluding Handler)
         var classFilters = AttributeModelHelper
             .GetAttributes(
-                context,
-                classDeclaration.AttributeLists,
+                DeclaredAttributes.ClassAttributes(context, classDeclaration),
                 cancellationToken,
                 attr =>
                 {
@@ -81,31 +93,31 @@ internal static class HandlerSelector
 
         // Collect method-level attributes
         var methodFilters = new List<HandlerMethodFilterInfo>();
-        foreach (var member in classDeclaration.Members)
+        foreach (var parts in Methods(context, declarations, cancellationToken))
         {
-            if (member is not MethodDeclarationSyntax methodDeclaration)
-                continue;
-
             var methodAttrs = AttributeModelHelper
-                .GetAttributes(context, methodDeclaration.AttributeLists, cancellationToken)
+                .GetAttributes(
+                    parts.SelectMany(part =>
+                        DeclaredAttributes.On(context, part, part.AttributeLists)
+                    ),
+                    cancellationToken
+                )
                 .ToList();
 
-            var outputType = OutputAttributeSelector.Read(context, methodDeclaration);
+            var outputType = parts
+                .Select(part => OutputAttributeSelector.Read(context, part))
+                .FirstOrDefault(output => output != null);
 
             // The same reading the attribute-routed path makes on its own handler method, over the
             // method, its class and the assembly. A described operation's guards can only be
             // written here, so this is the only place they can be read from.
-            var declared = FilterResponseSelector.Read(
-                context,
-                methodDeclaration,
-                cancellationToken
-            );
+            var declared = FilterResponseSelector.Read(context, parts, cancellationToken);
 
             if (methodAttrs.Count > 0 || outputType != null || !declared.IsEmpty)
             {
                 methodFilters.Add(
                     new HandlerMethodFilterInfo(
-                        methodDeclaration.Identifier.Text,
+                        parts[0].Identifier.Text,
                         methodAttrs,
                         outputType,
                         declared
@@ -122,6 +134,48 @@ internal static class HandlerSelector
             LocationOf(classDeclaration)
         );
     }
+
+    /// <summary>
+    /// Every declaration of the class, the one carrying <c>[Handler]</c> first.
+    /// </summary>
+    /// <remarks>
+    /// First because order decides twice: <see cref="HandlerInfo.ServiceInterface"/> takes the
+    /// first base type that names a described service, and <see cref="RequestModelBuilder"/> takes
+    /// the first method that has the operation's name. An overload in a file whose name sorts
+    /// earlier would otherwise replace the handler's method and drop the guard on it.
+    /// </remarks>
+    private static List<ClassDeclarationSyntax> Declarations(
+        GeneratorSyntaxContext context,
+        ClassDeclarationSyntax handler
+    ) =>
+        DeclaredAttributes
+            .Declarations(context, handler)
+            .OfType<ClassDeclarationSyntax>()
+            .OrderBy(declaration => declaration == handler ? 0 : 1)
+            .ToList();
+
+    /// <summary>
+    /// The class's methods, each with every declaration of it. A <c>partial</c> method has two.
+    /// </summary>
+    private static IEnumerable<IReadOnlyList<MethodDeclarationSyntax>> Methods(
+        GeneratorSyntaxContext context,
+        IReadOnlyList<ClassDeclarationSyntax> declarations,
+        CancellationToken cancellationToken
+    ) =>
+        declarations
+            .SelectMany(declaration => declaration.Members.OfType<MethodDeclarationSyntax>())
+            .GroupBy(
+                method =>
+                {
+                    var symbol = DeclaredAttributes
+                        .ModelFor(context, method)
+                        .GetDeclaredSymbol(method, cancellationToken);
+
+                    return symbol?.PartialDefinitionPart ?? symbol;
+                },
+                SymbolEqualityComparer.Default
+            )
+            .Select(parts => parts.ToList());
 
     /// <summary>
     /// The class name's own span, so a diagnostic underlines the handler rather than its whole body.

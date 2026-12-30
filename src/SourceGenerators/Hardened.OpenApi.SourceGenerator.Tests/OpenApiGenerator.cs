@@ -44,18 +44,24 @@ internal static class OpenApiGenerator
     /// What the task sets on the model from the item's metadata - <c>PublishUrl</c>,
     /// <c>SourceUrl</c>, <c>UiUrl</c> - which yaml has no way to say.
     /// </param>
+    /// <param name="additionalSources">
+    /// The C# the project declares beside <paramref name="source"/>, which is <c>Test.cs</c>, by
+    /// file name.
+    /// </param>
     internal static GeneratorResult Run(
         string spec,
         string source = MinimalEntryPoint,
         string specFileName = "petstore.yaml",
         IReadOnlyDictionary<string, string>? buildProperties = null,
-        Action<ServiceSpecModel>? configure = null
+        Action<ServiceSpecModel>? configure = null,
+        IReadOnlyDictionary<string, string>? additionalSources = null
     ) =>
         Run(
             new Dictionary<string, string> { [specFileName] = spec },
             source,
             buildProperties,
-            configure: configure
+            configure: configure,
+            additionalSources: additionalSources
         );
 
     /// <summary>Runs the generator over several specifications at once.</summary>
@@ -70,10 +76,16 @@ internal static class OpenApiGenerator
         IReadOnlyDictionary<string, string>? buildProperties = null,
         IReadOnlyList<Microsoft.CodeAnalysis.MetadataReference>? additionalReferences = null,
         Action<ServiceSpecModel>? configure = null,
-        IReadOnlyList<Microsoft.CodeAnalysis.IIncrementalGenerator>? additionalGenerators = null
+        IReadOnlyList<Microsoft.CodeAnalysis.IIncrementalGenerator>? additionalGenerators = null,
+        IReadOnlyDictionary<string, string>? additionalSources = null
     )
     {
         var (sources, models, taskEmitted) = Prepare(specs, source, buildProperties, configure);
+
+        foreach (var additional in additionalSources ?? new Dictionary<string, string>())
+        {
+            sources.Add(additional.Key, additional.Value);
+        }
 
         var result = GeneratorTestHarness.Run(
             sources,
@@ -122,7 +134,8 @@ internal static class OpenApiGenerator
     /// </summary>
     /// <remarks>
     /// The specification goes through the same parse and emit as <see cref="Run(string, string,
-    /// string, IReadOnlyDictionary{string, string}?, Action{ServiceSpecModel}?)"/>, so the
+    /// string, IReadOnlyDictionary{string, string}?, Action{ServiceSpecModel}?,
+    /// IReadOnlyDictionary{string, string}?)"/>, so the
     /// generator reads a model and emits handlers and a routing table. Handing it the yaml instead
     /// reaches only the diagnostic file, because the generator reads nothing but the model.
     /// The outputs compared are the generator's alone; the task's sources are its input.

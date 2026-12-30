@@ -71,8 +71,9 @@ public static class OutputAttributeSelector
                     // namespace, walking outward the way C# does. An empty-namespace
                     // TypeDefinition stopped meaning that in CSharpAuthor 2.0, which qualifies it
                     // to global:: - and prefixing the handler's namespace instead would not walk.
-                    return argument.GetTypeDefinition(context)
-                        ?? new TypeParameterDefinition(argument.ToString().Trim());
+                    return argument.GetTypeDefinition(
+                            DeclaredAttributes.ModelFor(context, argument)
+                        ) ?? new TypeParameterDefinition(argument.ToString().Trim());
                 }
             }
         }

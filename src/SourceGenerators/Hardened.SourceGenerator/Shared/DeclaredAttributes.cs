@@ -30,19 +30,28 @@ public static class DeclaredAttributes
     public static IEnumerable<(AttributeSyntax Attribute, SemanticModel Model)> ClassAttributes(
         GeneratorSyntaxContext context,
         TypeDeclarationSyntax type
+    ) =>
+        Declarations(context, type)
+            .SelectMany(declaration => On(context, declaration, declaration.AttributeLists));
+
+    /// <summary>
+    /// Every declaration of the class, in <see cref="InDeclarationOrder{T}"/>.
+    /// </summary>
+    public static IEnumerable<TypeDeclarationSyntax> Declarations(
+        GeneratorSyntaxContext context,
+        TypeDeclarationSyntax type
     )
     {
         var symbol = ModelFor(context, type).GetDeclaredSymbol(type);
 
         if (symbol == null || symbol.DeclaringSyntaxReferences.Length < 2)
         {
-            return On(context, type, type.AttributeLists);
+            return new[] { type };
         }
 
         return InDeclarationOrder(symbol.DeclaringSyntaxReferences, reference => reference)
             .Select(reference => reference.GetSyntax())
-            .OfType<TypeDeclarationSyntax>()
-            .SelectMany(declaration => On(context, declaration, declaration.AttributeLists));
+            .OfType<TypeDeclarationSyntax>();
     }
 
     /// <summary>
@@ -91,7 +100,10 @@ public static class DeclaredAttributes
             .ThenBy(item => reference(item)?.Span.Start ?? 0)
             .ThenBy(item => reference(item)?.SyntaxTree.FilePath ?? "", StringComparer.Ordinal);
 
-    private static SemanticModel ModelFor(GeneratorSyntaxContext context, SyntaxNode node) =>
+    /// <summary>
+    /// The semantic model that can bind <paramref name="node"/>, whichever file it is in.
+    /// </summary>
+    public static SemanticModel ModelFor(GeneratorSyntaxContext context, SyntaxNode node) =>
         node.SyntaxTree == context.SemanticModel.SyntaxTree
             ? context.SemanticModel
             : context.SemanticModel.Compilation.GetSemanticModel(node.SyntaxTree);

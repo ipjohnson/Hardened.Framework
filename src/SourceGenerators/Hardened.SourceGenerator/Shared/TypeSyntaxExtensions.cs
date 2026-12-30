@@ -8,13 +8,18 @@ public static class TypeSyntaxExtensions
     public static ITypeDefinition? GetTypeDefinition(
         this SyntaxNode typeSyntax,
         GeneratorSyntaxContext generatorSyntaxContext
+    ) => typeSyntax.GetTypeDefinition(generatorSyntaxContext.SemanticModel);
+
+    public static ITypeDefinition? GetTypeDefinition(
+        this SyntaxNode typeSyntax,
+        SemanticModel semanticModel
     )
     {
-        var symbolInfo = generatorSyntaxContext.SemanticModel.GetSymbolInfo(typeSyntax);
+        var symbolInfo = semanticModel.GetSymbolInfo(typeSyntax);
 
         var type = GetTypeDefinitionFromSymbolInfo(
             symbolInfo,
-            new ReferenceSite(generatorSyntaxContext.SemanticModel, typeSyntax.SpanStart)
+            new ReferenceSite(semanticModel, typeSyntax.SpanStart)
         );
 
         if (typeSyntax.ToString().EndsWith("?"))
