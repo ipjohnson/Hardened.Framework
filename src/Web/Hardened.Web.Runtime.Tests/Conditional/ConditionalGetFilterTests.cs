@@ -858,8 +858,9 @@ public class ConditionalGetFilterTests
 
     // ---------------------------------------------------------------- compression
 
+    /// <summary>No minimum, because the body these tests compress is 47 bytes.</summary>
     private static ResponseCompressionFilter Compression() =>
-        new(configuration: new CompressionConfiguration());
+        new(configuration: new CompressionConfiguration { MinimumResponseBytes = 0 });
 
     /// <summary>
     /// The compressing body sits one stage inside this one and writes its coding on its own first

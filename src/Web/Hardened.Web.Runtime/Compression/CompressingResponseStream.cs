@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using Hardened.Requests.Abstract.Execution;
 using Hardened.Requests.Abstract.Headers;
@@ -24,6 +25,13 @@ namespace Hardened.Web.Runtime.Compression;
 /// because the headers it would need to change have already been sent.
 /// </para>
 /// <para>
+/// The size of the first write is what <see cref="ICompressionConfiguration.MinimumResponseBytes"/>
+/// is compared with, where the response states no <c>Content-Length</c>. The serializers, the views
+/// and the response cache each write a small body whole, so nothing is held back to measure it. An
+/// empty write is not the size of anything, so it waits for the write, the flush or the end of the
+/// response that follows it.
+/// </para>
+/// <para>
 /// A response the rules would compress says <c>Vary: Accept-Encoding</c> even when the request
 /// accepted no coding the server offers, because its encoding still depends on that header. So the
 /// filter puts this stream in place for every request, and <see cref="_coding"/> is null for one
@@ -44,6 +52,7 @@ internal sealed class CompressingResponseStream : Stream
     private Stream? _target;
     private Stream? _encoder;
     private long _accepted;
+    private bool _wroteEmpty;
 
     public CompressingResponseStream(
         IExecutionContext context,
@@ -74,28 +83,38 @@ internal sealed class CompressingResponseStream : Stream
         set => throw new NotSupportedException();
     }
 
-    public override void Flush() => (_target ?? _transport).Flush();
+    public override void Flush() => FlushTarget().Flush();
 
     public override Task FlushAsync(CancellationToken cancellationToken) =>
-        (_target ?? _transport).FlushAsync(cancellationToken);
+        FlushTarget().FlushAsync(cancellationToken);
 
     public override void Write(byte[] buffer, int offset, int count)
     {
-        Target().Write(buffer, offset, count);
+        if (Defers(count))
+        {
+            return;
+        }
+
+        Target(count).Write(buffer, offset, count);
 
         _accepted += count;
     }
 
     public override void Write(ReadOnlySpan<byte> buffer)
     {
-        Target().Write(buffer);
+        if (Defers(buffer.Length))
+        {
+            return;
+        }
+
+        Target(buffer.Length).Write(buffer);
 
         _accepted += buffer.Length;
     }
 
     public override void WriteByte(byte value)
     {
-        Target().WriteByte(value);
+        Target(1).WriteByte(value);
 
         _accepted++;
     }
@@ -107,7 +126,12 @@ internal sealed class CompressingResponseStream : Stream
         CancellationToken cancellationToken
     )
     {
-        await Target().WriteAsync(buffer.AsMemory(offset, count), cancellationToken);
+        if (Defers(count))
+        {
+            return;
+        }
+
+        await Target(count).WriteAsync(buffer.AsMemory(offset, count), cancellationToken);
 
         _accepted += count;
     }
@@ -117,7 +141,12 @@ internal sealed class CompressingResponseStream : Stream
         CancellationToken cancellationToken = default
     )
     {
-        await Target().WriteAsync(buffer, cancellationToken);
+        if (Defers(buffer.Length))
+        {
+            return;
+        }
+
+        await Target(buffer.Length).WriteAsync(buffer, cancellationToken);
 
         _accepted += buffer.Length;
     }
@@ -134,6 +163,8 @@ internal sealed class CompressingResponseStream : Stream
     /// </summary>
     public override async ValueTask DisposeAsync()
     {
+        DecideEmptyBody();
+
         if (_encoder != null)
         {
             await _encoder.DisposeAsync();
@@ -146,6 +177,8 @@ internal sealed class CompressingResponseStream : Stream
     {
         if (disposing)
         {
+            DecideEmptyBody();
+
             _encoder?.Dispose();
         }
 
@@ -153,9 +186,42 @@ internal sealed class CompressingResponseStream : Stream
     }
 
     /// <summary>
+    /// Whether a write is left out of the decision because it is empty and nothing came before it.
+    /// </summary>
+    private bool Defers(int count)
+    {
+        if (_target != null || count > 0)
+        {
+            return false;
+        }
+
+        _wroteEmpty = true;
+
+        return true;
+    }
+
+    /// <summary>
+    /// A flush sends the headers, so a deferred empty write is decided here. With nothing written
+    /// there is nothing to decide.
+    /// </summary>
+    private Stream FlushTarget() => _wroteEmpty ? Target(0) : _target ?? _transport;
+
+    /// <summary>
+    /// A body that was only ever empty writes is an empty body, and carries the same headers.
+    /// </summary>
+    private void DecideEmptyBody()
+    {
+        if (_wroteEmpty)
+        {
+            Target(0);
+        }
+    }
+
+    /// <summary>
     /// Where the bytes go, chosen once.
     /// </summary>
-    private Stream Target()
+    /// <param name="firstWrite">The size of the write that is asking.</param>
+    private Stream Target(int firstWrite)
     {
         if (_target != null)
         {
@@ -171,7 +237,7 @@ internal sealed class CompressingResponseStream : Stream
 
         VaryHeader.Add(response.Headers, KnownHeaders.AcceptEncoding);
 
-        if (_coding == null)
+        if (_coding == null || BelowMinimum(response, firstWrite))
         {
             return _target = _transport;
         }
@@ -233,4 +299,30 @@ internal sealed class CompressingResponseStream : Stream
 
         return _configuration.Compresses(response.ContentType);
     }
+
+    /// <summary>
+    /// Whether the body is too small to compress. Asked only of a response that
+    /// <see cref="Compresses"/> admitted, so a predicate that was asked has said to compress it.
+    /// </summary>
+    private bool BelowMinimum(IExecutionResponse response, int firstWrite)
+    {
+        // Each item of a stream is a write of its own, and a Stream is copied in pieces of its own
+        // choosing, so the first write of either says nothing about the size of the body.
+        if (
+            _context.HandlerInfo is { StreamsResponse: true }
+            || response.ResponseValue is Stream
+            || (_predicate != null && response.ResponseValue != null)
+        )
+        {
+            return false;
+        }
+
+        return (AnnouncedLength(response) ?? firstWrite) < _configuration.MinimumResponseBytes;
+    }
+
+    private static long? AnnouncedLength(IExecutionResponse response) =>
+        response.Headers.TryGetValue(KnownHeaders.ContentLength, out var value)
+        && long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var length)
+            ? length
+            : null;
 }

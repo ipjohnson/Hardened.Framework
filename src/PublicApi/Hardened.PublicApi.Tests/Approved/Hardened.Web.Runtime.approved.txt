@@ -178,6 +178,7 @@ namespace Hardened.Web.Runtime.Compression
         public System.IO.Compression.CompressionLevel Level { get; set; }
         public long MaxDecompressedRequestBytes { get; set; }
         public System.Collections.Generic.List<string> MediaTypes { get; set; }
+        public long MinimumResponseBytes { get; set; }
         public bool Compresses(string? contentType) { }
     }
     public static class CompressionServiceCollectionExtensions
@@ -202,6 +203,7 @@ namespace Hardened.Web.Runtime.Compression
         System.IO.Compression.CompressionLevel Level { get; }
         long MaxDecompressedRequestBytes { get; }
         System.Collections.Generic.IReadOnlyList<string> MediaTypes { get; }
+        long MinimumResponseBytes { get; }
         bool Compresses(string? contentType);
     }
     public interface ICompressionPredicate

@@ -2707,12 +2707,57 @@
         "x-hardened-timeout": 300000
       }
     },
-    "/compression/text": {
+    "/compression/stream": {
+      "get": {
+        "tags": [
+          "Compression"
+        ],
+        "operationId": "shortFile",
+        "summary": "A body whose size nothing knows until it has been read to its end.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The operation did not finish inside its budget.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            }
+          }
+        },
+        "x-hardened-timeout": 300000
+      }
+    },
+    "/compression/text/{length}": {
       "get": {
         "tags": [
           "Compression"
         ],
         "operationId": "text",
+        "summary": "A body of exactly the length asked for, for a test about its size.",
+        "parameters": [
+          {
+            "name": "length",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -2720,6 +2765,16 @@
               "text/plain": {
                 "schema": {
                   "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestValidationError"
                 }
               }
             }
@@ -9502,6 +9557,10 @@
             "type": "integer",
             "format": "int32",
             "description": "Advances only when the handler runs, so a 304 that ran it is visible."
+          },
+          "text": {
+            "type": "string",
+            "description": "Puts the body above the compression minimum."
           }
         }
       },

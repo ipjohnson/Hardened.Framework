@@ -67,7 +67,7 @@ public class CompressionTests
         Assert.Equal("gzip", Coding(response));
         Assert.Contains("Accept-Encoding", response.Headers[KnownHeaders.Vary].ToString());
         Assert.True(LooksGzip(response));
-        Assert.Equal(20, response.Deserialize<List<CompressionController.Sample>>().Count);
+        Assert.Equal(50, response.Deserialize<List<CompressionController.Sample>>().Count);
     }
 
     /// <summary>
@@ -87,7 +87,7 @@ public class CompressionTests
         Assert.Equal("", Coding(response));
         Assert.Contains("Accept-Encoding", response.Headers[KnownHeaders.Vary].ToString());
         Assert.False(LooksGzip(response));
-        Assert.Equal(20, response.Deserialize<List<CompressionController.Sample>>().Count);
+        Assert.Equal(50, response.Deserialize<List<CompressionController.Sample>>().Count);
     }
 
     [VerifyTest]
@@ -101,7 +101,7 @@ public class CompressionTests
         response.Assert.Ok();
 
         Assert.Equal("br", Coding(response));
-        Assert.Equal(20, response.Deserialize<List<CompressionController.Sample>>().Count);
+        Assert.Equal(50, response.Deserialize<List<CompressionController.Sample>>().Count);
     }
 
     [VerifyTest]
@@ -133,7 +133,7 @@ public class CompressionTests
     [VerifyTest]
     public async Task TheMediaTypeRuleDecidesForAnUndeclaredOperation(ITestWebApp testWebApp)
     {
-        var text = await testWebApp.Get("/compression/text");
+        var text = await testWebApp.Get("/compression/text/2000");
         var binary = await testWebApp.Get("/compression/binary");
 
         Assert.Equal("gzip", Coding(text));
@@ -158,6 +158,53 @@ public class CompressionTests
             head.Headers[KnownHeaders.ContentLength].ToString()
         );
         Assert.Equal(0, head.Body.Length);
+    }
+
+    [VerifyTest]
+    [Row(999, "")]
+    [Row(1_000, "gzip")]
+    public async Task TheDefaultMinimumDecidesByTheSizeOfTheBody(
+        int length,
+        string coding,
+        ITestWebApp testWebApp
+    )
+    {
+        var response = await testWebApp.Get($"/compression/text/{length}");
+
+        response.Assert.Ok();
+
+        Assert.Equal(coding, Coding(response));
+        Assert.Contains("Accept-Encoding", response.Headers[KnownHeaders.Vary].ToString());
+        Assert.Equal(new string('x', length), await response.ReadTextAsync());
+    }
+
+    [VerifyTest]
+    public async Task AHeadBelowTheMinimumReportsThePlainLength(ITestWebApp testWebApp)
+    {
+        var head = await testWebApp.Request("HEAD", null, "/compression/text/13");
+
+        head.Assert.Ok();
+
+        Assert.Equal("", Coding(head));
+        Assert.Equal("13", head.Headers[KnownHeaders.ContentLength].ToString());
+        Assert.Contains("Accept-Encoding", head.Headers[KnownHeaders.Vary].ToString());
+        Assert.Equal(0, head.Body.Length);
+    }
+
+    /// <summary>
+    /// The body the client gets is short. The handler returned a <c>Stream</c>, whose length the
+    /// filter does not ask for, so it is compressed as it was.
+    /// </summary>
+    [VerifyTest]
+    public async Task AShortStreamTheHandlerReturnedIsGzipped(ITestWebApp testWebApp)
+    {
+        var response = await testWebApp.Get("/compression/stream");
+
+        response.Assert.Ok();
+
+        Assert.Equal("gzip", Coding(response));
+        Assert.True(LooksGzip(response));
+        Assert.Equal("a short file", await response.ReadTextAsync());
     }
 
     /// <summary>

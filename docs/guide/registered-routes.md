@@ -270,7 +270,7 @@ An attribute written on the lambda applies to its route as it does on a controll
 |---|---|
 | A filter attribute of the application's own | Its filter runs |
 | `[AuthorizeGrants]` | A request without a caller answers 401 |
-| `[Compress]` | The response is compressed with gzip |
+| `[Compress]` | A response of 1,000 bytes or more is compressed with gzip |
 | `[CacheResponse<VaryByRoute>]` | Its filter is installed |
 | `[Output<T>]` | The response is written through that output |
 | `[Produces]` | The response carries the content type it names |

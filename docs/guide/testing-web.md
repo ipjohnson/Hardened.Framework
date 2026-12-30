@@ -92,7 +92,7 @@ The callback receives a `TestWebRequest`:
 | `RawBody(byte[] bytes, string contentType)` | The body's bytes and its `Content-Type` |
 | `Token` | The request's `CancellationToken` |
 
-The request carries `Accept-Encoding: gzip` by default. A value that the callback sets for `Accept-Encoding` is sent instead. In this example, `TodoController.All` carries `[Compress]`, as on the [Compression](/guide/compression) page:
+The request carries `Accept-Encoding: gzip` by default. A value that the callback sets for `Accept-Encoding` is sent instead. In this example, `TodoController.All` carries `[Compress<ListLargerThan>(1)]`, with the predicate from the [Compression](/guide/compression) page. The predicate compresses the template's two todos, which are below the minimum size that `[Compress]` alone applies:
 
 ```csharp
 using DependencyModules.xUnit.Attributes;
@@ -169,7 +169,7 @@ A test runs on the pipeline host by default. There, `Headers` holds what the pip
 
 On the pipeline host, the call returns when the handler has finished, so every item of a stream is in `Body`. A socket host hands a stream on as the server writes it, as [The last response](#the-last-response) describes. `DeserializeAsyncEnumerable<T>()` skips blank lines. It throws `JsonException` on the `data:` lines of a server-sent-events body. `ReadTextAsync()` returns those lines. [Streaming responses](/guide/streaming) covers the stream formats.
 
-In this example, `TodoController.All` carries `[Compress]`. `TodoFeedController`, from the first example of [Streaming responses](/guide/streaming), answers `GET /todos/feed`.
+In this example, `TodoController.All` carries `[Compress<ListLargerThan>(1)]`, as above. `TodoFeedController`, from the first example of [Streaming responses](/guide/streaming), answers `GET /todos/feed`.
 
 ```csharp
 using DependencyModules.xUnit.Attributes;

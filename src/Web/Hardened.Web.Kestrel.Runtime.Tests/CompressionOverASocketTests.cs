@@ -32,6 +32,8 @@ public class CompressionOverASocketTests
         )
         + "]}";
 
+    private const string SmallAnswer = """{"value":123}""";
+
     [VerifyTest]
     public async Task AClientAcceptingGzipGetsOneMemberThatDecodesToTheAnswer(
         CancellationToken cancellationToken
@@ -79,6 +81,56 @@ public class CompressionOverASocketTests
         Assert.Contains("Accept-Encoding", response.Headers.Vary);
     }
 
+    /// <summary>
+    /// The length arrives as the handler announced it, because nothing changed the bytes.
+    /// </summary>
+    [VerifyTest]
+    public async Task AThirteenByteAnswerArrivesAsThirteenBytesWithNoCoding(
+        CancellationToken cancellationToken
+    )
+    {
+        await using var harness = await Harness.Start(cancellationToken, SmallAnswer);
+
+        var response = await harness.Get("gzip", cancellationToken);
+        var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+
+        Assert.Empty(response.Content.Headers.ContentEncoding);
+        Assert.Equal(13, response.Content.Headers.ContentLength);
+        Assert.Equal(SmallAnswer, Encoding.UTF8.GetString(bytes));
+        Assert.Contains("Accept-Encoding", response.Headers.Vary);
+    }
+
+    [VerifyTest]
+    public async Task AnApplicationCanTurnTheMinimumOff(CancellationToken cancellationToken)
+    {
+        await using var harness = await Harness.Start(
+            cancellationToken,
+            SmallAnswer,
+            compression => compression.MinimumResponseBytes = 0
+        );
+
+        var response = await harness.Get("gzip", cancellationToken);
+        var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+
+        Assert.Equal("gzip", Assert.Single(response.Content.Headers.ContentEncoding));
+        Assert.Equal(SmallAnswer, Decode(bytes));
+    }
+
+    [VerifyTest]
+    public async Task AnApplicationCanRaiseTheMinimum(CancellationToken cancellationToken)
+    {
+        await using var harness = await Harness.Start(
+            cancellationToken,
+            Answer,
+            compression => compression.MinimumResponseBytes = Answer.Length + 1
+        );
+
+        var response = await harness.Get("gzip", cancellationToken);
+
+        Assert.Empty(response.Content.Headers.ContentEncoding);
+        Assert.Equal(Answer, await response.Content.ReadAsStringAsync(cancellationToken));
+    }
+
     private static string Decode(byte[] bytes)
     {
         using var input = new MemoryStream(bytes);
@@ -99,7 +151,12 @@ public class CompressionOverASocketTests
             _client = client;
         }
 
-        public static async Task<Harness> Start(CancellationToken cancellationToken)
+        /// <param name="configure">Passed to <c>ConfigureCompression</c>, as an application does.</param>
+        public static async Task<Harness> Start(
+            CancellationToken cancellationToken,
+            string? answer = null,
+            Action<CompressionConfiguration>? configure = null
+        )
         {
             // No automatic decompression, so the coding header and the bytes arrive as sent.
             var harness = new Harness(
@@ -111,9 +168,9 @@ public class CompressionOverASocketTests
                 }
             );
 
-            harness._app = Build();
+            harness._app = Build(configure);
 
-            harness.Compose();
+            harness.Compose(answer ?? Answer);
 
             await harness._app.StartAsync(cancellationToken);
 
@@ -148,7 +205,7 @@ public class CompressionOverASocketTests
             await _app.DisposeAsync();
         }
 
-        private static HardenedKestrelApplication Build()
+        private static HardenedKestrelApplication Build(Action<CompressionConfiguration>? configure)
         {
             var services = new ServiceCollection();
 
@@ -157,6 +214,11 @@ public class CompressionOverASocketTests
 
             new KestrelRuntime().PopulateServiceCollection(services);
 
+            if (configure != null)
+            {
+                services.ConfigureCompression(configure);
+            }
+
             // Port 0, so the OS picks one and concurrent test classes cannot collide.
             return HardenedKestrelApplication.Create(
                 services,
@@ -164,22 +226,27 @@ public class CompressionOverASocketTests
             );
         }
 
-        private void Compose()
+        private void Compose(string answer)
         {
             var middleware = _app.Services.GetRequiredService<IMiddlewareService>();
 
-            middleware.Use(_ => new ResponseCompressionFilter(
-                configuration: new CompressionConfiguration()
-            ));
-            middleware.Use(_ => new Answering());
+            middleware.Use(_ => new ResponseCompressionFilter());
+            middleware.Use(_ => new Answering(answer));
         }
 
         private sealed class Answering : IExecutionFilter
         {
+            private readonly string _answer;
+
+            public Answering(string answer)
+            {
+                _answer = answer;
+            }
+
             public async Task Execute(IExecutionChain chain)
             {
                 var response = chain.Context.Response;
-                var bytes = Encoding.UTF8.GetBytes(Answer);
+                var bytes = Encoding.UTF8.GetBytes(_answer);
 
                 response.Status = 200;
                 response.ContentType = "application/json";

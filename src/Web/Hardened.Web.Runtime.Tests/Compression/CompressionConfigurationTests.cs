@@ -122,5 +122,34 @@ public class CompressionConfigurationTests
         Assert.Equal(["gzip", "br"], Defaults.Encodings);
         Assert.Equal(System.IO.Compression.CompressionLevel.Fastest, Defaults.Level);
         Assert.Equal(30_000_000, Defaults.MaxDecompressedRequestBytes);
+        Assert.Equal(1_000, Defaults.MinimumResponseBytes);
+    }
+
+    /// <summary>
+    /// What an implementation written before the member existed answers: every size is compressed,
+    /// as it was.
+    /// </summary>
+    [VerifyTest]
+    public void AConfigurationThatDoesNotStateAMinimumHasNone()
+    {
+        ICompressionConfiguration configuration = new WithoutAMinimum();
+
+        Assert.Equal(0, configuration.MinimumResponseBytes);
+    }
+
+    private sealed class WithoutAMinimum : ICompressionConfiguration
+    {
+        public IReadOnlyList<string> Encodings => ["gzip"];
+
+        public System.IO.Compression.CompressionLevel Level =>
+            System.IO.Compression.CompressionLevel.Fastest;
+
+        public IReadOnlyList<string> MediaTypes => ["*/*"];
+
+        public IReadOnlyList<string> ExcludedMediaTypes => [];
+
+        public long MaxDecompressedRequestBytes => 1;
+
+        public bool Compresses(string? contentType) => true;
     }
 }

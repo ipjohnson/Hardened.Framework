@@ -52,9 +52,11 @@ public interface ICompressionPredicate
     /// </summary>
     /// <remarks>
     /// Replaces the configured media-type rule for the operation, so it can also opt in a type the
-    /// default list leaves out. It is asked at the first write of the body and only when the
+    /// default list leaves out. It replaces
+    /// <see cref="ICompressionConfiguration.MinimumResponseBytes"/> as well: a body it says to
+    /// compress is compressed at any size. It is asked at the first write of the body and only when the
     /// response carries a handler value: a response replayed from the cache has none, and is
-    /// decided by the media-type rule instead.
+    /// decided by the media-type rule and the minimum instead.
     /// </remarks>
     bool ShouldCompress(object value, IExecutionContext context);
 }

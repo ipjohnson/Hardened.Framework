@@ -35,13 +35,12 @@ public class LastResponseTests
     /// it is the reader's, as it is for a client.
     /// </summary>
     [VerifyTest]
-    [Grants("pets:read")]
     public async Task AfterAHarnessCallItReportsTheSame(
         ITestWebApp app,
         CancellationToken cancellationToken
     )
     {
-        var response = await app.Get("/authorization/pets");
+        var response = await app.Get("/compression/readings");
 
         Assert.Equal(200, LastResponse.Status);
         Assert.Equal(response.StatusCode, LastResponse.Status);
@@ -54,7 +53,7 @@ public class LastResponseTests
         );
         using var reader = new StreamReader(decoded, Encoding.UTF8);
 
-        Assert.Contains("pets", await reader.ReadToEndAsync(cancellationToken));
+        Assert.Contains("sensor-49", await reader.ReadToEndAsync(cancellationToken));
     }
 
     [VerifyTest]

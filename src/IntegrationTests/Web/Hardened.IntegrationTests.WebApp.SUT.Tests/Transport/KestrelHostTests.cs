@@ -57,7 +57,7 @@ public class KestrelHostTests
 
         response.Assert.Ok();
         Assert.Equal("gzip", response.Headers["Content-Encoding"].ToString());
-        Assert.Equal(20, response.Deserialize<JsonElement>().GetArrayLength());
+        Assert.Equal(50, response.Deserialize<JsonElement>().GetArrayLength());
     }
 
     [VerifyTest]
