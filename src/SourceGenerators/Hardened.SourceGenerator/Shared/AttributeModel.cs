@@ -29,27 +29,38 @@ public static class AttributeModelHelper
         SyntaxList<AttributeListSyntax> attributeListSyntax,
         CancellationToken cancellationToken,
         Func<AttributeSyntax, bool>? filter = null
+    ) =>
+        GetAttributes(
+            attributeListSyntax
+                .SelectMany(list => list.Attributes)
+                .Select(attribute => (attribute, context.SemanticModel)),
+            cancellationToken,
+            filter
+        );
+
+    /// <summary>
+    /// The attributes <see cref="DeclaredAttributes"/> read, each bound by the model it came with.
+    /// </summary>
+    public static IEnumerable<AttributeModel> GetAttributes(
+        IEnumerable<(AttributeSyntax Attribute, SemanticModel Model)> attributes,
+        CancellationToken cancellationToken,
+        Func<AttributeSyntax, bool>? filter = null
     )
     {
-        foreach (var attributeList in attributeListSyntax)
+        foreach (var (attribute, model) in attributes)
         {
-            foreach (var attribute in attributeList.Attributes)
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (!(filter?.Invoke(attribute) ?? true))
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                continue;
+            }
 
-                var operation = context.SemanticModel.GetTypeInfo(attribute);
+            var operation = model.GetTypeInfo(attribute);
 
-                if (filter?.Invoke(attribute) ?? true)
-                {
-                    if (operation.Type != null)
-                    {
-                        yield return InternalAttributeModel(
-                            context.SemanticModel,
-                            attribute,
-                            operation
-                        );
-                    }
-                }
+            if (operation.Type != null)
+            {
+                yield return InternalAttributeModel(model, attribute, operation);
             }
         }
     }

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Hardened.Generation.Models;
+using Hardened.SourceGenerator.Shared;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -31,9 +32,9 @@ public static class DeclaredValidationModeSelector
     /// </summary>
     public static string? Read(GeneratorSyntaxContext context, MethodDeclarationSyntax method)
     {
-        foreach (var attribute in Syntax(method))
+        foreach (var (attribute, model) in Syntax(context, method))
         {
-            var declaration = context.SemanticModel.GetSymbolInfo(attribute).Symbol?.ContainingType;
+            var declaration = model.GetSymbolInfo(attribute).Symbol?.ContainingType;
 
             if (
                 declaration == null
@@ -50,7 +51,7 @@ public static class DeclaredValidationModeSelector
 
             return
                 argument != null
-                && context.SemanticModel.GetConstantValue(argument.Expression)
+                && model.GetConstantValue(argument.Expression)
                     is { HasValue: true, Value: int value }
                 ? Named(value)
                 : null;
@@ -68,27 +69,15 @@ public static class DeclaredValidationModeSelector
         };
 
     /// <summary>The method's attributes, then its class's.</summary>
-    private static IEnumerable<AttributeSyntax> Syntax(MethodDeclarationSyntax method)
+    private static IEnumerable<(AttributeSyntax Attribute, SemanticModel Model)> Syntax(
+        GeneratorSyntaxContext context,
+        MethodDeclarationSyntax method
+    )
     {
-        foreach (var list in method.AttributeLists)
-        {
-            foreach (var attribute in list.Attributes)
-            {
-                yield return attribute;
-            }
-        }
+        var onMethod = DeclaredAttributes.On(context, method, method.AttributeLists);
 
-        if (method.Parent is not TypeDeclarationSyntax declaringType)
-        {
-            yield break;
-        }
-
-        foreach (var list in declaringType.AttributeLists)
-        {
-            foreach (var attribute in list.Attributes)
-            {
-                yield return attribute;
-            }
-        }
+        return method.Parent is TypeDeclarationSyntax declaringType
+            ? onMethod.Concat(DeclaredAttributes.ClassAttributes(context, declaringType))
+            : onMethod;
     }
 }

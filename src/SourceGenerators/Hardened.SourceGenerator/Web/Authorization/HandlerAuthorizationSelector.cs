@@ -58,10 +58,13 @@ public static class HandlerAuthorizationSelector
         var method = (MethodDeclarationSyntax)context.Node;
         var controller = method.Ancestors().OfType<ClassDeclarationSyntax>().FirstOrDefault();
 
-        var onMethod = Speech(context, method.AttributeLists, cancellationToken);
+        var onMethod = Speech(
+            DeclaredAttributes.On(context, method, method.AttributeLists),
+            cancellationToken
+        );
         var onClass =
             controller != null
-                ? Speech(context, controller.AttributeLists, cancellationToken)
+                ? Speech(DeclaredAttributes.ClassAttributes(context, controller), cancellationToken)
                 : default;
 
         return new HandlerAuthorizationModel(
@@ -103,43 +106,39 @@ public static class HandlerAuthorizationSelector
     /// </para>
     /// </remarks>
     private static (bool Anonymous, bool Authorizes) Speech(
-        GeneratorSyntaxContext context,
-        SyntaxList<AttributeListSyntax> attributeLists,
+        IEnumerable<(AttributeSyntax Attribute, SemanticModel Model)> attributes,
         CancellationToken cancellationToken
     )
     {
         var anonymous = false;
         var authorizes = false;
 
-        foreach (var attributeList in attributeLists)
+        foreach (var (attribute, model) in attributes)
         {
-            foreach (var attribute in attributeList.Attributes)
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var type = model.GetTypeInfo(attribute, cancellationToken).Type;
+
+            if (type == null)
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                continue;
+            }
 
-                var type = context.SemanticModel.GetTypeInfo(attribute, cancellationToken).Type;
+            if (type.ToDisplayString() == AllowAnonymous)
+            {
+                anonymous = true;
 
-                if (type == null)
+                continue;
+            }
+
+            // AllInterfaces rather than Interfaces, so an attribute that derives from one
+            // implementing it - which is the whole point of the base attribute not being
+            // sealed - is recognised as well as one implementing it directly.
+            foreach (var contract in type.AllInterfaces)
+            {
+                if (contract.ToDisplayString() == AuthorizeInterface)
                 {
-                    continue;
-                }
-
-                if (type.ToDisplayString() == AllowAnonymous)
-                {
-                    anonymous = true;
-
-                    continue;
-                }
-
-                // AllInterfaces rather than Interfaces, so an attribute that derives from one
-                // implementing it - which is the whole point of the base attribute not being
-                // sealed - is recognised as well as one implementing it directly.
-                foreach (var contract in type.AllInterfaces)
-                {
-                    if (contract.ToDisplayString() == AuthorizeInterface)
-                    {
-                        authorizes = true;
-                    }
+                    authorizes = true;
                 }
             }
         }
