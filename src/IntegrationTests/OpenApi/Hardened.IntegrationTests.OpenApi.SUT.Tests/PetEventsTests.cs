@@ -73,6 +73,41 @@ public class PetEventsTests
     }
 
     /// <summary>
+    /// Each event arrives under its own name, the two that carry a <c>VetVisit</c> included, with
+    /// the <c>id</c> and <c>retry</c> the handler gave it.
+    /// </summary>
+    [VerifyTest]
+    public async Task EachWholeEventIsSentUnderItsOwnName(ITestWebApp app)
+    {
+        var response = await app.Get("/pets/1/day");
+
+        response.Assert.Ok();
+
+        Assert.Equal(
+            KnownContentType.EventStream,
+            response.Headers[KnownHeaders.ContentType].ToString()
+        );
+        Assert.Equal(
+            """
+            id: 1
+            event: arrived
+            retry: 5000
+            data: {"on":"monday"}
+
+            event: groomed
+            data: {"minutes":40}
+
+            id: 3
+            event: left
+            data: {"on":"monday"}
+
+
+            """.ReplaceLineEndings("\n"),
+            await BodyOf(response)
+        );
+    }
+
+    /// <summary>
     /// A refusal thrown before the first event is a 404 with its JSON body, not a stream that
     /// starts and breaks. The contract does not declare it; <c>events.yaml</c> says why.
     /// </summary>

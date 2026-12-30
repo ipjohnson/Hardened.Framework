@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Hardened.IntegrationTests.Smithy.SUT.Models;
 using Hardened.Requests.Abstract.Headers;
 using Hardened.Requests.Abstract.Serializer;
 using Hardened.Web.Runtime.Responses;
@@ -39,6 +40,27 @@ public class PetEventsTests
 
             """.ReplaceLineEndings("\n"),
             await BodyOf(response)
+        );
+    }
+
+    /// <summary>
+    /// The method sends what it is given, and the conversion sends the member's name alone.
+    /// </summary>
+    [VerifyTest]
+    public void AMembersMethodCarriesAnIdAndARetry()
+    {
+        var weighed = new PetWeighed("1", 4200);
+
+        ISseEvent resumable = PetEventStream.Weighed(weighed, id: "9", retry: 250);
+        ISseEvent converted = (PetEventStream)weighed;
+
+        Assert.Equal(
+            ("weighed", "9", 250, weighed),
+            (resumable.Event, resumable.Id, resumable.Retry, resumable.Data)
+        );
+        Assert.Equal(
+            ("weighed", null, null, weighed),
+            (converted.Event, converted.Id, converted.Retry, converted.Data)
         );
     }
 

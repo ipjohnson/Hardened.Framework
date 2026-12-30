@@ -73,9 +73,58 @@ paths:
                 oneOf:
                   - $ref: '#/components/schemas/VetVisit'
                   - $ref: '#/components/schemas/GroomerVisit'
+  /pets/{petId}/day:
+    get:
+      tags:
+        - PetHistory
+      operationId: petDay
+      summary: The pet's day, each event under its own name.
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The pet's day, each event under its own name.
+          content:
+            text/event-stream:
+              # Each branch is the whole event. Two of them carry a VetVisit and differ by name alone.
+              itemSchema:
+                oneOf:
+                  - type: object
+                    required: [event, data]
+                    properties:
+                      event: { const: arrived }
+                      data:
+                        contentMediaType: application/json
+                        contentSchema: { $ref: '#/components/schemas/VetVisit' }
+                  - type: object
+                    required: [event, data]
+                    properties:
+                      event: { const: left }
+                      data:
+                        contentMediaType: application/json
+                        contentSchema: { $ref: '#/components/schemas/VetVisit' }
+                  - type: object
+                    required: [event, data]
+                    properties:
+                      event: { const: groomed }
+                      data:
+                        contentMediaType: application/json
+                        contentSchema: { $ref: '#/components/schemas/PetGrooming' }
 
 components:
   schemas:
+    # Named by a contentSchema and nothing else, which the OpenAPI reader drops.
+    PetGrooming:
+      type: object
+      required:
+        - minutes
+      properties:
+        minutes:
+          type: integer
     # Alike but for their names, and no discriminator: the server writes these and never reads one.
     VetVisit:
       type: object

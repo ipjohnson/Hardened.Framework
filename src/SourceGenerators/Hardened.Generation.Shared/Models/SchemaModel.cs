@@ -35,6 +35,16 @@ internal class SchemaModel : IEquatable<SchemaModel>
     /// key on.
     /// </remarks>
     public List<ChoiceBranchModel> OneOf { get; set; } = new();
+
+    /// <summary>
+    /// Whether each branch of <see cref="OneOf"/> is the <c>data</c> of a whole event an OpenAPI
+    /// <c>itemSchema</c> describes.
+    /// </summary>
+    /// <remarks>
+    /// Two such branches may have one data type and differ by name alone. A Smithy union is not
+    /// marked, because its conversions stay where two members share a type.
+    /// </remarks>
+    public bool BranchesAreEvents { get; set; }
     public List<string> EnumValues { get; set; } = new();
 
     /// <summary>
@@ -142,6 +152,8 @@ internal class SchemaModel : IEquatable<SchemaModel>
             && DiscriminatorPropertyName == other.DiscriminatorPropertyName
             && BaseRef == other.BaseRef
             && DiscriminatorMapping.SequenceEqual(other.DiscriminatorMapping)
+            && OneOf.SequenceEqual(other.OneOf)
+            && BranchesAreEvents == other.BranchesAreEvents
             && Properties.SequenceEqual(other.Properties)
             && EnumValues.SequenceEqual(other.EnumValues)
             && Required.SequenceEqual(other.Required);

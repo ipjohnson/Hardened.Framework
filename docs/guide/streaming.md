@@ -485,9 +485,44 @@ public async IAsyncEnumerable<WatchEvent> Watch()
 The choice needs no `discriminator`, because the application only writes it. The type is
 `WatchEvent2` where the document already has a `WatchEvent`. These events carry no `event:` field.
 
-Any other `itemSchema`, such as an object written inline or `type: string`, generates no stream. The
-build warns `HOAT040`, which names the operation and the reason. So does an `itemSchema` beside
-`application/json` in one response, because the method returns the JSON.
+Under `text/event-stream`, an object whose `data` has a `contentSchema` describes the whole event.
+Its `event` property names it with a `const`:
+
+```yaml
+content:
+  text/event-stream:
+    itemSchema:
+      oneOf:
+        - type: object
+          required: [event, data]
+          properties:
+            event: { const: added }
+            data:
+              contentMediaType: application/json
+              contentSchema: { $ref: '#/components/schemas/Todo' }
+        - type: object
+          required: [event, data]
+          properties:
+            event: { const: removed }
+            data:
+              contentMediaType: application/json
+              contentSchema: { $ref: '#/components/schemas/TodoRemoved' }
+```
+
+The event type has a static method for each name, which takes the data and an optional `id` and
+`retry`. The conversion sends the name alone:
+
+```csharp
+yield return todo;                                                  // event: added
+yield return WatchEvent.Removed(new TodoRemoved(2), id: "42");      // event: removed, id: 42
+```
+
+Two events may carry the same schema. There is then no conversion from it, and the handler calls the
+method of the event it means.
+
+Any other `itemSchema`, such as `type: string` or a payload object written inline, generates no
+stream. The build warns `HOAT040`, which names the operation and the reason. So does an `itemSchema`
+beside `application/json` in one response, because the method returns the JSON.
 
 A Smithy `@streaming` union bound as the output's `@httpPayload` generates a method that returns an
 `IAsyncEnumerable` of the union. Its items are sent as server-sent events.
@@ -564,8 +599,9 @@ data: {"id":2}
 
 Each item of a streamed union is one event. `data:` is the member's own JSON, and `event:` is the
 member's name in the model. An OpenAPI item that is a `oneOf` is sent the same way, with no `event:`
-field. The OpenAPI document publishes a union item as a `oneOf` of its members. An item from a
-contract carries no `id:` and no `retry:`.
+field. The OpenAPI document publishes a union item as a `oneOf` of its members. The generated union
+has a static method for each member, which takes an optional `id` and `retry` as
+`TodoChange.Removed(removed, id: "42")` does.
 
 ## Hosts
 

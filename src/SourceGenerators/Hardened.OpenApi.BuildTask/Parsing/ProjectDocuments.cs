@@ -124,7 +124,7 @@ internal sealed class ProjectDocuments
     /// <see cref="YamlConverter"/>, so a component copied from here parses as it does in its own
     /// file.
     /// </summary>
-    private static JsonObject? Read(string text)
+    internal static JsonObject? Read(string text)
     {
         if (OpenApiSpecParser.DetectFormat(text) == OpenApiConstants.Json)
         {

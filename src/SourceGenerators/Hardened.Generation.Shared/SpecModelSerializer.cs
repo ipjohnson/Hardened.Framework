@@ -508,6 +508,7 @@ internal static class SpecModelSerializer
         // task side and never missed them, but the document is written on the generator side, and
         // a union it could not see was published as a bare object.
         record.Add("OneOf", Encode(schema.OneOf));
+        record.Add("BranchesAreEvents", schema.BranchesAreEvents);
         record.WriteTo(builder);
 
         for (var i = 0; i < schema.EnumValues.Count; i++)
@@ -612,6 +613,7 @@ internal static class SpecModelSerializer
             EnumMemberNamesAreDeclared = record.Bool("EnumMemberNamesAreDeclared"),
             DiscriminatorPropertyName = record.String("DiscriminatorPropertyName"),
             OneOf = Decode(record.Strings("OneOf")),
+            BranchesAreEvents = record.Bool("BranchesAreEvents"),
             BaseRef = record.String("BaseRef"),
             Type = record.String("Type"),
             Format = record.String("Format"),

@@ -270,14 +270,18 @@ internal static class OpenApiSpecParser
 
         if (document.Paths != null)
         {
+            var wholeEvents = new WholeEventReader(text);
+
             foreach (var pathKvp in document.Paths)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 ParsePath(
                     basePath + pathKvp.Key,
+                    pathKvp.Key,
                     pathKvp.Value,
                     operationsByTag,
                     synthesized,
+                    wholeEvents,
                     groupUntaggedByPath,
                     document,
                     documentInterfaces,
@@ -1726,13 +1730,23 @@ internal static class OpenApiSpecParser
     /// <c>WatchEvent</c> is for <c>watch</c>. A choice left with one branch that generates a type is
     /// that type, by the rule <see cref="ParseComponentChoice"/> follows.
     /// </remarks>
+    /// <param name="events">The item as whole events, or null where it is the payload.</param>
     private static void ReadItemSchema(
         IOpenApiSchema item,
+        WholeEventReader.Reading? events,
         string contentType,
         OperationModel operation,
-        SchemaCollector collector
+        SchemaCollector collector,
+        OpenApiDocument document
     )
     {
+        if (events != null)
+        {
+            ReadWholeEvents(item, events, contentType, operation, collector, document);
+
+            return;
+        }
+
         if (SchemaRef(item) is { } reference)
         {
             operation.ItemSchemaRef = reference;
@@ -1779,6 +1793,95 @@ internal static class OpenApiSpecParser
             )
         );
     }
+
+    /// <summary>
+    /// Sets the operation's item to an event type of its own, with a branch for each whole event.
+    /// </summary>
+    /// <remarks>
+    /// Its own type for one event too, because the payload alone has nowhere to hold the event's
+    /// name. The item's <c>discriminator</c> is not read: it tells the events apart, and the
+    /// branches here are their data.
+    /// </remarks>
+    private static void ReadWholeEvents(
+        IOpenApiSchema item,
+        WholeEventReader.Reading events,
+        string contentType,
+        OperationModel operation,
+        SchemaCollector collector,
+        OpenApiDocument document
+    )
+    {
+        var refusal = events.Refusal;
+        var branches = new List<ChoiceBranchModel>();
+
+        foreach (var read in events.Events)
+        {
+            var branch = ItemBranch(
+                new OpenApiSchemaReference(read.Data, document),
+                TypeMapper.MakeRef(read.Data)
+            );
+
+            branch.Name = read.Name;
+
+            var alike = branches.FindAll(other =>
+                ChoiceResolution.CSharpType(other) == ChoiceResolution.CSharpType(branch)
+            );
+
+            if (alike.Exists(other => other.Name == branch.Name))
+            {
+                continue;
+            }
+
+            // The conversion is the only way to reach an event with no name, and it is not
+            // generated for a data type that two events have.
+            if (alike.Count > 0 && (branch.Name == null || alike[0].Name == null))
+            {
+                refusal =
+                    $"two of its events carry '{read.Data}' and one of the two has no const to "
+                    + "name it";
+            }
+
+            branches.Add(branch);
+        }
+
+        if (refusal != null)
+        {
+            operation.UnstreamedItems.Add(new UnstreamedItemModel(contentType, refusal));
+
+            return;
+        }
+
+        var name = Unique(NamingHelper.ToPascalCase(operation.OperationId) + "Event", collector);
+        var choice = new SchemaModel
+        {
+            Name = name,
+            Kind = SchemaKind.OneOf,
+            OneOf = branches,
+            BranchesAreEvents = true,
+            Description = FirstNonEmpty(item.Description),
+        };
+
+        collector.Reserve(name);
+        collector.Add(choice);
+
+        operation.ItemSchemaRef = TypeMapper.MakeRef(name);
+        collector.StreamItems.Add(
+            new SchemaCollector.StreamItem(
+                operation,
+                contentType,
+                branches.Where(branch => branch.Ref != null).Select(branch => branch.Ref!).ToList(),
+                name
+            )
+        );
+    }
+
+    /// <summary>
+    /// A branch of a stream's item. A primitive component generates no type, so it is the primitive.
+    /// </summary>
+    private static ChoiceBranchModel ItemBranch(IOpenApiSchema schema, string reference) =>
+        GetNonPrimitiveRef(schema) == null && SchemaType(schema) is { } primitive
+            ? new ChoiceBranchModel { Type = primitive, Format = schema.Format }
+            : new ChoiceBranchModel { Ref = reference };
 
     /// <summary>
     /// The branches of an <c>itemSchema</c> that is a choice of references, or why it is not one.
@@ -1834,11 +1937,7 @@ internal static class OpenApiSpecParser
                     return $"branch {index + 1} of its {keyword} is written inline";
                 }
 
-                // A primitive component generates no type, so the branch is the primitive.
-                var described =
-                    GetNonPrimitiveRef(branch) == null && SchemaType(branch) is { } primitive
-                        ? new ChoiceBranchModel { Type = primitive, Format = branch.Format }
-                        : new ChoiceBranchModel { Ref = reference };
+                var described = ItemBranch(branch, reference);
 
                 if (!into.Contains(described))
                 {
@@ -2994,11 +3093,15 @@ internal static class OpenApiSpecParser
             + $" and {named.Count - 3} more";
     }
 
+    /// <param name="path">The route, with the server's base path on it where that is applied.</param>
+    /// <param name="declaredPath">The path as the document declares it.</param>
     private static void ParsePath(
         string path,
+        string declaredPath,
         IOpenApiPathItem pathItem,
         Dictionary<string, List<OperationModel>> operationsByTag,
         SchemaCollector collector,
+        WholeEventReader wholeEvents,
         bool groupUntaggedByPath,
         OpenApiDocument document,
         IReadOnlyList<string> documentInterfaces,
@@ -3255,9 +3358,16 @@ internal static class OpenApiSpecParser
                                 {
                                     ReadItemSchema(
                                         responseContent.Value.ItemSchema,
+                                        wholeEvents.Read(
+                                            declaredPath,
+                                            httpMethod,
+                                            respKvp.Key,
+                                            responseContent.Key
+                                        ),
                                         responseContent.Key,
                                         opModel,
-                                        collector
+                                        collector,
+                                        document
                                     );
                                 }
                             }

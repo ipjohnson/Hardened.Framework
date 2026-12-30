@@ -216,33 +216,31 @@ internal static class SpecSchemaWriter
                 // A union, as the choice it is. Published as a bare object before, because the
                 // branches never reached this side of the build; a streamed union's items are
                 // exactly one of these each, so the document has to say which.
-                builder.Append("{\"oneOf\":[");
+                var branches = new List<string>();
 
-                for (var i = 0; i < schema.OneOf.Count; i++)
+                foreach (var branch in schema.OneOf)
                 {
-                    if (i > 0)
-                    {
-                        builder.Append(',');
-                    }
-
-                    var branch = schema.OneOf[i];
-
-                    builder.Append(
-                        Inline(
-                            branch.Ref,
-                            branch.Type,
-                            branch.Format,
-                            null,
-                            null,
-                            false,
-                            schemas,
-                            components,
-                            seen
-                        )
+                    var written = Inline(
+                        branch.Ref,
+                        branch.Type,
+                        branch.Format,
+                        null,
+                        null,
+                        false,
+                        schemas,
+                        components,
+                        seen
                     );
+
+                    // Two events may carry one schema, and a payload that matches a oneOf twice
+                    // is one it refuses.
+                    if (!branches.Contains(written))
+                    {
+                        branches.Add(written);
+                    }
                 }
 
-                builder.Append(']');
+                builder.Append("{\"oneOf\":[").Append(string.Join(",", branches)).Append(']');
                 Describe(builder, schema.Description);
                 builder.Append('}');
 

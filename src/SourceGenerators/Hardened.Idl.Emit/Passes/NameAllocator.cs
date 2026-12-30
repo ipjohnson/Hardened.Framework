@@ -498,6 +498,8 @@ internal static class NameAllocator
                 );
             }
 
+            AllocateEventMethodNames(schema, members);
+
             if (schema.EnumValues is { Count: > 0 })
             {
                 var values = new Scope();
@@ -567,6 +569,33 @@ internal static class NameAllocator
                         )
                     );
                 }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The method for each event name of a streamed union, beside the members the type has.
+    /// </summary>
+    /// <remarks>
+    /// One per name rather than one per branch. Two events of one name have different data types,
+    /// so their methods are overloads.
+    /// </remarks>
+    private static void AllocateEventMethodNames(SchemaModel schema, Scope members)
+    {
+        members.Reserve("Value");
+
+        var named = schema
+            .OneOf.Where(branch => branch.Name != null)
+            .GroupBy(branch => branch.Name!, StringComparer.Ordinal)
+            .OrderBy(branches => branches.Key, StringComparer.Ordinal);
+
+        foreach (var branches in named)
+        {
+            var method = members.Allocate(branches.Key, Qualify(schema.Name, branches.Key));
+
+            foreach (var branch in branches)
+            {
+                branch.MethodName = method;
             }
         }
     }

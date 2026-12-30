@@ -85,16 +85,129 @@ internal static class OneOfEmitter
         type.Comment = DocComment.Format(schema.Description) ?? $"One of {readable}.";
 
         EmitValue(type);
+
+        if (streamed && schema.OneOf.Exists(branch => branch.Name != null))
+        {
+            var converted = NamedBranches(schema, modelsNamespace);
+
+            EmitEventFields(type, name);
+            EmitEventConstructors(type, name, converted);
+            EmitConversions(type, name, converted.ConvertAll(branch => branch.Key));
+            EmitEventMethods(type, schema, modelsNamespace);
+            EmitToString(type);
+            EmitSseEvent(type, "_event", "_id", "_retry");
+
+            return type;
+        }
+
         EmitConstructors(type, name, branches);
         EmitConversions(type, name, branches);
         EmitToString(type);
 
         if (streamed)
         {
-            EmitSseEvent(type, NamedBranches(schema, modelsNamespace));
+            EmitSseEvent(type, "null", "null", "null");
         }
 
         return type;
+    }
+
+    /// <summary>The fields sent beside the payload, and the constructor that sets them all.</summary>
+    private static void EmitEventFields(ClassDefinition type, string name)
+    {
+        var text = TypeDefinition.Get(typeof(string)).MakeNullable();
+        var number = TypeDefinition.Get(typeof(int)).MakeNullable();
+
+        type.AddField(text, "_event").Modifiers |= PrivateReadonly;
+        type.AddField(text, "_id").Modifiers |= PrivateReadonly;
+        type.AddField(number, "_retry").Modifiers |= PrivateReadonly;
+
+        type.AddComponent(
+            new CodeOutputComponent(
+                $"private {name}(object? value, string? name, string? id, int? retry) "
+                    + "{ Value = value; _event = name; _id = id; _retry = retry; }"
+            )
+            {
+                Indented = true,
+            }
+        );
+    }
+
+    private const ComponentModifier PrivateReadonly =
+        ComponentModifier.Private | ComponentModifier.Readonly;
+
+    /// <summary>
+    /// <see cref="EmitConstructors"/> for a union whose members have names, so an event a handler
+    /// yields through a conversion carries its member's.
+    /// </summary>
+    private static void EmitEventConstructors(
+        ClassDefinition type,
+        string name,
+        List<KeyValuePair<string, string?>> branches
+    )
+    {
+        foreach (var branch in branches)
+        {
+            var sent = branch.Value == null ? "null" : SyntaxHelpers.QuoteString(branch.Value);
+
+            type.AddComponent(
+                new CodeOutputComponent(
+                    $"public {name}({branch.Key} value) : this(value, {sent}, null, null) {{ }}"
+                )
+                {
+                    Indented = true,
+                }
+            );
+        }
+    }
+
+    /// <summary>
+    /// One static method per named event, which is how a handler sends an <c>id</c> or a
+    /// <c>retry</c>, and how it says which of two events with one data type it means.
+    /// </summary>
+    private static void EmitEventMethods(
+        ClassDefinition type,
+        SchemaModel schema,
+        string modelsNamespace
+    )
+    {
+        foreach (var branch in schema.OneOf)
+        {
+            var data = ChoiceResolution.CSharpType(branch);
+
+            if (branch.Name == null || data == "JsonElement")
+            {
+                continue;
+            }
+
+            var method = type.AddMethod(
+                branch.MethodName ?? NamingHelper.ToPascalCase(branch.Name)
+            );
+
+            method.Modifiers |= ComponentModifier.Public | ComponentModifier.Static;
+            method.Comment = DocComment.Format($"The event named {branch.Name}.");
+            method.SetReturnType(
+                TypeDefinition.Get(modelsNamespace, NamingHelper.ToPascalCase(schema.Name))
+            );
+            method
+                .AddParameter(TypeMapper.GetTypeDefinition(modelsNamespace, data, false), "data")
+                .Comment = "The payload.";
+            Optional(method, typeof(string), "id").Comment =
+                "The event's id, which a client that reconnects sends back as Last-Event-ID.";
+            Optional(method, typeof(int), "retry").Comment =
+                "How long a client waits before it reconnects, in milliseconds.";
+
+            method.Return($"new(data, {SyntaxHelpers.QuoteString(branch.Name)}, id, retry)");
+        }
+
+        static ParameterDefinition Optional(MethodDefinition method, System.Type of, string name)
+        {
+            var parameter = method.AddParameter(TypeDefinition.Get(of).MakeNullable(), name);
+
+            parameter.DefaultValue = new CodeOutputComponent("null") { Indented = false };
+
+            return parameter;
+        }
     }
 
     /// <summary>
@@ -114,10 +227,7 @@ internal static class OneOfEmitter
     /// the same thing under a name that belongs to the framing.
     /// </para>
     /// </remarks>
-    private static void EmitSseEvent(
-        ClassDefinition type,
-        List<KeyValuePair<string, string?>> branches
-    )
+    private static void EmitSseEvent(ClassDefinition type, string name, string id, string retry)
     {
         type.AddBaseType(TypeDefinition.Get(SseEventNamespace, "ISseEvent"));
 
@@ -127,50 +237,34 @@ internal static class OneOfEmitter
             new CodeOutputComponent($"object? {sseEvent}.Data => Value;") { Indented = true }
         );
         type.AddComponent(
-            new CodeOutputComponent($"string? {sseEvent}.Id => null;") { Indented = true }
+            new CodeOutputComponent($"string? {sseEvent}.Event => {name};") { Indented = true }
         );
         type.AddComponent(
-            new CodeOutputComponent($"int? {sseEvent}.Retry => null;") { Indented = true }
+            new CodeOutputComponent($"string? {sseEvent}.Id => {id};") { Indented = true }
         );
-
-        var arms = new List<string>();
-
-        foreach (var branch in branches)
-        {
-            if (branch.Value != null)
-            {
-                arms.Add($"{branch.Key} _ => \"{branch.Value}\"");
-            }
-        }
-
-        arms.Add("_ => null");
-
         type.AddComponent(
-            new CodeOutputComponent(
-                $"string? {sseEvent}.Event => Value switch {{ {string.Join(", ", arms)} }};"
-            )
-            {
-                Indented = true,
-            }
+            new CodeOutputComponent($"int? {sseEvent}.Retry => {retry};") { Indented = true }
         );
     }
 
     private const string SseEventNamespace = "Hardened.Requests.Abstract.Serializer";
 
     /// <summary>
-    /// The branch types with the names the description gave them, one entry per type.
+    /// The branch types a value converts from, with the name each conversion sends.
     /// </summary>
     /// <remarks>
     /// The same walk as <see cref="Branches"/>, keeping the name. Two members of one type cannot be
-    /// told apart by the value alone, and the wrapper already cannot hold them - the implicit
-    /// conversions would collide - so the first name a type was given is the one written.
+    /// told apart by the value alone. A Smithy union converts to the first of them, as it did before
+    /// it had a method for each. An OpenAPI item has no conversion for that type, so a handler has
+    /// to name the event.
     /// </remarks>
-    public static List<KeyValuePair<string, string?>> NamedBranches(
+    private static List<KeyValuePair<string, string?>> NamedBranches(
         SchemaModel schema,
         string modelsNamespace
     )
     {
         var branches = new List<KeyValuePair<string, string?>>();
+        var shared = new HashSet<string>(System.StringComparer.Ordinal);
 
         foreach (var described in schema.OneOf)
         {
@@ -185,22 +279,19 @@ internal static class OneOfEmitter
                 continue;
             }
 
-            var known = false;
-
-            foreach (var existing in branches)
+            if (branches.Exists(existing => existing.Key == branch))
             {
-                if (existing.Key == branch)
-                {
-                    known = true;
-
-                    break;
-                }
+                shared.Add(branch);
             }
-
-            if (!known)
+            else
             {
                 branches.Add(new KeyValuePair<string, string?>(branch, described.Name));
             }
+        }
+
+        if (schema.BranchesAreEvents)
+        {
+            branches.RemoveAll(branch => shared.Contains(branch.Key));
         }
 
         return branches;

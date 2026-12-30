@@ -886,6 +886,43 @@
         }
       }
     },
+    "/pets/{petId}/day": {
+      "get": {
+        "tags": [
+          "PetHistory"
+        ],
+        "operationId": "petDay",
+        "summary": "The pet's day, each event under its own name.",
+        "parameters": [
+          {
+            "name": "petId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The pet's day, each event under its own name.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PetDayEvent"
+                  }
+                },
+                "itemSchema": {
+                  "$ref": "#/components/schemas/PetDayEvent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/pets/{petId}/events": {
       "get": {
         "tags": [
@@ -1654,6 +1691,16 @@
           "name"
         ]
       },
+      "PetDayEvent": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/VetVisit"
+          },
+          {
+            "$ref": "#/components/schemas/PetGrooming"
+          }
+        ]
+      },
       "PetEvent": {
         "type": "object",
         "properties": {
@@ -1667,6 +1714,17 @@
         "required": [
           "petId",
           "kind"
+        ]
+      },
+      "PetGrooming": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minutes"
         ]
       },
       "PetSize": {
