@@ -694,9 +694,8 @@ data: {"id":2}
 
 Each item of a streamed union is one event. `data:` is the member's own JSON, and `event:` is the
 member's name in the model. The OpenAPI document publishes a union item as a `oneOf` of its members,
-without their names. The generated union
-has a static method for each member, which takes an optional `id` and `retry` as
-`TodoChange.Removed(removed, id: "42")` does.
+without their names. The generated union has a static method for each member, which takes an
+optional `id` and `retry` as `TodoChange.Removed(removed, id: "42")` does.
 
 ## Hosts
 
