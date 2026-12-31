@@ -1822,6 +1822,7 @@ internal static class OpenApiSpecParser
             );
 
             branch.Name = read.Name;
+            branch.PrimitiveRef = branch.Ref == null ? TypeMapper.MakeRef(read.Data) : null;
 
             var alike = branches.FindAll(other =>
                 ChoiceResolution.CSharpType(other) == ChoiceResolution.CSharpType(branch)

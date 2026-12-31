@@ -63,6 +63,65 @@ public class DocumentWriterTests
             SecurityRequirements = security ?? System.Array.Empty<string>(),
         };
 
+    /// <summary>
+    /// Whole events below 3.2, where the array of them under <c>schema</c> is all that describes
+    /// the stream.
+    /// </summary>
+    [VerifyTest]
+    [Row(OpenApiVersion.V3_1, false)]
+    [Row(OpenApiVersion.V3_2, true)]
+    public void AStreamOfWholeEventsHasItsItemsAtEveryVersion(
+        OpenApiVersion version,
+        bool itemSchema
+    )
+    {
+        var handler = Handler(path: "/todos/changes")
+            .WithFilters(
+                [],
+                new ResponseInformationModel
+                {
+                    ReturnType = Type("ChangesEvent"),
+                    IsAsyncEnumerable = true,
+                    StreamFraming = StreamFramingNames.ServerSentEvents,
+                },
+                []
+            );
+
+        handler.ResponseSchema = SpecSchemaWriter.ForRef(
+            "#/components/schemas/ChangesEvent",
+            [
+                new SchemaModel
+                {
+                    Name = "ChangesEvent",
+                    Kind = SchemaKind.OneOf,
+                    BranchesAreEvents = true,
+                    OneOf =
+                    {
+                        new ChoiceBranchModel { Ref = "#/components/schemas/Todo", Name = "added" },
+                    },
+                },
+                new SchemaModel { Name = "Todo", Kind = SchemaKind.Object },
+            ]
+        );
+
+        var stream = Write(handler, version)
+            .GetProperty("paths")
+            .GetProperty("/todos/changes")
+            .GetProperty("get")
+            .GetProperty("responses")
+            .GetProperty("200")
+            .GetProperty("content")
+            .GetProperty("text/event-stream");
+        var item = stream.GetProperty("schema").GetProperty("items").GetProperty("properties");
+
+        Assert.Equal("added", item.GetProperty("event").GetProperty("const").GetString());
+        Assert.Equal(
+            "#/components/schemas/Todo",
+            item.GetProperty("data").GetProperty("contentSchema").GetProperty("$ref").GetString()
+        );
+        Assert.Equal(itemSchema, stream.TryGetProperty("itemSchema", out _));
+    }
+
     private static JsonElement Write(
         RequestHandlerModel handler,
         OpenApiVersion version = OpenApiVersionFacts.Default,

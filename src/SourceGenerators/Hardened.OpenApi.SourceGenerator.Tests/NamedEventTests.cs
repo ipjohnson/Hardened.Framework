@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Hardened.Generation.Models;
 using Hardened.SourceGeneration.Testing;
 using Xunit;
@@ -50,6 +51,7 @@ public class NamedEventTests
                   required: [text]
                   properties:
                     text: { type: string }
+                DocId: { type: string, format: uuid }
             """;
 
     private static GeneratorResult Run(
@@ -223,5 +225,185 @@ public class NamedEventTests
                 """
             )
             .AssertNoErrors();
+    }
+
+    /// <summary>The one media type of the stream, in the document the application serves.</summary>
+    private static JsonElement ServedStream(string item)
+    {
+        var result = OpenApiGenerator.Run(Spec(item)).AssertNoErrors();
+
+        return Stream(SpecFirstDocumentTests.PublishedDocumentFrom(result));
+    }
+
+    private static JsonElement Stream(JsonElement document) =>
+        document
+            .GetProperty("paths")
+            .GetProperty("/docs/watch")
+            .GetProperty("get")
+            .GetProperty("responses")
+            .GetProperty("200")
+            .GetProperty("content")
+            .GetProperty("text/event-stream");
+
+    private static void AssertJson(string expected, JsonElement actual) =>
+        Assert.Equal(
+            JsonSerializer.Serialize(JsonDocument.Parse(expected).RootElement),
+            JsonSerializer.Serialize(actual)
+        );
+
+    [VerifyTest]
+    public void TheDocumentDescribesEachEventsNameAndData()
+    {
+        var stream = ServedStream(
+            OneOf(Event("first", First), Event("again", First), Event("second", Second))
+        );
+
+        AssertJson(
+            """
+            {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "event": { "type": "string", "const": "first" },
+                    "data": {
+                      "type": "string",
+                      "contentMediaType": "application/json",
+                      "contentSchema": { "$ref": "#/components/schemas/DocFirst" }
+                    }
+                  },
+                  "required": ["event", "data"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event": { "type": "string", "const": "again" },
+                    "data": {
+                      "type": "string",
+                      "contentMediaType": "application/json",
+                      "contentSchema": { "$ref": "#/components/schemas/DocFirst" }
+                    }
+                  },
+                  "required": ["event", "data"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event": { "type": "string", "const": "second" },
+                    "data": {
+                      "type": "string",
+                      "contentMediaType": "application/json",
+                      "contentSchema": { "$ref": "#/components/schemas/DocSecond" }
+                    }
+                  },
+                  "required": ["event", "data"]
+                }
+              ]
+            }
+            """,
+            stream.GetProperty("itemSchema")
+        );
+        Assert.Equal(
+            stream.GetProperty("itemSchema").GetRawText(),
+            stream.GetProperty("schema").GetProperty("items").GetRawText()
+        );
+    }
+
+    /// <summary>
+    /// The event type is written where it is used. A component of its name would take the name from
+    /// the type a reader of the document generates.
+    /// </summary>
+    [VerifyTest]
+    public void TheDocumentDeclaresTheDataAndNotTheEventType()
+    {
+        var document = SpecFirstDocumentTests.PublishedDocumentFrom(
+            OpenApiGenerator.Run(Spec(OneOf(Event("first", First), Event("second", Second))))
+        );
+
+        Assert.Equal(
+            ["DocFirst", "DocSecond"],
+            document
+                .GetProperty("components")
+                .GetProperty("schemas")
+                .EnumerateObject()
+                .Select(schema => schema.Name)
+        );
+    }
+
+    /// <summary>The conversion sends no <c>event</c> field, so the item does not promise one.</summary>
+    [VerifyTest]
+    public void AnEventWithNoNameIsDescribedByItsDataAlone()
+    {
+        AssertJson(
+            """
+            {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "string",
+                  "contentMediaType": "application/json",
+                  "contentSchema": { "$ref": "#/components/schemas/DocFirst" }
+                }
+              },
+              "required": ["data"]
+            }
+            """,
+            ServedStream(Event("first", First).Replace("const: first", ""))
+                .GetProperty("itemSchema")
+        );
+    }
+
+    /// <summary>A stream of payloads is still the event type's component, as a choice of them.</summary>
+    [VerifyTest]
+    public void AStreamOfPayloadsIsDescribedAsItWas()
+    {
+        var stream = ServedStream(OneOf(First, Second));
+
+        Assert.Equal(
+            "{\"$ref\":\"#/components/schemas/WatchEvent\"}",
+            stream.GetProperty("itemSchema").GetRawText()
+        );
+    }
+
+    /// <summary>
+    /// The served document, read as a contract, generates the event type its own contract did.
+    /// </summary>
+    [VerifyTest]
+    [Row("one", "{0}")]
+    [Row("described", "{{ description: What happened., oneOf: [{0}, {1}] }}")]
+    [Row("choice", "{{ oneOf: [{0}, {1}, {2}] }}")]
+    [Row("unnamed", "{{ oneOf: [{0}, {3}] }}")]
+    [Row("primitive", "{{ oneOf: [{0}, {4}] }}")]
+    public void TheDocumentReadAsAContractGeneratesTheSameEventType(string _, string format)
+    {
+        var item = string.Format(
+            format,
+            Event("first", First),
+            Event("'say \"hi\" \\ | , bye'", First),
+            Event("second", Second),
+            Event("unnamed", Second).Replace("const: unnamed", ""),
+            Event("id", "{ $ref: '#/components/schemas/DocId' }")
+        );
+
+        var original = OpenApiGenerator.Run(Spec(item)).AssertNoErrors();
+        var served = SpecFirstDocumentTests.PublishedDocumentFrom(original).GetRawText();
+        var again = OpenApiGenerator.Run(served).AssertNoErrors();
+
+        Assert.Equal(EventType(original), EventType(again));
+        Assert.Equal(served, SpecFirstDocumentTests.PublishedDocumentFrom(again).GetRawText());
+    }
+
+    private static string EventType(GeneratorResult result)
+    {
+        var generated = result.SourceContaining("petstore.g.cs");
+        var declared = generated.IndexOf("partial struct WatchEvent ", StringComparison.Ordinal);
+
+        Assert.True(declared >= 0, "No WatchEvent in the generated source.");
+
+        var line = generated.LastIndexOf('\n', declared) + 1;
+        var indent = generated[line..].TakeWhile(char.IsWhiteSpace).Count();
+        var end = "\n" + new string(' ', indent) + "}";
+
+        return generated[line..generated.IndexOf(end, declared, StringComparison.Ordinal)];
     }
 }

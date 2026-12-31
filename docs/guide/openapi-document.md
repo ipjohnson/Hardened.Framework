@@ -653,8 +653,9 @@ framework's own refusals, `ErrorModel` and `RequestValidationError`, are publish
 [Declared responses](/guide/responses#built-in-response-types) covers the problem types.
 
 A handler that returns `IAsyncEnumerable<T>` publishes the stream's media type, with the items as
-an array under `schema` and one item under `itemSchema`. [Streaming responses](/guide/streaming)
-covers the framing.
+an array under `schema` and one item under `itemSchema`. A contract that names its events has the
+item published as [the whole event](/guide/streaming#named-events). [Streaming
+responses](/guide/streaming) covers the framing.
 
 ## The 400 and 404 the build adds
 
@@ -840,6 +841,8 @@ refuses 3.2. The served document does not change. These properties in
 | `{"type": [T, "null"]}` | Unchanged | `{"type": T, "nullable": true}` |
 | `{"anyOf": [{"$ref": ...}, {"type": "null"}]}` | Unchanged | `{"allOf": [{"$ref": ...}], "nullable": true}` |
 | `propertyNames` | Unchanged | Removed |
+| The `const` that names an event | Unchanged | An `enum` of the one name |
+| `contentMediaType` and `contentSchema` on an event's `data` | Unchanged | Removed. `data` stays a string |
 
 The template sets `<HardenedOpenApiOutput>` to `openapi/Todos.json` in `src/Todos/Todos.csproj`
 when it writes a client project. It writes one unless `--client none`. The template's client

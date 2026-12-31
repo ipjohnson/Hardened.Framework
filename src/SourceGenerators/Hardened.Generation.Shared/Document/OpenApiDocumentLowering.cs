@@ -28,6 +28,11 @@ namespace Hardened.Generation.Document;
 /// and a <c>type</c> array of one type and <c>"null"</c> becomes the type with
 /// <c>nullable: true</c>, because a 3.0 reader takes <c>type</c> as a string and nothing else.
 /// </para>
+/// <para>
+/// Also for 3.0.0 only, the keywords that describe a whole event and are not in 3.0. The
+/// <c>const</c> of an event's name becomes an <c>enum</c> of one. The <c>contentMediaType</c> and
+/// <c>contentSchema</c> of its data are removed, which leaves the string the data is on the wire.
+/// </para>
 /// </remarks>
 internal static class OpenApiDocumentLowering
 {
@@ -137,6 +142,8 @@ internal static class OpenApiDocumentLowering
                 RewriteExclusiveBound(obj, "exclusiveMaximum", "maximum");
                 RewriteNullableTypeArray(obj);
                 RewriteNullableRef(obj);
+                RewriteConst(obj);
+                RemoveContentSchema(obj);
                 obj.Remove("propertyNames");
 
                 foreach (var member in obj.Members)
@@ -152,6 +159,44 @@ internal static class OpenApiDocumentLowering
                 }
 
                 break;
+        }
+    }
+
+    /// <remarks>
+    /// Only a string, which is all the generator writes. An object under this key is the schema of
+    /// a property named <c>const</c>.
+    /// </remarks>
+    private static void RewriteConst(JsonObject schema)
+    {
+        for (var index = 0; index < schema.Members.Count; index++)
+        {
+            var member = schema.Members[index];
+
+            if (
+                string.Equals(member.Key, "const", StringComparison.Ordinal)
+                && member.Value is JsonString
+            )
+            {
+                var values = new JsonArray();
+
+                values.Items.Add(member.Value);
+                schema.Members[index] = new KeyValuePair<string, JsonNode>("enum", values);
+
+                return;
+            }
+        }
+    }
+
+    /// <remarks>
+    /// A <c>contentMediaType</c> that is not a string is the schema of a property with that name,
+    /// and so is the <c>contentSchema</c> beside it.
+    /// </remarks>
+    private static void RemoveContentSchema(JsonObject schema)
+    {
+        if (schema.Get("contentMediaType") is JsonString)
+        {
+            schema.Remove("contentMediaType");
+            schema.Remove("contentSchema");
         }
     }
 

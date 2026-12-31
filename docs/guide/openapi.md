@@ -410,6 +410,18 @@ A `deprecated` schema or operation gets `[Obsolete]`.
 A success response whose schema is a map, inline or through a `$ref`, is `JsonElement`. The method
 returns `Task<JsonElement>`. The map row in the table applies to properties.
 
+In a 3.2 document, a success response with an `itemSchema` generates a method that returns
+`IAsyncEnumerable<T>`. The `itemSchema` is one of these:
+
+- A `$ref` to one schema that generates a type.
+- A `oneOf` or `anyOf` of `$ref`s.
+- Under `text/event-stream`, an object that describes the whole event, or a choice of them. The
+  object's `event` has the event's name as a `const`, and its `data` has a `contentSchema`.
+
+The build reports warning `HOAT040` for any other `itemSchema`, and the method does not stream.
+[Streaming responses](/guide/streaming#streams-from-a-contract) covers the three forms and the
+handler for each.
+
 A property whose name would equal its record's name is renamed: `thing` on `Thing` is `ThingThing`.
 The JSON name does not change. The build reports warning `HOAT020`.
 

@@ -300,21 +300,54 @@ public class WriteOpenApiDocumentTests : IDisposable
 
     /// <summary>The lowered file is still a document to the reader, at the version it declares.</summary>
     [VerifyTest]
-    [Row("3.0.0")]
-    [Row("3.1.0")]
-    public void ALoweredExportStillParses(string version)
+    [Row(TaskHarness.WebApp, "3.0.0")]
+    [Row(TaskHarness.WebApp, "3.1.0")]
+    [Row(TaskHarness.OpenApiApp, "3.0.0")]
+    [Row(TaskHarness.OpenApiApp, "3.1.0")]
+    public void ALoweredExportStillParses(string assembly, string version)
     {
-        var result = _harness.Run(
-            TaskHarness.Fixture(TaskHarness.WebApp),
-            "lowered.yaml",
-            version: version
-        );
+        var result = _harness.Run(TaskHarness.Fixture(assembly), "lowered.yaml", version: version);
 
         Assert.True(result.Succeeded, result.ErrorText);
 
         var parsed = Parse(File.ReadAllText(_harness.Under("lowered.yaml")), "yaml");
 
         Assert.NotEmpty(parsed.Paths);
+    }
+
+    /// <summary>
+    /// The reader reports none of the keywords 3.0 lacks, so the file is searched for them.
+    /// </summary>
+    [VerifyTest]
+    public void AStreamOfNamedEventsIsLoweredToThreeZero()
+    {
+        var result = _harness.Run(
+            TaskHarness.Fixture(TaskHarness.OpenApiApp),
+            "lowered.json",
+            version: "3.0.0"
+        );
+
+        Assert.True(result.Succeeded, result.ErrorText);
+
+        var written = File.ReadAllText(_harness.Under("lowered.json"));
+
+        Assert.DoesNotContain("\"const\"", written);
+        Assert.DoesNotContain("\"contentMediaType\"", written);
+        Assert.DoesNotContain("\"contentSchema\"", written);
+
+        var item = Parse(written, "json")
+            .Paths["/pets/{petId}/day"]
+            .Operations![HttpMethod.Get]
+            .Responses!["200"]
+            .Content!["text/event-stream"]
+            .Schema!.Items!;
+
+        Assert.Equal(
+            ["arrived", "left", "groomed"],
+            item.OneOf!.Select(branch =>
+                Assert.Single(branch.Properties!["event"].Enum!).GetValue<string>()
+            )
+        );
     }
 
     [VerifyTest]
