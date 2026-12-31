@@ -139,16 +139,36 @@ internal class HandlerMethodFilterInfo : IEquatable<HandlerMethodFilterInfo>
         string methodName,
         IReadOnlyList<AttributeModel> filters,
         ITypeDefinition? outputType = null,
-        DeclaredOperationFacts? declared = null
+        DeclaredOperationFacts? declared = null,
+        IReadOnlyList<string>? implements = null,
+        int parameterCount = 0
     )
     {
         MethodName = methodName;
         Filters = filters;
         OutputType = outputType;
         Declared = declared ?? DeclaredOperationFacts.Empty;
+        Implements = implements ?? Array.Empty<string>();
+        ParameterCount = parameterCount;
     }
 
     public string MethodName { get; }
+
+    /// <summary>
+    /// The names in the class's base list whose member called <see cref="MethodName"/> this method
+    /// implements.
+    /// </summary>
+    /// <remarks>
+    /// What separates the operation's method from an overload of it, which has the same name and
+    /// answers no route. For a base type that does not resolve, the names it could implement.
+    /// </remarks>
+    public IReadOnlyList<string> Implements { get; }
+
+    /// <summary>
+    /// How many parameters the method declares, which separates two methods that could each
+    /// implement a base type that does not resolve.
+    /// </summary>
+    public int ParameterCount { get; }
 
     public IReadOnlyList<AttributeModel> Filters { get; }
 
@@ -192,7 +212,9 @@ internal class HandlerMethodFilterInfo : IEquatable<HandlerMethodFilterInfo>
         return MethodName == other.MethodName
             && Equals(OutputType, other.OutputType)
             && Filters.DeepEquals(other.Filters)
-            && Declared.Equals(other.Declared);
+            && Declared.Equals(other.Declared)
+            && ParameterCount == other.ParameterCount
+            && Implements.SequenceEqual(other.Implements);
     }
 
     public override bool Equals(object? obj) => Equals(obj as HandlerMethodFilterInfo);
@@ -206,6 +228,8 @@ internal class HandlerMethodFilterInfo : IEquatable<HandlerMethodFilterInfo>
             hash = (hash * 397) ^ Filters.GetHashCodeAggregation();
             hash = (hash * 397) ^ (OutputType?.GetHashCode() ?? 0);
             hash = (hash * 397) ^ Declared.GetHashCode();
+            hash = (hash * 397) ^ ParameterCount;
+            hash = (hash * 397) ^ Implements.GetHashCodeAggregation();
 
             return hash;
         }

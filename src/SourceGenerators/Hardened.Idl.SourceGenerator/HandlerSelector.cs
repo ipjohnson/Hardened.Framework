@@ -4,6 +4,7 @@ using Hardened.Generation.Models;
 using Hardened.SourceGenerator.Requests;
 using Hardened.SourceGenerator.Shared;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Hardened.Idl.SourceGenerator;
@@ -40,22 +41,44 @@ internal static class HandlerSelector
         // semantic model in this pass may not have it yet. So all of them are carried and the
         // routing table, which knows what the description declared, picks.
         var candidates = new List<ITypeDefinition>();
+        var baseTypes = new List<(string Name, INamedTypeSymbol? Type)>();
+        var declarations = DeclaredAttributes
+            .Declarations(context, classDeclaration)
+            .OfType<ClassDeclarationSyntax>()
+            .ToList();
 
-        if (classDeclaration.BaseList != null)
+        foreach (var declaration in declarations)
         {
-            foreach (var baseType in classDeclaration.BaseList.Types)
+            if (declaration.BaseList == null)
             {
-                var resolved = baseType.Type.GetTypeDefinition(context);
+                continue;
+            }
+
+            foreach (var baseType in declaration.BaseList.Types)
+            {
+                var model = DeclaredAttributes.ModelFor(context, baseType);
+                var resolved = baseType.Type.GetTypeDefinition(model);
 
                 if (resolved == null)
                 {
                     // If semantic model can't resolve it (generated type), extract from syntax
                     var baseTypeName = baseType.Type.ToString();
-                    var classNs = classDeclaration.GetNamespace();
+                    var classNs = declaration.GetNamespace();
                     resolved = TypeDefinition.Get(classNs, baseTypeName);
                 }
 
-                candidates.Add(resolved);
+                // Two declarations may name one interface.
+                if (!candidates.Contains(resolved))
+                {
+                    candidates.Add(resolved);
+                    baseTypes.Add(
+                        (
+                            resolved.Name,
+                            model.GetSymbolInfo(baseType.Type, cancellationToken).Symbol
+                                as INamedTypeSymbol
+                        )
+                    );
+                }
             }
         }
 
@@ -67,8 +90,7 @@ internal static class HandlerSelector
         // Collect class-level attributes (excluding Handler)
         var classFilters = AttributeModelHelper
             .GetAttributes(
-                context,
-                classDeclaration.AttributeLists,
+                DeclaredAttributes.ClassAttributes(context, classDeclaration),
                 cancellationToken,
                 attr =>
                 {
@@ -81,34 +103,38 @@ internal static class HandlerSelector
 
         // Collect method-level attributes
         var methodFilters = new List<HandlerMethodFilterInfo>();
-        foreach (var member in classDeclaration.Members)
+        foreach (var method in Methods(context, declarations, cancellationToken))
         {
-            if (member is not MethodDeclarationSyntax methodDeclaration)
-                continue;
+            var parts = method.ToList();
 
             var methodAttrs = AttributeModelHelper
-                .GetAttributes(context, methodDeclaration.AttributeLists, cancellationToken)
+                .GetAttributes(
+                    parts.SelectMany(part =>
+                        DeclaredAttributes.On(context, part, part.AttributeLists)
+                    ),
+                    cancellationToken
+                )
                 .ToList();
 
-            var outputType = OutputAttributeSelector.Read(context, methodDeclaration);
+            var outputType = parts
+                .Select(part => OutputAttributeSelector.Read(context, part))
+                .FirstOrDefault(output => output != null);
 
             // The same reading the attribute-routed path makes on its own handler method, over the
             // method, its class and the assembly. A described operation's guards can only be
             // written here, so this is the only place they can be read from.
-            var declared = FilterResponseSelector.Read(
-                context,
-                methodDeclaration,
-                cancellationToken
-            );
+            var declared = FilterResponseSelector.Read(context, parts, cancellationToken);
 
             if (methodAttrs.Count > 0 || outputType != null || !declared.IsEmpty)
             {
                 methodFilters.Add(
                     new HandlerMethodFilterInfo(
-                        methodDeclaration.Identifier.Text,
+                        parts[0].Identifier.Text,
                         methodAttrs,
                         outputType,
-                        declared
+                        declared,
+                        Implements(method.Key as IMethodSymbol, parts[0], baseTypes),
+                        parts[0].ParameterList.Parameters.Count
                     )
                 );
             }
@@ -122,6 +148,85 @@ internal static class HandlerSelector
             LocationOf(classDeclaration)
         );
     }
+
+    /// <summary>
+    /// The class's methods, each with every declaration of it. A <c>partial</c> method has two.
+    /// </summary>
+    private static IEnumerable<IGrouping<ISymbol?, MethodDeclarationSyntax>> Methods(
+        GeneratorSyntaxContext context,
+        IReadOnlyList<ClassDeclarationSyntax> declarations,
+        CancellationToken cancellationToken
+    ) =>
+        declarations
+            .SelectMany(declaration => declaration.Members.OfType<MethodDeclarationSyntax>())
+            .GroupBy<MethodDeclarationSyntax, ISymbol?>(
+                method =>
+                    Definition(
+                        DeclaredAttributes
+                            .ModelFor(context, method)
+                            .GetDeclaredSymbol(method, cancellationToken)
+                    ),
+                SymbolEqualityComparer.Default
+            );
+
+    /// <summary>
+    /// The names in the base list whose member of this name the method implements.
+    /// </summary>
+    /// <remarks>
+    /// An interface that does not resolve has no members to ask about. The method is then taken to
+    /// implement it when C# would allow that: it is public, or it names the interface explicitly.
+    /// </remarks>
+    private static IReadOnlyList<string> Implements(
+        IMethodSymbol? method,
+        MethodDeclarationSyntax syntax,
+        IReadOnlyList<(string Name, INamedTypeSymbol? Type)> baseTypes
+    )
+    {
+        var implemented = new List<string>();
+
+        if (method == null)
+        {
+            return implemented;
+        }
+
+        foreach (var (name, type) in baseTypes)
+        {
+            var implements =
+                type != null
+                    ? type
+                        .AllInterfaces.Add(type)
+                        .Where(contract => contract.TypeKind == TypeKind.Interface)
+                        .SelectMany(contract => contract.GetMembers(syntax.Identifier.Text))
+                        .Any(member =>
+                            SymbolEqualityComparer.Default.Equals(
+                                Definition(
+                                    method.ContainingType.FindImplementationForInterfaceMember(
+                                        member
+                                    )
+                                ),
+                                method
+                            )
+                        )
+                : syntax.ExplicitInterfaceSpecifier is { } contractName
+                    ? RightmostName(contractName.Name) == RightmostName(name)
+                : method is { DeclaredAccessibility: Accessibility.Public, IsStatic: false };
+
+            if (implements)
+            {
+                implemented.Add(name);
+            }
+        }
+
+        return implemented;
+    }
+
+    /// <summary>One symbol for a <c>partial</c> method, whichever declaration was found.</summary>
+    private static ISymbol? Definition(ISymbol? symbol) =>
+        (symbol as IMethodSymbol)?.PartialDefinitionPart ?? symbol;
+
+    private static string RightmostName(NameSyntax name) => RightmostName(name.ToString());
+
+    private static string RightmostName(string name) => name.Substring(name.LastIndexOf('.') + 1);
 
     /// <summary>
     /// The class name's own span, so a diagnostic underlines the handler rather than its whole body.
