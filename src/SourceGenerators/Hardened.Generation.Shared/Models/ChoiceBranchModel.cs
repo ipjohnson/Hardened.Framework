@@ -12,6 +12,16 @@ internal class ChoiceBranchModel : IEquatable<ChoiceBranchModel>
     public string? Format { get; set; }
 
     /// <summary>
+    /// The component a whole event's <c>contentSchema</c> names, where that component is a
+    /// primitive. Null for every other branch.
+    /// </summary>
+    /// <remarks>
+    /// Beside <see cref="Type"/> and not in <see cref="Ref"/>, because the component generates no
+    /// type. The served document names it, so that the document is read back as the same event.
+    /// </remarks>
+    public string? PrimitiveRef { get; set; }
+
+    /// <summary>
     /// The name the description gives this branch, or null where it gives none.
     /// </summary>
     /// <remarks>
@@ -33,11 +43,12 @@ internal class ChoiceBranchModel : IEquatable<ChoiceBranchModel>
     public string? MethodName { get; set; }
 
     /// <summary>
-    /// The branch as one string, for the intermediate file: a reference, or <c>=type:format</c>,
-    /// with <c>|name</c> after either when the branch is named.
+    /// The branch as one string, for the intermediate file: a reference, or <c>=type:format</c>
+    /// with the <see cref="PrimitiveRef"/> after it when it has one, and with <c>|name</c> after
+    /// either when the branch is named.
     /// </summary>
     public string Encoded =>
-        (Ref ?? "=" + Type + (Format == null ? "" : ":" + Format))
+        (Ref ?? "=" + Type + (Format == null ? "" : ":" + Format) + PrimitiveRef)
         + (Name == null ? "" : "|" + Name);
 
     public static ChoiceBranchModel Decode(string encoded)
@@ -59,14 +70,29 @@ internal class ChoiceBranchModel : IEquatable<ChoiceBranchModel>
         }
 
         var body = encoded.Substring(1);
+        string? primitive = null;
+        var component = body.IndexOf("#/", StringComparison.Ordinal);
+
+        if (component >= 0)
+        {
+            primitive = body.Substring(component);
+            body = body.Substring(0, component);
+        }
+
         var colon = body.IndexOf(':');
 
         return colon < 0
-            ? new ChoiceBranchModel { Type = Empty(body), Name = name }
+            ? new ChoiceBranchModel
+            {
+                Type = Empty(body),
+                PrimitiveRef = primitive,
+                Name = name,
+            }
             : new ChoiceBranchModel
             {
                 Type = Empty(body.Substring(0, colon)),
                 Format = Empty(body.Substring(colon + 1)),
+                PrimitiveRef = primitive,
                 Name = name,
             };
     }
@@ -78,6 +104,7 @@ internal class ChoiceBranchModel : IEquatable<ChoiceBranchModel>
         && Ref == other.Ref
         && Type == other.Type
         && Format == other.Format
+        && PrimitiveRef == other.PrimitiveRef
         && Name == other.Name;
 
     public override bool Equals(object? obj) => Equals(obj as ChoiceBranchModel);
@@ -89,6 +116,7 @@ internal class ChoiceBranchModel : IEquatable<ChoiceBranchModel>
             var hash = Ref?.GetHashCode() ?? 0;
             hash = (hash * 397) ^ (Type?.GetHashCode() ?? 0);
             hash = (hash * 397) ^ (Format?.GetHashCode() ?? 0);
+            hash = (hash * 397) ^ (PrimitiveRef?.GetHashCode() ?? 0);
             return (hash * 397) ^ (Name?.GetHashCode() ?? 0);
         }
     }

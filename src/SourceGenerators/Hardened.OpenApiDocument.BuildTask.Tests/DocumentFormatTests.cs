@@ -291,6 +291,62 @@ public class DocumentFormatTests
         Assert.Equal("3.0.0", ((JsonString)document.Get("openapi")!).Value);
     }
 
+    /// <summary>
+    /// 3.0 has no <c>const</c>, <c>contentMediaType</c> or <c>contentSchema</c>, so the name is an
+    /// <c>enum</c> of one and the data is the string it is on the wire. 3.1 has all three.
+    /// </summary>
+    [VerifyTest]
+    [Row("3.0.0", """{"event":{"type":"string","enum":["opened"]},"data":{"type":"string"}}""")]
+    [Row(
+        "3.1.0",
+        """{"event":{"type":"string","const":"opened"},"data":{"type":"string","contentMediaType":"application/json","contentSchema":{"$ref":"#/components/schemas/Opened"}}}"""
+    )]
+    public void LoweringKeepsAnEventsNameInTheVersionsOwnTerms(string version, string expected)
+    {
+        const string item =
+            """{"type":"object","properties":{"event":{"type":"string","const":"opened"},"data":{"type":"string","contentMediaType":"application/json","contentSchema":{"$ref":"#/components/schemas/Opened"}}}}""";
+
+        var document = (JsonObject)
+            JsonTree.Parse(
+                """{"openapi":"3.2.0","paths":{"/watch":{"get":{"responses":{"200":{"description":"ok","content":{"text/event-stream":{"schema":{"type":"array","items":"""
+                    + item
+                    + "},\"itemSchema\":"
+                    + item
+                    + "}}}}}}}}"
+            );
+
+        Assert.Equal(["GET /watch"], OpenApiDocumentLowering.Lower(document, version));
+        Assert.Equal(
+            JsonTreeWriter.WriteIndented(
+                JsonTree.Parse(
+                    """{"openapi":"VERSION","paths":{"/watch":{"get":{"responses":{"200":{"description":"ok","content":{"text/event-stream":{"schema":{"type":"array","items":{"type":"object","properties":PROPERTIES}}}}}}}}}}"""
+                        .Replace("VERSION", version)
+                        .Replace("PROPERTIES", expected)
+                )
+            ),
+            JsonTreeWriter.WriteIndented(document)
+        );
+    }
+
+    /// <summary>A schema's own members may have the names of the keywords.</summary>
+    [VerifyTest]
+    public void LoweringToThreeZeroKeepsPropertiesNamedAsTheKeywordsAre()
+    {
+        const string properties =
+            """{"const":{"type":"string"},"contentMediaType":{"type":"string"},"contentSchema":{"type":"string"}}""";
+        var document = (JsonObject)
+            JsonTree.Parse(
+                """{"openapi":"3.0.0","components":{"schemas":{"Part":{"properties":"""
+                    + properties
+                    + "}}}}"
+            );
+        var before = JsonTreeWriter.WriteIndented(document);
+
+        OpenApiDocumentLowering.Lower(document, "3.0.0");
+
+        Assert.Equal(before, JsonTreeWriter.WriteIndented(document));
+    }
+
     [VerifyTest]
     public void ADocumentWithNoStreamingLosesNothing()
     {

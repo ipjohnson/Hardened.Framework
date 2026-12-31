@@ -911,11 +911,133 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/PetDayEvent"
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "event": {
+                            "type": "string",
+                            "const": "arrived"
+                          },
+                          "data": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                              "$ref": "#/components/schemas/VetVisit"
+                            }
+                          }
+                        },
+                        "required": [
+                          "event",
+                          "data"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "event": {
+                            "type": "string",
+                            "const": "left"
+                          },
+                          "data": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                              "$ref": "#/components/schemas/VetVisit"
+                            }
+                          }
+                        },
+                        "required": [
+                          "event",
+                          "data"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "event": {
+                            "type": "string",
+                            "const": "groomed"
+                          },
+                          "data": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                              "$ref": "#/components/schemas/PetGrooming"
+                            }
+                          }
+                        },
+                        "required": [
+                          "event",
+                          "data"
+                        ]
+                      }
+                    ]
                   }
                 },
                 "itemSchema": {
-                  "$ref": "#/components/schemas/PetDayEvent"
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "const": "arrived"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/VetVisit"
+                          }
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "const": "left"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/VetVisit"
+                          }
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "const": "groomed"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/PetGrooming"
+                          }
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "data"
+                      ]
+                    }
+                  ]
                 }
               }
             }
@@ -1689,16 +1811,6 @@
         "required": [
           "id",
           "name"
-        ]
-      },
-      "PetDayEvent": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/VetVisit"
-          },
-          {
-            "$ref": "#/components/schemas/PetGrooming"
-          }
         ]
       },
       "PetEvent": {

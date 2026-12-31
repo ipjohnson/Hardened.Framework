@@ -525,6 +525,18 @@ public class SpecModelSerializerTests
                         },
                         new ChoiceBranchModel { Type = "string", Name = "note" },
                         new ChoiceBranchModel { Type = "string", Name = "a|b,c=d" },
+                        new ChoiceBranchModel
+                        {
+                            Type = "string",
+                            Format = "uuid",
+                            PrimitiveRef = "#/components/schemas/PetId",
+                            Name = "renamed",
+                        },
+                        new ChoiceBranchModel
+                        {
+                            Type = "integer",
+                            PrimitiveRef = "#/components/schemas/Count",
+                        },
                     },
                 },
             },

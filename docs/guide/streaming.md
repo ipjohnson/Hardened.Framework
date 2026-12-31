@@ -455,9 +455,9 @@ In an OpenAPI 3.2 contract, a response with `itemSchema` generates a method that
 follows the media type the contract names. `text/event-stream` is server-sent events. Every other
 media type is NDJSON, sent and published as `application/x-ndjson`.
 
-The `itemSchema` is a `$ref` to one schema, or a `oneOf` or `anyOf` of `$ref`s. A choice generates one
-event type for the operation, named for it. This response of the operation `watch` streams a
-`WatchEvent`:
+The `itemSchema` is a `$ref` to one schema, or a `oneOf` or `anyOf` of `$ref`s. Under
+`text/event-stream` it can also [name its events](#named-events). A choice generates one event type
+for the operation, named for it. This response of the operation `watch` streams a `WatchEvent`:
 
 ```yaml
 content:
@@ -485,44 +485,139 @@ public async IAsyncEnumerable<WatchEvent> Watch()
 The choice needs no `discriminator`, because the application only writes it. The type is
 `WatchEvent2` where the document already has a `WatchEvent`. These events carry no `event:` field.
 
-Under `text/event-stream`, an object whose `data` has a `contentSchema` describes the whole event.
-Its `event` property names it with a `const`:
+### Named events
+
+Under `text/event-stream`, an item can describe the whole event in place of its payload. The item is
+then an object. Its `event` property names the event with a `const`, and its `data` property names
+the payload's schema with `contentSchema`. The contract below is `src/Todos/contracts/todos.yaml` in
+a project from `dotnet new hardened-web -n Todos --contract openapi`, with its first line changed to
+`openapi: "3.2.0"` and this path and schema added:
 
 ```yaml
-content:
-  text/event-stream:
-    itemSchema:
-      oneOf:
-        - type: object
-          required: [event, data]
-          properties:
-            event: { const: added }
-            data:
-              contentMediaType: application/json
-              contentSchema: { $ref: '#/components/schemas/Todo' }
-        - type: object
-          required: [event, data]
-          properties:
-            event: { const: removed }
-            data:
-              contentMediaType: application/json
-              contentSchema: { $ref: '#/components/schemas/TodoRemoved' }
+paths:
+  /todos/watch:
+    get:
+      tags:
+        - Todos
+      operationId: watch
+      summary: What happens to the todos.
+      responses:
+        '200':
+          description: Each change, under its own name.
+          content:
+            text/event-stream:
+              itemSchema:
+                oneOf:
+                  - type: object
+                    required: [event, data]
+                    properties:
+                      event: { const: added }
+                      data:
+                        contentMediaType: application/json
+                        contentSchema: { $ref: '#/components/schemas/Todo' }
+                  - type: object
+                    required: [event, data]
+                    properties:
+                      event: { const: removed }
+                      data:
+                        contentMediaType: application/json
+                        contentSchema: { $ref: '#/components/schemas/TodoRemoved' }
+components:
+  schemas:
+    TodoRemoved:
+      type: object
+      required: [id]
+      properties:
+        id: { type: integer, format: int32 }
 ```
 
 The event type has a static method for each name, which takes the data and an optional `id` and
-`retry`. The conversion sends the name alone:
+`retry`. The conversion from a schema sends the name alone. The handler goes in the template's
+`TodoService` class, in `src/Todos/TodoService.cs`:
 
 ```csharp
-yield return todo;                                                  // event: added
-yield return WatchEvent.Removed(new TodoRemoved(2), id: "42");      // event: removed, id: 42
+public async IAsyncEnumerable<WatchEvent> Watch()
+{
+    foreach (var todo in await store.All())
+    {
+        yield return todo;
+    }
+
+    yield return WatchEvent.Removed(new TodoRemoved(2), id: "42", retry: 5000);
+}
+```
+
+```http
+GET /todos/watch
+
+HTTP/1.1 200 OK
+Content-Type: text/event-stream
+Cache-Control: no-cache
+X-Accel-Buffering: no
+
+event: added
+data: {"id":1,"title":"Read the generated code","done":true}
+
+event: added
+data: {"id":2,"title":"Add an endpoint","done":false}
+
+id: 42
+event: removed
+retry: 5000
+data: {"id":2}
 ```
 
 Two events may carry the same schema. There is then no conversion from it, and the handler calls the
-method of the event it means.
+method of the event it means. An event with no `const` has no method and no `event:` field, and the
+handler yields its data.
 
-Any other `itemSchema`, such as `type: string` or a payload object written inline, generates no
-stream. The build warns `HOAT040`, which names the operation and the reason. So does an `itemSchema`
-beside `application/json` in one response, because the method returns the JSON.
+The served document describes each event in the same form, under `itemSchema` and as the `items` of
+the array under `schema`. This is the `removed` event in `/openapi.json`:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "event": {
+      "type": "string",
+      "const": "removed"
+    },
+    "data": {
+      "type": "string",
+      "contentMediaType": "application/json",
+      "contentSchema": {
+        "$ref": "#/components/schemas/TodoRemoved"
+      }
+    }
+  },
+  "required": [
+    "event",
+    "data"
+  ]
+}
+```
+
+### Payload or whole event
+
+An item describes the whole event when it is an object whose `data` property has a `contentSchema`.
+Any other item is the payload, and all of it is sent as `data:`. The build follows a `$ref` before it
+applies the rule, so a component can be a whole event or a `oneOf` of them. The rule applies under
+`text/event-stream` only. An item under another media type is always the payload.
+
+The build warns `HOAT040` for an `itemSchema` that generates no stream. The message names the
+operation and the reason. These are reported:
+
+- A payload that is not a `$ref`, such as `type: string` or an object written inline.
+- A `$ref` to an array, a map or a primitive as the payload.
+- A `oneOf` that mixes whole events with payloads.
+- A whole event whose `contentSchema` is not a `$ref` to a component schema, or names an array or a
+  map.
+- A whole event whose `contentMediaType` is not JSON, or whose `data` has a `contentEncoding`.
+- A whole event whose `const` is not a string of one line.
+- Two events with the same schema, where one has no `const`.
+- An `itemSchema` beside `application/json` in one response, because the method returns the JSON.
+
+### Framing and Smithy streams
 
 A Smithy `@streaming` union bound as the output's `@httpPayload` generates a method that returns an
 `IAsyncEnumerable` of the union. Its items are sent as server-sent events.
@@ -530,7 +625,7 @@ A Smithy `@streaming` union bound as the output's `@httpPayload` generates a met
 
 | The contract declares | Sent as | `Content-Type`, and the media type the served document lists |
 |---|---|---|
-| OpenAPI `itemSchema` under `text/event-stream` | Server-sent events | `text/event-stream` |
+| OpenAPI `itemSchema` under `text/event-stream` | Server-sent events, with `event:` where the item names it | `text/event-stream` |
 | OpenAPI `itemSchema` under `application/x-ndjson` | NDJSON | `application/x-ndjson` |
 | OpenAPI `itemSchema` under another media type, such as `application/jsonl` | NDJSON | `application/x-ndjson` |
 | A Smithy `@streaming` union as the output's `@httpPayload` | Server-sent events, with `event:` naming the member | `text/event-stream` |
@@ -598,8 +693,8 @@ data: {"id":2}
 ```
 
 Each item of a streamed union is one event. `data:` is the member's own JSON, and `event:` is the
-member's name in the model. An OpenAPI item that is a `oneOf` is sent the same way, with no `event:`
-field. The OpenAPI document publishes a union item as a `oneOf` of its members. The generated union
+member's name in the model. The OpenAPI document publishes a union item as a `oneOf` of its members,
+without their names. The generated union
 has a static method for each member, which takes an optional `id` and `retry` as
 `TodoChange.Removed(removed, id: "42")` does.
 
